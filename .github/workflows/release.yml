@@ -11,21 +11,37 @@ permissions:
 
 jobs:
   wheels-linux:
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: x86_64
+            manylinux: auto
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: auto
+          - runner: ubuntu-22.04
+            target: x86_64
+            manylinux: musllinux_1_2
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: musllinux_1_2
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Build wheels for every supported interpreter
         uses: PyO3/maturin-action@v1
         with:
-          target: x86_64
+          target: ${{ matrix.target }}
           args: --release --out dist --no-default-features -i 3.9 -i 3.10 -i 3.11 -i 3.12
-          manylinux: auto
+          manylinux: ${{ matrix.manylinux }}
 
       - name: Upload wheel artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: wheels-linux
+          name: wheels-linux-${{ matrix.target }}-${{ matrix.manylinux }}
           path: dist/*.whl
 
   wheels-windows-macos:
@@ -38,6 +54,15 @@ jobs:
             target: universal2-apple-darwin
           - os: windows-latest
             target: x64
+        include:
+          - python-version: "3.11"
+            platform:
+              os: windows-11-arm
+              target: aarch64
+          - python-version: "3.12"
+            platform:
+              os: windows-11-arm
+              target: aarch64
     runs-on: ${{ matrix.platform.os }}
     steps:
       - uses: actions/checkout@v4
@@ -84,23 +109,57 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - runner: ubuntu-22.04
             name: linux-x64
+            target: x86_64-unknown-linux-gnu
             lib: libseraplot.so
             out: seraplot-linux-x64.so
-          - os: macos-latest
+          - runner: ubuntu-24.04-arm
+            name: linux-arm64
+            target: aarch64-unknown-linux-gnu
+            lib: libseraplot.so
+            out: seraplot-linux-arm64.so
+          - runner: macos-latest
+            name: macos-arm64
+            target: aarch64-apple-darwin
+            lib: libseraplot.dylib
+            out: seraplot-macos-arm64.dylib
+          - runner: macos-latest
             name: macos-x64
+            target: x86_64-apple-darwin
             lib: libseraplot.dylib
             out: seraplot-macos-x64.dylib
-    runs-on: ${{ matrix.os }}
+          - runner: windows-11-arm
+            name: win-arm64
+            target: aarch64-pc-windows-msvc
+            lib: seraplot.dll
+            out: seraplot-win-arm64.dll
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Linux'
+        with:
+          python-version: "3.12"
+
+      - name: Build native cdylib (ffi) against glibc 2.17
+        if: runner.os == 'Linux'
+        run: |
+          pip install ziglang cargo-zigbuild
+          cargo zigbuild --release --target ${{ matrix.target }}.2.17 --no-default-features --features ffi,sysmon,telemetry-http,resvg
+
       - name: Build native cdylib (ffi)
-        run: cargo build --release --no-default-features --features ffi,sysmon,telemetry-http,resvg
+        if: runner.os != 'Linux'
+        run: cargo build --release --target ${{ matrix.target }} --no-default-features --features ffi,sysmon,telemetry-http,resvg
 
       - name: Rename artifact
-        run: cp target/release/${{ matrix.lib }} ${{ matrix.out }}
+        shell: bash
+        run: cp target/${{ matrix.target }}/release/${{ matrix.lib }} ${{ matrix.out }}
 
       - name: Upload native artifact
         uses: actions/upload-artifact@v4
@@ -109,18 +168,35 @@ jobs:
           path: ${{ matrix.out }}
 
   release:
-    needs: [wheels-linux, wheels-windows-macos, sdist, native]
+    needs: [wheels-linux, wheels-windows-macos, sdist, native, native-windows]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          pattern: wheels-*
+          path: out
+          merge-multiple: true
 
-      - name: Flatten artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdist
+          path: out
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: out
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-native-win-x64
+          path: win-x64
+
+      - name: Add the win-x64 library
         run: |
-          mkdir -p out
-          find artifacts -type f -exec cp {} out/ \;
+          cp win-x64/seraplot.dll out/seraplot-win-x64.dll
           ls -la out
 
       - name: Create / update GitHub release
@@ -132,6 +208,7 @@ jobs:
 
   publish-pypi:
     needs: [wheels-linux, wheels-windows-macos, sdist]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -260,7 +337,8 @@ jobs:
           path: v2/csharp/SeraPlot/SeraPlot.g.cs
 
   publish-nuget:
-    needs: [native-windows]
+    needs: [native-windows, native]
+    if: ${{ !cancelled() && needs.native-windows.result == 'success' }}
     runs-on: windows-latest
     environment:
       name: nuget
@@ -279,6 +357,28 @@ jobs:
         with:
           name: nuget-generated-cs
           path: v2/csharp/SeraPlot
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives
+          merge-multiple: true
+
+      - name: Stage every other platform into runtimes/<rid>/native
+        shell: bash
+        run: |
+          stage() {
+            if [ -f "natives/$1" ]; then
+              mkdir -p "v2/csharp/SeraPlot/runtimes/$2/native"
+              cp "natives/$1" "v2/csharp/SeraPlot/runtimes/$2/native/$3"
+            fi
+          }
+          stage seraplot-linux-x64.so linux-x64 libseraplot.so
+          stage seraplot-linux-arm64.so linux-arm64 libseraplot.so
+          stage seraplot-macos-x64.dylib osx-x64 libseraplot.dylib
+          stage seraplot-macos-arm64.dylib osx-arm64 libseraplot.dylib
+          stage seraplot-win-arm64.dll win-arm64 seraplot.dll
+          find v2/csharp/SeraPlot/runtimes -type f
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -310,6 +410,7 @@ jobs:
 
   publish-maven:
     needs: [native, native-windows]
+    if: ${{ !cancelled() && needs.native-windows.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: maven
@@ -319,13 +420,9 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: native-linux-x64
-          path: native-linux-x64
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-macos-x64
-          path: native-macos-x64
+          pattern: native-*
+          path: natives
+          merge-multiple: true
 
       - uses: actions/download-artifact@v4
         with:
@@ -335,12 +432,19 @@ jobs:
       - name: Stage native libraries into JNA resource layout
         shell: bash
         run: |
-          mkdir -p v2/java/src/main/resources/linux-x86-64
-          mkdir -p v2/java/src/main/resources/darwin-x86-64
-          mkdir -p v2/java/src/main/resources/win32-x86-64
-          cp native-linux-x64/seraplot-linux-x64.so v2/java/src/main/resources/linux-x86-64/libseraplot.so
-          cp native-macos-x64/seraplot-macos-x64.dylib v2/java/src/main/resources/darwin-x86-64/libseraplot.dylib
-          cp native-windows/seraplot.dll v2/java/src/main/resources/win32-x86-64/seraplot.dll
+          stage() {
+            if [ -f "$1" ]; then
+              mkdir -p "v2/java/src/main/resources/$2"
+              cp "$1" "v2/java/src/main/resources/$2/$3"
+            fi
+          }
+          stage natives/seraplot-linux-x64.so linux-x86-64 libseraplot.so
+          stage natives/seraplot-linux-arm64.so linux-aarch64 libseraplot.so
+          stage natives/seraplot-macos-x64.dylib darwin-x86-64 libseraplot.dylib
+          stage natives/seraplot-macos-arm64.dylib darwin-aarch64 libseraplot.dylib
+          stage natives/seraplot-win-arm64.dll win32-aarch64 seraplot.dll
+          stage native-windows/seraplot.dll win32-x86-64 seraplot.dll
+          find v2/java/src/main/resources -type f
 
       - uses: actions/setup-java@v4
         with:
