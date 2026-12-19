@@ -13,6 +13,124 @@ const LINE_WIDTH: (f64, f64) = (1.0, 6.0);
 pub enum GeoLayer {
     Points(PointLayer),
     Lines(LineLayer),
+    Geojson(GeoJsonLayer),
+}
+
+#[derive(Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+pub struct GeoJsonLayer {
+    pub name: Option<String>,
+    pub geojson: serde_json::Value,
+    pub key: Option<String>,
+    pub labels: Vec<String>,
+    pub values: Vec<f64>,
+    pub colorscale: Option<String>,
+    pub color: Option<String>,
+    pub opacity: Option<f64>,
+}
+
+type Ring = Vec<(f64, f64)>;
+
+fn coords(v: &serde_json::Value) -> Ring {
+    v.as_array()
+        .map(|pts| pts.iter().filter_map(|p| Some((p.get(1)?.as_f64()?, p.get(0)?.as_f64()?))).collect())
+        .unwrap_or_default()
+}
+
+fn rings(v: &serde_json::Value) -> Vec<Ring> {
+    v.as_array().map(|rs| rs.iter().map(coords).collect()).unwrap_or_default()
+}
+
+enum Shape {
+    Area(Vec<Ring>),
+    Path(Ring),
+    Spot((f64, f64)),
+}
+
+fn shapes(geometry: &serde_json::Value) -> Vec<Shape> {
+    let c = &geometry["coordinates"];
+    match geometry["type"].as_str().unwrap_or("") {
+        "Polygon" => vec![Shape::Area(rings(c))],
+        "MultiPolygon" => c.as_array().map(|ps| ps.iter().map(|p| Shape::Area(rings(p))).collect()).unwrap_or_default(),
+        "LineString" => vec![Shape::Path(coords(c))],
+        "MultiLineString" => rings(c).into_iter().map(Shape::Path).collect(),
+        "Point" => coords(&serde_json::Value::Array(vec![c.clone()])).into_iter().map(Shape::Spot).collect(),
+        "MultiPoint" => coords(c).into_iter().map(Shape::Spot).collect(),
+        "GeometryCollection" => geometry["geometries"].as_array().map(|gs| gs.iter().flat_map(shapes).collect()).unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
+impl GeoJsonLayer {
+    fn features(&self) -> Vec<&serde_json::Value> {
+        match self.geojson["type"].as_str() {
+            Some("FeatureCollection") => self.geojson["features"].as_array().map(|f| f.iter().collect()).unwrap_or_default(),
+            Some("Feature") => vec![&self.geojson],
+            _ => Vec::new(),
+        }
+    }
+
+    fn feature_key(&self, feature: &serde_json::Value) -> Option<String> {
+        let path = self.key.as_deref().unwrap_or("id");
+        let found = path.split('.').try_fold(feature, |node, part| node.get(part))?;
+        found.as_str().map(str::to_string).or_else(|| found.as_f64().map(|n| n.to_string()))
+    }
+
+    fn value_of(&self, feature: &serde_json::Value) -> Option<(usize, f64)> {
+        let key = self.feature_key(feature)?;
+        let i = self.labels.iter().position(|l| *l == key)?;
+        self.values.get(i).filter(|v| v.is_finite()).map(|&v| (i, v))
+    }
+
+    fn fill(&self, value: Option<f64>, range: (f64, f64), fallback: &str) -> String {
+        match value {
+            Some(v) => {
+                let t = if range.1 > range.0 { (v - range.0) / (range.1 - range.0) } else { 0.5 };
+                format!("#{:06x}", crate::plot::statistical::common::colorscale_color(self.colorscale.as_deref().unwrap_or("viridis"), t))
+            }
+            None => fallback.to_string(),
+        }
+    }
+
+    fn render(&self, place: &impl GeoPlace, color: &str, opacity: f64, svg: &mut String) {
+        let features = self.features();
+        let matched: Vec<Option<(usize, f64)>> = features.iter().map(|f| self.value_of(f)).collect();
+        let range = matched.iter().flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &(_, v)| (lo.min(v), hi.max(v)));
+        for (feature, hit) in features.iter().zip(&matched) {
+            let fill = crate::plot::statistical::common::escape_xml_s(&self.fill(hit.map(|(_, v)| v), range, color));
+            let label = self.feature_key(feature).unwrap_or_default();
+            let tip = match hit {
+                Some((_, v)) => format!("<title>{}: {}</title>", crate::plot::statistical::common::escape_xml_s(&label), crate::plot::statistical::common::format_axis_label(*v)),
+                None => format!("<title>{}</title>", crate::plot::statistical::common::escape_xml_s(&label)),
+            };
+            for shape in shapes(&feature["geometry"]) {
+                match shape {
+                    Shape::Area(rs) => {
+                        let d: String = rs.iter().map(|r| ring_path(r, place, true)).collect();
+                        if !d.is_empty() {
+                            svg.push_str(&format!("<path d=\"{}\" fill=\"{fill}\" fill-opacity=\"{opacity}\" fill-rule=\"evenodd\" stroke=\"#fff\" stroke-width=\"0.6\">{tip}</path>", d.trim_start()));
+                        }
+                    }
+                    Shape::Path(r) => {
+                        let d = ring_path(&r, place, false);
+                        if !d.is_empty() {
+                            svg.push_str(&format!("<path d=\"{}\" fill=\"none\" stroke=\"{fill}\" stroke-opacity=\"{opacity}\" stroke-width=\"1.6\">{tip}</path>", d.trim_start()));
+                        }
+                    }
+                    Shape::Spot((lat, lon)) => {
+                        if let Some([x, y]) = place.place(lat, lon) {
+                            svg.push_str(&format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"4\" fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#fff\" stroke-width=\"0.8\">{tip}</circle>"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn ring_path(ring: &[(f64, f64)], place: &impl GeoPlace, closed: bool) -> String {
+    let d = arc_path(ring, place);
+    if closed && d.matches('M').count() == 1 && ring.len() >= 3 { format!("{d} Z") } else { d }
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]
@@ -130,6 +248,7 @@ impl GeoLayer {
         let (color, opacity) = match self {
             GeoLayer::Points(p) => (&p.color, p.opacity),
             GeoLayer::Lines(l) => (&l.color, l.opacity),
+            GeoLayer::Geojson(j) => (&j.color, j.opacity),
         };
         (color.clone().unwrap_or_else(|| PALETTE[layer % PALETTE.len()].to_string()), opacity.unwrap_or(0.85))
     }
@@ -149,6 +268,7 @@ impl GeoLayer {
                     ));
                 }
             }
+            GeoLayer::Geojson(j) => j.render(place, &color, opacity, svg),
             GeoLayer::Lines(l) => {
                 let n = l.from_lat.len().min(l.from_lon.len()).min(l.to_lat.len()).min(l.to_lon.len());
                 for i in 0..n {
@@ -209,6 +329,29 @@ mod tests {
         assert_eq!(svg.matches("<circle").count(), 2);
         assert!(svg.contains("<title>Tokyo</title>"));
         assert_eq!(svg.matches("<path").count(), 1);
+    }
+
+    #[test]
+    fn a_geojson_layer_fills_matched_features_by_value_and_keeps_the_rest_in_its_colour() {
+        let ls = layers(r##"[{"kind":"geojson","key":"properties.name","labels":["A"],"values":[3.0],"color":"#888888","geojson":{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{"name":"A"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,10],[0,0]]]}},
+            {"type":"Feature","properties":{"name":"B"},"geometry":{"type":"MultiPolygon","coordinates":[[[[20,20],[30,20],[30,30],[20,20]]]]}},
+            {"type":"Feature","properties":{"name":"C"},"geometry":{"type":"Point","coordinates":[5,45]}},
+            {"type":"Feature","properties":{"name":"D"},"geometry":{"type":"LineString","coordinates":[[0,50],[10,55]]}}]}}]"##);
+        let mut svg = String::new();
+        push_layers(&mut svg, &ls, &FlatPlace { width: 1000.0, height: 500.0 });
+        assert_eq!(svg.matches("<path").count(), 3);
+        assert_eq!(svg.matches("<circle").count(), 1);
+        assert!(svg.contains("<title>A: 3</title>"));
+        assert_eq!(svg.matches("#888888").count(), 3);
+        assert!(svg.contains(" Z\""));
+    }
+
+    #[test]
+    fn a_numeric_feature_id_matches_its_label() {
+        let layer = GeoJsonLayer { labels: vec!["7".into()], values: vec![1.0], ..GeoJsonLayer::default() };
+        let feature: serde_json::Value = serde_json::from_str(r#"{"type":"Feature","id":7,"geometry":null}"#).unwrap();
+        assert_eq!(layer.value_of(&feature), Some((0, 1.0)));
     }
 
     #[test]
