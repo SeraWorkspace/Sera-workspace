@@ -60,9 +60,9 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported by opening a GitHub issue on [feur25/Sera](https://github.com/feur25/Sera/issues)
+reported by opening a GitHub issue on [SeraWorkspace/Sera-workspace](https://github.com/SeraWorkspace/Sera-workspace/issues)
 (mark it clearly as a Code of Conduct report), or via the contact details on
-the [Support & Contact](https://feur25.github.io/Sera/about/support.html) page
+the [Support & Contact](https://seraworkspace.github.io/Sera-workspace/about/support.html) page
 if you'd rather not report it publicly. All complaints will be reviewed and
 investigated promptly and fairly.
 
