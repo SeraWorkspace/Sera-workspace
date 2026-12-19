@@ -47,8 +47,11 @@ pub fn render(cfg: &HeatmapConfig) -> String {
     let side = w.min(h) as f64;
     let cx = w as f64 / 2.0;
     let cy = h as f64 / 2.0 + 10.0;
-    let inner_r = side * 0.145;
-    let outer_r = side * 0.385;
+    let fit = ((h as f64 - cy - 6e+01) / (side * 0.385))
+        .min((cy - 56.0) / (side * 0.385))
+        .clamp(0.4, 1.0);
+    let inner_r = side * 0.145 * fit;
+    let outer_r = side * 0.385 * fit;
     let ring_h = (outer_r - inner_r) / nr as f64;
     let gap_rad = PI / 180.0 * 0.35;
 
@@ -202,7 +205,7 @@ pub fn render(cfg: &HeatmapConfig) -> String {
         push_b(&mut buf, b"</text>");
     }
 
-    let bar_y = (cy + outer_r + 30.0) as i32;
+    let bar_y = (cy + outer_r + 36.0) as i32;
     let bar_w = 200i32;
     let bar_x = (w - bar_w) / 2;
     push_b(&mut buf, b"<rect x=\"");
