@@ -747,6 +747,7 @@ const NON_DATA_COLLECTION_FIELDS: &[&str] = &[
     "link_colors",
     "link_labels",
     "geo_layers",
+    "slices",
     "ranges",
     "comparisons",
 ];
