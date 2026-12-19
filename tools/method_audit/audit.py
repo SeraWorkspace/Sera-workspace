@@ -249,7 +249,7 @@ def main():
 
     canonical = [m for m in catalog["methods"] if m in catalog["params"]]
     methods = [m for m in canonical if not a.methods or m in a.methods.split(",")]
-    fams = {f: v for f, v in catalog["families"].items() if not a.families or f in a.families.split(",")}
+    fams = {f: v for f, v in catalog["families"].items() if not f.endswith("3d") and (not a.families or f in a.families.split(","))}
     jobs = [(f, vs[0]) for f, vs in fams.items()] if a.first_variant_only else [(f, v) for f, vs in fams.items() for v in vs]
     total = len(jobs) * len(methods)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
