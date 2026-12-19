@@ -155,11 +155,17 @@ impl AppState {
         let body: String = page
             .layout
             .iter()
-            .map(|id| format!("<div id=\"{}-wrap\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\">{}</div>", id, self.component_html.get(id).cloned().unwrap_or_default()))
+            .map(|id| format!("<div id=\"{id}-wrap\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></div>"))
             .collect();
+        let initial: serde_json::Map<String, serde_json::Value> = page
+            .layout
+            .iter()
+            .map(|id| (format!("{id}-wrap"), serde_json::Value::String(self.component_html.get(id).cloned().unwrap_or_default())))
+            .collect();
+        let initial = serde_json::Value::Object(initial).to_string().replace("</", "<\\/").replace("<!--", "<\\u0021--");
         Some(format!(
-            "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title></head><body>{}<script>{}</script></body></html>",
-            page.title, body, BOOTSTRAP_JS
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title></head><body>{}<script>window.__sp_initial={};{}</script></body></html>",
+            page.title, body, initial, BOOTSTRAP_JS
         ))
     }
 }
@@ -368,5 +374,18 @@ mod live_update_dom_id_tests {
             let updates = EventDispatcher::on_event(&state, session, "slider", "7.5");
             assert_eq!(updates[0].1, "<p>15.0</p>");
         });
+    }
+
+    #[test]
+    fn initial_chart_html_cannot_break_out_of_the_bootstrap_script() {
+        let mut s = AppState::new("Test");
+        s.set_output("chart", "<div><script>var a=1;</script><!-- x --></div>".to_string());
+        let page = s.render_page("/").unwrap();
+        let boot = page.split("window.__sp_initial=").nth(1).unwrap();
+        let json = &boot[..boot.find(";(function(){").unwrap()];
+        assert!(!json.contains("</script>") && !json.contains("<!--"));
+        let parsed: serde_json::Value = serde_json::from_str(json).unwrap();
+        assert_eq!(parsed["chart-wrap"], "<div><script>var a=1;</script><!-- x --></div>");
+        assert!(page.contains("id=\"chart-wrap\""));
     }
 }
