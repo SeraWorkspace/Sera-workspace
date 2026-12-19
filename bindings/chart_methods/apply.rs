@@ -625,8 +625,8 @@ pub(crate) fn apply_growth_badge(html: String, color: &str) -> String {
 
 pub(crate) fn apply_zscore_heat(html: String) -> String {
     let snippet = format!(
-        "<script>window.__sp_zscore_heat__=true;{}</script></body>",
-        SP_ZSCORE_HEAT_JS
+        "<script>{}window.__sp_zscore_heat__=true;{}</script></body>",
+        SP_MODEL_JS, SP_ZSCORE_HEAT_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
