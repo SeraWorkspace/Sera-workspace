@@ -693,13 +693,13 @@ impl Chart {
         category = "chart_method",
         aliases("colorize", "value_gradient", "recolor_by_value"),
         file = "charts/chart.md",
-        en = "Colors each data element by its own value on a continuous color scale — the chainable, cross-chart replacement for a family-specific \"gradient\" variant. Works on any chart whose elements carry a data-v attribute (bars, points, nodes, cells...). `colorscale` picks one of the shared scales (\"viridis\", \"plasma\", \"inferno\", \"magma\", \"cividis\", \"turbo\", \"rdbu\", \"blues\", \"reds\", \"greens\"); omit it for the default indigo → cyan → green → amber → red density gradient.",
-        fr = "Colore chaque élément de données selon sa propre valeur sur une échelle de couleur continue — le remplaçant chaînable et inter-graphiques d'une variante « gradient » propre à une famille. Fonctionne sur tout graphique dont les éléments portent un attribut data-v (barres, points, nœuds, cellules...). `colorscale` choisit l'une des échelles partagées (\"viridis\", \"plasma\", \"inferno\", \"magma\", \"cividis\", \"turbo\", \"rdbu\", \"blues\", \"reds\", \"greens\") ; l'omettre pour le gradient de densité indigo → cyan → vert → ambre → rouge par défaut.",
+        en = "Colors each data element by its own value on a continuous color scale — the chainable, cross-chart replacement for a family-specific \"gradient\" variant. Elements carrying a data-v attribute are colored by value; charts without one (box plots, categorical marks...) are colored by position. `colorscale` picks one of the shared scales (\"viridis\", \"plasma\", \"inferno\", \"magma\", \"cividis\", \"turbo\", \"rdbu\", \"blues\", \"reds\", \"greens\") or a hex color for a light-to-color ramp; omit it for the default indigo → cyan → green → amber → red density gradient.",
+        fr = "Colore chaque élément de données selon sa propre valeur sur une échelle de couleur continue — le remplaçant chaînable et inter-graphiques d'une variante « gradient » propre à une famille. Les éléments portant un attribut data-v sont colorés selon leur valeur ; les graphiques sans (boîtes à moustaches, marques catégorielles...) sont colorés selon leur position. `colorscale` choisit l'une des échelles partagées (\"viridis\", \"plasma\", \"inferno\", \"magma\", \"cividis\", \"turbo\", \"rdbu\", \"blues\", \"reds\", \"greens\") ou une couleur hex pour une rampe du clair à cette couleur ; l'omettre pour le gradient de densité indigo → cyan → vert → ambre → rouge par défaut.",
         param(
             name = "colorscale",
             ty = "str | None",
-            en = "Named continuous colorscale, or None for the default density gradient.",
-            fr = "Échelle de couleur continue nommée, ou None pour le gradient de densité par défaut."
+            en = "Named continuous colorscale, a hex color for a light-to-color ramp, or None for the default density gradient.",
+            fr = "Échelle de couleur continue nommée, couleur hex pour une rampe du clair à cette couleur, ou None pour le gradient de densité par défaut."
         )
     )]
     #[sera_sig(colorscale = None)]
