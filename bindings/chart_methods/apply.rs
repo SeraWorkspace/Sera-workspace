@@ -476,8 +476,8 @@ pub(crate) fn apply_delta_labels(html: String, pos_color: &str, neg_color: &str)
         json_str(neg_color)
     );
     let snippet = format!(
-        "<script>{}window.__sp_delta_labels__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_DELTA_LABELS_JS
+        "<script>{}{}window.__sp_delta_labels__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_DELTA_LABELS_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
