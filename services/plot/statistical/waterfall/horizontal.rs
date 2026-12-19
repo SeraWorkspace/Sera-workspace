@@ -164,11 +164,17 @@ pub fn render(cfg: &WaterfallConfig) -> String {
             } else {
                 p.values[i]
             };
+            let inside = xe + 48 > pad_l + plot_w + pad_r;
             push_b(&mut b, b"<text class=\"sp-val\" x=\"");
-            push_i(&mut b, xe + 6);
+            push_i(&mut b, if inside { xe - 6 } else { xe + 6 });
             push_b(&mut b, b"\" y=\"");
             push_i(&mut b, cy + 4);
-            push_b(&mut b, b"\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#374151\" pointer-events=\"none\">");
+            let tail: &[u8] = if inside {
+                b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#ffffff\" pointer-events=\"none\">"
+            } else {
+                b"\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#374151\" pointer-events=\"none\">"
+            };
+            push_b(&mut b, tail);
             if v.abs() >= 1_000_000.0 {
                 push_f2(&mut b, v / 1_000_000.0);
                 push_b(&mut b, b"M");
