@@ -599,8 +599,8 @@ pub(crate) fn apply_highlight_range(html: String, low: usize, high: usize, color
         opacity.clamp(0.0, 1.0)
     );
     let snippet = format!(
-        "<script>window.__sp_highlight_range__={};{}</script></body>",
-        cfg, SP_HIGHLIGHT_RANGE_JS
+        "<script>{}window.__sp_highlight_range__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_HIGHLIGHT_RANGE_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
