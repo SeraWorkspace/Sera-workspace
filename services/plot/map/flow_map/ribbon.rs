@@ -61,15 +61,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
     let max_w = edges.iter().fold(0.0_f64, |m, e| m.max(e.weight.abs())).max(1e-9);
 
     let mut svg = String::with_capacity(visible.len() * 400 + edges.len() * 800 + 4096);
-    svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"");
-    svg.push_str(&width.to_string());
-    svg.push_str("\" height=\"");
-    svg.push_str(&height.to_string());
-    svg.push_str("\" viewBox=\"0 0 ");
-    svg.push_str(&width.to_string());
-    svg.push(' ');
-    svg.push_str(&height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
+    svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
     for shape in &visible {
         let polys = (cfg.region.normalize)(shape);
@@ -112,7 +104,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         ));
     }
 
-    svg.push_str("</svg>");
+    crate::plot::map::inset::svg_close(&mut svg, width, cfg.title);
 
     let auto_slots: Vec<HoverSlot> = if cfg.hover.is_empty() {
         let n = cfg.sources.len().min(cfg.targets.len()).min(cfg.weights.len());
