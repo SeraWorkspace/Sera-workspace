@@ -3,8 +3,11 @@ pub mod basic;
 pub mod bubble;
 pub mod common;
 pub mod config;
+pub mod contour;
+pub mod filled;
 pub mod labeled;
 pub mod layout3d;
+pub mod lines;
 pub mod variant;
 
 pub use config::ScatterTernaryConfig;
@@ -16,6 +19,9 @@ pub fn render_scatter_ternary_html(cfg: &ScatterTernaryConfig) -> String {
         Basic => basic::render(cfg),
         Bubble => bubble::render(cfg),
         Labeled => labeled::render(cfg),
+        Lines => lines::render(cfg),
+        Filled => filled::render(cfg),
+        Contour => contour::render(cfg),
     }
 }
 
@@ -59,6 +65,11 @@ pub fn build(input: &str) -> String {
         a_label: &al,
         b_label: &bl,
         c_label: &cl,
+        a_min: o.a_min.unwrap_or(0.0),
+        b_min: o.b_min.unwrap_or(0.0),
+        c_min: o.c_min.unwrap_or(0.0),
+        levels: o.bins.map(|b| b.max(2) as usize).unwrap_or(6),
+        bandwidth: o.bandwidth.unwrap_or(0.08),
         hover: &hover,
         width: o.w(700),
         height: o.h(640),
