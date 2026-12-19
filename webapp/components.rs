@@ -4,11 +4,38 @@ window.__sp_ws = ws;
 window.spSendEvent = function(id, value){
   if (ws.readyState === 1) ws.send(JSON.stringify({type:"event", id: id, value: value}));
 };
+function fit(f){
+  var d = f.contentDocument;
+  if (!d || !d.documentElement) return;
+  var go = function(){ f.style.height = d.documentElement.scrollHeight + "px"; };
+  go();
+  if (window.ResizeObserver) new ResizeObserver(go).observe(d.documentElement);
+}
+function mount(el, html){
+  if (!/<script/i.test(html)) { el.innerHTML = html; return; }
+  var f = el.firstElementChild;
+  if (!f || f.tagName !== "IFRAME") {
+    el.innerHTML = "";
+    f = document.createElement("iframe");
+    f.className = "sp-frame";
+    f.style.cssText = "width:100%;border:0;display:block;overflow:hidden";
+    f.setAttribute("scrolling", "no");
+    f.onload = function(){ fit(f); };
+    el.appendChild(f);
+  }
+  f.srcdoc = html;
+}
+window.spMount = mount;
+var boot = window.__sp_initial || {};
+Object.keys(boot).forEach(function(id){
+  var el = document.getElementById(id);
+  if (el) mount(el, boot[id]);
+});
 ws.onmessage = function(ev){
   var msg = JSON.parse(ev.data);
   if (msg.type === "update") {
     var el = document.getElementById(msg.id);
-    if (el) el.innerHTML = msg.html;
+    if (el) mount(el, msg.html);
   }
 };
 })();"#;
