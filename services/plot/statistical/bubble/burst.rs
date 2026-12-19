@@ -9,6 +9,17 @@ use std::f64::consts::PI;
 const CLUSTER_A_ANGLE: f64 = PI * (-126.0 / 180.0);
 const CLUSTER_B_ANGLE: f64 = PI * (-54.0 / 180.0);
 
+const TITLE_SPACE: f64 = 34.0;
+const LEGEND_SPACE: f64 = 46.0;
+const SPOKE_REACH: f64 = 1.05;
+
+fn disc(w: f64, h: f64) -> (f64, f64, f64) {
+    let top = TITLE_SPACE;
+    let bottom = h - LEGEND_SPACE;
+    let r = (w.min(h) * 0.46).min((bottom - top) / 2.0 / SPOKE_REACH).max(10.0);
+    (w / 2.0, (top + bottom) / 2.0, r)
+}
+
 #[crate::chart_demo(
     "labels=[\"commentaires\",\"ci-cd\",\"theme\",\"push\",\"python\",\"build\",\"pypi\",\"ci\",\"java\",\"inference\",\"metriques\",\"licence\",\"argon2\",\"nuget\",\"perf\",\"rgpd\",\"api\",\"audit\",\"csharp\",\"doc\",\"v1\",\"curseurs\",\"pulse\",\"veille\",\"setup\",\"arbitrage\",\"ring-buffer\",\"vscode\",\"entrainement\",\"v2\",\"axis\",\"runners\",\"dframe\",\"wasm-playground\",\"secure\",\"burst\",\"aes\",\"ml\",\"rust\",\"snapshots\",\"dashboard\",\"duckdb\",\"npm2\",\"orchestration\",\"websocket\",\"indicators\",\"cache\",\"ffi\",\"render\",\"benchmark\",\"stabilite\",\"s3\",\"theme2\",\"presence\",\"svg\",\"scala\",\"pipeline\",\"streaming\",\"test\",\"readme\",\"gantt\",\"wasm\",\"pypi2\",\"live\",\"minio\",\"alerte\",\"npm\",\"tableau-de-bord\",\"notion\",\"board\",\"clean\",\"crates\",\"core\",\"chiffrement\",\"legacy\",\"latence\",\"sessions\",\"firehose\"], categories=[\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"avant\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"apres\",\"apres\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"avant\",\"avant\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\"], x_values=[0.625,0.461,0.403,0.568,0.468,0.064,0.481,0.332,0.463,0.498,0.453,0.912,0.4,0.747,0.365,0.471,0.156,0.743,0.286,0.342,0.541,0.218,0.668,0.882,0.071,0.814,0.938,0.337,0.768,0.113,0.148,0.428,0.644,0.361,0.618,0.744,0.629,0.952,0.584,0.572,0.435,0.814,0.705,0.631,0.353,0.639,0.223,0.634,0.311,0.376,0.559,0.819,0.312,0.836,0.375,0.86,0.855,0.97,0.441,0.365,0.753,0.247,0.81,0.244,0.404,0.268,0.412,0.678,0.534,0.332,0.386,0.433,0.172,0.843,0.499,0.371,0.743,0.792], sizes=[45.5,20.8,7.0,13.9,9.1,5.9,11.5,13.1,28.4,37.4,20.0,23.8,22.9,39.2,12.3,41.7,9.9,22.5,31.2,6.4,5.9,38.4,43.8,25.9,8.0,32.9,44.0,24.0,6.2,6.1,8.6,18.2,27.7,33.2,12.8,27.6,38.5,9.1,9.0,24.0,42.0,28.0,15.5,42.7,9.0,27.0,5.9,39.1,12.9,9.7,15.4,34.3,40.7,44.0,9.9,15.9,15.5,21.1,9.6,14.0,25.2,5.6,28.3,22.6,10.3,41.1,11.8,17.7,9.3,45.0,28.4,22.4,10.0,41.8,7.2,10.1,44.9,19.8], x_categories=[\"collab\",\"infra\",\"\",\"temps-reel\",\"\",\"\",\"\",\"\",\"distribution\",\"ia\",\"observabilite\",\"securite\",\"securite\",\"distribution\",\"\",\"securite\",\"\",\"securite\",\"distribution\",\"\",\"\",\"collab\",\"collab\",\"observabilite\",\"\",\"observabilite\",\"temps-reel\",\"ux\",\"ia\",\"\",\"\",\"infra\",\"ia\",\"ux\",\"securite\",\"ux\",\"securite\",\"ia\",\"\",\"ia\",\"observabilite\",\"infra\",\"distribution\",\"infra\",\"temps-reel\",\"ux\",\"\",\"distribution\",\"\",\"\",\"\",\"infra\",\"ux\",\"collab\",\"\",\"distribution\",\"infra\",\"temps-reel\",\"\",\"\",\"ux\",\"\",\"distribution\",\"collab\",\"infra\",\"observabilite\",\"\",\"observabilite\",\"ux\",\"collab\",\"ia\",\"distribution\",\"\",\"securite\",\"\",\"temps-reel\",\"collab\",\"temps-reel\"], variant=\"burst\""
 )]
@@ -38,10 +49,8 @@ pub fn render(cfg: &BubbleConfig) -> String {
     let w = cfg.width;
     let h = cfg.height;
     let side = w.min(h) as f64;
-    let cx = w as f64 / 2.0;
-    let cy = h as f64 / 2.0 + side * 0.07;
+    let (cx, cy, outer_r) = disc(w as f64, h as f64);
     let inner_r = side * 0.03;
-    let outer_r = side * 0.46;
 
     let mut min_a = f64::INFINITY;
     let mut max_a = f64::NEG_INFINITY;
@@ -124,7 +133,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
     for k in 0..n_spokes {
         let a = angle_at(k as f64, n_spokes as f64, 0.0);
         let (x1, y1) = polar_point(cx, cy, a, inner_r);
-        let (x2, y2) = polar_point(cx, cy, a, outer_r * 1.05);
+        let (x2, y2) = polar_point(cx, cy, a, outer_r * SPOKE_REACH);
         push_b(&mut buf, b"<line x1=\"");
         push_f2(&mut buf, x1);
         push_b(&mut buf, b"\" y1=\"");
@@ -325,10 +334,7 @@ mod tests {
         let c = cfg(&x, &sizes, &cats, &colv);
         let w = c.width as f64;
         let h = c.height as f64;
-        let side = w.min(h);
-        let cx = w / 2.0;
-        let cy = h / 2.0 + side * 0.07;
-        let outer_r = side * 0.46;
+        let (cx, cy, outer_r) = disc(w, h);
         let (ax, ay) = polar_point(cx, cy, CLUSTER_A_ANGLE, outer_r);
         let (bx, by) = polar_point(cx, cy, CLUSTER_B_ANGLE, outer_r);
         let dist_a = ((ax - cx).powi(2) + (ay - cy).powi(2)).sqrt();
