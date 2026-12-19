@@ -1,4 +1,5 @@
-use super::common::{compute_layout, compute_layout_sorted, sankey_link_path};
+use super::common::{compute_layout, compute_layout_sorted, link_slots, sankey_link_path, Pins};
+use super::common::SANKEY_FOCUS_JS;
 use super::config::SankeyConfig;
 use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
 use crate::plot::statistical::common::{
@@ -33,7 +34,7 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
     let plot_h = cfg.height - pad_t - pad_b;
 
     let layout_fn = if sorted { compute_layout_sorted } else { compute_layout };
-    let layout = layout_fn(
+    let mut layout = layout_fn(
         n,
         cfg.sources,
         cfg.targets,
@@ -45,6 +46,15 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
         cfg.node_width,
         cfg.node_gap,
     );
+    layout.pin(&Pins {
+        node_x: cfg.node_x,
+        node_y: cfg.node_y,
+        pad_l: pad_l as f64,
+        pad_t: pad_t as f64,
+        plot_w: plot_w as f64,
+        plot_h: plot_h as f64,
+        node_width: cfg.node_width as f64,
+    });
 
     let hid = html_id();
     let mut buf = Vec::<u8>::with_capacity(n * 200 + e * 400 + 8192);
@@ -62,57 +72,48 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
 
     svg_title(&mut buf, cfg.title, cfg.width / 2, 24);
 
-    let mut src_offset = vec![0.0f64; n];
-    let mut tgt_offset = vec![0.0f64; n];
-    let mut throughput = vec![0.0f64; n];
-    let mut inflow = vec![0.0f64; n];
-    for k in 0..e {
+    let node_color = |i: usize| -> String {
+        cfg.node_colors
+            .get(i)
+            .filter(|c| !c.is_empty())
+            .cloned()
+            .unwrap_or_else(|| format!("#{}", std::str::from_utf8(&hex6(palette_color(cfg.palette, i))).unwrap_or("636efa")))
+    };
+
+    for (k, slot) in link_slots(&layout, cfg.sources, cfg.targets, cfg.weights).into_iter().enumerate() {
+        let Some(slot) = slot else { continue };
         let (s, t) = (cfg.sources[k] as usize, cfg.targets[k] as usize);
-        if s < n && t < n {
-            throughput[s] += cfg.weights[k];
-            inflow[t] += cfg.weights[k];
-        }
-    }
-    for i in 0..n {
-        throughput[i] = throughput[i].max(inflow[i]).max(1e-12);
-    }
+        let color = cfg.link_colors.get(k).filter(|c| !c.is_empty()).cloned().unwrap_or_else(|| node_color(s));
 
-    for k in 0..e {
-        let s = cfg.sources[k] as usize;
-        let t = cfg.targets[k] as usize;
-        if s >= n || t >= n { continue; }
-        let w = cfg.weights[k];
-        let src_h = layout.h[s] * w / throughput[s];
-        let tgt_h = layout.h[t] * w / throughput[t];
-
-        let y0 = layout.y[s] + src_offset[s];
-        let y1 = layout.y[t] + tgt_offset[t];
-
-        src_offset[s] += src_h;
-        tgt_offset[t] += tgt_h;
-
-        let c = hex6(palette_color(cfg.palette, s));
-        let color = format!("#{}", std::str::from_utf8(&c).unwrap_or("636efa"));
-
-        push_b(&mut buf, b"<path fill=\"");
-        buf.extend_from_slice(color.as_bytes());
+        push_b(&mut buf, b"<path class=\"sp-link\" fill=\"");
+        escape_xml(&mut buf, &color);
         if minimal {
             push_b(&mut buf, b"\" fill-opacity=\"0.2\" stroke=\"");
-            buf.extend_from_slice(color.as_bytes());
+            escape_xml(&mut buf, &color);
             push_b(&mut buf, b"\" stroke-width=\"1.5\" d=\"");
         } else {
             push_b(&mut buf, b"\" fill-opacity=\"0.45\" d=\"");
         }
-        sankey_link_path(&mut buf, layout.x[s], y0, layout.x[t], y1, src_h, tgt_h, cfg.node_width);
+        sankey_link_path(&mut buf, layout.x[s], slot.y0, layout.x[t], slot.y1, slot.h0, slot.h1, cfg.node_width);
         push_b(&mut buf, b"\" data-src=\"");
         push_i(&mut buf, s as i32);
         push_b(&mut buf, b"\" data-tgt=\"");
         push_i(&mut buf, t as i32);
-        push_b(&mut buf, b"\"/>");
+        push_b(&mut buf, b"\"><title>");
+        escape_xml(&mut buf, &cfg.labels[s]);
+        push_b(&mut buf, " \u{2192} ".as_bytes());
+        escape_xml(&mut buf, &cfg.labels[t]);
+        push_b(&mut buf, b": ");
+        push_f2(&mut buf, cfg.weights[k]);
+        if let Some(label) = cfg.link_labels.get(k).filter(|l| !l.is_empty()) {
+            push_b(&mut buf, b" \xc2\xb7 ");
+            escape_xml(&mut buf, label);
+        }
+        push_b(&mut buf, b"</title></path>");
     }
 
     for i in 0..n {
-        let c = hex6(palette_color(cfg.palette, i));
+        let c = node_color(i);
         push_b(&mut buf, b"<rect x=\"");
         push_f2(&mut buf, layout.x[i]);
         push_b(&mut buf, b"\" y=\"");
@@ -121,9 +122,9 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
         push_i(&mut buf, cfg.node_width);
         push_b(&mut buf, b"\" height=\"");
         push_f2(&mut buf, layout.h[i].max(4.0));
-        push_b(&mut buf, b"\" fill=\"#");
-        buf.extend_from_slice(&c);
-        push_b(&mut buf, b"\" rx=\"2\" data-idx=\"");
+        push_b(&mut buf, b"\" fill=\"");
+        escape_xml(&mut buf, &c);
+        push_b(&mut buf, b"\" rx=\"2\" class=\"sp-node\" data-idx=\"");
         push_i(&mut buf, i as i32);
         push_b(&mut buf, b"\"/>");
 
@@ -146,6 +147,7 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
     }
 
     push_b(&mut buf, b"</svg>");
+    push_b(&mut buf, SANKEY_FOCUS_JS.as_bytes());
     html_suffix(&mut buf, hid, &slots_to_json(cfg.hover));
     unsafe { String::from_utf8_unchecked(buf) }
 }
