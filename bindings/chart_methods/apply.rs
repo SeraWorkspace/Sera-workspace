@@ -400,7 +400,7 @@ pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&
         json_str(color),
         label.map(json_str).unwrap_or_else(|| "null".to_string())
     );
-    let snippet = format!("<script>window.__sp_hline__={};{}</script></body>", cfg, SP_HLINE_JS);
+    let snippet = format!("<script>{}window.__sp_hline__={};{}</script></body>", SP_MODEL_JS, cfg, SP_HLINE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
