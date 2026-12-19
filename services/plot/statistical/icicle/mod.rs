@@ -79,7 +79,7 @@ pub fn render_icicle_family_native(
     if !title.is_empty() {
         push_b(&mut buf, b"<text x=\"");
         buf.extend_from_slice((opts.width / 2).to_string().as_bytes());
-        push_b(&mut buf, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-weight=\"700\" font-size=\"15\" fill=\"#1a202c\">");
+        push_b(&mut buf, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-weight=\"700\" font-size=\"15\" fill=\"#1a202c\" class=\"sp-ttl\">");
         crate::plot::statistical::common::escape_xml(&mut buf, title);
         push_b(&mut buf, b"</text>");
     }
