@@ -117,12 +117,19 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
         push_i(&mut buf, i as i32);
         push_b(&mut buf, b"\"/>");
 
-        let lx = layout.x[i] + cfg.node_width as f64 + 4.0;
+        let right_half = layout.x[i] + cfg.node_width as f64 / 2.0 > cfg.width as f64 / 2.0;
+        let (lx, anchor): (f64, &[u8]) = if right_half {
+            (layout.x[i] - 4.0, b"end")
+        } else {
+            (layout.x[i] + cfg.node_width as f64 + 4.0, b"start")
+        };
         let ly = layout.y[i] + layout.h[i] / 2.0 + 4.0;
         push_b(&mut buf, b"<text x=\"");
         push_f2(&mut buf, lx);
         push_b(&mut buf, b"\" y=\"");
         push_f2(&mut buf, ly);
+        push_b(&mut buf, b"\" text-anchor=\"");
+        push_b(&mut buf, anchor);
         push_b(&mut buf, b"\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#374151\">");
         escape_xml(&mut buf, &cfg.labels[i]);
         push_b(&mut buf, b"</text>");
