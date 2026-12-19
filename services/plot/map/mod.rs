@@ -6,6 +6,7 @@ pub mod choropleth;
 pub mod contour_map;
 pub mod flow_map;
 pub mod graticule_map;
+pub mod inset;
 pub mod projections;
 pub mod regions;
 pub mod svg_parser;
