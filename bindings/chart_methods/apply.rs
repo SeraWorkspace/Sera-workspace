@@ -575,8 +575,8 @@ pub(crate) fn apply_pct_of_total(html: String, decimals: i32, color: &str) -> St
         json_str(color)
     );
     let snippet = format!(
-        "<script>{}window.__sp_pct_of_total__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_PCT_OF_TOTAL_JS
+        "<script>{}{}window.__sp_pct_of_total__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_PCT_OF_TOTAL_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
