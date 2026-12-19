@@ -4,6 +4,32 @@ use crate::html::hover::{html_id, html_suffix, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, push_b, push_f2, push_i};
 use std::f64::consts::PI;
 
+const EDGE: f64 = 12.0;
+const TITLE_SPACE: f64 = 28.0;
+const LEAF_PAD: f64 = 6.0;
+
+fn fit_into(nodes: &mut [TreeNode], blob_r: &mut [f64], roots: &[usize], w: f64, h: f64) {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for (i, nd) in nodes.iter().enumerate() {
+        let pad = if roots.contains(&i) { blob_r[i] } else { LEAF_PAD };
+        x0 = x0.min(nd.x - pad);
+        x1 = x1.max(nd.x + pad);
+        y0 = y0.min(nd.y - pad);
+        y1 = y1.max(nd.y + pad);
+    }
+    let (aw, ah) = (w - 2.0 * EDGE, h - TITLE_SPACE - EDGE);
+    let s = (aw / (x1 - x0).max(1.0)).min(ah / (y1 - y0).max(1.0)).min(1.0);
+    let (bx, by) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+    let (tx, ty) = (w / 2.0, TITLE_SPACE + ah / 2.0);
+    for nd in nodes.iter_mut() {
+        nd.x = tx + (nd.x - bx) * s;
+        nd.y = ty + (nd.y - by) * s;
+    }
+    for r in blob_r.iter_mut() {
+        *r *= s;
+    }
+}
+
 fn place_subtree(nodes: &mut [TreeNode], i: usize, cx: f64, cy: f64, r: f64) {
     let kids = nodes[i].children.clone();
     let m = kids.len();
@@ -63,6 +89,7 @@ pub fn render(cfg: &DendrogramConfig) -> String {
         blob_r[r] = 26.0 + (sz / max_size).sqrt() * 78.0;
         place_subtree(&mut nodes, r, hx, hy, blob_r[r] * 0.72);
     }
+    fit_into(&mut nodes, &mut blob_r, &roots, w, h);
 
     let hid = html_id();
     let mut buf = Vec::<u8>::with_capacity(n * 260 + 8192);
