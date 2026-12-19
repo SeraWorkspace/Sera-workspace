@@ -13,15 +13,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
     let max_val = values.iter().cloned().fold(1e-9_f64, f64::max);
 
     let mut svg = String::with_capacity(16_384);
-    svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"");
-    svg.push_str(&cfg.width.to_string());
-    svg.push_str("\" height=\"");
-    svg.push_str(&cfg.height.to_string());
-    svg.push_str("\" viewBox=\"0 0 ");
-    svg.push_str(&cfg.width.to_string());
-    svg.push(' ');
-    svg.push_str(&cfg.height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
+    svg.push_str(&crate::plot::map::inset::svg_open(cfg.width, cfg.height, 0));
 
     for shape in world_data::all_countries() {
         for poly in world_data::normalized_polygons(shape) {
@@ -87,6 +79,6 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         ));
     }
 
-    svg.push_str("</svg>");
+    crate::plot::map::inset::svg_close(&mut svg, cfg.width, cfg.title);
     crate::html::hover::build_chart_html(cfg.title, &svg, "[]")
 }
