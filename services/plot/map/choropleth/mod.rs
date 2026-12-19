@@ -197,6 +197,7 @@ pub fn build_choropleth(input: &str) -> String {
         center_lat: o.center_lat,
         center_lon: o.center_lon,
         projection: o.projection.as_deref().and_then(crate::plot::map::projections::Projection::from_key),
+        layers: o.geo_layers.as_deref().unwrap_or(&[]),
     };
     apply(render_choropleth_html(&cfg), &o)
 }
@@ -217,6 +218,16 @@ mod tests {
         let robinson = build_choropleth(r#"{"title":"t","labels":["FRA","DEU"],"values":[1.0,2.0],"projection":"robinson"}"#);
         assert_eq!(flat.matches("data-idx").count(), robinson.matches("data-idx").count());
         assert_ne!(flat, robinson);
+    }
+
+    #[test]
+    fn geo_layers_draw_points_and_arcs_on_flat_and_projected_maps() {
+        let layers = r#""geo_layers":[{"kind":"points","lat":[48.8,35.7],"lon":[2.3,139.7],"labels":["Paris","Tokyo"]},{"kind":"lines","from_lat":[48.8],"from_lon":[2.3],"to_lat":[35.7],"to_lon":[139.7]}]"#;
+        for extra in ["", r#","projection":"robinson""#] {
+            let html = build_choropleth(&format!(r#"{{"title":"t","labels":["FRA"],"values":[1.0],{layers}{extra}}}"#));
+            assert_eq!(html.matches("sp-geo-layer").count(), 2, "{extra}");
+            assert!(html.contains("<title>Tokyo</title>"), "{extra}");
+        }
     }
 
     #[test]
