@@ -50,7 +50,7 @@ pub fn render(cfg: &LineConfig) -> String {
     if !cfg.title.is_empty() {
         push_b(&mut b, b"<text x=\"");
         push_i(&mut b, total_w / 2);
-        push_b(&mut b, b"\" y=\"18\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1a202c\">");
+        push_b(&mut b, b"\" y=\"18\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1a202c\" class=\"sp-ttl\">");
         escape_xml(&mut b, cfg.title);
         push_b(&mut b, b"</text>");
     }
