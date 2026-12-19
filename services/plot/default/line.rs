@@ -201,7 +201,7 @@ pub fn render_lines_html(
     if !title.is_empty() {
         push_b(&mut b, b"<text x=\"");
         push_i(&mut b, width / 2);
-        push_b(&mut b, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1a202c\">");
+        push_b(&mut b, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1a202c\" class=\"sp-ttl\">");
         escape_xml(&mut b, title);
         push_b(&mut b, b"</text>");
     }
