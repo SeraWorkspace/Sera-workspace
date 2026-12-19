@@ -196,6 +196,7 @@ pub fn build_choropleth(input: &str) -> String {
         diverging_midpoint: o.diverging_midpoint.unwrap_or(0.0),
         center_lat: o.center_lat,
         center_lon: o.center_lon,
+        projection: o.projection.as_deref().and_then(crate::plot::map::projections::Projection::from_key),
     };
     apply(render_choropleth_html(&cfg), &o)
 }
@@ -208,6 +209,14 @@ mod tests {
     fn build_choropleth_defaults_to_world_and_still_matches_iso_country_codes() {
         let out = build_choropleth(r#"{"title":"t","labels":["FRA","DEU"],"values":[1.0,2.0]}"#);
         assert!(out.contains("<svg"), "expected a real svg for the default world map: {out}");
+    }
+
+    #[test]
+    fn a_projection_option_reprojects_the_flat_map() {
+        let flat = build_choropleth(r#"{"title":"t","labels":["FRA","DEU"],"values":[1.0,2.0]}"#);
+        let robinson = build_choropleth(r#"{"title":"t","labels":["FRA","DEU"],"values":[1.0,2.0],"projection":"robinson"}"#);
+        assert_eq!(flat.matches("data-idx").count(), robinson.matches("data-idx").count());
+        assert_ne!(flat, robinson);
     }
 
     #[test]
