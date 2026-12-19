@@ -5,7 +5,7 @@ use crate::plot::{apply_bg3d, parse_all};
 const CELL_CAP: usize = 40 * 40 * 40;
 const DEFAULT_SURFACES: usize = 4;
 const DEFAULT_OPACITY: f64 = 0.28;
-const SLICE_OPACITY: f64 = 0.9;
+const SLICE_OPACITY: f64 = 1.0;
 
 type P3 = (f64, f64, f64);
 
@@ -327,6 +327,32 @@ mod tests {
         assert!(g.xs.len() < 50 && g.valid());
         assert_eq!((g.xs[0], *g.xs.last().unwrap()), (-2.0, 2.0));
         assert_eq!(g.field.len(), g.xs.len() * g.ys.len() * g.zs.len());
+    }
+
+    fn dense_json(n: usize, extra: &str) -> String {
+        let g = sphere(n);
+        let list = |v: &[f64]| v.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(",");
+        format!(r#"{{"title":"Volume","x":[{}],"y":[{}],"z":[{}],"field":[{}]{extra}}}"#, list(&g.xs), list(&g.ys), list(&g.zs), list(&g.field))
+    }
+
+    #[test]
+    fn a_dense_grid_crosses_the_webgl_triangle_threshold() {
+        let html = build_volume_chart(&dense_json(24, r#","surface_count":3"#));
+        let ti = &html[html.find("var TI=[").unwrap() + 8..];
+        assert!(ti[..ti.find(']').unwrap()].split(',').count() / 3 > 4000);
+        assert!(html.contains("rMeshGL"));
+    }
+
+    #[test]
+    #[ignore]
+    fn write_preview_assets() {
+        for entry in crate::plot::chart_demo_registry::iter_entries() {
+            if entry.file.replace('\\', "/").ends_with("_3d/volume.rs") {
+                std::fs::write("docs/previews/volume.html", crate::plot::chart_demo_registry::render_demo_html(entry).expect("demo html")).unwrap();
+            }
+        }
+        std::fs::write("docs/previews/volume-dense.html", build_volume_chart(&dense_json(24, r#","surface_count":3,"caps":true"#))).unwrap();
+        std::fs::write("docs/previews/volume-slices.html", build_volume_chart(&dense_json(16, r#","surface_count":2,"slices":["z","x"]"#))).unwrap();
     }
 
     #[test]
