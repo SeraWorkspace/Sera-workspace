@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   regenerate:
@@ -38,18 +39,16 @@ jobs:
       - name: Generate graph
         run: LD_PRELOAD="${{ steps.sera_ext.outputs.path }}" python tools/commit_history.py
 
-      - name: Commit and push if changed
+      - name: Open a pull request if the graph changed
+        env:
+          GH_TOKEN: ${{ secrets.REPO_PUSH_PAT || secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/commit-history.html docs/theme/images/commit-history-preview.png
           git diff --staged --quiet && exit 0
+          git switch -c automation/commit-history
           git commit -m "chore: weekly commit-history graph refresh"
-          for i in 1 2 3 4 5; do
-            if git push; then
-              exit 0
-            fi
-            git fetch origin main
-            git rebase origin/main
-          done
-          exit 1
+          git push --force origin automation/commit-history
+          gh pr view automation/commit-history --json state --jq .state 2>/dev/null | grep -qx OPEN && exit 0
+          gh pr create --base main --head automation/commit-history --title "chore: weekly commit-history graph refresh" --body "Automated weekly refresh of the commit-history graph."
