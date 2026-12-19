@@ -236,7 +236,7 @@ pub fn open_svg(buf: &mut Vec<u8>, cfg: &IcicleConfig, l: &Layout) {
     if !cfg.title.is_empty() {
         push_b(buf, b"<text x=\"");
         push_i(buf, cfg.width / 2);
-        push_b(buf, b"\" y=\"24\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#1a202c\">");
+        push_b(buf, b"\" y=\"24\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#1a202c\" class=\"sp-ttl\">");
         escape_xml(buf, cfg.title);
         push_b(buf, b"</text>");
     }
