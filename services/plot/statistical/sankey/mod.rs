@@ -29,6 +29,28 @@ pub fn render_sankey_html(cfg: &SankeyConfig) -> String {
     }
 }
 
+fn node_hover(labels: &[String], sources: &[i32], targets: &[i32], weights: &[f64]) -> Vec<crate::html::hover::HoverSlot> {
+    let n = labels.len();
+    let mut flow = vec![(0.0f64, 0.0f64); n];
+    for ((&s, &t), &w) in sources.iter().zip(targets).zip(weights) {
+        if let Some(f) = usize::try_from(s).ok().and_then(|s| flow.get_mut(s)) {
+            f.1 += w;
+        }
+        if let Some(f) = usize::try_from(t).ok().and_then(|t| flow.get_mut(t)) {
+            f.0 += w;
+        }
+    }
+    labels
+        .iter()
+        .zip(flow)
+        .map(|(label, (inflow, outflow))| {
+            crate::html::hover::HoverSlot::new(label.clone())
+                .kv("In", crate::plot::statistical::common::format_axis_label(inflow))
+                .kv("Out", crate::plot::statistical::common::format_axis_label(outflow))
+        })
+        .collect()
+}
+
 pub use build as build_sankey;
 
 #[crate::sera_alias("sankey", "sankeys", "sankey_chart", "sankey_diagram", "flow_chart")]
@@ -40,9 +62,14 @@ pub fn build(input: &str) -> String {
     let sources = o.edges_i.clone().unwrap_or_default();
     let targets = o.edges_j.clone().unwrap_or_default();
     let weights = o.edges_w.clone().unwrap_or_else(|| vec![1.0; sources.len()]);
-    let hover   = o.hj();
+    let hover   = Some(o.hj()).filter(|h| !h.is_empty()).unwrap_or_else(|| node_hover(&labels, &sources, &targets, &weights));
     let variant = SankeyVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
     let palette = o.pal();
+    let node_x = o.node_x.clone().unwrap_or_default();
+    let node_y = o.node_y.clone().unwrap_or_default();
+    let node_colors = o.node_colors.clone().unwrap_or_default();
+    let link_colors = o.link_colors.clone().unwrap_or_default();
+    let link_labels = o.link_labels.clone().unwrap_or_default();
 
     let html = render_sankey_html(&SankeyConfig {
         variant,
@@ -57,7 +84,25 @@ pub fn build(input: &str) -> String {
         height:     o.h(520),
         node_width: 18,
         node_gap:   10,
+        node_x:      &node_x,
+        node_y:      &node_y,
+        node_colors: &node_colors,
+        link_colors: &link_colors,
+        link_labels: &link_labels,
         ..SankeyConfig::default()
     });
     apply(html, &o)
+}
+#[cfg(test)]
+mod tests {
+    use super::build;
+
+    #[test]
+    fn styling_and_gappy_pins_reach_the_rendered_chart() {
+        let html = build(r##"{"title":"t","labels":["A","B","C"],"edges_i":[0,0],"edges_j":[1,2],"edges_w":[3,4],"node_y":[null,0.0,1.0],"node_colors":["#111111"],"link_colors":["#abcdef"],"link_labels":["",  "spill"]}"##);
+        assert!(html.contains("fill=\"#abcdef\""));
+        assert!(html.contains("fill=\"#111111\""));
+        assert!(html.contains("spill</title>"));
+        assert!(html.contains("\"In\""));
+    }
 }
