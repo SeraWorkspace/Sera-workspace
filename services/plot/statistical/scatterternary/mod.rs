@@ -77,3 +77,28 @@ pub fn build(input: &str) -> String {
     });
     apply(html, &o)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn axis_minimums_reach_the_renderer_through_the_builder() {
+        let html = build(r#"{"title":"t","x":[0.6,0.3],"y":[0.2,0.4],"z":[0.2,0.3],"a_min":0.2}"#);
+        assert!(html.contains(">36%<") && html.contains(">52%<"));
+    }
+
+    #[test]
+    #[ignore]
+    fn write_preview_assets() {
+        for entry in crate::plot::chart_demo_registry::iter_entries() {
+            let path = entry.file.replace('\\', "/");
+            if !path.contains("statistical/scatterternary/") {
+                continue;
+            }
+            let stem = path.rsplit('/').next().unwrap().trim_end_matches(".rs");
+            let html = crate::plot::chart_demo_registry::render_demo_html(entry).expect("demo html");
+            std::fs::write(format!("docs/previews/scatterternary-{stem}.html"), &html).unwrap();
+        }
+    }
+}
