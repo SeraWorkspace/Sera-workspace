@@ -32,7 +32,7 @@ More than **90% of the codebase has been written manually**.
 The documentation, however, was greatly assisted by Claude in order to provide a complete and accessible documentation as quickly as possible.
 
 Documentation:
-https://feur25.github.io/Sera/introduction.html
+https://seraworkspace.github.io/Sera-workspace/introduction.html
 
 ## Commit History
 
@@ -40,4 +40,4 @@ Every commit, packed by week, sized by lines changed, colored by insertions vs. 
 
 ![Commit history graph](docs/theme/images/commit-history-preview.png)
 
-**<a href="https://feur25.github.io/Sera/commit-history.html" target="_blank" rel="noopener">Open the live, interactive version →</a>**
+**<a href="https://seraworkspace.github.io/Sera-workspace/commit-history.html" target="_blank" rel="noopener">Open the live, interactive version →</a>**
