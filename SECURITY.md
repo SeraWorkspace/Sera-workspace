@@ -28,10 +28,10 @@ Please **do not open a public GitHub issue** for a suspected security
 vulnerability (XSS via chart output, a Rust panic/UB reachable from Python
 input, path traversal in `save()`/`export_*`/`canvas_save_named()`, etc.).
 
-Instead, open a [GitHub Security Advisory](https://github.com/feur25/Sera/security/advisories/new)
+Instead, open a [GitHub Security Advisory](https://github.com/SeraWorkspace/Sera-workspace/security/advisories/new)
 on this repository (Security tab → "Report a vulnerability"), or email the
 maintainer directly — contact details are on the
-[Support & Contact](https://feur25.github.io/Sera/about/support.html) page.
+[Support & Contact](https://seraworkspace.github.io/Sera-workspace/about/support.html) page.
 Include:
 
 - SeraPlot version (`sp.__version__`) and how it was installed (PyPI wheel,
