@@ -67,13 +67,17 @@ fn compute_layout_impl(
             in_edges[t].push(s);
         }
     }
+    let max_depth = n.saturating_sub(1);
     let mut changed = true;
-    while changed {
+    let mut passes = 0;
+    while changed && passes < n {
         changed = false;
+        passes += 1;
         for t in 0..n {
             for &s in &in_edges[t] {
-                if depth[s] + 1 > depth[t] {
-                    depth[t] = depth[s] + 1;
+                let d = (depth[s] + 1).min(max_depth);
+                if d > depth[t] {
+                    depth[t] = d;
                     changed = true;
                 }
             }
@@ -215,5 +219,15 @@ mod tests {
         let weights = vec![2.0, 3.0];
         let layout = compute_layout(2, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
         assert_eq!(layout.layers, vec![0, 1]);
+    }
+
+    #[test]
+    fn a_two_node_cycle_terminates_with_bounded_layers() {
+        let sources = vec![0, 1, 1];
+        let targets = vec![1, 0, 2];
+        let weights = vec![4.0, 2.0, 3.0];
+        let layout = compute_layout(3, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
+        assert_eq!(layout.layers.len(), 3);
+        assert!(layout.layers.iter().all(|&d| d < 3));
     }
 }
