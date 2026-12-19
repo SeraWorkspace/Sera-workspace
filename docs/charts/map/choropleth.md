@@ -30,6 +30,36 @@ Aliases: `sp.choropleth`, `sp.choropleths`, `sp.choropleth_map`, `sp.choropleth_
 
 <div data-sp-registry-table="regions"></div>
 
+## Projections
+
+`projection=` re-projects the flat variants (sequential, binned, diverging…) through real spherical math instead of the default Mercator artwork: `"equirectangular"`, `"mercator"`, `"natural_earth"`, `"robinson"`, `"equal_earth"`, `"albers"`, `"orthographic"`, `"polar"`. `center_lat` / `center_lon` override each projection's natural center. Works on every region set that exposes lat/lon (today `"world"`).
+
+```python
+sp.choropleth("GDP share", labels=codes, values=shares, projection="robinson")
+```
+
+<iframe class="sp-preview-frame" data-src="../../previews/choropleth-projection-robinson.html"></iframe>
+
+## Layers
+
+`geo_layers=` stacks extra layers on top of the map, all placed through the same projection as the base map:
+
+| `kind` | Fields | Draws |
+|---|---|---|
+| `"points"` | `lat`, `lon`, `size`, `labels`, `color`, `opacity` | circles sized by `size` (square-root scaled) |
+| `"lines"` | `from_lat`, `from_lon`, `to_lat`, `to_lon`, `width`, `labels`, `color`, `opacity` | great-circle arcs, split cleanly at the map seam |
+| `"geojson"` | `geojson`, `key`, `labels`, `values`, `colorscale`, `color`, `opacity` | any GeoJSON Feature / FeatureCollection (polygons, lines, points); features whose `key` (dot path, default `"id"`) matches a label are coloured by its value |
+
+```python
+sp.choropleth("GDP share", labels=codes, values=shares, projection="natural_earth",
+              geo_layers=[
+                  {"kind": "lines", "from_lat": [48.85], "from_lon": [2.35], "to_lat": [35.68], "to_lon": [139.69]},
+                  {"kind": "points", "lat": [48.85, 35.68], "lon": [2.35, 139.69], "labels": ["Paris", "Tokyo"]},
+              ])
+```
+
+<iframe class="sp-preview-frame" data-src="../../previews/choropleth-layers.html"></iframe>
+
 ## Parameters
 
 <div data-sp-registry-table="options" data-family="choropleth"></div>
@@ -160,6 +190,36 @@ Alias : `sp.choropleth`, `sp.choropleths`, `sp.choropleth_map`, `sp.choropleth_c
 ## Ensembles de régions
 
 <div data-sp-registry-table="regions"></div>
+
+## Projections
+
+`projection=` reprojette les variantes planes (sequential, binned, diverging…) avec une vraie trigonométrie sphérique au lieu du fond Mercator par défaut : `"equirectangular"`, `"mercator"`, `"natural_earth"`, `"robinson"`, `"equal_earth"`, `"albers"`, `"orthographic"`, `"polar"`. `center_lat` / `center_lon` remplacent le centre naturel de chaque projection. Fonctionne sur tout ensemble de régions qui expose lat/lon (aujourd'hui `"world"`).
+
+```python
+sp.choropleth("Part du PIB", labels=codes, values=parts, projection="robinson")
+```
+
+<iframe class="sp-preview-frame" data-src="../../previews/choropleth-projection-robinson.html"></iframe>
+
+## Couches
+
+`geo_layers=` empile des couches supplémentaires sur la carte, toutes placées avec la même projection que le fond :
+
+| `kind` | Champs | Dessine |
+|---|---|---|
+| `"points"` | `lat`, `lon`, `size`, `labels`, `color`, `opacity` | des cercles dimensionnés par `size` (échelle racine carrée) |
+| `"lines"` | `from_lat`, `from_lon`, `to_lat`, `to_lon`, `width`, `labels`, `color`, `opacity` | des arcs de grand cercle, coupés proprement à la couture de la carte |
+| `"geojson"` | `geojson`, `key`, `labels`, `values`, `colorscale`, `color`, `opacity` | toute Feature / FeatureCollection GeoJSON (polygones, lignes, points) ; les entités dont la `key` (chemin pointé, `"id"` par défaut) correspond à un label sont colorées par sa valeur |
+
+```python
+sp.choropleth("Part du PIB", labels=codes, values=parts, projection="natural_earth",
+              geo_layers=[
+                  {"kind": "lines", "from_lat": [48.85], "from_lon": [2.35], "to_lat": [35.68], "to_lon": [139.69]},
+                  {"kind": "points", "lat": [48.85, 35.68], "lon": [2.35, 139.69], "labels": ["Paris", "Tokyo"]},
+              ])
+```
+
+<iframe class="sp-preview-frame" data-src="../../previews/choropleth-layers.html"></iframe>
 
 ## Paramètres
 
