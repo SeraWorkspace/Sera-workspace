@@ -197,6 +197,10 @@ pub fn render_html_projected(
 
 pub fn render_html(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (u8, u8, u8)) -> String {
     use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
+    if let Some(p) = cfg.projection.filter(|_| cfg.region.to_latlon.is_some()) {
+        let (lat, lon) = p.default_center();
+        return render_html_projected(cfg, color_for, p, cfg.center_lat.unwrap_or(lat), cfg.center_lon.unwrap_or(lon));
+    }
     let n = cfg.values.len().min(cfg.labels.len());
     if n == 0 {
         return String::new();
