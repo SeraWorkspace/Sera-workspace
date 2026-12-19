@@ -156,6 +156,7 @@
           var cs = win.getComputedStyle(el);
           if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return;
           if (el.classList.contains("sp-bg")) return;
+          if (el.closest("[clip-path],[mask]") || cs.clipPath !== "none") return;
           var r = el.getBoundingClientRect();
           if (r.width === 0 && r.height === 0) return;
           if (r.left < box.left - 2 || r.top < box.top - 2 || r.right > box.right + 2 || r.bottom > box.bottom + 2) {
