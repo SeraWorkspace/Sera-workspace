@@ -73,7 +73,7 @@ pub fn to_html(cfg: &BubbleMapConfig, mut svg: String) -> String {
             auto_slots.push(HoverSlot::new(cfg.labels[i].clone()).kv("Valeur", format!("{:.2}", cfg.values[i])));
         }
     }
-    crate::plot::map::inset::svg_close(&mut svg);
+    crate::plot::map::inset::svg_close(&mut svg, cfg.width, cfg.title);
     let svg = svg.replace("data-index=\"", "data-idx=\"");
     let slots = if auto { &auto_slots } else { cfg.hover };
     build_chart_html(cfg.title, &svg, &slots_to_json(slots))
