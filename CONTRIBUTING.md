@@ -8,7 +8,7 @@ and hoping nothing's missed.
 
 ## Before you start
 
-- Open or find a [GitHub Issue](https://github.com/feur25/Sera/issues) describing the bug or
+- Open or find a [GitHub Issue](https://github.com/SeraWorkspace/Sera-workspace/issues) describing the bug or
   feature before writing code, so the work isn't duplicated or built on a misunderstanding of
   scope.
 - Check [ARCHITECTURE.md § Known inconsistencies](ARCHITECTURE.md#known-inconsistencies) first —
@@ -18,7 +18,7 @@ and hoping nothing's missed.
 ## Development setup
 
 ```bash
-git clone https://github.com/feur25/Sera.git
+git clone https://github.com/SeraWorkspace/Sera-workspace.git
 cd Sera
 
 # Rust
@@ -140,7 +140,7 @@ the `joint` family (see [ARCHITECTURE.md § 6](ARCHITECTURE.md#6-three-different
 
 ## Reporting bugs / proposing features
 
-Use [GitHub Issues](https://github.com/feur25/Sera/issues). Existing labels: `bug`,
+Use [GitHub Issues](https://github.com/SeraWorkspace/Sera-workspace/issues). Existing labels: `bug`,
 `enhancement`, `documentation`, `question`, `good first issue`, `help wanted`. Include:
 
 - what you called (method, chart family, variant) and what you expected,
