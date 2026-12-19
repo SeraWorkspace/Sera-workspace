@@ -264,6 +264,8 @@ declare namespace wasm_bindgen {
 
     export function buildViolin3dChart(input: string): string;
 
+    export function buildVolumeChart(input: string): string;
+
     export function buildVoxelsChart(input: string): string;
 
     export function buildWaterfall(input: string): string;
@@ -661,6 +663,7 @@ declare interface InitOutput {
     readonly buildVenn3dChart: (a: number, b: number) => [number, number];
     readonly buildViolin: (a: number, b: number) => [number, number];
     readonly buildViolin3dChart: (a: number, b: number) => [number, number];
+    readonly buildVolumeChart: (a: number, b: number) => [number, number];
     readonly buildVoxelsChart: (a: number, b: number) => [number, number];
     readonly buildWaterfall: (a: number, b: number) => [number, number];
     readonly buildWaterfall3dChart: (a: number, b: number) => [number, number];

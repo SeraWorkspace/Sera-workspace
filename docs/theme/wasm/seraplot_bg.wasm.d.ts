@@ -129,6 +129,7 @@ export const buildVenn: (a: number, b: number) => [number, number];
 export const buildVenn3dChart: (a: number, b: number) => [number, number];
 export const buildViolin: (a: number, b: number) => [number, number];
 export const buildViolin3dChart: (a: number, b: number) => [number, number];
+export const buildVolumeChart: (a: number, b: number) => [number, number];
 export const buildVoxelsChart: (a: number, b: number) => [number, number];
 export const buildWaterfall: (a: number, b: number) => [number, number];
 export const buildWaterfall3dChart: (a: number, b: number) => [number, number];
