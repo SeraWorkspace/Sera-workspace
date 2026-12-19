@@ -12,8 +12,8 @@ def main():
     ap.add_argument("--method", default="")
     ap.add_argument("--top", type=int, default=200)
     a = ap.parse_args()
-    data = json.load(open(a.result, encoding="utf-8"))
-    rows = data["results"]
+    with open(a.result, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh if line.strip()]
 
     if a.method:
         for r in rows:
@@ -28,7 +28,7 @@ def main():
         if r["verdict"] in GOOD:
             fams[r["method"]].add(r["family"])
 
-    total_fams = len(data["catalog"]["families"])
+    total_fams = len({r["family"] for r in rows})
     bad = [(m, sum(c[v] for v in BAD)) for m, c in per.items() if sum(c[v] for v in BAD)]
     bad.sort(key=lambda x: -x[1])
     print(f"== methods with failures ({len(bad)}) ==")
