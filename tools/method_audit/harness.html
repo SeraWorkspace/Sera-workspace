@@ -27,6 +27,8 @@
     return h.toString(16) + ":" + s.length;
   }
 
+  var GEO = ["rx", "ry", "d", "points", "r", "transform", "marker-end", "marker-start", "clip-path", "mask", "rotate"];
+
   function sp() { return wasm_bindgen; }
 
   function fingerprint(doc) {
@@ -48,7 +50,8 @@
         cs.fill, cs.stroke, cs.strokeWidth, cs.opacity, cs.color, cs.backgroundColor, cs.filter,
         cs.strokeDasharray, cs.fontSize, cs.fontWeight, cs.fontFamily.slice(0, 24), cs.backgroundImage.slice(0, 40),
         cs.boxShadow.slice(0, 40), cs.borderRadius, cs.textDecorationLine,
-        leaf ? (el.textContent || "").trim().slice(0, 40) : ""].join("|"));
+        leaf ? (el.textContent || "").trim().slice(0, 40) : "",
+        GEO.map(function (a) { var v = el.getAttribute(a); return v == null ? "" : (v.length > 60 ? hash(v) : v); }).join(",")].join("|"));
     }
     var svg = doc.querySelector("svg");
     if (svg) out.push("svgattr|" + ["role", "aria-label", "aria-describedby"].map(function (a) { return svg.getAttribute(a) || ""; }).join("|") + "|" + svg.querySelectorAll("title,desc").length);
@@ -114,11 +117,15 @@
       });
       return { families: fams, methods: methods, params: docs };
     },
-    base: function (family, variant) {
-      var key = family + "|" + variant;
+    base: function (family, variant, prelude) {
+      var key = family + "|" + variant + "|" + (prelude || []).join(",");
       var input = null, html = null;
       try { input = demoInput(family, variant); } catch (e) {}
       if (input) { try { html = sp().call(family, JSON.stringify(input)); } catch (e) { html = null; } }
+      (prelude || []).forEach(function (m) {
+        if (!html) return;
+        try { html = sp().applyChartMethod(html, m, "{}") || html; } catch (e) {}
+      });
       CUR = { key: key, html: html, n: input ? Object.keys(input).reduce(function (m, k) { return Array.isArray(input[k]) ? Math.max(m, input[k].length) : m; }, 0) || 3 : 3 };
       if (!html) return Promise.resolve({ ok: false });
       return load(html).then(function () { return { ok: true, n: CUR.n }; });
