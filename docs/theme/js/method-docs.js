@@ -72,21 +72,29 @@
     return fx.badge(d.name);
   }
 
-  function renderCard(d, l) {
-    return "<div class=\"cm-card\">" +
+  function renderPreviewToggle(d, l) {
+    if (d.category !== "chart_method") return "";
+    return "<details class=\"cm-ex\"><summary>" + (l === "fr" ? "Voir le graphique avec cette méthode" : "See the chart with this method") + "</summary>" +
+      "<div class=\"cm-ex-body\" data-ex-method=\"" + esc(d.name) + "\"></div></details>";
+  }
+
+  function renderCard(d, l, explorer) {
+    return "<div class=\"cm-card\" data-method=\"" + esc(d.name) + "\">" +
       "<div class=\"cm-name\"><code class=\"cm-fn\">" + esc(signature(d)) + "</code>" + renderAliases(d) + renderEffectsBadge(d) + "</div>" +
       "<div class=\"cm-desc\">" + esc(textFor(d, l)) + "</div>" +
       renderParams(d, l) +
+      (explorer ? renderPreviewToggle(d, l) : "") +
       "</div>";
   }
 
   function renderTable(el, l) {
     var rows = docsFor(el);
+    var explorer = el.getAttribute("data-explorer") === "true";
     if (!rows.length) {
       el.innerHTML = "<p class=\"cm-desc\">" + (l === "fr" ? "Aucune methode enregistree pour cette page." : "No registered method for this page.") + "</p>";
       return;
     }
-    el.innerHTML = rows.map(function (d) { return renderCard(d, l); }).join("");
+    el.innerHTML = rows.map(function (d) { return renderCard(d, l, explorer); }).join("");
   }
 
   var MODULE_ORDER = ["license", "streaming", "anomaly", "alerts", "bookmarks", "remote", "rate_limit", "history", "health", "secure", "report", "studio"];
