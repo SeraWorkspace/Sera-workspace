@@ -72,6 +72,6 @@ pub fn destination_point(lat0_deg: f64, lon0_deg: f64, dist_deg: f64, bearing_de
 
 pub fn to_html(cfg: &GraticuleMapConfig, mut svg: String, hover_json: &str) -> String {
     use crate::html::hover::build_chart_html;
-    crate::plot::map::inset::svg_close(&mut svg);
+    crate::plot::map::inset::svg_close(&mut svg, cfg.width, cfg.title);
     build_chart_html(cfg.title, &svg, hover_json)
 }
