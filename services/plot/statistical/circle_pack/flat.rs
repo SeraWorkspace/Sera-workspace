@@ -10,18 +10,20 @@ pub fn render(cfg: &CirclePackConfig) -> String {
     let total: f64 = cfg.values[..n].iter().sum();
     let max_r = (cfg.width.min(cfg.height) as f64 / 2.0 - 20.0).max(10.0);
 
-    let radii: Vec<f64> = cfg.values[..n].iter()
+    let raw: Vec<f64> = cfg.values[..n].iter()
         .map(|&v| (v / total.max(1.0)).sqrt() * max_r)
         .collect();
+    let raw_orbit = if n == 1 { 0.0 } else { max_r * 0.55 };
+    let reach = raw_orbit + raw.iter().cloned().fold(0.0, f64::max);
+    let fit = if reach > max_r { max_r / reach } else { 1.0 };
+    let radii: Vec<f64> = raw.iter().map(|r| r * fit).collect();
+    let orbit = raw_orbit * fit;
 
     let cx = cfg.width as f64 / 2.0;
     let cy = cfg.height as f64 / 2.0;
 
     let positions: Vec<(f64, f64)> = (0..n).map(|i| {
         let angle = 2.0 * std::f64::consts::PI * i as f64 / n as f64;
-        let orbit = if n == 1 { 0.0 } else {
-            max_r * 0.55
-        };
         (cx + orbit * angle.cos(), cy + orbit * angle.sin())
     }).collect();
 
