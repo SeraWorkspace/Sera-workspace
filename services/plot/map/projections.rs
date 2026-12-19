@@ -1,6 +1,6 @@
 use crate::plot::map::svg_parser::CountryShape;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Projection {
     Orthographic,
     Polar,
@@ -66,16 +66,30 @@ impl Projection {
         }
     }
 
-    fn seam(&self) -> Option<f64> {
-        match self {
-            Projection::Orthographic | Projection::Polar | Projection::Albers => None,
-            _ => Some(std::f64::consts::PI),
-        }
+    fn seam(&self) -> bool {
+        !matches!(self, Projection::Orthographic | Projection::Polar | Projection::Albers)
     }
 }
 
 fn wrap_lon(lon: f64) -> f64 {
     (lon + 180.0).rem_euclid(360.0) - 180.0
+}
+
+const SEAM_EDGE: f64 = 179.999;
+
+fn seamless(ring: &[(f64, f64)], center_lon: f64) -> Vec<(f64, f64)> {
+    let mut unwrapped: Vec<f64> = Vec::with_capacity(ring.len());
+    for &(_, lon) in ring {
+        let rel = lon - center_lon;
+        let next = match unwrapped.last() {
+            Some(&prev) => prev + wrap_lon(rel - prev),
+            None => wrap_lon(rel),
+        };
+        unwrapped.push(next);
+    }
+    let mean = unwrapped.iter().sum::<f64>() / unwrapped.len().max(1) as f64;
+    let shift = mean - wrap_lon(mean);
+    ring.iter().zip(unwrapped).map(|(&(lat, _), rel)| (lat, center_lon + (rel - shift).clamp(-SEAM_EDGE, SEAM_EDGE))).collect()
 }
 
 fn natural_earth(phi: f64, lam: f64) -> (f64, f64) {
@@ -158,23 +172,10 @@ pub fn project_shapes<'a>(
     for (i, shape) in shapes.iter().enumerate() {
         let mut shape_polys: Vec<Vec<[f64; 2]>> = Vec::with_capacity(shape.polygons.len());
         for poly in &shape.polygons {
-            let mut projected: Vec<[f64; 2]> = Vec::with_capacity(poly.len());
-            let mut visible = true;
-            for &[x, y] in poly {
-                let (lat, lon) = to_latlon(x, y);
-                match projection.project(lat, lon, center_lat, center_lon) {
-                    Some((px, _)) if projection.seam().zip(projected.last()).is_some_and(|(gap, last)| (px - last[0]).abs() > gap) => {
-                        visible = false;
-                        break;
-                    }
-                    Some((px, py)) => projected.push([px, py]),
-                    None => {
-                        visible = false;
-                        break;
-                    }
-                }
-            }
-            if visible && projected.len() >= 3 {
+            let ring: Vec<(f64, f64)> = poly.iter().map(|&[x, y]| to_latlon(x, y)).collect();
+            let ring = if projection.seam() { seamless(&ring, center_lon) } else { ring };
+            let projected: Option<Vec<[f64; 2]>> = ring.iter().map(|&(lat, lon)| projection.project(lat, lon, center_lat, center_lon).map(|(px, py)| [px, py])).collect();
+            if let Some(projected) = projected.filter(|p| p.len() >= 3) {
                 shape_polys.push(projected);
             }
         }
@@ -363,10 +364,23 @@ mod tests {
     }
 
     #[test]
-    fn a_polygon_crossing_the_seam_is_dropped_rather_than_smeared() {
+    fn a_ring_crossing_the_seam_stays_whole_and_is_pressed_onto_the_edge() {
         assert_eq!(wrap_lon(190.0), -170.0);
-        let (a, _) = Projection::Equirectangular.project(0.0, 179.0, 0.0, 0.0).unwrap();
-        let (b, _) = Projection::Equirectangular.project(0.0, -179.0, 0.0, 0.0).unwrap();
-        assert!((a - b).abs() > Projection::Equirectangular.seam().unwrap());
+        let ring = seamless(&[(60.0, 170.0), (60.0, 190.0), (70.0, -170.0), (70.0, 160.0)], 0.0);
+        assert_eq!(ring.len(), 4);
+        assert!(ring.iter().all(|&(_, lon)| (150.0..=SEAM_EDGE).contains(&lon)));
+        let xs: Vec<f64> = ring.iter().map(|&(lat, lon)| Projection::Equirectangular.project(lat, lon, 0.0, 0.0).unwrap().0).collect();
+        assert!(xs.windows(2).all(|w| (w[0] - w[1]).abs() < 0.5));
+    }
+
+    #[test]
+    fn russia_survives_every_seam_projection() {
+        let russia = crate::plot::map::world_data::lookup_country("RU").unwrap();
+        for p in [Projection::Equirectangular, Projection::Mercator, Projection::NaturalEarth, Projection::Robinson, Projection::EqualEarth] {
+            let raw = project_shapes(&[russia], crate::plot::map::world_data::svg_to_latlon, p, 0.0, 0.0);
+            let points: usize = raw.iter().flat_map(|(_, ps)| ps.iter().map(Vec::len)).sum();
+            let total: usize = russia.polygons.iter().map(Vec::len).sum();
+            assert_eq!(points, total, "{p:?}");
+        }
     }
 }
