@@ -26,6 +26,7 @@ pub enum ComponentKind {
     Slider,
     Checkbox,
     Text,
+    ChartEvent,
 }
 
 impl ComponentKind {
@@ -34,6 +35,11 @@ impl ComponentKind {
             ComponentKind::Slider => raw.parse::<f64>().unwrap_or(0.0).into_py(py),
             ComponentKind::Checkbox => (raw == "true").into_py(py),
             ComponentKind::Text => raw.into_py(py),
+            ComponentKind::ChartEvent => py
+                .import_bound("json")
+                .and_then(|json| json.call_method1("loads", (raw,)))
+                .map(|v| v.unbind())
+                .unwrap_or_else(|_| py.None()),
         }
     }
 }
@@ -117,9 +123,11 @@ impl AppState {
             }
         }
         self.component_html.insert(id.to_string(), html);
+        self.kinds.entry(id.to_string()).or_insert(ComponentKind::ChartEvent);
     }
 
     pub fn add_callback(&mut self, inputs: Vec<String>, output: &str, handler: PyObject) {
+        self.kinds.entry(output.to_string()).or_insert(ComponentKind::ChartEvent);
         self.callbacks.push(RegisteredCallback { input_ids: inputs, output_id: output.to_string(), handler });
     }
 
@@ -387,5 +395,28 @@ mod live_update_dom_id_tests {
         let parsed: serde_json::Value = serde_json::from_str(json).unwrap();
         assert_eq!(parsed["chart-wrap"], "<div><script>var a=1;</script><!-- x --></div>");
         assert!(page.contains("id=\"chart-wrap\""));
+    }
+
+    #[test]
+    fn a_chart_output_used_as_an_input_hands_python_the_event_as_a_dict() {
+        pyo3::prepare_freethreaded_python();
+        Python::with_gil(|py| {
+            let state = Mutex::new(AppState::new("Test"));
+            {
+                let mut s = state.lock().unwrap();
+                s.set_output("chart", "<svg></svg>".to_string());
+                s.set_output("detail", "<p></p>".to_string());
+                let handler: PyObject = py
+                    .eval_bound("lambda ev: '<p>' + ev['type'] + ':' + ev['label'] + ':' + str(ev['idx']) + '</p>' if ev else '<p>none</p>'", None, None)
+                    .unwrap()
+                    .into();
+                s.add_callback(vec!["chart".to_string()], "detail", handler);
+            }
+            let session = EventDispatcher::open_session(&state);
+            let updates = EventDispatcher::on_event(&state, session, "chart", r#"{"type":"click","idx":2,"label":"Gamma","value":25,"data":{}}"#);
+            assert_eq!(updates, vec![("detail-wrap".to_string(), "<p>click:Gamma:2</p>".to_string())]);
+            let updates = EventDispatcher::on_event(&state, session, "chart", "not json");
+            assert_eq!(updates[0].1, "<p>none</p>");
+        });
     }
 }
