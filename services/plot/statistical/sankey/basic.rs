@@ -64,16 +64,26 @@ fn render_impl(cfg: &SankeyConfig, minimal: bool, sorted: bool) -> String {
 
     let mut src_offset = vec![0.0f64; n];
     let mut tgt_offset = vec![0.0f64; n];
+    let mut throughput = vec![0.0f64; n];
+    let mut inflow = vec![0.0f64; n];
+    for k in 0..e {
+        let (s, t) = (cfg.sources[k] as usize, cfg.targets[k] as usize);
+        if s < n && t < n {
+            throughput[s] += cfg.weights[k];
+            inflow[t] += cfg.weights[k];
+        }
+    }
+    for i in 0..n {
+        throughput[i] = throughput[i].max(inflow[i]).max(1e-12);
+    }
 
     for k in 0..e {
         let s = cfg.sources[k] as usize;
         let t = cfg.targets[k] as usize;
         if s >= n || t >= n { continue; }
         let w = cfg.weights[k];
-        let total_src: f64 = (0..e).filter(|&i| cfg.sources[i] as usize == s).map(|i| cfg.weights[i]).sum();
-        let total_tgt: f64 = (0..e).filter(|&i| cfg.targets[i] as usize == t).map(|i| cfg.weights[i]).sum();
-        let src_h = layout.h[s] * w / total_src.max(1.0);
-        let tgt_h = layout.h[t] * w / total_tgt.max(1.0);
+        let src_h = layout.h[s] * w / throughput[s];
+        let tgt_h = layout.h[t] * w / throughput[t];
 
         let y0 = layout.y[s] + src_offset[s];
         let y1 = layout.y[t] + tgt_offset[t];
