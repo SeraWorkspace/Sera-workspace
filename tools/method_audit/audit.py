@@ -1,4 +1,5 @@
 import argparse
+import collections
 import json
 import os
 import sys
@@ -81,50 +82,120 @@ def verdict(apply_res, static, hover):
     return "no_effect"
 
 
-def worker(url, jobs, catalog, methods, results, lock, progress):
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        ctx = browser.new_context(viewport={"width": 1000, "height": 760})
-        page = ctx.new_page()
-        page.clock.install()
-        page.goto(url, wait_until="load")
-        page.evaluate("() => H.init()")
+class Session:
+    def __init__(self, pw, url):
+        self.pw = pw
+        self.url = url
+        self.browser = None
+        self.page = None
+
+    def start(self):
+        self.close()
+        self.browser = self.pw.chromium.launch()
+        ctx = self.browser.new_context(viewport={"width": 1000, "height": 760})
+        self.page = ctx.new_page()
+        self.page.set_default_timeout(30000)
+        self.page.clock.install()
+        self.page.goto(self.url, wait_until="load")
+        self.page.evaluate("() => H.init()")
+
+    def close(self):
+        try:
+            if self.browser:
+                self.browser.close()
+        except Exception:
+            pass
+        self.browser = None
+
+    def baseline(self, family, variant):
+        pg = self.page
+        base = pg.evaluate("([f, v]) => H.base(f, v)", [family, variant])
+        if not base.get("ok"):
+            return None
+        pg.clock.run_for(4000)
+        pg.evaluate("() => H.snapBase('static')")
+        pg.evaluate("() => H.hover()")
+        pg.clock.run_for(600)
+        pg.evaluate("() => H.snapBase('hover')")
+        return base.get("n", 3)
+
+    def cell(self, method, args):
+        pg = self.page
+        res = pg.evaluate("([m, a]) => H.apply(m, a)", [method, json.dumps(args)])
+        static = hover = None
+        if res.get("status") == "applied":
+            pg.clock.run_for(4000)
+            static = pg.evaluate("() => H.measure('static')")
+            if static["d"] == 0:
+                pg.evaluate("() => H.hover()")
+                pg.clock.run_for(600)
+                hover = pg.evaluate("() => H.measure('hover')")
+        row = {"method": method, "verdict": verdict(res, static or {}, hover), "args": args}
+        if res.get("msg"):
+            row["msg"] = res["msg"]
+        if static and static.get("errs"):
+            row["errs"] = static["errs"]
+        return row
+
+
+class Sink:
+    def __init__(self, path):
+        self.path = path
+        self.lock = threading.Lock()
+        self.done = set()
+        self.count = 0
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    self.done.add((r["family"], r["variant"], r["method"]))
+        self.fh = open(path, "a", encoding="utf-8")
+
+    def write(self, row):
+        with self.lock:
+            self.fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            self.fh.flush()
+            self.count += 1
+
+
+def worker(url, jobs, catalog, methods, sink):
+    with sync_playwright() as pw:
+        s = Session(pw, url)
+        s.start()
         for family, variant in jobs:
-            base = page.evaluate("([f, v]) => H.base(f, v)", [family, variant])
-            if not base.get("ok"):
-                with lock:
-                    for m in methods:
-                        results.append({"family": family, "variant": variant, "method": m, "verdict": "base_fail"})
-                    progress[0] += len(methods)
+            todo = [m for m in methods if (family, variant, m) not in sink.done]
+            if not todo:
                 continue
-            n = base.get("n", 3)
-            page.clock.run_for(4000)
-            page.evaluate("() => H.snapBase('static')")
-            page.evaluate("() => H.hover()")
-            page.clock.run_for(600)
-            page.evaluate("() => H.snapBase('hover')")
-            for m in methods:
+            try:
+                n = s.baseline(family, variant)
+            except Exception as e:
+                s.start()
+                for m in todo:
+                    sink.write({"family": family, "variant": variant, "method": m, "verdict": "harness_crash", "msg": str(e)[:160]})
+                continue
+            if n is None:
+                for m in todo:
+                    sink.write({"family": family, "variant": variant, "method": m, "verdict": "base_fail"})
+                continue
+            for i, m in enumerate(todo):
                 args = args_for(m, catalog["params"].get(m), n)
-                res = page.evaluate("([m, a]) => H.apply(m, a)", [m, json.dumps(args)])
-                static = hover = None
-                if res.get("status") == "applied":
-                    page.clock.run_for(4000)
-                    static = page.evaluate("() => H.measure('static')")
-                    if static["d"] == 0:
-                        page.evaluate("() => H.hover()")
-                        page.clock.run_for(600)
-                        hover = page.evaluate("() => H.measure('hover')")
-                v = verdict(res, static or {}, hover) if static or res.get("status") != "applied" else "no_measure"
-                row = {"family": family, "variant": variant, "method": m, "verdict": v, "args": args}
-                if res.get("msg"):
-                    row["msg"] = res["msg"]
-                if static and static.get("errs"):
-                    row["errs"] = static["errs"]
-                with lock:
-                    results.append(row)
-                    progress[0] += 1
-            page.evaluate("() => H.reloadBase()")
-        browser.close()
+                try:
+                    row = s.cell(m, args)
+                except Exception as e:
+                    row = {"method": m, "verdict": "harness_crash", "args": args, "msg": str(e)[:160]}
+                    s.start()
+                    try:
+                        if s.baseline(family, variant) is None:
+                            break
+                    except Exception:
+                        s.start()
+                        break
+                row.update({"family": family, "variant": variant})
+                sink.write(row)
+        s.close()
 
 
 def main():
@@ -137,42 +208,43 @@ def main():
     ap.add_argument("--first-variant-only", action="store_true")
     a = ap.parse_args()
 
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        pg = b.new_page()
-        pg.goto(a.url, wait_until="load")
-        pg.evaluate("() => H.init()")
-        catalog = pg.evaluate("() => H.catalog()")
-        b.close()
+    with sync_playwright() as pw:
+        s = Session(pw, a.url)
+        s.start()
+        catalog = s.page.evaluate("() => H.catalog()")
+        s.close()
 
     canonical = [m for m in catalog["methods"] if m in catalog["params"]]
     methods = [m for m in canonical if not a.methods or m in a.methods.split(",")]
     fams = {f: v for f, v in catalog["families"].items() if not a.families or f in a.families.split(",")}
     jobs = [(f, vs[0]) for f, vs in fams.items()] if a.first_variant_only else [(f, v) for f, vs in fams.items() for v in vs]
     total = len(jobs) * len(methods)
-    print(f"families={len(fams)} jobs={len(jobs)} methods={len(methods)} cells={total}", flush=True)
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    sink = Sink(a.out)
+    print(f"families={len(fams)} jobs={len(jobs)} methods={len(methods)} cells={total} resumed={len(sink.done)}", flush=True)
 
-    buckets = [jobs[i::a.workers] for i in range(a.workers)]
-    results, lock, progress = [], threading.Lock(), [0]
+    stop = threading.Event()
 
     def report():
-        while progress[0] < total:
-            threading.Event().wait(30)
-            print(f"progress {progress[0]}/{total}", flush=True)
+        while not stop.wait(30):
+            print(f"progress {len(sink.done) + sink.count}/{total}", flush=True)
 
     threading.Thread(target=report, daemon=True).start()
+    buckets = [jobs[i::a.workers] for i in range(a.workers)]
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
-        futs = [ex.submit(worker, a.url, b, catalog, methods, results, lock, progress) for b in buckets if b]
+        futs = [ex.submit(worker, a.url, b, catalog, methods, sink) for b in buckets if b]
         for f in futs:
-            f.result()
+            try:
+                f.result()
+            except Exception as e:
+                print(f"worker failed: {e}", flush=True)
+    stop.set()
 
-    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    with open(a.out, "w", encoding="utf-8") as fh:
-        json.dump({"catalog": {"families": fams, "methods": methods}, "results": results}, fh, ensure_ascii=False)
-    counts = {}
-    for r in results:
-        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
-    print(json.dumps(counts, indent=1))
+    counts = collections.Counter()
+    with open(a.out, encoding="utf-8") as fh:
+        for line in fh:
+            counts[json.loads(line)["verdict"]] += 1
+    print(json.dumps(dict(counts), indent=1))
 
 
 if __name__ == "__main__":
