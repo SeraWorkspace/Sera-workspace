@@ -13,10 +13,10 @@ const TITLE_SPACE: f64 = 34.0;
 const LEGEND_SPACE: f64 = 46.0;
 const SPOKE_REACH: f64 = 1.05;
 
-fn disc(w: f64, h: f64) -> (f64, f64, f64) {
+fn disc(w: f64, h: f64, pad: f64) -> (f64, f64, f64) {
     let top = TITLE_SPACE;
     let bottom = h - LEGEND_SPACE;
-    let r = (w.min(h) * 0.46).min((bottom - top) / 2.0 / SPOKE_REACH).max(10.0);
+    let r = (w.min(h) * 0.46 - pad).min((bottom - top) / 2.0 / SPOKE_REACH - pad).max(10.0);
     (w / 2.0, (top + bottom) / 2.0, r)
 }
 
@@ -49,7 +49,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
     let w = cfg.width;
     let h = cfg.height;
     let side = w.min(h) as f64;
-    let (cx, cy, outer_r) = disc(w as f64, h as f64);
+    let (cx, cy, outer_r) = disc(w as f64, h as f64, cfg.max_size);
     let inner_r = side * 0.03;
 
     let mut min_a = f64::INFINITY;
@@ -225,7 +225,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
     if !cfg.title.is_empty() {
         push_b(&mut buf, b"<text x=\"");
         push_f2(&mut buf, cx);
-        push_b(&mut buf, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"system-ui,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#1e293b\" letter-spacing=\"3\">");
+        push_b(&mut buf, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"system-ui,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#1e293b\" letter-spacing=\"3\" class=\"sp-ttl\">");
         escape_xml(&mut buf, cfg.title);
         push_b(&mut buf, b"</text>");
     }
@@ -334,7 +334,7 @@ mod tests {
         let c = cfg(&x, &sizes, &cats, &colv);
         let w = c.width as f64;
         let h = c.height as f64;
-        let (cx, cy, outer_r) = disc(w, h);
+        let (cx, cy, outer_r) = disc(w, h, c.max_size);
         let (ax, ay) = polar_point(cx, cy, CLUSTER_A_ANGLE, outer_r);
         let (bx, by) = polar_point(cx, cy, CLUSTER_B_ANGLE, outer_r);
         let dist_a = ((ax - cx).powi(2) + (ay - cy).powi(2)).sqrt();
