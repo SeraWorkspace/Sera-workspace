@@ -1,4 +1,4 @@
-use crate::plot::statistical::_3d::mesh3d::{merge_meshes, render_mesh3d_html};
+use crate::plot::statistical::_3d::mesh3d::{merge_meshes, render_painted_mesh3d_html, MeshPaint};
 use crate::plot::{apply_bg3d, parse_all};
 
 pub type FieldSample = (f64, f64, f64, f64, f64, f64);
@@ -165,8 +165,20 @@ pub fn tube_mesh(
     (verts, tris)
 }
 
+pub fn seeds(starts: Option<&crate::plot::chart_input::Seeds>, samples: &[FieldSample]) -> Vec<(f64, f64, f64)> {
+    match starts {
+        Some(s) if !s.x.is_empty() && s.x.len() == s.y.len() && s.y.len() == s.z.len() => (0..s.x.len()).map(|i| (s.x[i], s.y[i], s.z[i])).collect(),
+        _ => samples.iter().map(|&(x, y, z, ..)| (x, y, z)).collect(),
+    }
+}
+
+pub fn speed(p: (f64, f64, f64), samples: &[FieldSample]) -> f64 {
+    let (u, v, w) = idw_field(p, samples);
+    (u * u + v * v + w * w).sqrt()
+}
+
 #[crate::chart_demo("x=[0,0,0], y=[0,0,0], z=[0,1,2], u=[0,0,0], v=[0,0,0], w=[1,1,1], tube_radius=0.3")]
-#[crate::params(paramsList["title", "x", "y", "z", "u", "v", "w", "tube_radius", "n_steps", "x_label", "y_label", "z_label", "bg_color", "scene", "width", "height"])]
+#[crate::params(paramsList["title", "x", "y", "z", "u", "v", "w", "starts", "tube_radius", "n_steps", "colorscale", "x_label", "y_label", "z_label", "bg_color", "scene", "width", "height"])]
 #[crate::sera_alias("streamtube", "stream_tube", "streamtube_chart", "flow_tube")]
 #[crate::sera_builder]
 pub fn build_streamtube_chart(input: &str) -> String {
@@ -199,24 +211,30 @@ pub fn build_streamtube_chart(input: &str) -> String {
     let radius = o.tube_radius.unwrap_or(diag * 0.02).max(1e-6);
     let sides = 8;
 
-    let fragments: Vec<_> = (0..n)
-        .map(|i| {
-            let seed = (xs[i], ys[i], zs[i]);
+    let mut values = Vec::new();
+    let fragments: Vec<_> = seeds(o.starts.as_ref(), &samples)
+        .into_iter()
+        .map(|seed| {
             let centerline = rk4_streamline(seed, &samples, h, n_steps);
             let frames = rmf_frames(&centerline);
-            tube_mesh(&centerline, &frames, radius, sides)
+            let mesh = tube_mesh(&centerline, &frames, radius, sides);
+            let ring = mesh.0.len() / centerline.len().max(1);
+            values.extend(centerline.iter().take(mesh.0.len() / ring.max(1)).flat_map(|&p| std::iter::repeat_n(speed(p, &samples), ring)));
+            mesh
         })
         .collect();
     let (xv, yv, zv, tri) = merge_meshes(fragments);
+    let colorscale = o.colorscale.clone().unwrap_or_default();
+    let alphas: Vec<f64> = Vec::new();
     let bg_str = o.bg_str();
     apply_bg3d(
-        render_mesh3d_html(
+        render_painted_mesh3d_html(
             title,
             &xv,
             &yv,
             &zv,
             &tri,
-            false,
+            &MeshPaint { values: &values, alphas: &alphas, opacity: o.opacity.unwrap_or(1.0), colorscale: &colorscale },
             (&o.xl(), &o.yl(), &o.zl()),
             o.w(900),
             o.h(560),
@@ -240,6 +258,22 @@ inventory::submit! {
 #[cfg(test)]
 mod streamtube_tests {
     use super::*;
+
+    #[test]
+    fn explicit_starts_replace_the_sample_seeds() {
+        let samples = vec![(0.0, 0.0, 0.0, 1.0, 0.0, 0.0), (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)];
+        let starts = crate::plot::chart_input::Seeds { x: vec![5.0], y: vec![6.0], z: vec![7.0] };
+        assert_eq!(seeds(Some(&starts), &samples), vec![(5.0, 6.0, 7.0)]);
+        assert_eq!(seeds(None, &samples).len(), 2);
+    }
+
+    #[test]
+    fn tubes_are_painted_by_local_speed() {
+        let html = build_streamtube_chart(r#"{"title":"s","x":[0,0,0],"y":[0,0,0],"z":[0,1,2],"u":[0,0,0],"v":[0,0,0],"w":[1,2,3],"starts":{"x":[0],"y":[0],"z":[0]}}"#);
+        let mv = &html[html.find("var MV=[").unwrap() + 8..];
+        let values: Vec<f64> = mv[..mv.find(']').unwrap()].split(',').map(|v| v.parse().unwrap()).collect();
+        assert!(values.iter().cloned().fold(0.0, f64::max) > values[0]);
+    }
 
     #[test]
     fn idw_field_single_sample_returns_it_everywhere() {
