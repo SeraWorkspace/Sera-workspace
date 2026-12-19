@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -18,6 +18,8 @@ use pyo3::types::PyTuple;
 use tokio::sync::broadcast;
 
 use super::components::BOOTSTRAP_JS;
+use super::flow::{plan, Wire};
+use super::py::NoUpdate;
 use super::server::EventDispatcher;
 use super::ws::OPCODE_TEXT;
 
@@ -27,6 +29,7 @@ pub enum ComponentKind {
     Checkbox,
     Text,
     ChartEvent,
+    Store,
 }
 
 impl ComponentKind {
@@ -35,7 +38,7 @@ impl ComponentKind {
             ComponentKind::Slider => raw.parse::<f64>().unwrap_or(0.0).into_py(py),
             ComponentKind::Checkbox => (raw == "true").into_py(py),
             ComponentKind::Text => raw.into_py(py),
-            ComponentKind::ChartEvent => py
+            ComponentKind::ChartEvent | ComponentKind::Store => py
                 .import_bound("json")
                 .and_then(|json| json.call_method1("loads", (raw,)))
                 .map(|v| v.unbind())
@@ -46,8 +49,21 @@ impl ComponentKind {
 
 struct RegisteredCallback {
     input_ids: Vec<String>,
-    output_id: String,
+    state_ids: Vec<String>,
+    output_ids: Vec<String>,
     handler: PyObject,
+}
+
+struct Job {
+    handler: PyObject,
+    args: Vec<(ComponentKind, String)>,
+    outputs: Vec<(String, ComponentKind)>,
+}
+
+enum Outcome {
+    Skip,
+    Html(String),
+    Value(String),
 }
 
 struct RegisteredTimer {
@@ -126,9 +142,46 @@ impl AppState {
         self.kinds.entry(id.to_string()).or_insert(ComponentKind::ChartEvent);
     }
 
-    pub fn add_callback(&mut self, inputs: Vec<String>, output: &str, handler: PyObject) {
-        self.kinds.entry(output.to_string()).or_insert(ComponentKind::ChartEvent);
-        self.callbacks.push(RegisteredCallback { input_ids: inputs, output_id: output.to_string(), handler });
+    pub fn add_callback(&mut self, inputs: Vec<String>, outputs: Vec<String>, states: Vec<String>, handler: PyObject) {
+        for o in &outputs {
+            self.kinds.entry(o.clone()).or_insert(ComponentKind::ChartEvent);
+        }
+        self.callbacks.push(RegisteredCallback { input_ids: inputs, state_ids: states, output_ids: outputs, handler });
+    }
+
+    pub fn add_store(&mut self, id: &str, json: String) {
+        self.values.insert(id.to_string(), json);
+        self.kinds.insert(id.to_string(), ComponentKind::Store);
+    }
+
+    fn kind(&self, id: &str) -> ComponentKind {
+        self.kinds.get(id).copied().unwrap_or(ComponentKind::Text)
+    }
+
+    fn plan(&self, trigger: &str) -> Vec<usize> {
+        let wires: Vec<Wire<'_>> = self
+            .callbacks
+            .iter()
+            .map(|cb| Wire { inputs: &cb.input_ids, outputs: &cb.output_ids })
+            .collect();
+        plan(&wires, trigger)
+    }
+
+    fn job(&self, py: Python<'_>, index: usize, session: u64, changed: &HashSet<String>) -> Option<Job> {
+        let cb = self.callbacks.get(index)?;
+        if !cb.input_ids.iter().any(|i| changed.contains(i)) {
+            return None;
+        }
+        Some(Job {
+            handler: cb.handler.clone_ref(py),
+            args: cb
+                .input_ids
+                .iter()
+                .chain(&cb.state_ids)
+                .map(|id| (self.kind(id), self.session_value(session, id)))
+                .collect(),
+            outputs: cb.output_ids.iter().map(|id| (id.clone(), self.kind(id))).collect(),
+        })
     }
 
     pub fn add_timer(&mut self, every_secs: f64, output: &str, handler: PyObject) {
@@ -185,20 +238,59 @@ fn extract_html(py: Python<'_>, obj: &PyObject) -> PyResult<String> {
     obj.getattr(py, "html")?.extract::<String>(py)
 }
 
-fn run_callback(py: Python<'_>, output_id: &str, handler: &PyObject, py_args: &Bound<'_, PyTuple>) -> Option<(String, String)> {
-    match handler.call1(py, py_args) {
-        Ok(result) => match extract_html(py, &result) {
-            Ok(html) => Some((format!("{output_id}-wrap"), html)),
+fn outcome(py: Python<'_>, output_id: &str, kind: ComponentKind, obj: &PyObject) -> Outcome {
+    if obj.bind(py).is_instance_of::<NoUpdate>() {
+        return Outcome::Skip;
+    }
+    if kind == ComponentKind::Store {
+        return match py.import_bound("json").and_then(|json| json.call_method1("dumps", (obj,))) {
+            Ok(v) => v.extract::<String>().map(Outcome::Value).unwrap_or(Outcome::Skip),
             Err(e) => {
-                eprintln!("seraplot webapp: callback for output '{output_id}' did not return renderable html/Chart: {e}");
-                None
+                eprintln!("seraplot webapp: store '{output_id}' got a value that is not JSON-serialisable: {e}");
+                Outcome::Skip
             }
-        },
+        };
+    }
+    match extract_html(py, obj) {
+        Ok(html) => Outcome::Html(html),
         Err(e) => {
-            e.print(py);
-            eprintln!("seraplot webapp: callback for output '{output_id}' raised an exception (see traceback above)");
-            None
+            eprintln!("seraplot webapp: callback for output '{output_id}' did not return renderable html/Chart: {e}");
+            Outcome::Skip
         }
+    }
+}
+
+impl Job {
+    fn run(self, py: Python<'_>) -> Vec<(String, Outcome)> {
+        let label = self.outputs.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(", ");
+        let args: Vec<PyObject> = self.args.iter().map(|(kind, raw)| kind.to_py(py, raw)).collect();
+        let result = match self.handler.call1(py, PyTuple::new_bound(py, &args)) {
+            Ok(r) => r,
+            Err(e) => {
+                e.print(py);
+                eprintln!("seraplot webapp: callback for output '{label}' raised an exception (see traceback above)");
+                return Vec::new();
+            }
+        };
+        let values: Vec<PyObject> = if self.outputs.len() == 1 {
+            vec![result]
+        } else {
+            match result.extract::<Vec<PyObject>>(py) {
+                Ok(v) if v.len() == self.outputs.len() => v,
+                _ => {
+                    eprintln!("seraplot webapp: callback for outputs '{label}' must return one value per output");
+                    return Vec::new();
+                }
+            }
+        };
+        self.outputs
+            .into_iter()
+            .zip(values)
+            .map(|((id, kind), obj)| {
+                let o = outcome(py, &id, kind, &obj);
+                (id, o)
+            })
+            .collect()
     }
 }
 
@@ -246,59 +338,60 @@ impl EventDispatcher for Mutex<AppState> {
 
     fn tick_timer(&self, index: usize) {
         Python::with_gil(|py| {
-            let mut state = match self.lock() {
-                Ok(state) => state,
+            let job = match self.lock() {
+                Ok(state) => state.timers.get(index).map(|t| Job {
+                    handler: t.handler.clone_ref(py),
+                    args: Vec::new(),
+                    outputs: vec![(t.output_id.clone(), state.kind(&t.output_id))],
+                }),
                 Err(_) => {
                     warn_state_lock_once("tick_timer");
-                    return;
+                    None
                 }
             };
-            let Some(timer) = state.timers.get(index) else { return };
-            let (output_id, handler) = (timer.output_id.clone(), timer.handler.clone_ref(py));
-            let py_args = PyTuple::empty_bound(py);
-            if let Some((_, html)) = run_callback(py, &output_id, &handler, &py_args) {
-                state.push(&output_id, html);
+            let Some(job) = job else { return };
+            for (id, o) in job.run(py) {
+                if let (Outcome::Html(html), Ok(mut state)) = (o, self.lock()) {
+                    state.push(&id, html);
+                }
             }
         });
     }
 
     fn on_event(&self, session: u64, component_id: &str, value: &str) -> Vec<(String, String)> {
+        let order = match self.lock() {
+            Ok(mut state) => {
+                state.sessions.entry(session).or_default().insert(component_id.to_string(), value.to_string());
+                state.plan(component_id)
+            }
+            Err(_) => {
+                warn_state_lock_once("on_event");
+                return Vec::new();
+            }
+        };
+        let mut changed = HashSet::from([component_id.to_string()]);
         let mut updates = Vec::new();
         Python::with_gil(|py| {
-            let mut state = match self.lock() {
-                Ok(state) => state,
-                Err(_) => {
-                    warn_state_lock_once("on_event");
-                    return;
-                }
-            };
-            state.sessions.entry(session).or_default().insert(component_id.to_string(), value.to_string());
-
-            let matching: Vec<usize> = state
-                .callbacks
-                .iter()
-                .enumerate()
-                .filter(|(_, cb)| cb.input_ids.iter().any(|i| i == component_id))
-                .map(|(i, _)| i)
-                .collect();
-
-            for i in matching {
-                let (input_ids, output_id, handler) = {
-                    let cb = &state.callbacks[i];
-                    (cb.input_ids.clone(), cb.output_id.clone(), cb.handler.clone_ref(py))
+            for index in order {
+                let job = match self.lock() {
+                    Ok(state) => state.job(py, index, session, &changed),
+                    Err(_) => return,
                 };
-                let args: Vec<PyObject> = input_ids
-                    .iter()
-                    .map(|id| {
-                        let raw = state.session_value(session, id);
-                        let kind = state.kinds.get(id).copied().unwrap_or(ComponentKind::Text);
-                        kind.to_py(py, &raw)
-                    })
-                    .collect();
-                let py_args = PyTuple::new_bound(py, &args);
-                if let Some(update) = run_callback(py, &output_id, &handler, &py_args) {
-                    state.component_html.insert(output_id, update.1.clone());
-                    updates.push(update);
+                let Some(job) = job else { continue };
+                let results = job.run(py);
+                let Ok(mut state) = self.lock() else { return };
+                for (id, o) in results {
+                    match o {
+                        Outcome::Skip => continue,
+                        Outcome::Html(html) => {
+                            state.component_html.insert(id.clone(), html.clone());
+                            updates.push((format!("{id}-wrap"), html));
+                        }
+                        Outcome::Value(v) => {
+                            state.sessions.entry(session).or_default().insert(id.clone(), v);
+                        }
+                    }
+                    changed.insert(id);
                 }
             }
         });
@@ -323,7 +416,7 @@ mod live_update_dom_id_tests {
                     .eval_bound("lambda v: '<p>' + v + '</p>'", None, None)
                     .unwrap()
                     .into();
-                s.add_callback(vec!["dd".to_string()], "out", handler);
+                s.add_callback(vec!["dd".to_string()], vec!["out".to_string()], Vec::new(), handler);
             }
 
             let session = EventDispatcher::open_session(&state);
@@ -351,7 +444,7 @@ mod live_update_dom_id_tests {
                 s.add_component("slider", "<input>".to_string(), "0", ComponentKind::Slider);
                 s.set_output("out", "<p>0</p>".to_string());
                 let handler: PyObject = py.eval_bound("lambda v: '<p>' + str(v) + '</p>'", None, None).unwrap().into();
-                s.add_callback(vec!["slider".to_string()], "out", handler);
+                s.add_callback(vec!["slider".to_string()], vec!["out".to_string()], Vec::new(), handler);
             }
 
             let session_a = EventDispatcher::open_session(&state);
@@ -376,7 +469,7 @@ mod live_update_dom_id_tests {
                 s.add_component("slider", "<input>".to_string(), "5", ComponentKind::Slider);
                 s.set_output("out", "<p></p>".to_string());
                 let handler: PyObject = py.eval_bound("lambda v: '<p>' + str(v * 2) + '</p>'", None, None).unwrap().into();
-                s.add_callback(vec!["slider".to_string()], "out", handler);
+                s.add_callback(vec!["slider".to_string()], vec!["out".to_string()], Vec::new(), handler);
             }
             let session = EventDispatcher::open_session(&state);
             let updates = EventDispatcher::on_event(&state, session, "slider", "7.5");
@@ -410,13 +503,84 @@ mod live_update_dom_id_tests {
                     .eval_bound("lambda ev: '<p>' + ev['type'] + ':' + ev['label'] + ':' + str(ev['idx']) + '</p>' if ev else '<p>none</p>'", None, None)
                     .unwrap()
                     .into();
-                s.add_callback(vec!["chart".to_string()], "detail", handler);
+                s.add_callback(vec!["chart".to_string()], vec!["detail".to_string()], Vec::new(), handler);
             }
             let session = EventDispatcher::open_session(&state);
             let updates = EventDispatcher::on_event(&state, session, "chart", r#"{"type":"click","idx":2,"label":"Gamma","value":25,"data":{}}"#);
             assert_eq!(updates, vec![("detail-wrap".to_string(), "<p>click:Gamma:2</p>".to_string())]);
             let updates = EventDispatcher::on_event(&state, session, "chart", "not json");
             assert_eq!(updates[0].1, "<p>none</p>");
+        });
+    }
+
+    fn cb(py: Python<'_>, src: &str) -> PyObject {
+        py.eval_bound(src, None, None).unwrap().into()
+    }
+
+    fn strs(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_store_written_by_one_callback_cascades_into_its_dependents() {
+        pyo3::prepare_freethreaded_python();
+        Python::with_gil(|py| {
+            let state = Mutex::new(AppState::new("Test"));
+            {
+                let mut s = state.lock().unwrap();
+                s.add_component("dd", String::new(), "a", ComponentKind::Text);
+                s.add_store("picked", "null".to_string());
+                s.set_output("left", String::new());
+                s.set_output("right", String::new());
+                s.add_callback(strs(&["picked"]), strs(&["left", "right"]), Vec::new(), cb(py, "lambda p: ('<b>' + p['name'] + '</b>', '<i>' + str(p['n']) + '</i>')"));
+                s.add_callback(strs(&["dd"]), strs(&["picked"]), Vec::new(), cb(py, "lambda v: {'name': v.upper(), 'n': len(v)}"));
+            }
+            let session = EventDispatcher::open_session(&state);
+            let updates = EventDispatcher::on_event(&state, session, "dd", "abc");
+            assert_eq!(updates, vec![("left-wrap".to_string(), "<b>ABC</b>".to_string()), ("right-wrap".to_string(), "<i>3</i>".to_string())]);
+        });
+    }
+
+    #[test]
+    fn no_update_leaves_an_output_alone_and_stops_its_cascade() {
+        pyo3::prepare_freethreaded_python();
+        Python::with_gil(|py| {
+            let state = Mutex::new(AppState::new("Test"));
+            {
+                let mut s = state.lock().unwrap();
+                s.add_component("dd", String::new(), "a", ComponentKind::Text);
+                s.add_store("mid", "0".to_string());
+                s.set_output("out", String::new());
+                s.set_output("echo", String::new());
+                let no_update = Py::new(py, NoUpdate).unwrap().into_any();
+                let globals = pyo3::types::PyDict::new_bound(py);
+                globals.set_item("no_update", no_update).unwrap();
+                let h: PyObject = py.eval_bound("lambda v: (no_update, '<p>' + v + '</p>')", Some(&globals), None).unwrap().into();
+                s.add_callback(strs(&["dd"]), strs(&["mid", "echo"]), Vec::new(), h);
+                s.add_callback(strs(&["mid"]), strs(&["out"]), Vec::new(), cb(py, "lambda m: '<p>never</p>'"));
+            }
+            let session = EventDispatcher::open_session(&state);
+            let updates = EventDispatcher::on_event(&state, session, "dd", "x");
+            assert_eq!(updates, vec![("echo-wrap".to_string(), "<p>x</p>".to_string())]);
+        });
+    }
+
+    #[test]
+    fn state_values_are_passed_after_inputs_without_triggering() {
+        pyo3::prepare_freethreaded_python();
+        Python::with_gil(|py| {
+            let state = Mutex::new(AppState::new("Test"));
+            {
+                let mut s = state.lock().unwrap();
+                s.add_component("go", String::new(), "", ComponentKind::Text);
+                s.add_component("name", String::new(), "Ada", ComponentKind::Text);
+                s.set_output("out", String::new());
+                s.add_callback(strs(&["go"]), strs(&["out"]), strs(&["name"]), cb(py, "lambda click, name: '<p>' + name + '</p>'"));
+            }
+            let session = EventDispatcher::open_session(&state);
+            assert!(EventDispatcher::on_event(&state, session, "name", "Grace").is_empty());
+            let updates = EventDispatcher::on_event(&state, session, "go", "click");
+            assert_eq!(updates[0].1, "<p>Grace</p>");
         });
     }
 }
