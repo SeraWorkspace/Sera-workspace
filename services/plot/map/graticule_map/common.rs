@@ -2,17 +2,7 @@ use super::config::GraticuleMapConfig;
 use crate::plot::map::world_data;
 
 pub fn svg_open(width: i32, height: i32) -> String {
-    let mut svg = String::with_capacity(8192);
-    svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"");
-    svg.push_str(&width.to_string());
-    svg.push_str("\" height=\"");
-    svg.push_str(&height.to_string());
-    svg.push_str("\" viewBox=\"0 0 ");
-    svg.push_str(&width.to_string());
-    svg.push(' ');
-    svg.push_str(&height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
-    svg
+    crate::plot::map::inset::svg_open(width, height, 8192)
 }
 
 pub fn push_base_outlines(svg: &mut String, width: i32, height: i32) {
@@ -82,8 +72,6 @@ pub fn destination_point(lat0_deg: f64, lon0_deg: f64, dist_deg: f64, bearing_de
 
 pub fn to_html(cfg: &GraticuleMapConfig, mut svg: String, hover_json: &str) -> String {
     use crate::html::hover::build_chart_html;
-    if !svg.ends_with("</svg>") {
-        svg.push_str("</svg>");
-    }
+    crate::plot::map::inset::svg_close(&mut svg);
     build_chart_html(cfg.title, &svg, hover_json)
 }
