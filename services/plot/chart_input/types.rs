@@ -69,6 +69,14 @@ where
     })
 }
 
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Seeds {
+    pub x: Vec<f64>,
+    pub y: Vec<f64>,
+    pub z: Vec<f64>,
+}
+
 #[derive(Deserialize, Default)]
 pub struct ChartOpts {
     pub width: Option<i32>,
@@ -92,6 +100,13 @@ pub struct ChartOpts {
     pub a_min: Option<f64>,
     pub b_min: Option<f64>,
     pub c_min: Option<f64>,
+    pub opacity: Option<f64>,
+    pub isomin: Option<f64>,
+    pub isomax: Option<f64>,
+    pub surface_count: Option<usize>,
+    pub caps: Option<bool>,
+    pub slices: Option<Vec<String>>,
+    pub starts: Option<Seeds>,
     pub step: Option<f64>,
     pub sub_variant: Option<String>,
     pub orientation3d: Option<String>,
