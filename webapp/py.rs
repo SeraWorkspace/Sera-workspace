@@ -6,6 +6,20 @@ use super::components::{button_html, checkbox_html, dropdown_html, slider_html, 
 use super::registry::{AppState, ComponentKind};
 use super::server::run_server;
 
+#[pyclass(name = "NoUpdate", module = "seraplot", frozen)]
+pub struct NoUpdate;
+
+#[pymethods]
+impl NoUpdate {
+    fn __repr__(&self) -> &'static str {
+        "seraplot.no_update"
+    }
+}
+
+fn output_ids(py: Python<'_>, output: &PyObject) -> PyResult<Vec<String>> {
+    output.extract::<String>(py).map(|one| vec![one]).or_else(|_| output.extract::<Vec<String>>(py))
+}
+
 #[pyclass(name = "App", module = "seraplot")]
 pub struct App {
     state: Arc<Mutex<AppState>>,
@@ -79,10 +93,24 @@ impl App {
         slf
     }
 
-    #[pyo3(signature = (inputs, output, handler))]
-    fn add_callback(slf: PyRefMut<'_, Self>, inputs: Vec<String>, output: String, handler: PyObject) -> PyRefMut<'_, Self> {
-        slf.with_state("add_callback", |state| state.add_callback(inputs, &output, handler));
-        slf
+    #[pyo3(signature = (inputs, output, handler, state = Vec::new()))]
+    fn add_callback(
+        slf: PyRefMut<'_, Self>,
+        inputs: Vec<String>,
+        output: PyObject,
+        handler: PyObject,
+        state: Vec<String>,
+    ) -> PyResult<PyRefMut<'_, Self>> {
+        let outputs = output_ids(slf.py(), &output)?;
+        slf.with_state("add_callback", |s| s.add_callback(inputs, outputs, state, handler));
+        Ok(slf)
+    }
+
+    #[pyo3(signature = (id, data = None))]
+    fn store(slf: PyRefMut<'_, Self>, id: String, data: Option<PyObject>) -> PyResult<PyRefMut<'_, Self>> {
+        let json: String = slf.py().import_bound("json")?.call_method1("dumps", (data,))?.extract()?;
+        slf.with_state("store", |s| s.add_store(&id, json));
+        Ok(slf)
     }
 
     #[pyo3(signature = (seconds, output, handler))]
