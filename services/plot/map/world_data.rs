@@ -41,17 +41,23 @@ pub fn normalized_polygons(shape: &CountryShape) -> Vec<Vec<[f32; 2]>> {
         .collect()
 }
 
+fn mercator_y(lat: f64) -> f64 {
+    (std::f64::consts::FRAC_PI_4 + lat.clamp(-85.0, 85.0).to_radians() / 2.0).tan().ln()
+}
+
 pub fn svg_to_latlon(sx: f32, sy: f32) -> (f64, f64) {
     let nx = sx as f64 / SVG_WIDTH as f64;
     let ny = sy as f64 / SVG_HEIGHT as f64;
     let lon = GEO_MIN_LON + nx * (GEO_MAX_LON - GEO_MIN_LON);
-    let lat = GEO_MAX_LAT - ny * (GEO_MAX_LAT - GEO_MIN_LAT);
+    let (top, bottom) = (mercator_y(GEO_MAX_LAT), mercator_y(GEO_MIN_LAT));
+    let lat = (top - ny * (top - bottom)).sinh().atan().to_degrees();
     (lat, lon)
 }
 
 pub fn latlon_to_normalized(lat: f64, lon: f64) -> (f32, f32) {
     let nx = (lon - GEO_MIN_LON) / (GEO_MAX_LON - GEO_MIN_LON);
-    let ny = (GEO_MAX_LAT - lat) / (GEO_MAX_LAT - GEO_MIN_LAT);
+    let (top, bottom) = (mercator_y(GEO_MAX_LAT), mercator_y(GEO_MIN_LAT));
+    let ny = (top - mercator_y(lat)) / (top - bottom);
     (nx as f32, ny as f32)
 }
 
@@ -234,4 +240,26 @@ pub fn region_for_country(code: &str) -> Option<&'static str> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capitals_land_inside_their_own_country_on_the_mercator_svg() {
+        for (code, lat, lon) in [("FR", 48.85, 2.35), ("EG", 30.04, 31.24), ("AU", -33.87, 151.21), ("IS", 64.9, -18.6), ("BR", -15.79, -47.88), ("NO", 59.91, 10.75)] {
+            let (nx, ny) = latlon_to_normalized(lat, lon);
+            assert!(hit_test_country(nx, ny, lookup_country(code).unwrap()), "{code}");
+        }
+    }
+
+    #[test]
+    fn svg_to_latlon_inverts_latlon_to_normalized() {
+        for (lat, lon) in [(48.85, 2.35), (-33.87, 151.21), (0.0, 0.0), (70.0, -40.0)] {
+            let (nx, ny) = latlon_to_normalized(lat, lon);
+            let (back_lat, back_lon) = svg_to_latlon(nx * SVG_WIDTH, ny * SVG_HEIGHT);
+            assert!((back_lat - lat).abs() < 1e-3 && (back_lon - lon).abs() < 1e-3);
+        }
+    }
 }
