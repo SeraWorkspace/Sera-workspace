@@ -87,6 +87,7 @@ pub struct ChartOpts {
     pub diverging_midpoint: Option<f64>,
     pub center_lat: Option<f64>,
     pub center_lon: Option<f64>,
+    pub projection: Option<String>,
     pub step: Option<f64>,
     pub sub_variant: Option<String>,
     pub orientation3d: Option<String>,
