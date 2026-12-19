@@ -20,6 +20,14 @@ where
     })
 }
 
+fn deser_opt_gappy_f64_vec<'de, D>(d: D) -> Result<Option<Vec<f64>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v: Option<Vec<Option<f64>>> = Option::deserialize(d)?;
+    Ok(v.map(|items| items.into_iter().map(|x| x.unwrap_or(f64::NAN)).collect()))
+}
+
 fn deser_opt_usize_vec<'de, D>(d: D) -> Result<Option<Vec<usize>>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -245,6 +253,13 @@ pub struct ChartOpts {
     pub edges_i: Option<Vec<i32>>,
     pub edges_j: Option<Vec<i32>>,
     pub edges_w: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
+    pub node_x: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
+    pub node_y: Option<Vec<f64>>,
+    pub node_colors: Option<Vec<String>>,
+    pub link_colors: Option<Vec<String>>,
+    pub link_labels: Option<Vec<String>>,
     pub theme: Option<String>,
     #[serde(default, deserialize_with = "deser_opt_bool")]
     pub despine: Option<bool>,
