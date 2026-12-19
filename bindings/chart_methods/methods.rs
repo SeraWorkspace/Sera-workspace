@@ -565,7 +565,7 @@ impl Chart {
             "window.__sp_grid_at__={{vs:[{}],c:{},ls:[{}]}};",
             value, json_str(color), lbl
         );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}{}</script></body>", cfg, SP_GRID_AT_JS)))
+        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}{}{}</script></body>", SP_MODEL_JS, cfg, SP_GRID_AT_JS)))
     }
 
     #[sera_doc(
