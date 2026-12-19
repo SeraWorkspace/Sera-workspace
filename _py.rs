@@ -859,6 +859,10 @@ pub fn __init(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<crate::LiveStream>()?;
     #[cfg(feature = "webapp")]
     m.add_class::<crate::webapp::App>()?;
+    #[cfg(feature = "webapp")]
+    m.add_class::<crate::webapp::NoUpdate>()?;
+    #[cfg(feature = "webapp")]
+    m.add("no_update", Py::new(m.py(), crate::webapp::NoUpdate)?)?;
     #[cfg(feature = "sera-pulse")]
     m.add_function(wrap_pyfunction!(crate::plot::pulse::features::metrics::pulse_serve_metrics, m)?)?;
     #[cfg(feature = "sera-pulse")]
