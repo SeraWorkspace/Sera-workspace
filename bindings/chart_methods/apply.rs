@@ -617,8 +617,8 @@ pub(crate) fn apply_iqr_band(html: String, color: &str, opacity: f64) -> String 
 pub(crate) fn apply_growth_badge(html: String, color: &str) -> String {
     let cfg = format!("{{\"c\":{}}}", json_str(color));
     let snippet = format!(
-        "<script>window.__sp_growth_badge__={};{}</script></body>",
-        cfg, SP_GROWTH_BADGE_JS
+        "<script>{}window.__sp_growth_badge__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_GROWTH_BADGE_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
