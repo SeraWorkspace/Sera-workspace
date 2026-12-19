@@ -324,6 +324,7 @@ function frameZoom(){
 }
 rebuildCorners();
 applyFit();
+if(M===17&&typeof BFIT==='undefined'&&!isEnvScene()){zoom0=Math.max(zoom0,frameZoom());zoom=zoom0;}
 var cE=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
 var isDark=BG==='transparent'||BG==='#0e1117'||(BG.charAt(0)==='#'&&parseInt(BG.slice(1,3),16)<60);
 function drawBG(){
@@ -1439,12 +1440,78 @@ function meshCmap(t){
   var a=stops[i0],b=stops[i0+1];
   return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
 }
-function rMesh(mx,my,sc){
-  var nt=TI.length/3,tris=[];
+var _mp=null;
+function meshPaint(){
+  if(_mp)return _mp;
   var hv=typeof MV!=='undefined'&&MV.length>=N,ha=typeof MA!=='undefined'&&MA.length>=N,op=typeof MOP!=='undefined'?MOP:1,vmn=Infinity,vmx=-Infinity;
   if(hv)for(var q=0;q<N;q++){if(MV[q]<vmn)vmn=MV[q];if(MV[q]>vmx)vmx=MV[q];}
   if(hv&&vmx-vmn<1e-12)hv=false;
-  var vr=(vmx-vmn)||1;
+  _mp={hv:hv,ha:ha,op:op,vmn:vmn,vr:(vmx-vmn)||1};
+  return _mp;
+}
+function meshTone(i0,i1,i2,nz){var m=meshPaint();return m.hv?((MV[i0]+MV[i1]+MV[i2])/3-m.vmn)/m.vr:nz+0.5;}
+function meshAlpha(i0,i1,i2){var m=meshPaint();return m.ha?(MA[i0]+MA[i1]+MA[i2])/3:m.op;}
+var MGLN=4000,_gmcv=null,_gm=null,_gmP=null,_gmB=null;
+function _iGLM(){
+  if(_gmcv)return _gm!=null;
+  _gmcv=document.createElement('canvas');
+  _gmcv.width=W*dpr;_gmcv.height=H*dpr;
+  var gl=_gmcv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,depth:true});
+  if(!gl)return false;
+  var vs=gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs,'attribute vec3 aP,aN;attribute vec4 aC;uniform vec3 uE,uF,uR,uU;uniform float uT,uA,uSX,uSY,uZ0,uZR;uniform vec2 uPN;varying vec4 vC;varying float vS;void main(){vec3 d=aP-uE;float dp=dot(d,uF);vC=aC;vS=0.4+0.6*max(0.,dot(normalize(aN),vec3(0.35,0.55,0.76)));if(dp<0.001){gl_Position=vec4(0,0,9,1);return;}float nx=(dot(d,uR)/(dp*uT*uA)+uPN.x)*uSX;float ny=(dot(d,uU)/(dp*uT)+uPN.y)*uSY;gl_Position=vec4(nx,ny,clamp((dp-uZ0)/uZR*2.-1.,-1.,1.),1.);}');
+  gl.compileShader(vs);
+  var fs=gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs,'precision mediump float;varying vec4 vC;varying float vS;void main(){gl_FragColor=vec4(vC.rgb*vS,vC.a);}');
+  gl.compileShader(fs);
+  var prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;
+  var nt=TI.length/3,pos=new Float32Array(nt*9),nor=new Float32Array(nt*9),col=new Float32Array(nt*12),tr=false;
+  for(var t=0;t<nt;t++){
+    var ix=[TI[t*3],TI[t*3+1],TI[t*3+2]],v=[];
+    for(var k=0;k<3;k++){var i=ix[k];v.push([(X[i]-xmn)/xr-0.5,(Y[i]-ymn)/yr-0.5,(Z[i]-zmn)/zr-0.5]);}
+    var ux=v[1][0]-v[0][0],uy=v[1][1]-v[0][1],uz=v[1][2]-v[0][2],wx=v[2][0]-v[0][0],wy=v[2][1]-v[0][1],wz=v[2][2]-v[0][2];
+    var fn=[uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx];
+    var c=meshCmap(meshTone(ix[0],ix[1],ix[2],(v[0][2]+v[1][2]+v[2][2])/3)),a=meshAlpha(ix[0],ix[1],ix[2]);
+    if(a<1)tr=true;
+    for(var k2=0;k2<3;k2++){
+      var o3=t*9+k2*3,o4=t*12+k2*4;
+      pos[o3]=v[k2][0];pos[o3+1]=v[k2][1];pos[o3+2]=v[k2][2];
+      nor[o3]=fn[0];nor[o3+1]=fn[1];nor[o3+2]=fn[2];
+      col[o4]=c[0]/255;col[o4+1]=c[1]/255;col[o4+2]=c[2]/255;col[o4+3]=a;
+    }
+  }
+  function buf(d){var bb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bb);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return bb;}
+  _gm=gl;_gmP=prog;
+  _gmB={n:nt*3,tr:tr,pb:buf(pos),nb:buf(nor),cb:buf(col),aP:gl.getAttribLocation(prog,'aP'),aN:gl.getAttribLocation(prog,'aN'),aC:gl.getAttribLocation(prog,'aC')};
+  ['uE','uF','uR','uU','uT','uA','uSX','uSY','uZ0','uZR','uPN'].forEach(function(u){_gmB[u]=gl.getUniformLocation(prog,u);});
+  return true;
+}
+function rMeshGL(mx,my,sc){
+  if(!_iGLM())return false;
+  var gl=_gm,b=_gmB;
+  gl.viewport(0,0,W*dpr,H*dpr);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(_gmP);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(!b.tr);
+  var ex=zoom*Math.cos(yaw)*Math.cos(pitch),ey=zoom*Math.sin(yaw)*Math.cos(pitch),ez=zoom*Math.sin(pitch);
+  var fl=Math.sqrt(ex*ex+ey*ey+ez*ez)||1;
+  var fx=-ex/fl,fy=-ey/fl,fz=-ez/fl;
+  var rx=-fy,ry=fx,rl=Math.sqrt(rx*rx+ry*ry)||1e-6;rx/=rl;ry/=rl;
+  var ux=-fz*ry,uy=fz*rx,uz=fx*ry-fy*rx;
+  gl.uniform3f(b.uE,ex,ey,ez);gl.uniform3f(b.uF,fx,fy,fz);
+  gl.uniform3f(b.uR,rx,ry,0);gl.uniform3f(b.uU,ux,uy,uz);
+  gl.uniform1f(b.uT,Math.tan(fov/2));gl.uniform1f(b.uA,W/H);
+  gl.uniform1f(b.uSX,2*sc/W);gl.uniform1f(b.uSY,2*sc/H);
+  gl.uniform1f(b.uZ0,zoom-2);gl.uniform1f(b.uZR,4);gl.uniform2f(b.uPN,panX/sc,panY/sc);
+  [[b.pb,b.aP,3],[b.nb,b.aN,3],[b.cb,b.aC,4]].forEach(function(q){gl.bindBuffer(gl.ARRAY_BUFFER,q[0]);gl.enableVertexAttribArray(q[1]);gl.vertexAttribPointer(q[1],q[2],gl.FLOAT,false,0,0);});
+  gl.drawArrays(gl.TRIANGLES,0,b.n);
+  g.save();g.globalCompositeOperation='source-over';g.drawImage(_gmcv,0,0,W,H);g.restore();
+  return true;
+}
+function rMesh(mx,my,sc){
+  var nt=TI.length/3,tris=[];
+  if(nt>MGLN&&!WIRE&&rMeshGL(mx,my,sc))return;
   for(var t=0;t<nt;t++){
     var i0=TI[t*3],i1=TI[t*3+1],i2=TI[t*3+2];
     var nx0=(X[i0]-xmn)/xr-0.5,ny0=(Y[i0]-ymn)/yr-0.5,nz0=(Z[i0]-zmn)/zr-0.5;
@@ -1459,10 +1526,10 @@ function rMesh(mx,my,sc){
     var Lx=0.35,Ly=0.55,Lz=0.76;
     var lambert=Math.max(0,fnx*Lx+fny*Ly+fnz*Lz);
     var shade=0.4+0.6*lambert;
-    var nv=hv?((MV[i0]+MV[i1]+MV[i2])/3-vmn)/vr:(nz0+nz1+nz2)/3+0.5;
+    var nv=meshTone(i0,i1,i2,(nz0+nz1+nz2)/3);
     var col=meshCmap(nv);
     var d2=(p0.d+p1.d+p2.d)/3;
-    tris.push({p:[p0,p1,p2],shade:shade,col:col,d:d2,i:i0,a:ha?(MA[i0]+MA[i1]+MA[i2])/3:op});
+    tris.push({p:[p0,p1,p2],shade:shade,col:col,d:d2,i:i0,a:meshAlpha(i0,i1,i2)});
   }
   tris.sort(function(a,b){return a.d-b.d;});
   for(var k=0;k<tris.length;k++){
