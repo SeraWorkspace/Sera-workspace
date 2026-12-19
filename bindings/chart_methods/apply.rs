@@ -441,8 +441,8 @@ pub(crate) fn apply_reference_band(html: String, low: f64, high: f64, color: &st
         opacity.clamp(0.0, 1.0)
     );
     let snippet = format!(
-        "<script>window.__sp_ref_band__={};{}</script></body>",
-        cfg, SP_REFERENCE_BAND_JS
+        "<script>{}window.__sp_ref_band__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_REFERENCE_BAND_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
