@@ -3,3 +3,12 @@ contact_links:
   - name: Documentation
     url: https://seraworkspace.github.io/Sera-workspace/introduction.html
     about: Check the docs and FAQ before filing an issue — many questions are already answered there.
+  - name: Questions and show-and-tell
+    url: https://github.com/SeraWorkspace/Sera-workspace/discussions
+    about: Ask how to do something, share a chart you built, or pitch an idea before opening an issue.
+  - name: VS Code extension
+    url: https://github.com/SeraWorkspace/seraplot-extention-vsce/issues
+    about: Bugs and ideas for the SeraPlot VS Code extension.
+  - name: Sera Desktop
+    url: https://github.com/SeraWorkspace/sera-desktop/issues
+    about: Bugs and ideas for the SeraPlot desktop application.
