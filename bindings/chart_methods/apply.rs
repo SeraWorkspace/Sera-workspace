@@ -494,8 +494,8 @@ pub(crate) fn apply_cumulative_line(html: String, color: &str) -> String {
 pub(crate) fn apply_rank_badges(html: String, top_n: usize, color: &str) -> String {
     let cfg = format!("{{\"n\":{},\"c\":{}}}", top_n.max(1), json_str(color));
     let snippet = format!(
-        "<script>{}window.__sp_rank_badges__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_RANK_BADGES_JS
+        "<script>{}{}window.__sp_rank_badges__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_RANK_BADGES_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
