@@ -11,7 +11,7 @@ pub fn render(cfg: &LineConfig) -> String {
         if cfg.values.is_empty() {
             return String::new();
         }
-        vec![(cfg.title.to_string(), cfg.values.to_vec())]
+        vec![(cfg.y_label.to_string(), cfg.values.to_vec())]
     } else {
         cfg.series.to_vec()
     };
