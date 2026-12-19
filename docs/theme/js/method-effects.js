@@ -199,12 +199,16 @@
             var method = methods[mi];
             var argVariants = syntheticArgVariants(method, n);
             var found = false;
+            var usedArgs = null;
             for (var ai = 0; ai < argVariants.length && !found; ai++) {
               var after;
               try { after = sp.applyChartMethod(baseline, method, JSON.stringify(argVariants[ai])); } catch (e2) { after = baseline; }
-              if (isGenuineEffect(baselineDoc, baseline, after)) found = true;
+              if (isGenuineEffect(baselineDoc, baseline, after)) {
+                found = true;
+                usedArgs = argVariants[ai];
+              }
             }
-            if (found) map[method].push({ family: family, variant: variant });
+            if (found) map[method].push({ family: family, variant: variant, args: usedArgs });
           }
         } catch (e) {}
       }
@@ -334,5 +338,26 @@
     pruneAndWire(document);
   });
 
-  window.SeraPlotMethodEffects = { badge: badge, wireAll: wireAll, isDispatchable: isDispatchable };
+  function request(listener) {
+    STATE.listeners.push(listener);
+    if (STATE.map) listener(STATE);
+    else runComputation();
+    return function () {
+      STATE.listeners = STATE.listeners.filter(function (l) { return l !== listener; });
+    };
+  }
+
+  function entries(methodName) {
+    return (STATE.map && STATE.map[methodName]) || [];
+  }
+
+  window.SeraPlotMethodEffects = {
+    badge: badge,
+    wireAll: wireAll,
+    isDispatchable: isDispatchable,
+    request: request,
+    entries: entries,
+    state: function () { return STATE; },
+    variantKeysOf: variantKeysOf
+  };
 })();
