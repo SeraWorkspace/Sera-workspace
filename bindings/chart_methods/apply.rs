@@ -454,8 +454,8 @@ pub(crate) fn apply_responsive(html: String) -> String {
 pub(crate) fn apply_value_labels(html: String, decimals: i32, color: &str) -> String {
     let cfg = format!("{{\"d\":{},\"c\":{}}}", decimals.max(0), json_str(color));
     let snippet = format!(
-        "<script>{}window.__sp_value_labels__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_VALUE_LABELS_JS
+        "<script>{}{}window.__sp_value_labels__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_VALUE_LABELS_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
