@@ -508,8 +508,8 @@ pub(crate) fn apply_log_scale(html: String) -> String {
 pub(crate) fn apply_moving_average(html: String, window: usize, color: &str) -> String {
     let cfg = format!("{{\"w\":{},\"c\":{}}}", window.max(1), json_str(color));
     let snippet = format!(
-        "<script>window.__sp_moving_avg__={};{}</script></body>",
-        cfg, SP_MOVING_AVG_JS
+        "<script>{}window.__sp_moving_avg__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_MOVING_AVG_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
