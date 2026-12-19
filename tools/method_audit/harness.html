@@ -144,6 +144,11 @@
       if (out === CUR.html) return Promise.resolve({ status: "noop" });
       return load(out).then(function () { return { status: "applied" }; });
     },
+    applyScript: function (script) {
+      if (!CUR.html) return Promise.resolve({ status: "empty" });
+      var out = CUR.html.replace("</body>", "<script>" + script + "<\/script></body>");
+      return load(out).then(function () { return { status: "applied" }; });
+    },
     measure: function (phase) {
       var fp = fingerprint(STAGE.contentDocument);
       var base = BASE[CUR.key + "|" + phase];
