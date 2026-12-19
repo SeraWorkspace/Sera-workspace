@@ -651,8 +651,8 @@ pub(crate) fn apply_diff_from_mean(html: String, pos_color: &str, neg_color: &st
         json_str(neg_color)
     );
     let snippet = format!(
-        "<script>{}window.__sp_diff_from_mean__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_DIFF_FROM_MEAN_JS
+        "<script>{}{}window.__sp_diff_from_mean__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_DIFF_FROM_MEAN_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
