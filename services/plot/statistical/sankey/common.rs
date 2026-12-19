@@ -104,20 +104,21 @@ fn compute_layout_impl(
         }
     }
 
-    let mut node_val = vec![0.0f64; n];
+    let mut inflow = vec![0.0f64; n];
+    let mut outflow = vec![0.0f64; n];
     for k in 0..e {
         let s = sources[k] as usize;
         let t = targets[k] as usize;
         if s < n && t < n {
-            node_val[s] += weights[k];
-            node_val[t] += weights[k];
+            outflow[s] += weights[k];
+            inflow[t] += weights[k];
         }
     }
-    for i in 0..n {
-        if node_val[i] == 0.0 {
-            node_val[i] = 1.0;
-        }
-    }
+    let node_val: Vec<f64> = inflow
+        .iter()
+        .zip(&outflow)
+        .map(|(&i, &o)| if i.max(o) == 0.0 { 1.0 } else { i.max(o) })
+        .collect();
     if sort_by_value {
         for layer in by_layer.iter_mut() {
             layer.sort_by(|&a, &b| node_val[b].partial_cmp(&node_val[a]).unwrap_or(std::cmp::Ordering::Equal));
@@ -229,5 +230,15 @@ mod tests {
         let layout = compute_layout(3, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
         assert_eq!(layout.layers.len(), 3);
         assert!(layout.layers.iter().all(|&d| d < 3));
+    }
+
+    #[test]
+    fn a_pass_through_node_is_as_tall_as_its_flow_not_twice_as_tall() {
+        let sources = vec![0, 1];
+        let targets = vec![1, 2];
+        let weights = vec![5.0, 5.0];
+        let layout = compute_layout(3, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
+        assert!((layout.h[1] - layout.h[0]).abs() < 1e-6);
+        assert!((layout.h[1] - layout.h[2]).abs() < 1e-6);
     }
 }
