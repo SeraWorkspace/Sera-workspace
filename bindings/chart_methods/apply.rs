@@ -535,8 +535,8 @@ pub(crate) fn apply_rolling_median(html: String, window: usize, color: &str) -> 
 pub(crate) fn apply_change_points(html: String, threshold_std: f64, color: &str) -> String {
     let cfg = format!("{{\"t\":{},\"c\":{}}}", threshold_std.max(0.1), json_str(color));
     let snippet = format!(
-        "<script>{}window.__sp_change_points__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_CHANGE_POINTS_JS
+        "<script>{}{}window.__sp_change_points__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_CHANGE_POINTS_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
