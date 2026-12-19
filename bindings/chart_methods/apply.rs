@@ -526,8 +526,8 @@ pub(crate) fn apply_outliers(html: String, threshold_std: f64, color: &str) -> S
 pub(crate) fn apply_rolling_median(html: String, window: usize, color: &str) -> String {
     let cfg = format!("{{\"w\":{},\"c\":{}}}", window.max(1), json_str(color));
     let snippet = format!(
-        "<script>window.__sp_rolling_median__={};{}</script></body>",
-        cfg, SP_ROLLING_MEDIAN_JS
+        "<script>{}window.__sp_rolling_median__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_ROLLING_MEDIAN_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
