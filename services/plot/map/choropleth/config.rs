@@ -15,6 +15,7 @@ pub struct ChoroplethConfig<'a> {
     pub diverging_midpoint: f64,
     pub center_lat: Option<f64>,
     pub center_lon: Option<f64>,
+    pub projection: Option<crate::plot::map::projections::Projection>,
 }
 
 impl<'a> ChoroplethConfig<'a> {
@@ -34,6 +35,7 @@ impl<'a> ChoroplethConfig<'a> {
             diverging_midpoint: 0.0,
             center_lat: None,
             center_lon: None,
+            projection: None,
         }
     }
 }
