@@ -104,6 +104,6 @@ pub fn to_html(cfg: &VectorFieldMapConfig, mut svg: String) -> String {
                 .kv("U / V", format!("{:.2} / {:.2}", cfg.u[i], cfg.v[i])),
         );
     }
-    crate::plot::map::inset::svg_close(&mut svg);
+    crate::plot::map::inset::svg_close(&mut svg, cfg.width, cfg.title);
     build_chart_html(cfg.title, &svg, &slots_to_json(&slots))
 }
