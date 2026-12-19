@@ -426,8 +426,8 @@ pub(crate) fn apply_annotate_extreme(
         label.map(json_str).unwrap_or_else(|| "null".to_string())
     );
     let snippet = format!(
-        "<script>window.__sp_annotate_extreme__={};{}</script></body>",
-        cfg, SP_ANNOTATE_EXTREME_JS
+        "<script>{}window.__sp_annotate_extreme__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_ANNOTATE_EXTREME_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
