@@ -485,8 +485,8 @@ pub(crate) fn apply_delta_labels(html: String, pos_color: &str, neg_color: &str)
 pub(crate) fn apply_cumulative_line(html: String, color: &str) -> String {
     let cfg = format!("{{\"c\":{}}}", json_str(color));
     let snippet = format!(
-        "<script>window.__sp_cumulative_line__={};{}</script></body>",
-        cfg, SP_CUMULATIVE_LINE_JS
+        "<script>{}window.__sp_cumulative_line__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_CUMULATIVE_LINE_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
