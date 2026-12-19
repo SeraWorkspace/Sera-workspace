@@ -37,7 +37,7 @@ Aliases: `sp.scatterternary`, `sp.scatter_ternary`, `sp.ternary`, `sp.ternary_pl
 
 ## Data
 
-`x_values` (`list[float]`) — First component (A, top vertex). `y_values` (`list[float]`) — Second component (B, right vertex). `z_values` (`list[float]`) — Third component (C, left vertex). `x_label` (`str`) — Label for the top vertex. `y_label` (`str`) — Label for the right vertex. `z_label` (`str`) — Label for the left vertex. `color_values` (`list[float]`) — Continuous values for the `"gradient"` variant.
+`x_values` (`list[float]`) — First component (A, top vertex). `y_values` (`list[float]`) — Second component (B, right vertex). `z_values` (`list[float]`) — Third component (C, left vertex). `x_label` (`str`) — Label for the top vertex. `y_label` (`str`) — Label for the right vertex. `z_label` (`str`) — Label for the left vertex. `color_values` (`list[float]`) — Marker sizes for the `"bubble"` variant. `a_min` / `b_min` / `c_min` (`float`) — Axis minimums: the triangle zooms onto the sub-region where each component is at least that fraction (their sum must stay below 0.95). Every edge carries percent tick labels that follow those minimums.
 
 ## Parameters
 
@@ -63,6 +63,9 @@ Aliases: `sp.scatterternary`, `sp.scatter_ternary`, `sp.ternary`, `sp.ternary_pl
 <button class="sp-cls-tab sp-cact" onclick="spCls('scatterternary-en','basic',this)"><span class="sp-cic">▲</span><span class="sp-clb">Basic</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatterternary-en','bubble',this)"><span class="sp-cic">●</span><span class="sp-clb">Bubble</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatterternary-en','labeled',this)"><span class="sp-cic">●</span><span class="sp-clb">Labeled</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatterternary-en','lines',this)"><span class="sp-cic">〰</span><span class="sp-clb">Lines</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatterternary-en','filled',this)"><span class="sp-cic">◆</span><span class="sp-clb">Filled</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatterternary-en','contour',this)"><span class="sp-cic">◎</span><span class="sp-clb">Contour</span></button>
 </div>
 <div class="sp-cls-body">
 <div class="sp-variant sp-von" id="scatterternary-en-basic">
@@ -82,6 +85,24 @@ Aliases: `sp.scatterternary`, `sp.scatter_ternary`, `sp.ternary`, `sp.ternary_pl
 <div class="sp-vmeta"><span><strong>Variant</strong> <code>"labeled"</code></span><span><strong>Aliases</strong> <code>labeled / labelled / annotated / named</code></span></div>
 <div class="sp-preview-label">Preview</div>
 <iframe class="sp-preview-frame" data-src="../../previews/scatterternary-labeled.html"></iframe>
+</div>
+<div class="sp-variant" id="scatterternary-en-lines">
+<p>Points joined in input order by a polyline with hollow markers — a trajectory through composition space, such as a reaction path or a mixture drifting over time.</p>
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"lines"</code></span><span><strong>Aliases</strong> <code>lines / line / path / trajectory</code></span></div>
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatterternary-lines.html"></iframe>
+</div>
+<div class="sp-variant" id="scatterternary-en-filled">
+<p>Points closed into a translucent polygon — the outline of a compositional region such as a soil texture class or an alloy phase field.</p>
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"filled"</code></span><span><strong>Aliases</strong> <code>filled / fill / area / region</code></span></div>
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatterternary-filled.html"></iframe>
+</div>
+<div class="sp-variant" id="scatterternary-en-contour">
+<p>Kernel density of the points drawn as smooth filled bands with marching-triangle isolines. <code>bins</code> sets the number of levels (6), <code>bandwidth</code> the smoothing as a fraction of the triangle side (0.08), <code>colorscale</code> the palette.</p>
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"contour"</code></span><span><strong>Aliases</strong> <code>contour / density / kde / isolines</code></span></div>
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatterternary-contour.html"></iframe>
 </div>
 </div>
 </div>
@@ -106,7 +127,7 @@ Alias : `sp.scatterternary`, `sp.scatter_ternary`, `sp.ternary`, `sp.ternary_plo
 
 ## Données
 
-`x_values` (`list[float]`) — Première composante (A, sommet haut). `y_values` (`list[float]`) — Deuxième composante (B, sommet droit). `z_values` (`list[float]`) — Troisième composante (C, sommet gauche). `x_label` (`str`) — Libellé du sommet haut. `y_label` (`str`) — Libellé du sommet droit. `z_label` (`str`) — Libellé du sommet gauche. `color_values` (`list[float]`) — Valeurs continues pour la variante `"gradient"`.
+`x_values` (`list[float]`) — Première composante (A, sommet haut). `y_values` (`list[float]`) — Deuxième composante (B, sommet droit). `z_values` (`list[float]`) — Troisième composante (C, sommet gauche). `x_label` (`str`) — Libellé du sommet haut. `y_label` (`str`) — Libellé du sommet droit. `z_label` (`str`) — Libellé du sommet gauche. `color_values` (`list[float]`) — Tailles des marqueurs pour la variante `"bubble"`. `a_min` / `b_min` / `c_min` (`float`) — Minimums d'axes : le triangle zoome sur la sous-région où chaque composante vaut au moins cette fraction (leur somme doit rester sous 0,95). Chaque arête porte des graduations en pourcentage qui suivent ces minimums.
 
 ## Paramètres
 
@@ -132,6 +153,9 @@ Alias : `sp.scatterternary`, `sp.scatter_ternary`, `sp.ternary`, `sp.ternary_plo
 <button class="sp-cls-tab sp-cact" onclick="spCls('scatterternary-fr','basic',this)"><span class="sp-cic">▲</span><span class="sp-clb">Basic</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatterternary-fr','bubble',this)"><span class="sp-cic">●</span><span class="sp-clb">Bulle</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatterternary-fr','labeled',this)"><span class="sp-cic">●</span><span class="sp-clb">Labeled</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatterternary-fr','lines',this)"><span class="sp-cic">〰</span><span class="sp-clb">Lignes</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatterternary-fr','filled',this)"><span class="sp-cic">◆</span><span class="sp-clb">Rempli</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatterternary-fr','contour',this)"><span class="sp-cic">◎</span><span class="sp-clb">Contour</span></button>
 </div>
 <div class="sp-cls-body">
 <div class="sp-variant sp-von" id="scatterternary-fr-basic">
@@ -151,6 +175,24 @@ Alias : `sp.scatterternary`, `sp.scatter_ternary`, `sp.ternary`, `sp.ternary_plo
 <div class="sp-vmeta"><span><strong>Variante</strong> <code>"labeled"</code></span><span><strong>Alias</strong> <code>labeled / labelled / annotated / named</code></span></div>
 <div class="sp-preview-label">Aperçu</div>
 <iframe class="sp-preview-frame" data-src="../../previews/scatterternary-labeled.html"></iframe>
+</div>
+<div class="sp-variant" id="scatterternary-fr-lines">
+<p>Points reliés dans l'ordre d'entrée par une polyligne à marqueurs creux — une trajectoire dans l'espace des compositions, comme un chemin réactionnel ou un mélange qui dérive dans le temps.</p>
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"lines"</code></span><span><strong>Alias</strong> <code>lines / line / path / trajectory</code></span></div>
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatterternary-lines.html"></iframe>
+</div>
+<div class="sp-variant" id="scatterternary-fr-filled">
+<p>Points fermés en un polygone translucide — le contour d'une région de composition, comme une classe de texture de sol ou un domaine de phase d'alliage.</p>
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"filled"</code></span><span><strong>Alias</strong> <code>filled / fill / area / region</code></span></div>
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatterternary-filled.html"></iframe>
+</div>
+<div class="sp-variant" id="scatterternary-fr-contour">
+<p>Densité à noyau des points tracée en bandes pleines lissées avec isolignes par marching triangles. <code>bins</code> fixe le nombre de niveaux (6), <code>bandwidth</code> le lissage en fraction du côté du triangle (0,08), <code>colorscale</code> la palette.</p>
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"contour"</code></span><span><strong>Alias</strong> <code>contour / density / kde / isolines</code></span></div>
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatterternary-contour.html"></iframe>
 </div>
 </div>
 </div>
