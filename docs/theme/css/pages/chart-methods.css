@@ -89,3 +89,25 @@
 .sp-fx-variants{display:flex;gap:6px;flex-wrap:wrap}
 .sp-fx-variants code{font-size:11px;color:var(--sp-text-muted);background:var(--sp-surface-2);padding:1px 7px;border-radius:4px}
 .sp-fx-empty{padding:10px;color:var(--sp-text-muted);font-size:13px}
+.cm-ex{margin:10px 0 4px;border:1px solid var(--sp-border);border-radius:8px;background:var(--sp-surface-2)}
+.cm-ex>summary{cursor:pointer;padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--sp-text-muted);list-style:none}
+.cm-ex>summary::-webkit-details-marker{display:none}
+.cm-ex>summary::before{content:"▸ ";display:inline-block;transition:transform .15s}
+.cm-ex[open]>summary::before{transform:rotate(90deg)}
+.cm-ex-body{padding:0 12px 12px}
+.cm-ex-cap{margin:6px 0;font-size:12px;overflow-wrap:anywhere}
+.cm-ex-cap code{font-family:"JetBrains Mono",Consolas,monospace;background:var(--sp-surface);padding:2px 7px;border-radius:5px}
+.cm-ex-frame{display:block;width:100%;border:1px solid var(--sp-border);border-radius:8px;background:#fff}
+.cm-ex-msg{margin:6px 0;font-size:12.5px;color:var(--sp-text-muted)}
+[data-sp-method-explorer]{margin:0 0 14px}
+.cm-ex-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 10px}
+.cm-ex-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.cm-ex-target{padding:6px 10px;border-radius:6px;border:1px solid var(--sp-border);background:var(--sp-surface);color:var(--sp-text);font-size:13px;max-width:100%}
+.cm-ex-status{font-size:12px;color:var(--sp-text-muted)}
+.cm-ex-menu{margin:6px 0 14px;border:1px solid var(--sp-border);border-radius:10px;background:var(--sp-surface-2);padding:0 14px}
+.cm-ex-menu>summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:13.5px}
+.cm-ex-menu[open]>summary{border-bottom:1px solid var(--sp-border);margin-bottom:10px}
+.cm-ex-checks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
+.cm-ex-check{display:inline-flex;align-items:center;gap:4px;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;cursor:pointer}
+.cm-ex-check input:disabled{cursor:not-allowed;opacity:.45}
+.cm-ex-live{padding-bottom:14px}
