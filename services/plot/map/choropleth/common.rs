@@ -1,4 +1,5 @@
 use super::config::ChoroplethConfig;
+use crate::plot::map::layers::{self, FlatPlace, ProjectedPlace};
 use crate::plot::map::projections::{self, Projection};
 use crate::plot::map::regions;
 
@@ -76,6 +77,9 @@ pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (
         }
     }
 
+    if cfg.region.to_latlon.is_some() {
+        layers::push_layers(&mut svg, cfg.layers, &FlatPlace { width: width as f32, height: height as f32 });
+    }
     svg.push_str("</svg>");
     svg
 }
@@ -98,7 +102,8 @@ pub fn render_svg_projected(
     let visible = regions::shapes_in_group(cfg.region, cfg.group);
     let visible_ids: std::collections::HashSet<&str> = visible.iter().map(|s| s.id.as_str()).collect();
     let raw = projections::project_shapes(&visible, to_latlon, projection, center_lat, center_lon);
-    let (projected, disc) = projections::normalize_projected(&raw, cfg.width, cfg.height, 0.92);
+    let (transform, projected) = projections::project_and_fit(&raw, cfg.width, cfg.height, 0.92);
+    let disc = transform.disc();
 
     let mut matched: Vec<(usize, f64)> = Vec::with_capacity(n);
     for i in 0..n {
@@ -166,6 +171,7 @@ pub fn render_svg_projected(
         }
     }
 
+    layers::push_layers(&mut svg, cfg.layers, &ProjectedPlace { projection, center_lat, center_lon, transform: &transform, width: width as f32 });
     crate::plot::map::inset::svg_close(&mut svg, width, cfg.title);
     svg
 }
