@@ -17,15 +17,7 @@ pub fn render(cfg: &ChoroplethConfig) -> String {
     let sub_lon = cfg.center_lon.unwrap_or(0.0);
 
     let mut svg = String::with_capacity(16_384);
-    svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"");
-    svg.push_str(&width.to_string());
-    svg.push_str("\" height=\"");
-    svg.push_str(&height.to_string());
-    svg.push_str("\" viewBox=\"0 0 ");
-    svg.push_str(&width.to_string());
-    svg.push(' ');
-    svg.push_str(&height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
+    svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
     for shape in world_data::all_countries() {
         for poly in world_data::normalized_polygons(shape) {
@@ -78,6 +70,6 @@ pub fn render(cfg: &ChoroplethConfig) -> String {
          <circle cx=\"{spx:.1}\" cy=\"{spy:.1}\" r=\"7\" fill=\"#facc15\" stroke=\"#fff7cc\" stroke-width=\"1.5\"/>"
     ));
 
-    svg.push_str("</svg>");
+    crate::plot::map::inset::svg_close(&mut svg, width, cfg.title);
     crate::html::hover::build_chart_html(cfg.title, &svg, "[]")
 }
