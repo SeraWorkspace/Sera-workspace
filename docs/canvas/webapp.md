@@ -59,9 +59,45 @@ server-side and pushes the new chart HTML into the page without a reload.
    browser opens a WebSocket to `/ws`; every input interaction sends
    `{"type":"event","id":...,"value":...}`, the server re-runs matching
    callbacks and pushes back `{"type":"update","id":...,"html":...}` — the
-   same message an `.interval()` tick or a `.push()` call sends — and a
-   ~15-line bootstrap script does `document.getElementById(id).innerHTML =
-   html` — no virtual DOM, no client-side framework.
+   same message an `.interval()` tick or a `.push()` call sends. Plain HTML
+   is swapped in place; a chart is mounted in its own auto-sized frame, so
+   its scripts (hover, lasso, zoom…) run again after every update and two
+   charts on one page never interfere — no virtual DOM, no client-side
+   framework.
+
+## Chart events, chained callbacks and stores
+
+A chart output is also an input: clicking a mark or finishing a lasso
+selection (shift-drag) hands the callback a `dict`. A callback may update
+several outputs at once, read `state=[...]` values without being triggered
+by them, write to an invisible `store`, and return `sp.no_update` to leave
+an output untouched. Callbacks downstream of a store re-run in dependency
+order, each at most once per event.
+
+```python
+app = sp.App("Drill-down")
+app.dropdown("region", ["North", "South"])
+app.store("picked")
+app.chart("sales", sp.bar(labels=["A", "B", "C"], values=[3, 5, 2]).lasso().html)
+app.chart("detail")
+app.chart("summary")
+
+app.add_callback(["sales"], "picked", lambda ev: ev or sp.no_update)
+app.add_callback(
+    ["picked"], ["detail", "summary"],
+    lambda ev, region: (
+        f"<p>{region}: {ev['label']} = {ev['value']}</p>" if ev["type"] == "click"
+        else f"<p>{len(ev['points'])} points selected</p>",
+        sp.no_update,
+    ),
+    state=["region"],
+)
+```
+
+| Event | Payload |
+|---|---|
+| click | `{"type": "click", "idx": int, "label": str, "value": float \| None, "data": dict}` |
+| lasso | `{"type": "select", "points": [{"idx", "label", "value", "data"}, ...]}` |
 
 ## Component reference
 
@@ -75,7 +111,9 @@ server-side and pushes the new chart HTML into the page without a reload.
 | `.text_input(id, value="", placeholder="")` | `(str, str, str)` | |
 | `.checkbox(id, label, checked=False)` | `(str, str, bool)` | Emits `"true"`/`"false"` |
 | `.chart(id, html="")` | `(str, str)` | Registers an output slot; typically seeded with a `Chart.html` and refreshed via a callback or `.push()` |
-| `.add_callback(inputs, output, handler)` | `(list[str], str, Callable)` | `handler` receives one positional argument per entry in `inputs`, typed to its component (`float`/`bool`/`str`) |
+| `.add_callback(inputs, output, handler, state=[])` | `(list[str], str \| list[str], Callable, list[str])` | `handler` receives one positional argument per entry in `inputs`, then one per `state`, typed to its component (`float`/`bool`/`str`, `dict` for chart events and stores). With a list of outputs it returns one value per output |
+| `.store(id, data=None)` | `(str, Any)` | Invisible per-session JSON value; usable as a callback input, state or output |
+| `sp.no_update` | sentinel | Return it (alone or inside the tuple) to leave an output unchanged and stop its cascade |
 | `.interval(seconds, output, handler)` | `(float, str, Callable)` | `handler` takes no arguments; fires on a repeating server-side timer, independent of any client event |
 | `.push(id, html)` | `(str, str \| Chart)` | Sets `id`'s HTML and broadcasts it to every open connection immediately |
 | `.auth(username, password)` | `(str, str)` | Gates every request behind HTTP Basic Auth |
@@ -148,10 +186,46 @@ sans rechargement.
    navigateur ouvre un WebSocket vers `/ws` ; chaque interaction envoie
    `{"type":"event","id":...,"value":...}`, le serveur relance les callbacks
    correspondants et repousse `{"type":"update","id":...,"html":...}` — le
-   même message qu'envoie un tick `.interval()` ou un appel `.push()` — et
-   un script d'amorçage d'une quinzaine de lignes fait
-   `document.getElementById(id).innerHTML = html` — pas de DOM virtuel, pas
-   de framework côté client.
+   même message qu'envoie un tick `.interval()` ou un appel `.push()`. Le
+   HTML simple est remplacé sur place ; un graphique est monté dans son
+   propre cadre auto-dimensionné, donc ses scripts (survol, lasso, zoom…)
+   se relancent après chaque mise à jour et deux graphiques d'une même page
+   ne se gênent jamais — pas de DOM virtuel, pas de framework côté client.
+
+## Événements de graphique, callbacks chaînés et stores
+
+Une sortie graphique est aussi une entrée : cliquer une marque ou terminer
+une sélection lasso (maj + glisser) transmet un `dict` au callback. Un
+callback peut mettre à jour plusieurs sorties à la fois, lire des valeurs
+`state=[...]` sans être déclenché par elles, écrire dans un `store`
+invisible et renvoyer `sp.no_update` pour laisser une sortie intacte. Les
+callbacks en aval d'un store se relancent dans l'ordre des dépendances,
+chacun au plus une fois par événement.
+
+```python
+app = sp.App("Exploration")
+app.dropdown("region", ["Nord", "Sud"])
+app.store("picked")
+app.chart("sales", sp.bar(labels=["A", "B", "C"], values=[3, 5, 2]).lasso().html)
+app.chart("detail")
+app.chart("summary")
+
+app.add_callback(["sales"], "picked", lambda ev: ev or sp.no_update)
+app.add_callback(
+    ["picked"], ["detail", "summary"],
+    lambda ev, region: (
+        f"<p>{region} : {ev['label']} = {ev['value']}</p>" if ev["type"] == "click"
+        else f"<p>{len(ev['points'])} points sélectionnés</p>",
+        sp.no_update,
+    ),
+    state=["region"],
+)
+```
+
+| Événement | Contenu |
+|---|---|
+| clic | `{"type": "click", "idx": int, "label": str, "value": float \| None, "data": dict}` |
+| lasso | `{"type": "select", "points": [{"idx", "label", "value", "data"}, ...]}` |
 
 ## Référence des composants
 
@@ -165,7 +239,9 @@ sans rechargement.
 | `.text_input(id, value="", placeholder="")` | `(str, str, str)` | |
 | `.checkbox(id, label, checked=False)` | `(str, str, bool)` | Émet `"true"`/`"false"` |
 | `.chart(id, html="")` | `(str, str)` | Enregistre un emplacement de sortie ; généralement initialisé avec un `Chart.html` et rafraîchi via un callback ou `.push()` |
-| `.add_callback(inputs, output, handler)` | `(list[str], str, Callable)` | `handler` reçoit un argument positionnel par entrée de `inputs`, typé selon son composant (`float`/`bool`/`str`) |
+| `.add_callback(inputs, output, handler, state=[])` | `(list[str], str \| list[str], Callable, list[str])` | `handler` reçoit un argument positionnel par entrée de `inputs`, puis un par `state`, typé selon son composant (`float`/`bool`/`str`, `dict` pour les événements de graphique et les stores). Avec une liste de sorties, il renvoie une valeur par sortie |
+| `.store(id, data=None)` | `(str, Any)` | Valeur JSON invisible, propre à chaque session ; utilisable comme entrée, état ou sortie de callback |
+| `sp.no_update` | sentinelle | À renvoyer (seule ou dans le tuple) pour laisser une sortie inchangée et arrêter sa cascade |
 | `.interval(seconds, output, handler)` | `(float, str, Callable)` | `handler` ne prend aucun argument ; se déclenche sur un minuteur serveur répétitif, indépendant de tout événement client |
 | `.push(id, html)` | `(str, str \| Chart)` | Fixe le HTML de `id` et le diffuse à toutes les connexions ouvertes immédiatement |
 | `.auth(username, password)` | `(str, str)` | Protège chaque requête derrière une authentification HTTP Basic |
