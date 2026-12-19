@@ -544,8 +544,8 @@ pub(crate) fn apply_change_points(html: String, threshold_std: f64, color: &str)
 pub(crate) fn apply_rank_labels(html: String, ascending: bool) -> String {
     let cfg = format!("{{\"asc\":{}}}", ascending);
     let snippet = format!(
-        "<script>{}window.__sp_rank_labels__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_RANK_LABELS_JS
+        "<script>{}{}window.__sp_rank_labels__={};{}</script></body>",
+        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_RANK_LABELS_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
