@@ -608,8 +608,8 @@ pub(crate) fn apply_highlight_range(html: String, low: usize, high: usize, color
 pub(crate) fn apply_iqr_band(html: String, color: &str, opacity: f64) -> String {
     let cfg = format!("{{\"c\":{},\"op\":{}}}", json_str(color), opacity.clamp(0.0, 1.0));
     let snippet = format!(
-        "<script>window.__sp_iqr_band__={};{}</script></body>",
-        cfg, SP_IQR_BAND_JS
+        "<script>{}window.__sp_iqr_band__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_IQR_BAND_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
