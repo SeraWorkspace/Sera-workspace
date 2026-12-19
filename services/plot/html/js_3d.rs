@@ -1434,13 +1434,17 @@ function rHm(mx,my,sc){
   }
 }
 function meshCmap(t){
-  var stops=[[68,1,84],[59,82,139],[33,144,141],[93,201,99],[253,231,37]];
+  var stops=typeof MCS!=='undefined'?MCS:[[68,1,84],[59,82,139],[33,144,141],[93,201,99],[253,231,37]];
   var s=stops.length-1,p=Math.max(0,Math.min(1,t))*s,i0=Math.min(s-1,Math.floor(p)),f=p-i0;
   var a=stops[i0],b=stops[i0+1];
   return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
 }
 function rMesh(mx,my,sc){
   var nt=TI.length/3,tris=[];
+  var hv=typeof MV!=='undefined'&&MV.length>=N,ha=typeof MA!=='undefined'&&MA.length>=N,op=typeof MOP!=='undefined'?MOP:1,vmn=Infinity,vmx=-Infinity;
+  if(hv)for(var q=0;q<N;q++){if(MV[q]<vmn)vmn=MV[q];if(MV[q]>vmx)vmx=MV[q];}
+  if(hv&&vmx-vmn<1e-12)hv=false;
+  var vr=(vmx-vmn)||1;
   for(var t=0;t<nt;t++){
     var i0=TI[t*3],i1=TI[t*3+1],i2=TI[t*3+2];
     var nx0=(X[i0]-xmn)/xr-0.5,ny0=(Y[i0]-ymn)/yr-0.5,nz0=(Z[i0]-zmn)/zr-0.5;
@@ -1455,10 +1459,10 @@ function rMesh(mx,my,sc){
     var Lx=0.35,Ly=0.55,Lz=0.76;
     var lambert=Math.max(0,fnx*Lx+fny*Ly+fnz*Lz);
     var shade=0.4+0.6*lambert;
-    var nv=(nz0+nz1+nz2)/3+0.5;
+    var nv=hv?((MV[i0]+MV[i1]+MV[i2])/3-vmn)/vr:(nz0+nz1+nz2)/3+0.5;
     var col=meshCmap(nv);
     var d2=(p0.d+p1.d+p2.d)/3;
-    tris.push({p:[p0,p1,p2],shade:shade,col:col,d:d2,i:i0});
+    tris.push({p:[p0,p1,p2],shade:shade,col:col,d:d2,i:i0,a:ha?(MA[i0]+MA[i1]+MA[i2])/3:op});
   }
   tris.sort(function(a,b){return a.d-b.d;});
   for(var k=0;k<tris.length;k++){
@@ -1466,6 +1470,7 @@ function rMesh(mx,my,sc){
     var r=Math.round(col[0]*tr.shade),gg=Math.round(col[1]*tr.shade),b=Math.round(col[2]*tr.shade);
     g.beginPath();g.moveTo(mx+p[0].x*sc,my-p[0].y*sc);g.lineTo(mx+p[1].x*sc,my-p[1].y*sc);g.lineTo(mx+p[2].x*sc,my-p[2].y*sc);g.closePath();
     if(WIRE){g.strokeStyle='rgb('+r+','+gg+','+b+')';g.lineWidth=1;g.stroke();}
+    else if(tr.a<1){g.fillStyle='rgba('+r+','+gg+','+b+','+tr.a+')';g.fill();}
     else{g.fillStyle='rgb('+r+','+gg+','+b+')';g.fill();g.strokeStyle='rgba(255,255,255,0.07)';g.lineWidth=0.4;g.stroke();}
     pp.push({sx:mx+((p[0].x+p[1].x+p[2].x)/3)*sc,sy:my-((p[0].y+p[1].y+p[2].y)/3)*sc,i:tr.i,r:6});
   }
