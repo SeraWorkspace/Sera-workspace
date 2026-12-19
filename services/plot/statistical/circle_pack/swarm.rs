@@ -225,7 +225,7 @@ pub fn render(cfg: &CirclePackConfig) -> String {
     if !cfg.title.is_empty() {
         push_b(&mut buf, b"<text x=\"");
         push_f2(&mut buf, cfg.width as f64 / 2.0);
-        push_b(&mut buf, b"\" y=\"24\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1a202c\" letter-spacing=\"2\">");
+        push_b(&mut buf, b"\" y=\"24\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1a202c\" letter-spacing=\"2\" class=\"sp-ttl\">");
         escape_xml(&mut buf, cfg.title);
         push_b(&mut buf, b"</text>");
     }
