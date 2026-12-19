@@ -164,7 +164,7 @@ pub(crate) fn apply_void(html: String, bg_color: &str) -> String {
         bg.setAttribute('width','100%');bg.setAttribute('height','100%');\
         bg.setAttribute('fill',{bg});\
         var first=svg.firstChild;\
-        if(first&&first.nodeName==='rect'){{first.setAttribute('fill',{bg});}}else{{svg.insertBefore(bg,first);}}\
+        if(first&&first.nodeName==='rect'){{first.setAttribute('fill',{bg});}}else{{svg.insertBefore(bg,(function(n){{while(n&&n.parentNode!==svg)n=n.parentNode;return n||null;}})(first));}}\
         var n=Math.ceil(sw*sh/3800);\
         var seed=2654435761;\
         function rand(){{seed=(seed^(seed<<13))>>>0;seed=(seed^(seed>>7))>>>0;seed=(seed^(seed<<17))>>>0;return seed/4294967296;}}\
