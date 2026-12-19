@@ -49,6 +49,8 @@ Aliases: `sp.streamtube`, `sp.stream_tube`, `sp.streamtube_chart`, `sp.flow_tube
 | `w` | `list[float]` | required | Z component of the flow direction at each point |
 | `tube_radius` | `float` | `0.3` | Tube radius |
 | `n_steps` | `int \| None` | `None` | Integration steps along the flow (auto if `None`) |
+| `starts` | `dict` | `None` | Seed points `{"x": [...], "y": [...], "z": [...]}`; tubes start from every sample when omitted |
+| `colorscale` | `str` | `"viridis"` | Tubes are painted by local flow speed on this palette (uniform speed falls back to height) |
 | `x_label` | `str` | `"X"` | X axis label |
 | `y_label` | `str` | `"Y"` | Y axis label |
 | `z_label` | `str` | `"Z"` | Z axis label |
@@ -178,6 +180,8 @@ Graphique de tube de flux 3D — trace un tube le long d'une séquence de points
 | `w` | `list[float]` | requis | Composante Z de la direction d'écoulement à chaque point |
 | `tube_radius` | `float` | `0.3` | Rayon du tube |
 | `n_steps` | `int \| None` | `None` | Pas d'intégration le long du flux (auto si `None`) |
+| `starts` | `dict` | `None` | Points de départ `{"x": [...], "y": [...], "z": [...]}` ; sans lui, un tube part de chaque échantillon |
+| `colorscale` | `str` | `"viridis"` | Les tubes sont peints selon la vitesse locale du flux sur cette palette (vitesse uniforme : retour à la hauteur) |
 | `x_label` | `str` | `"X"` | Étiquette de l'axe X |
 | `y_label` | `str` | `"Y"` | Étiquette de l'axe Y |
 | `z_label` | `str` | `"Z"` | Étiquette de l'axe Z |
