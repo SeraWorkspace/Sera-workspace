@@ -741,6 +741,11 @@ const NON_DATA_COLLECTION_FIELDS: &[&str] = &[
     "edges_i",
     "edges_j",
     "edges_w",
+    "node_x",
+    "node_y",
+    "node_colors",
+    "link_colors",
+    "link_labels",
     "ranges",
     "comparisons",
 ];
