@@ -28,6 +28,8 @@ pub fn lerp_rgb(a: u32, b: u32, t: f64) -> u32 {
     (r << 16) | (g << 8) | bl
 }
 
+const MIN_RIGHT_PAD: i32 = 24;
+
 const VIRIDIS_STOPS: &[u32] = &[0x440154, 0x3B528B, 0x21908C, 0x5DC863, 0xFDE725];
 const PLASMA_STOPS: &[u32] = &[0x0D0887, 0x6A00A8, 0xB12A90, 0xE16462, 0xFCA636, 0xF0F921];
 const INFERNO_STOPS: &[u32] = &[0x000004, 0x420A68, 0x932667, 0xDD513A, 0xFCA50A, 0xFCFFA4];
@@ -835,7 +837,7 @@ impl Frame {
             h,
             pl,
             pt,
-            pw: w - pl - pr,
+            pw: w - pl - pr.max(MIN_RIGHT_PAD),
             ph: h - pt - pb,
             hid: 0,
         }
@@ -1013,7 +1015,7 @@ impl Frame {
             h,
             pl,
             pt,
-            pw: w - pl - pr,
+            pw: w - pl - pr.max(MIN_RIGHT_PAD),
             ph: h - pt - pb,
             hid,
         }
