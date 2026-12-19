@@ -53,7 +53,7 @@ pub fn prepare(cfg: &ScatterTernaryConfig) -> Option<Prepared> {
     if n == 0 {
         return None;
     }
-    let title_h = if cfg.title.is_empty() { 10.0 } else { 40.0 };
+    let title_h = if cfg.title.is_empty() { 28.0 } else { 52.0 };
     let pad = 64.0;
     let avail_w = cfg.width as f64 - pad * 2.0;
     let avail_h = cfg.height as f64 - title_h - pad;
