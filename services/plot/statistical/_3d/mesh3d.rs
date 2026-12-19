@@ -30,6 +30,33 @@ pub fn grid_to_mesh(xs: &[f64], ys: &[f64], z_grid: &[Vec<f64>]) -> (Vec<f64>, V
     (xv, yv, zv, tri)
 }
 
+const PAINT_STOPS: usize = 9;
+
+pub struct MeshPaint<'a> {
+    pub values: &'a [f64],
+    pub alphas: &'a [f64],
+    pub opacity: f64,
+    pub colorscale: &'a str,
+}
+
+impl MeshPaint<'_> {
+    fn write(&self, extra: &mut Vec<u8>) {
+        let values: Vec<String> = self.values.iter().map(|v| if v.is_finite() { v.to_string() } else { "0".into() }).collect();
+        let scale = if self.colorscale.is_empty() { "viridis" } else { self.colorscale };
+        let stops: Vec<String> = (0..PAINT_STOPS)
+            .map(|k| {
+                let c = crate::plot::statistical::common::colorscale_color(scale, k as f64 / (PAINT_STOPS - 1) as f64);
+                format!("[{},{},{}]", (c >> 16) & 255, (c >> 8) & 255, c & 255)
+            })
+            .collect();
+        extra.extend_from_slice(format!("var MV=[{}];var MOP={};var MCS=[{}];", values.join(","), self.opacity.clamp(0.02, 1.0), stops.join(",")).as_bytes());
+        if self.alphas.len() == self.values.len() {
+            let alphas: Vec<String> = self.alphas.iter().map(|a| format!("{:.3}", a.clamp(0.02, 1.0))).collect();
+            extra.extend_from_slice(format!("var MA=[{}];", alphas.join(",")).as_bytes());
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn render_mesh3d_html(
     title: &str,
@@ -55,6 +82,33 @@ pub fn render_mesh3d_html(
     push_b(&mut extra, b"];var WIRE=");
     push_b(&mut extra, if wireframe { b"true" } else { b"false" });
     push_b(&mut extra, b";");
+    render_3d_html_impl(17, title, x, y, z, axis_labels, &[], &[], w, h, bg_color, scene, &extra)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn render_painted_mesh3d_html(
+    title: &str,
+    x: &[f64],
+    y: &[f64],
+    z: &[f64],
+    tri: &[i64],
+    paint: &MeshPaint,
+    axis_labels: (&str, &str, &str),
+    w: i32,
+    h: i32,
+    bg_color: Option<&str>,
+    scene: &str,
+) -> String {
+    let mut extra = Vec::<u8>::with_capacity(tri.len() * 6 + paint.values.len() * 8 + 256);
+    push_b(&mut extra, b"var TI=[");
+    for (i, &v) in tri.iter().enumerate() {
+        if i > 0 {
+            extra.push(b',');
+        }
+        push_i(&mut extra, v as i32);
+    }
+    push_b(&mut extra, b"];var WIRE=false;");
+    paint.write(&mut extra);
     render_3d_html_impl(17, title, x, y, z, axis_labels, &[], &[], w, h, bg_color, scene, &extra)
 }
 
