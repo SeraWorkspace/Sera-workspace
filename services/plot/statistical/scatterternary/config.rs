@@ -12,6 +12,11 @@ crate::chart_config!(ScatterTernaryConfig, 700, 640;
         pub a_label: &'a str,
         pub b_label: &'a str,
         pub c_label: &'a str,
+        pub a_min: f64,
+        pub b_min: f64,
+        pub c_min: f64,
+        pub levels: usize,
+        pub bandwidth: f64,
     }
     defaults {
         variant: super::variant::ScatterTernaryVariant::Basic,
@@ -26,5 +31,10 @@ crate::chart_config!(ScatterTernaryConfig, 700, 640;
         a_label: "A",
         b_label: "B",
         c_label: "C",
+        a_min: 0.0,
+        b_min: 0.0,
+        c_min: 0.0,
+        levels: 6,
+        bandwidth: 0.08,
     }
 );
