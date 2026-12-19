@@ -638,8 +638,8 @@ pub(crate) fn apply_pareto_marker(html: String, threshold_pct: f64, color: &str)
         json_str(color)
     );
     let snippet = format!(
-        "<script>window.__sp_pareto_marker__={};{}</script></body>",
-        cfg, SP_PARETO_MARKER_JS
+        "<script>{}window.__sp_pareto_marker__={};{}</script></body>",
+        SP_MODEL_JS, cfg, SP_PARETO_MARKER_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
