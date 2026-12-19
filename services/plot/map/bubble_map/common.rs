@@ -17,17 +17,7 @@ pub const PALETTE: &[(u8, u8, u8)] = &[
 ];
 
 pub fn svg_open(width: i32, height: i32) -> String {
-    let mut svg = String::with_capacity(4096);
-    svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"");
-    svg.push_str(&width.to_string());
-    svg.push_str("\" height=\"");
-    svg.push_str(&height.to_string());
-    svg.push_str("\" viewBox=\"0 0 ");
-    svg.push_str(&width.to_string());
-    svg.push(' ');
-    svg.push_str(&height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
-    svg
+    crate::plot::map::inset::svg_open(width, height, 4096)
 }
 
 pub fn push_outlines(svg: &mut String, cfg: &BubbleMapConfig, shapes: &[&'static crate::plot::map::svg_parser::CountryShape]) {
@@ -83,9 +73,7 @@ pub fn to_html(cfg: &BubbleMapConfig, mut svg: String) -> String {
             auto_slots.push(HoverSlot::new(cfg.labels[i].clone()).kv("Valeur", format!("{:.2}", cfg.values[i])));
         }
     }
-    if !svg.ends_with("</svg>") {
-        svg.push_str("</svg>");
-    }
+    crate::plot::map::inset::svg_close(&mut svg);
     let svg = svg.replace("data-index=\"", "data-idx=\"");
     let slots = if auto { &auto_slots } else { cfg.hover };
     build_chart_html(cfg.title, &svg, &slots_to_json(slots))
