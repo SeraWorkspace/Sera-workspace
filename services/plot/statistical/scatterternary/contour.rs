@@ -1,6 +1,6 @@
 use super::common::{axis_labels, finalize, gridlines, open_svg, prepare, triangle_outline, Layout, Prepared};
 use super::config::ScatterTernaryConfig;
-use crate::plot::statistical::common::{colorscale_color, hex6, push_b, push_f2, push_i};
+use crate::plot::statistical::common::{colorscale_color, hex6, lerp_rgb, push_b, push_f2, push_i};
 
 const RESOLUTION: usize = 36;
 const H: f64 = 0.866_025_403_784_438_6;
@@ -33,6 +33,24 @@ pub fn render(cfg: &ScatterTernaryConfig) -> String {
     }
     axis_labels(&mut b, &layout, cfg);
     finalize(b, cfg)
+}
+
+type Corner = ((f64, f64), f64);
+
+fn clip(poly: &[Corner], level: f64, sign: f64) -> Vec<Corner> {
+    let keep = |v: f64| sign * (v - level) >= 0.0;
+    let mut out = Vec::with_capacity(poly.len() + 2);
+    for (k, &(p, vp)) in poly.iter().enumerate() {
+        let (q, vq) = poly[(k + 1) % poly.len()];
+        if keep(vp) {
+            out.push((p, vp));
+        }
+        if keep(vp) != keep(vq) {
+            let s = (level - vp) / (vq - vp);
+            out.push(((p.0 + s * (q.0 - p.0), p.1 + s * (q.1 - p.1)), level));
+        }
+    }
+    out
 }
 
 struct Field {
@@ -86,32 +104,37 @@ impl Field {
     }
 
     fn bands(&self, b: &mut Vec<u8>, layout: &Layout, cfg: &ScatterTernaryConfig) {
-        let levels = cfg.levels.max(2) as f64;
+        let levels = cfg.levels.max(2);
         let scale = if cfg.colorscale.is_empty() { "viridis" } else { cfg.colorscale };
         push_b(b, b"<g class=\"sp-density\">");
-        for tri in cells() {
-            let mean = tri.iter().map(|&v| self.at(v)).sum::<f64>() / 3.0;
-            let band = (mean * levels).floor().min(levels - 1.0) / (levels - 1.0);
-            let col = hex6(colorscale_color(scale, band));
-            push_b(b, b"<polygon points=\"");
-            for (k, &v) in tri.iter().enumerate() {
-                let (x, y) = Self::xy(layout, v);
-                if k > 0 {
-                    push_b(b, b" ");
+        for band in 1..levels {
+            let (lo, hi) = (band as f64 / levels as f64, (band + 1) as f64 / levels as f64);
+            let mut d = Vec::<u8>::new();
+            for tri in cells() {
+                let corners: Vec<Corner> = tri.iter().map(|&v| (Self::xy(layout, v), self.at(v))).collect();
+                let clipped = clip(&clip(&corners, lo, 1.0), hi, -1.0);
+                for (k, ((x, y), _)) in clipped.iter().enumerate() {
+                    push_b(&mut d, if k == 0 { b"M" } else { b"L" });
+                    push_f2(&mut d, *x);
+                    push_b(&mut d, b",");
+                    push_f2(&mut d, *y);
                 }
-                push_f2(b, x);
-                push_b(b, b",");
-                push_f2(b, y);
+                if clipped.len() >= 3 {
+                    push_b(&mut d, b"Z");
+                }
             }
+            if d.is_empty() {
+                continue;
+            }
+            let t = band as f64 / (levels - 1).max(1) as f64;
+            let col = hex6(lerp_rgb(0xffffff, colorscale_color(scale, t), 0.35 + 0.65 * t));
+            push_b(b, b"<path d=\"");
+            b.extend_from_slice(&d);
             push_b(b, b"\" fill=\"#");
             b.extend_from_slice(&col);
             push_b(b, b"\" stroke=\"#");
             b.extend_from_slice(&col);
-            push_b(b, b"\" stroke-width=\"0.6\" fill-opacity=\"");
-            push_f2(b, 0.18 + 0.72 * band);
-            push_b(b, b"\" stroke-opacity=\"");
-            push_f2(b, 0.18 + 0.72 * band);
-            push_b(b, b"\"/>");
+            push_b(b, b"\" stroke-width=\"0.5\" stroke-linejoin=\"round\"/>");
         }
         push_b(b, b"</g>");
     }
@@ -167,6 +190,17 @@ mod tests {
         }
         let expected: Vec<usize> = (0..seen.len()).collect();
         assert_eq!(seen, expected);
+    }
+
+    #[test]
+    fn clipping_a_linear_triangle_keeps_only_the_band_side() {
+        let tri: Vec<Corner> = vec![((0.0, 0.0), 0.0), ((1.0, 0.0), 1.0), ((0.0, 1.0), 0.0)];
+        let above = clip(&tri, 0.5, 1.0);
+        assert_eq!(above.len(), 3);
+        assert!(above.iter().all(|(_, v)| *v >= 0.5));
+        let below = clip(&tri, 0.5, -1.0);
+        assert_eq!(below.len(), 4);
+        assert!(clip(&tri, 2.0, 1.0).is_empty());
     }
 
     #[test]
