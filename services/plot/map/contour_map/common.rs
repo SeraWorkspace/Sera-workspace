@@ -241,6 +241,6 @@ pub fn to_html(cfg: &ContourMapConfig, mut svg: String) -> String {
                 .kv("Value", format!("{:.2}", cfg.field[i])),
         );
     }
-    crate::plot::map::inset::svg_close(&mut svg);
+    crate::plot::map::inset::svg_close(&mut svg, cfg.width, cfg.title);
     build_chart_html(cfg.title, &svg, &slots_to_json(&slots))
 }
