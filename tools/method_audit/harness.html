@@ -142,6 +142,30 @@
       var base = BASE[CUR.key + "|" + phase];
       return { d: base ? diff(base.keys, fp.keys) : -1, visible: fp.visible, baseVisible: base ? base.visible : -1, errs: ERRS.slice(0, 3), baseErrs: BASE[CUR.key + "|errs"] || 0 };
     },
+    quality: function () {
+      var doc = STAGE.contentDocument, win = doc.defaultView;
+      var svg = doc.querySelector("svg");
+      var title = (doc.title || "").trim();
+      var dupTitle = 0, clipped = [];
+      if (svg) {
+        var box = svg.getBoundingClientRect();
+        svg.querySelectorAll("text").forEach(function (t) {
+          if (title && t.textContent.trim() === title && win.getComputedStyle(t).display !== "none") dupTitle++;
+        });
+        svg.querySelectorAll("rect,path,circle,line,polyline,polygon,text,ellipse").forEach(function (el) {
+          var cs = win.getComputedStyle(el);
+          if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return;
+          if (el.classList.contains("sp-bg")) return;
+          var r = el.getBoundingClientRect();
+          if (r.width === 0 && r.height === 0) return;
+          if (r.left < box.left - 2 || r.top < box.top - 2 || r.right > box.right + 2 || r.bottom > box.bottom + 2) {
+            clipped.push(el.tagName + (el.getAttribute("class") ? "." + el.getAttribute("class") : "") + ":" + (el.textContent || "").trim().slice(0, 20));
+          }
+        });
+      }
+      var docEl = doc.documentElement;
+      return { dupTitle: dupTitle, clipped: clipped.length, clippedSample: clipped.slice(0, 4), scrollX: docEl.scrollWidth > docEl.clientWidth + 2, scrollY: docEl.scrollHeight > win.innerHeight + 2, errs: ERRS.slice(0, 3) };
+    },
     hover: function () { hoverTarget(STAGE.contentDocument); return true; },
     reloadBase: function () { return load(CUR.html).then(function () { return true; }); },
     html: function () { return STAGE.srcdoc; }
