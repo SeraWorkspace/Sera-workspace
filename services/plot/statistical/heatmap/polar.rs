@@ -18,8 +18,11 @@ pub fn render(cfg: &HeatmapConfig) -> String {
     let side = w.min(h) as f64;
     let cx = w as f64 / 2.0;
     let cy = h as f64 / 2.0 + 10.0;
-    let inner_r = side * 0.072;
-    let outer_r = side * 0.385;
+    let fit = ((h as f64 - cy - 8e+01) / (side * 0.385))
+        .min((cy - 56.0) / (side * 0.385))
+        .clamp(0.4, 1.0);
+    let inner_r = side * 0.072 * fit;
+    let outer_r = side * 0.385 * fit;
     let ring_h = (outer_r - inner_r) / nr as f64;
     let gap_rad = PI / 180.0 * 0.35;
 
