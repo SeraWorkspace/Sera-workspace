@@ -50,12 +50,21 @@
     return d.name + "(" + params + ")";
   }
 
-  function renderParams(d, l) {
+  function paramInput(p) {
+    var ty = String(p.ty || "").toLowerCase();
+    var attrs = " class=\"cm-ex-in\" data-param=\"" + esc(p.name) + "\" data-ty=\"" + esc(p.ty) + "\"";
+    if (/^bool/.test(ty)) return "<input type=\"checkbox\"" + attrs + ">";
+    var num = /^(int|float|i64|u64)/.test(ty);
+    return "<input type=\"" + (num ? "number" : "text") + "\" step=\"any\"" + attrs + ">";
+  }
+
+  function renderParams(d, l, explorer) {
     var params = d.params || [];
     if (!params.length) return "";
     return "<div class=\"cm-params\">" + params.map(function (p) {
       return "<div class=\"cm-param\"><code>" + esc(p.name) + "</code>" +
         "<span class=\"cm-param-ty\">" + esc(p.ty) + "</span>" +
+        (explorer ? paramInput(p) : "") +
         "<span class=\"cm-param-desc\">" + esc(paramTextFor(p, l)) + "</span></div>";
     }).join("") + "</div>";
   }
@@ -72,9 +81,11 @@
     return fx.badge(d.name);
   }
 
-  function renderPreviewToggle(d, l) {
+  function renderExplorerFoot(d, l) {
     if (d.category !== "chart_method") return "";
-    return "<details class=\"cm-ex\"><summary>" + (l === "fr" ? "Voir le graphique avec cette méthode" : "See the chart with this method") + "</summary>" +
+    return "<div class=\"cm-ex-foot\"><label class=\"cm-ex-pick\"><input type=\"checkbox\" class=\"cm-ex-pick-in\" data-method=\"" + esc(d.name) + "\">" +
+      "<span>" + (l === "fr" ? "Ajouter au composeur" : "Add to composer") + "</span></label></div>" +
+      "<details class=\"cm-ex\"><summary>" + (l === "fr" ? "Voir le graphique avec cette méthode" : "See the chart with this method") + "</summary>" +
       "<div class=\"cm-ex-body\" data-ex-method=\"" + esc(d.name) + "\"></div></details>";
   }
 
@@ -82,8 +93,8 @@
     return "<div class=\"cm-card\" data-method=\"" + esc(d.name) + "\">" +
       "<div class=\"cm-name\"><code class=\"cm-fn\">" + esc(signature(d)) + "</code>" + renderAliases(d) + renderEffectsBadge(d) + "</div>" +
       "<div class=\"cm-desc\">" + esc(textFor(d, l)) + "</div>" +
-      renderParams(d, l) +
-      (explorer ? renderPreviewToggle(d, l) : "") +
+      renderParams(d, l, explorer) +
+      (explorer ? renderExplorerFoot(d, l) : "") +
       "</div>";
   }
 
