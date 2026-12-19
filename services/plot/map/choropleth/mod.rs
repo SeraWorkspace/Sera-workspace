@@ -333,6 +333,17 @@ mod tests {
                 std::fs::write("docs/previews/choropleth.html", &html).unwrap();
             }
         }
+        let shares = r#""labels":["US","CN","IN","BR","RU","FR","DE","GB","JP","AU","ZA","EG","NG","AR","CA","MX","ID","SA"],"values":[24,18,7,2,2,3,4,3,4,2,1,1,1,1,2,2,2,1]"#;
+        let cities = r#"{"kind":"points","lat":[48.85,40.71,35.68,-33.87,-23.55,1.35,19.43,55.75],"lon":[2.35,-74.0,139.69,151.21,-46.63,103.82,-99.13,37.62],"labels":["Paris","New York","Tokyo","Sydney","São Paulo","Singapore","Mexico City","Moscow"],"size":[11,19,37,5,22,6,21,12]}"#;
+        let routes = r#"{"kind":"lines","from_lat":[48.85,48.85,40.71,35.68,1.35],"from_lon":[2.35,2.35,-74.0,139.69,103.82],"to_lat":[40.71,35.68,-23.55,-33.87,48.85],"to_lon":[-74.0,139.69,-46.63,151.21,2.35],"width":[5,3,2,4,1]}"#;
+        for (name, extra) in [
+            ("projection-robinson", r#""projection":"robinson""#.to_string()),
+            ("projection-mercator", r#""projection":"mercator""#.to_string()),
+            ("layers", format!(r#""projection":"natural_earth","geo_layers":[{routes},{cities}]"#)),
+        ] {
+            let html = build_choropleth(&format!(r#"{{"title":"GDP share",{shares},{extra}}}"#));
+            std::fs::write(format!("docs/previews/choropleth-{name}.html"), &html).unwrap();
+        }
     }
 
     #[test]
