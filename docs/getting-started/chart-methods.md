@@ -48,7 +48,8 @@ chart.show()</code></pre>
 
 Every card below is generated straight from the <code>#[sera_doc(...)]</code> annotation on the matching Rust method — name, parameters and description always match the actual implementation.
 
-<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md"></div>
+<div data-sp-method-explorer></div>
+<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Magic properties</h3></div>
 
 <div class="cm-card">
@@ -206,7 +207,8 @@ chart.show()</code></pre>
 
 Chaque carte ci-dessous est générée directement depuis l'annotation <code>#[sera_doc(...)]</code> de la méthode Rust correspondante — nom, paramètres et description correspondent toujours à l'implémentation réelle.
 
-<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md"></div>
+<div data-sp-method-explorer></div>
+<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Propriétés magiques</h3></div>
 
 <div class="cm-card">
