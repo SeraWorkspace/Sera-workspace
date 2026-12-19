@@ -128,8 +128,6 @@ fn to_html(cfg: &BubbleMapConfig, mut svg: String, n: usize) -> String {
         }
         slots.push(slot);
     }
-    if !svg.ends_with("</svg>") {
-        svg.push_str("</svg>");
-    }
+    crate::plot::map::inset::svg_close(&mut svg);
     build_chart_html(cfg.title, &svg, &slots_to_json(&slots))
 }
