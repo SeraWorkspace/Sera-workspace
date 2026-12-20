@@ -80,7 +80,7 @@ pub fn render(cfg: &PieConfig) -> String {
         push_i(&mut buf, cx as i32);
         push_b(&mut buf, b"\" y=\"");
         push_i(&mut buf, cy as i32);
-        push_b(&mut buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"-apple-system,Arial,sans-serif\" font-weight=\"800\" font-size=\"22\" fill=\"#f1f5f9\">");
+        push_b(&mut buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"-apple-system,Arial,sans-serif\" font-weight=\"800\" font-size=\"22\" fill=\"#1a202c\" data-ink=\"0\">");
         escape_xml(&mut buf, cfg.center_text);
         push_b(&mut buf, b"</text>");
     }
