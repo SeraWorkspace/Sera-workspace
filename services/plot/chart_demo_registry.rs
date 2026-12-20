@@ -215,7 +215,17 @@ pub fn apply_media(html: String, media_json: &str) -> String {
         let h = item.get("h").and_then(|v| v.as_f64()).unwrap_or(0.2);
         let shape = item.get("shape").and_then(|v| v.as_str()).unwrap_or("rect");
         let opacity = item.get("opacity").and_then(|v| v.as_f64()).unwrap_or(1.0);
-        out = crate::html::media_overlay::add_media(&out, kind, src, x, y, w, h, shape, opacity);
+        let anchor = item.get("anchor").and_then(|v| v.as_str());
+        let position = item.get("position").and_then(|v| v.as_str()).unwrap_or("above");
+        let dx = item.get("dx").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let dy = item.get("dy").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let draggable = item.get("draggable").and_then(|v| v.as_bool()).unwrap_or(false);
+        out = crate::html::media_overlay::MediaSpec::new(kind, src)
+            .at(x, y, w, h)
+            .styled(shape, opacity)
+            .anchored(anchor, position, dx, dy)
+            .draggable(draggable)
+            .render(&out);
     }
     out
 }
