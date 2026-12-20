@@ -64,10 +64,11 @@ fn method_args_for(key: &str, value: &serde_json::Value) -> Option<String> {
             }
         }
         other => {
-            let param_name = crate::doc_registry::doc_for(key)
-                .and_then(|d| d.params.first())
-                .map(|p| p.name)
-                .unwrap_or(key);
+            let param = crate::doc_registry::doc_for(key).and_then(|d| d.params.first());
+            if param.is_some_and(|p| p.ty.starts_with("str") && !other.is_string()) {
+                return None;
+            }
+            let param_name = param.map(|p| p.name).unwrap_or(key);
             Some(serde_json::json!({ param_name: other }).to_string())
         }
     }
@@ -85,8 +86,11 @@ fn json_i32(obj: &serde_json::Map<String, serde_json::Value>, key: &str, default
     obj.get(key).and_then(|v| v.as_i64()).map(|n| n as i32).unwrap_or(default)
 }
 
-fn json_u32(obj: &serde_json::Map<String, serde_json::Value>, key: &str, default: u32) -> u32 {
-    obj.get(key).and_then(|v| v.as_u64()).map(|n| n as u32).unwrap_or(default)
+fn json_color_hex(obj: &serde_json::Map<String, serde_json::Value>) -> u32 {
+    ["color_hex", "color"]
+        .iter()
+        .find_map(|k| obj.get(*k).and_then(crate::plot::chart_input::parse_color_hex))
+        .unwrap_or(0)
 }
 
 fn json_bool(obj: &serde_json::Map<String, serde_json::Value>, key: &str, default: bool) -> bool {
@@ -133,7 +137,7 @@ fn raw_native_opts(obj: &serde_json::Map<String, serde_json::Value>, default_w: 
     RawNativeOpts {
         width: json_i32(obj, "width", default_w),
         height: json_i32(obj, "height", default_h),
-        color_hex: json_u32(obj, "color_hex", 0),
+        color_hex: json_color_hex(obj),
         gridlines: json_bool(obj, "gridlines", true),
         x_label: json_string(obj, "x_label", ""),
         y_label: json_string(obj, "y_label", ""),
@@ -437,5 +441,32 @@ mod alias_dispatch_tests {
         assert!(grid_html.contains("sp_apply_"), "must still be on the native canvas renderer path");
         assert_ne!(plain_html, grid_html, "a 'grid: true' kwarg must apply even when the native fast path is taken");
         assert!(grid_html.contains(".sp-gl{display:block"));
+    }
+}
+#[cfg(test)]
+mod builder_color_kwarg_tests {
+    use super::{find, invoke};
+
+    fn render(builder: &str, extra: serde_json::Value) -> String {
+        let entry = find(builder).expect("builder is registered");
+        let mut payload = serde_json::json!({ "title": "t", "labels": ["a", "b", "c"], "values": [1.0, 3.0, 2.0] });
+        payload.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        invoke(entry, &payload.to_string())
+    }
+
+    #[test]
+    fn an_integer_color_hex_kwarg_colors_the_bars_instead_of_blanking_every_fill() {
+        let html = render("build_bar", serde_json::json!({ "color_hex": 0xFF0000 }));
+        assert!(!html.contains("fill=\"\""), "an integer color_hex must not be re-applied as an empty CSS color");
+        assert!(html.contains("fill=\"#ff0000\"") || html.contains("fill=\"#FF0000\""));
+    }
+
+    #[test]
+    fn the_color_kwarg_is_an_alias_of_color_hex_on_bar_lollipop_and_line() {
+        for builder in ["build_bar", "build_lollipop_chart", "build_line"] {
+            let html = render(builder, serde_json::json!({ "color": "#ff0000" })).to_ascii_lowercase();
+            assert!(html.contains("#ff0000"), "{builder} ignored the color kwarg");
+            assert!(!html.contains("fill=\"\"") && !html.contains("stroke=\"\""), "{builder} blanked a paint attribute");
+        }
     }
 }
