@@ -50,23 +50,82 @@
     return d.name + "(" + params + ")";
   }
 
-  function paramInput(p) {
+  var DEFAULT_RE = /(^|[.;)]\s*)(?:Default|Défaut|Defaut)\s*:?\s+(.+?)\.?\s*$/;
+  var CHOICE_RE = /'([^']+)'/g;
+
+  function splitDefault(text) {
+    var m = DEFAULT_RE.exec(text);
+    if (!m) return { text: text, def: "" };
+    return { text: text.slice(0, m.index + m[1].length).trim(), def: m[2] };
+  }
+
+  function choicesOf(p) {
+    if (!/^str/i.test(String(p.ty || ""))) return [];
+    var seen = {}, out = [], m;
+    CHOICE_RE.lastIndex = 0;
+    while ((m = CHOICE_RE.exec(p.en || ""))) {
+      if (!seen[m[1]]) { seen[m[1]] = true; out.push(m[1]); }
+    }
+    return out.length > 1 ? out : [];
+  }
+
+  var HINTS = [
+    [/^bool/, ""],
+    [/^list\[/, "a, b, c"],
+    [/^dict/, "{\"key\": \"value\"}"],
+    [/^(int|i64|u64)/, "0"],
+    [/^float/, "0.0"]
+  ];
+
+  function hintFor(ty, def) {
+    if (def) return def;
+    var t = String(ty || "").toLowerCase();
+    var hit = HINTS.filter(function (h) { return h[0].test(t); })[0];
+    return hit ? hit[1] : "";
+  }
+
+  function paramInput(d, p, l) {
     var ty = String(p.ty || "").toLowerCase();
+    var split = splitDefault(paramTextFor(p, l));
     var attrs = " class=\"cm-ex-in\" data-param=\"" + esc(p.name) + "\" data-ty=\"" + esc(p.ty) + "\"";
     if (/^bool/.test(ty)) return "<input type=\"checkbox\"" + attrs + ">";
     var num = /^(int|float|i64|u64)/.test(ty);
-    return "<input type=\"" + (num ? "number" : "text") + "\" step=\"any\"" + attrs + ">";
+    var choices = choicesOf(p);
+    var listId = choices.length ? "cm-ex-dl-" + l + "-" + d.name + "-" + p.name : "";
+    return "<input type=\"" + (num ? "number" : "text") + "\" step=\"any\"" + attrs +
+      " placeholder=\"" + esc(hintFor(ty, split.def)) + "\"" +
+      (listId ? " list=\"" + esc(listId) + "\"" : "") + ">" +
+      (listId ? "<datalist id=\"" + esc(listId) + "\">" + choices.map(function (c) {
+        return "<option value=\"" + esc(c) + "\">";
+      }).join("") + "</datalist>" : "");
   }
 
-  function renderParams(d, l, explorer) {
+  function renderParams(d, l) {
     var params = d.params || [];
     if (!params.length) return "";
     return "<div class=\"cm-params\">" + params.map(function (p) {
+      var split = splitDefault(paramTextFor(p, l));
       return "<div class=\"cm-param\"><code>" + esc(p.name) + "</code>" +
         "<span class=\"cm-param-ty\">" + esc(p.ty) + "</span>" +
-        (explorer ? paramInput(p) : "") +
-        "<span class=\"cm-param-desc\">" + esc(paramTextFor(p, l)) + "</span></div>";
+        "<span class=\"cm-param-desc\">" + esc(split.text) + "</span>" +
+        (split.def ? "<span class=\"cm-param-def\" title=\"" + (l === "fr" ? "Défaut" : "Default") + "\">= " + esc(split.def) + "</span>" : "") +
+        "</div>";
     }).join("") + "</div>";
+  }
+
+  function renderConfig(d, l) {
+    var params = d.params || [];
+    if (!params.length) return "";
+    return "<details class=\"cm-ex-cfg\"><summary>" +
+      "<span>" + (l === "fr" ? "Configurer les paramètres" : "Configure parameters") + "</span>" +
+      "<span class=\"cm-ex-cfg-count\">" + params.length + "</span></summary>" +
+      "<div class=\"cm-ex-grid\">" + params.map(function (p) {
+        return "<label class=\"cm-ex-field\" title=\"" + esc(splitDefault(paramTextFor(p, l)).text) + "\">" +
+          "<span class=\"cm-ex-field-head\"><code>" + esc(p.name) + "</code><span class=\"cm-param-ty\">" + esc(p.ty) + "</span></span>" +
+          paramInput(d, p, l) + "</label>";
+      }).join("") + "</div>" +
+      "<div class=\"cm-ex-cfg-foot\"><button type=\"button\" class=\"cm-ex-reset\" data-method=\"" + esc(d.name) + "\">" +
+      (l === "fr" ? "Réinitialiser" : "Reset") + "</button></div></details>";
   }
 
   function renderAliases(d) {
@@ -81,19 +140,31 @@
     return fx.badge(d.name);
   }
 
+  function renderNotebookButton(d, l) {
+    var nb = window.SeraPlotMethodNotebooks;
+    if (d.category !== "chart_method" || !nb) return "";
+    return nb.button(d.name, l);
+  }
+
+  function renderActions(d, l) {
+    var inner = renderNotebookButton(d, l) + renderEffectsBadge(d);
+    return inner ? "<span class=\"cm-actions\">" + inner + "</span>" : "";
+  }
+
   function renderExplorerFoot(d, l) {
     if (d.category !== "chart_method") return "";
     return "<div class=\"cm-ex-foot\"><label class=\"cm-ex-pick\"><input type=\"checkbox\" class=\"cm-ex-pick-in\" data-method=\"" + esc(d.name) + "\">" +
       "<span>" + (l === "fr" ? "Ajouter au composeur" : "Add to composer") + "</span></label></div>" +
       "<details class=\"cm-ex\"><summary>" + (l === "fr" ? "Voir le graphique avec cette méthode" : "See the chart with this method") + "</summary>" +
+      renderConfig(d, l) +
       "<div class=\"cm-ex-body\" data-ex-method=\"" + esc(d.name) + "\"></div></details>";
   }
 
   function renderCard(d, l, explorer) {
     return "<div class=\"cm-card\" data-method=\"" + esc(d.name) + "\">" +
-      "<div class=\"cm-name\"><code class=\"cm-fn\">" + esc(signature(d)) + "</code>" + renderAliases(d) + renderEffectsBadge(d) + "</div>" +
+      "<div class=\"cm-name\"><code class=\"cm-fn\">" + esc(signature(d)) + "</code>" + renderAliases(d) + renderActions(d, l) + "</div>" +
       "<div class=\"cm-desc\">" + esc(textFor(d, l)) + "</div>" +
-      renderParams(d, l, explorer) +
+      renderParams(d, l) +
       (explorer ? renderExplorerFoot(d, l) : "") +
       "</div>";
   }
@@ -212,6 +283,7 @@
         renderTable(el, l);
       }
     });
+    if (window.SeraPlotMethodNotebooks) window.SeraPlotMethodNotebooks.scan(root);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
