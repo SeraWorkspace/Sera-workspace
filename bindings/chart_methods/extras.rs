@@ -194,18 +194,23 @@ impl Chart {
         category = "chart_method",
         aliases("add_image", "overlay_media", "attach_media", "media"),
         file = "charts/chart.md",
-        en = "Attaches an image, video or text block on top of any chart — a logo, a photo, a short clip or a caption placed near an axis or anywhere on the canvas. Works the same way across every chart type since it composes directly onto the rendered SVG. Position and size are fractions (0.0-1.0) of the chart canvas, so the overlay scales with the chart. src accepts a data: URI, a local file path (embedded automatically), or a plain URL; for kind='text', src is the text content itself.",
-        fr = "Attache une image, une video ou un bloc de texte par-dessus n'importe quel graphique — un logo, une photo, un court clip ou une legende placee pres d'un axe ou n'importe ou sur le canevas. Fonctionne de la meme facon pour tous les types de graphiques car elle se compose directement sur le SVG rendu. Position et taille sont des fractions (0.0-1.0) du canevas du graphique, donc l'incrustation s'adapte a l'echelle du graphique. src accepte une URI data:, un chemin de fichier local (integre automatiquement), ou une URL simple ; pour kind='text', src est le texte lui-meme.",
+        en = "Attaches an image, video or text block on top of any chart — a logo, a photo, a short clip or a caption. Place it either with canvas fractions (x, y, width and height are 0.0-1.0 of the chart canvas) or by anchoring it to a chart element or group: a category label, an index or index range, a series, the max/min/first/last value, the title, the legend, the plot area or the whole chart. An anchored overlay follows its target when the chart is resized or rearranged, falls back to x/y when the target does not exist, and can be nudged with dx/dy. With draggable=True it can be moved with the mouse (double-click resets it). src accepts a data: URI, a local file path (embedded automatically) or a URL; for kind='text', src is the text itself.",
+        fr = "Attache une image, une video ou un bloc de texte par-dessus n'importe quel graphique — un logo, une photo, un court clip ou une legende. Placez-le soit en fractions du canevas (x, y, width et height entre 0.0 et 1.0 du canevas), soit en l'ancrant a un element ou un groupe du graphique : une etiquette de categorie, un index ou une plage d'index, une serie, la valeur max/min/premiere/derniere, le titre, la legende, la zone de trace ou le graphique entier. Une incrustation ancree suit sa cible quand le graphique est redimensionne ou reorganise, revient a x/y si la cible n'existe pas, et se decale avec dx/dy. Avec draggable=True elle se deplace a la souris (double-clic pour la replacer). src accepte une URI data:, un chemin de fichier local (integre automatiquement) ou une URL ; pour kind='text', src est le texte lui-meme.",
         param(name = "kind", ty = "str", en = "'image', 'video' or 'text'.", fr = "'image', 'video' ou 'text'."),
         param(name = "src", ty = "str", en = "Data URI, local file path, URL, or raw text (for kind='text').", fr = "URI data, chemin de fichier local, URL, ou texte brut (pour kind='text')."),
-        param(name = "x", ty = "float", en = "Left position as a fraction of chart width. Default 0.5.", fr = "Position gauche en fraction de la largeur du graphique. Defaut 0.5."),
-        param(name = "y", ty = "float", en = "Top position as a fraction of chart height. Default 0.5.", fr = "Position haute en fraction de la hauteur du graphique. Defaut 0.5."),
+        param(name = "x", ty = "float", en = "Left position as a fraction of chart width, used when there is no anchor or the anchor is not found. Default 0.5.", fr = "Position gauche en fraction de la largeur du graphique, utilisee sans ancre ou si l'ancre est introuvable. Defaut 0.5."),
+        param(name = "y", ty = "float", en = "Top position as a fraction of chart height, used when there is no anchor or the anchor is not found. Default 0.5.", fr = "Position haute en fraction de la hauteur du graphique, utilisee sans ancre ou si l'ancre est introuvable. Defaut 0.5."),
         param(name = "width", ty = "float", en = "Width as a fraction of chart width. Default 0.2.", fr = "Largeur en fraction de la largeur du graphique. Defaut 0.2."),
         param(name = "height", ty = "float", en = "Height as a fraction of chart height. Default 0.2.", fr = "Hauteur en fraction de la hauteur du graphique. Defaut 0.2."),
         param(name = "shape", ty = "str", en = "'rect' or 'circle'. Default 'rect'.", fr = "'rect' ou 'circle'. Defaut 'rect'."),
-        param(name = "opacity", ty = "float", en = "Opacity 0.0-1.0. Default 1.0.", fr = "Opacite 0.0-1.0. Defaut 1.0.")
+        param(name = "opacity", ty = "float", en = "Opacity 0.0-1.0. Default 1.0.", fr = "Opacite 0.0-1.0. Defaut 1.0."),
+        param(name = "anchor", ty = "str | None", en = "Element or group to attach to: a category label ('Aug' or 'label:Aug'), 'index:3' or 'index:2-5', 'series:0' or 'series:Web', 'max', 'min', 'first', 'last', 'title', 'legend', 'plot', 'chart', 'x_axis' or 'y_axis'. Default None (use x/y).", fr = "Element ou groupe auquel s'attacher : une etiquette de categorie ('Aug' ou 'label:Aug'), 'index:3' ou 'index:2-5', 'series:0' ou 'series:Web', 'max', 'min', 'first', 'last', 'title', 'legend', 'plot', 'chart', 'x_axis' ou 'y_axis'. Defaut None (x/y)."),
+        param(name = "position", ty = "str", en = "Placement relative to the anchor: 'above', 'below', 'left', 'right', 'center', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left' or 'bottom-right' (the last six sit inside the anchor's box). Default 'above'.", fr = "Placement par rapport a l'ancre : 'above', 'below', 'left', 'right', 'center', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left' ou 'bottom-right' (les six derniers restent a l'interieur de la boite de l'ancre). Defaut 'above'."),
+        param(name = "dx", ty = "float", en = "Horizontal offset in chart pixels, added to the computed position. Default 0.", fr = "Decalage horizontal en pixels du graphique, ajoute a la position calculee. Defaut 0."),
+        param(name = "dy", ty = "float", en = "Vertical offset in chart pixels, added to the computed position. Default 0.", fr = "Decalage vertical en pixels du graphique, ajoute a la position calculee. Defaut 0."),
+        param(name = "draggable", ty = "bool", en = "Let the reader drag the overlay with the mouse; its fractional position is shown while dragging and double-click resets it. Default False.", fr = "Permet de deplacer l'incrustation a la souris ; sa position en fractions s'affiche pendant le deplacement et un double-clic la replace. Defaut False.")
     )]
-    #[sera_sig(kind, src, x = 0.5, y = 0.5, width = 0.2, height = 0.2, shape = "rect", opacity = 1.0)]
+    #[sera_sig(kind, src, x = 0.5, y = 0.5, width = 0.2, height = 0.2, shape = "rect", opacity = 1.0, anchor = None, position = "above", dx = 0.0, dy = 0.0, draggable = false)]
     #[allow(clippy::too_many_arguments)]
     pub fn add_media(
         &self,
@@ -217,9 +222,19 @@ impl Chart {
         height: f64,
         shape: &str,
         opacity: f64,
+        anchor: Option<&str>,
+        position: &str,
+        dx: f64,
+        dy: f64,
+        draggable: bool,
     ) -> Chart {
-        self.propagate(crate::html::media_overlay::add_media(
-            &self.html, kind, src, x, y, width, height, shape, opacity,
-        ))
+        self.propagate(
+            crate::html::media_overlay::MediaSpec::new(kind, src)
+                .at(x, y, width, height)
+                .styled(shape, opacity)
+                .anchored(anchor, position, dx, dy)
+                .draggable(draggable)
+                .render(&self.html),
+        )
     }
 }
