@@ -105,7 +105,7 @@ pub fn render(cfg: &ScatterConfig) -> String {
         push_i(&mut f.buf, cy + 4);
         push_b(
             &mut f.buf,
-            b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#cbd5e1\">",
+            b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\" data-ink=\"2\">",
         );
         push_f2(&mut f.buf, v);
         push_b(&mut f.buf, b"</text>");
