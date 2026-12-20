@@ -1,6 +1,6 @@
 (function () {
   var RAW = null, SP = null, TARGET = "", LOADED = false;
-  var ARGS = {}, BASE = {}, SELECTED = [];
+  var ARGS = {}, DEFAULTS = {}, BASE = {}, SELECTED = [];
   var panel = null, launcher = null, isOpen = false, isMin = false;
   var composerTimer = null, argTimers = {};
   var FIT = "<style>html,body{margin:0}svg{max-width:100%;height:auto}</style>" +
@@ -344,13 +344,27 @@
     if (isOpen) renderComposer();
   }
 
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+
+  function defaultsOf(name) {
+    if (DEFAULTS[name] === undefined) {
+      var def = defaultEntry(name);
+      DEFAULTS[name] = def && def.args ? clone(def.args) : {};
+    }
+    return clone(DEFAULTS[name]);
+  }
+
+  function resetArgs(name) {
+    ARGS[name] = defaultsOf(name);
+    var cards = cardsOf(name);
+    cards.forEach(fillArgs);
+    if (cards.length) scheduleCard(cards[0]);
+  }
+
   function onMapReady() {
     allCards().forEach(function (card) {
       var name = card.getAttribute("data-method");
-      if (ARGS[name] === undefined) {
-        var def = defaultEntry(name);
-        ARGS[name] = def && def.args ? JSON.parse(JSON.stringify(def.args)) : {};
-      }
+      if (ARGS[name] === undefined) ARGS[name] = defaultsOf(name);
       fillArgs(card);
     });
     applyFilter();
@@ -387,6 +401,10 @@
     document.addEventListener("input", function (e) {
       var t = e.target;
       if (t.classList && t.classList.contains("cm-ex-in") && t.type !== "checkbox") argChanged(t);
+    });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".cm-ex-reset");
+      if (b) resetArgs(b.getAttribute("data-method"));
     });
     window.addEventListener("message", function (e) {
       if (!e.data || typeof e.data.sp_h !== "number") return;
