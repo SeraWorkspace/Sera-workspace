@@ -1,5 +1,36 @@
 use serde::Deserialize;
 
+pub fn parse_color_hex(v: &serde_json::Value) -> Option<u32> {
+    match v {
+        serde_json::Value::Number(n) => n.as_u64().filter(|c| *c <= 0xFF_FFFF).map(|c| c as u32),
+        serde_json::Value::String(s) => {
+            let t = s.trim();
+            let digits = t
+                .strip_prefix('#')
+                .or_else(|| t.strip_prefix("0x"))
+                .or_else(|| t.strip_prefix("0X"))
+                .unwrap_or(t);
+            if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+                return None;
+            }
+            match digits.len() {
+                6 => u32::from_str_radix(digits, 16).ok(),
+                3 => u32::from_str_radix(&digits.chars().flat_map(|c| [c, c]).collect::<String>(), 16).ok(),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn deser_opt_color_hex<'de, D>(d: D) -> Result<Option<u32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
+    Ok(parse_color_hex(&v))
+}
+
 fn deser_opt_fill_opacity<'de, D>(d: D) -> Result<Option<i32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -118,6 +149,7 @@ pub struct ChartOpts {
     pub no_x_axis: Option<bool>,
     #[serde(default, deserialize_with = "deser_opt_bool")]
     pub no_y_axis: Option<bool>,
+    #[serde(default, alias = "color", deserialize_with = "deser_opt_color_hex")]
     pub color_hex: Option<u32>,
     pub orientation: Option<String>,
     pub orientation_option: Option<u8>,
