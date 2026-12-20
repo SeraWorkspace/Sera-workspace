@@ -10,9 +10,13 @@
   var CACHE_KEY = "sp-nb-index-v1";
   var CACHE_TTL = 10 * 60 * 1000;
   var MODAL_ID = "sp-nb-modal";
-  var FIT = "<style>html,body{margin:0}svg{max-width:100%;height:auto}</style>" +
-    "<script>(function(){function h(){parent.postMessage({sp_nb_h:document.documentElement.scrollHeight},\"*\")}" +
-    "addEventListener(\"load\",h);addEventListener(\"resize\",h);setTimeout(h,250);setTimeout(h,1000);setTimeout(h,2500);})();</script>";
+  var FIT = "<style>html,body{margin:0}body{display:flow-root}svg{max-width:100%;height:auto}</style>" +
+    "<script>(function(){var last=0;function h(){var b=document.body;if(!b)return;" +
+    "var v=Math.ceil(Math.max(b.scrollHeight,b.getBoundingClientRect().height));" +
+    "if(v&&v!==last){last=v;parent.postMessage({sp_nb_h:v},\"*\")}}" +
+    "addEventListener(\"load\",h);addEventListener(\"resize\",h);" +
+    "if(window.ResizeObserver)new ResizeObserver(h).observe(document.body);" +
+    "setTimeout(h,250);setTimeout(h,1000);setTimeout(h,2500);})();</script>";
 
   var TEXT = {
     en: {
@@ -138,18 +142,26 @@
     });
   }
 
+  function buttonsIn(el) {
+    return Array.prototype.slice.call(el.querySelectorAll(".cm-nb-btn[data-nb-method]"));
+  }
+
+  function anchorOf(btn) {
+    return btn.closest(".cm-card") || btn.parentNode;
+  }
+
   var observer = "IntersectionObserver" in window ? new IntersectionObserver(function (items) {
     items.forEach(function (it) {
       if (!it.isIntersecting) return;
       observer.unobserve(it.target);
-      reveal(it.target);
+      buttonsIn(it.target).forEach(reveal);
     });
   }, { rootMargin: "200px" }) : null;
 
   function scan(root) {
-    (root || document).querySelectorAll(".cm-nb-btn[data-nb-method]").forEach(function (btn) {
+    buttonsIn(root || document).forEach(function (btn) {
       if (btn.getAttribute("data-nb-checked")) return;
-      if (observer) observer.observe(btn);
+      if (observer) observer.observe(anchorOf(btn));
       else reveal(btn);
     });
   }
@@ -168,10 +180,13 @@
   ];
 
   function inline(text) {
-    return String(text).split(/(`[^`]+`)/).map(function (part, i) {
-      if (i % 2) return "<code>" + esc(part.slice(1, -1)) + "</code>";
-      return INLINE.reduce(function (acc, rule) { return acc.replace(rule[0], rule[1]); }, esc(part));
-    }).join("");
+    var codes = [];
+    var src = String(text).replace(/`([^`]+)`/g, function (_, c) {
+      codes.push(c);
+      return "\u0000" + (codes.length - 1) + "\u0000";
+    });
+    return INLINE.reduce(function (acc, rule) { return acc.replace(rule[0], rule[1]); }, esc(src))
+      .replace(/\u0000(\d+)\u0000/g, function (_, i) { return "<code>" + esc(codes[+i]) + "</code>"; });
   }
 
   function highlightCode(code, lang) {
@@ -280,7 +295,6 @@
     var f = document.createElement("iframe");
     f.className = "sp-nb-frame";
     f.setAttribute("sandbox", "allow-scripts allow-popups");
-    f.setAttribute("loading", "lazy");
     f.srcdoc = html + FIT;
     return f;
   }
