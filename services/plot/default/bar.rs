@@ -211,8 +211,10 @@ pub fn render_bars_html(
     } else {
         &[]
     };
-    let (_, max_val) = crate::bindings::utils::simd_ops::find_minmax(&values);
-    let max_val = max_val.max(1.0);
+    let (min_raw, max_val) = crate::bindings::utils::simd_ops::find_minmax(&values);
+    let min_val = min_raw.min(0.0);
+    let max_val = if min_val < 0.0 { max_val.max(0.0) } else { max_val.max(1.0) };
+    let span = (max_val - min_val).max(f64::EPSILON);
     let horizontal = orientation == b'h';
     let pal = if !palette.is_empty() {
         palette
@@ -255,7 +257,7 @@ pub fn render_bars_html(
         for ti in 0..=n_xticks {
             let frac = ti as f64 / n_xticks as f64;
             let tx = pad_l + (frac * plot_w as f64) as i32;
-            let val = frac * max_val;
+            let val = min_val + frac * span;
             svg_vgrid_vis(&mut buf, tx, pad_t, pad_t + plot_h, gridlines);
             svg_tick_x(&mut buf, tx, pad_t + plot_h + 14, val);
         }
@@ -263,7 +265,7 @@ pub fn render_bars_html(
         for i in 0..=5 {
             let frac = i as f64 / 5.0;
             let y = pad_t + ((1.0 - frac) * plot_h as f64) as i32;
-            let val = frac * max_val;
+            let val = min_val + frac * span;
             if i > 0 {
                 svg_hgrid_vis(&mut buf, pad_l, pad_l + plot_w, y, gridlines);
             }
@@ -291,7 +293,10 @@ pub fn render_bars_html(
 
         for i in 0..n {
             let bar_y = pad_t + (i as f64 * pitch + (pitch - bar_h as f64) / 2.0) as i32;
-            let bar_w = ((values[i] / max_val) * plot_w as f64) as i32;
+            let zero_x = pad_l + ((-min_val / span) * plot_w as f64) as i32;
+            let end_x = pad_l + (((values[i] - min_val) / span) * plot_w as f64) as i32;
+            let bar_x = zero_x.min(end_x);
+            let bar_w = (end_x - zero_x).abs();
 
             let color = if single_color {
                 color_hex
@@ -324,7 +329,7 @@ pub fn render_bars_html(
             push_b(&mut buf, b"\" data-lbl=\"");
             escape_xml(&mut buf, &labels[i]);
             push_b(&mut buf, b"\" x=\"");
-            push_i(&mut buf, pad_l);
+            push_i(&mut buf, bar_x);
             push_b(&mut buf, b"\" y=\"");
             push_i(&mut buf, bar_y);
             push_b(&mut buf, b"\" width=\"");
@@ -339,7 +344,9 @@ pub fn render_bars_html(
             push_i(&mut buf, pad_l - 5);
             push_b(&mut buf, b"\" y=\"");
             push_i(&mut buf, bar_y + bar_h / 2 + 4);
-            push_b(&mut buf, b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#374151\" class=\"sp-yt\">");
+            push_b(&mut buf, b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#374151\" class=\"sp-yt\" data-full=\"");
+            escape_xml(&mut buf, &labels[i]);
+            push_b(&mut buf, b"\">");
             escape_xml(&mut buf, truncate(&labels[i], 18));
             push_b(&mut buf, b"</text>");
 
@@ -347,7 +354,7 @@ pub fn render_bars_html(
                 push_b(&mut buf, b"<text class=\"sp-val\" data-series=\"");
                 push_i(&mut buf, series_idx as i32);
                 push_b(&mut buf, b"\" x=\"");
-                push_i(&mut buf, pad_l + bar_w + 4);
+                push_i(&mut buf, bar_x + bar_w + 4);
                 push_b(&mut buf, b"\" y=\"");
                 push_i(&mut buf, bar_y + bar_h / 2 + 4);
                 push_b(
@@ -373,9 +380,11 @@ pub fn render_bars_html(
         let bar_w_f = plot_w as f64 / n as f64;
 
         for i in 0..n {
-            let bh = ((values[i] / max_val) * plot_h as f64) as i32;
+            let zero_y = pad_t + ((max_val / span) * plot_h as f64) as i32;
+            let end_y = pad_t + (((max_val - values[i]) / span) * plot_h as f64) as i32;
+            let bh = (end_y - zero_y).abs();
             let x = pad_l + (i as f64 * bar_w_f) as i32;
-            let y = pad_t + plot_h - bh;
+            let y = zero_y.min(end_y);
             let w = (bar_w_f as i32).max(2) - 1;
 
             let color = if single_color {
@@ -424,7 +433,9 @@ pub fn render_bars_html(
             push_i(&mut buf, x + w / 2);
             push_b(&mut buf, b"\" y=\"");
             push_i(&mut buf, pad_t + plot_h + 14);
-            push_b(&mut buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\" class=\"sp-xt\">");
+            push_b(&mut buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\" class=\"sp-xt\" data-full=\"");
+            escape_xml(&mut buf, &labels[i]);
+            push_b(&mut buf, b"\">");
             escape_xml(&mut buf, trunc_lbl);
             push_b(&mut buf, b"</text>");
 
@@ -726,4 +737,37 @@ pub fn render_bar_family_native(
 
     html_suffix(&mut buf, hid, "[]");
     (unsafe { String::from_utf8_unchecked(buf) }, hid)
+}
+
+#[cfg(test)]
+mod signed_scale_tests {
+    use super::*;
+
+    fn bars(orientation: u8, values: &[f64]) -> String {
+        let labels: Vec<String> = (0..values.len()).map(|i| format!("category number {i}")).collect();
+        render_bars_html("t", &labels, values, 600, 400, &[], orientation, &[], false, "", "", &[], 0, false, "none", "none")
+    }
+
+    fn widths(html: &str) -> Vec<f64> {
+        html.match_indices("<rect data-idx=")
+            .filter_map(|(i, _)| {
+                let tag = &html[i..i + html[i..].find('>')?];
+                let w = tag.split(" width=\"").nth(1)?;
+                w[..w.find('"')?].parse().ok()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn horizontal_negative_values_draw_a_bar_left_of_zero() {
+        let html = bars(b'h', &[30.0, -20.0, 10.0]);
+        let w = widths(&html);
+        assert_eq!(w.len(), 3);
+        assert!(w.iter().all(|&x| x > 1.0), "{w:?}");
+    }
+
+    #[test]
+    fn category_ticks_keep_the_full_label_for_rotation() {
+        assert!(bars(b'v', &[1.0, 2.0]).contains("data-full=\"category number 0\""));
+    }
 }
