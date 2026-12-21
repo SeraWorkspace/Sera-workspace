@@ -1,6 +1,6 @@
 use seraplot_macros::sera_impl;
 use crate::Chart;
-use super::js::{SP_LEGEND_OFFSET_JS, SP_TITLE_OFFSET_JS, SP_X_LABELS_ROT_JS, SP_Y_LABELS_ROT_JS};
+use super::js::{SP_LEGEND_OFFSET_JS, SP_TITLE_OFFSET_JS, SP_Y_LABELS_ROT_JS};
 
 #[sera_impl]
 impl Chart {
@@ -50,11 +50,7 @@ impl Chart {
     )]
     #[sera_sig(degrees = 0)]
     pub fn x_labels_rotation(&self, degrees: i32) -> Chart {
-        let snippet = format!(
-            "<script>window.__sp_xlrot__={};{}</script></body>",
-            degrees, SP_X_LABELS_ROT_JS
-        );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+        self.propagate(super::apply::apply_rotate_labels(self.html.clone(), degrees))
     }
 
     #[sera_doc(
