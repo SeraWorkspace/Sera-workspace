@@ -563,6 +563,8 @@ const SP_AUTOCLASS_JS: &str = crate::bindings::chart_methods::js::SP_AUTOCLASS_J
 
 
 pub(crate) const SP_TEXT_JS: &str = crate::bindings::chart_methods::js::SP_TEXT_JS;
+const SP_AFTER_ANIM_JS: &str = crate::bindings::chart_methods::js::SP_AFTER_ANIM_JS;
+const SP_MODEL_JS: &str = crate::bindings::chart_methods::js::SP_MODEL_JS;
 
 const SP_BAR_RADIUS_JS: &str = crate::bindings::chart_methods::js::SP_BAR_RADIUS_JS;
 
@@ -682,8 +684,11 @@ fn inject_global_cfg(html: String) -> String {
         }
         opts.push_str("};");
         js.push_str(&opts);
+        js.push_str(SP_AFTER_ANIM_JS);
+        js.push_str(SP_MODEL_JS);
+        js.push_str("window.__spAfterAnim(function(){");
         js.push_str(SP_TEXT_JS);
-        js.push(';');
+        js.push_str("});");
     }
     let bar_r = GLOBAL_BAR_CORNER_RADIUS.lock().ok().and_then(|g| g.clone());
     if let Some(r) = bar_r {
