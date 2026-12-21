@@ -147,11 +147,12 @@ pub(crate) fn apply_void(html: String, bg_color: &str) -> String {
         body,html{{background:{bg}!important}}\
         [id^='spp'],.c3w{{background:{bg}!important;border-radius:8px}}\
         svg text:not([data-idx]):not([data-ink]):not([fill^='#e']):not([fill^='#f']):not([fill^='#a']):not([fill^='#c']){{fill:#94a3b8!important}}\
-        {ink}\
+        {ink}{card}\
         svg line[stroke='#e2e8f0'],svg line[stroke='#cbd5e1'],svg line[stroke='#f1f5f9']{{stroke:#1e293b!important}}\
         </style></head>",
         bg = bg_color,
-        ink = crate::html::hover::DARK_INK_CSS
+        ink = crate::html::hover::DARK_INK_CSS,
+        card = crate::html::hover::CLEAR_CARD_CSS
     );
     let bg_json = json_str(bg_color);
     let js = format!(
@@ -464,10 +465,7 @@ pub(crate) fn apply_value_labels(html: String, decimals: i32, color: &str) -> St
 
 pub(crate) fn apply_error_bars(html: String, margin: f64, color: &str) -> String {
     let cfg = format!("{{\"m\":{},\"c\":{}}}", margin.abs(), json_str(color));
-    let snippet = format!(
-        "<script>{}window.__sp_error_bars__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_ERROR_BARS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_error_bars__={};", cfg), SP_ERROR_BARS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -624,19 +622,13 @@ pub(crate) fn apply_rolling_std_band(html: String, window: usize, color: &str, o
         json_str(color),
         opacity.clamp(0.0, 1.0)
     );
-    let snippet = format!(
-        "<script>window.__sp_rolling_std_band__={};{}</script></body>",
-        cfg, SP_ROLLING_STD_BAND_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_rolling_std_band__={};", cfg), SP_ROLLING_STD_BAND_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_forecast_line(html: String, periods: usize, color: &str) -> String {
     let cfg = format!("{{\"n\":{},\"c\":{}}}", periods.max(1), json_str(color));
-    let snippet = format!(
-        "<script>window.__sp_forecast_line__={};{}</script></body>",
-        cfg, SP_FORECAST_LINE_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_forecast_line__={};", cfg), SP_FORECAST_LINE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -763,10 +755,7 @@ pub(crate) fn apply_turning_points(html: String, peak_color: &str, trough_color:
         json_str(peak_color),
         json_str(trough_color)
     );
-    let snippet = format!(
-        "<script>window.__sp_turning_points__={};{}</script></body>",
-        cfg, SP_TURNING_POINTS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_turning_points__={};", cfg), SP_TURNING_POINTS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -814,10 +803,7 @@ pub(crate) fn apply_threshold_crossings(html: String, threshold: f64, up_color: 
         json_str(up_color),
         json_str(down_color)
     );
-    let snippet = format!(
-        "<script>window.__sp_threshold_crossings__={};{}</script></body>",
-        cfg, SP_THRESHOLD_CROSSINGS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_threshold_crossings__={};", cfg), SP_THRESHOLD_CROSSINGS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1119,10 +1105,19 @@ fn collect_tagged_colors(html: &str, needle: &str) -> Vec<(usize, String)> {
         let series_str = &html[pos..pos + end_rel];
         if let Ok(series_idx) = series_str.parse::<usize>() {
             let tag_start = html[..pos].rfind('<').unwrap_or(pos);
-            let window_end = html[pos..]
-                .find(needle)
-                .map(|r| pos + r)
-                .unwrap_or_else(|| (pos + 1200).min(html.len()));
+            if html[tag_start..].starts_with("<text") {
+                idx = pos + end_rel;
+                continue;
+            }
+            let tag_end = html[pos..].find('>').map(|r| pos + r).unwrap_or(html.len());
+            let window_end = if html[tag_start..].starts_with("<g") {
+                html[pos..]
+                    .find(needle)
+                    .map(|r| pos + r)
+                    .unwrap_or_else(|| (pos + 1200).min(html.len()))
+            } else {
+                tag_end
+            };
             let window = &html[tag_start..window_end];
             for attr in ["fill=\"#", "stroke=\"#"] {
                 if let Some(frel) = window.find(attr) {
@@ -1550,5 +1545,56 @@ mod model_method_timing_tests {
         assert!(SP_LOG_SCALE_JS.contains("polyline[data-pts]") && SP_LOG_SCALE_JS.contains("circle[data-idx][data-y]"));
         assert!(SP_SORT_JS.contains("polyline[data-pts]"));
         assert!(!SP_BAR_GAP_JS.contains("maxV"), "bar_gap must only change bar thickness");
+    }
+
+    #[test]
+    fn sequence_overlays_follow_the_model_on_every_orientation() {
+        let p = || PAGE.to_string();
+        for html in [
+            apply_error_bars(p(), 5.0, "#000"),
+            apply_forecast_line(p(), 3, "#000"),
+            apply_rolling_std_band(p(), 3, "#000", 0.2),
+            apply_turning_points(p(), "#0f0", "#f00"),
+            apply_threshold_crossings(p(), 1.0, "#0f0", "#f00"),
+        ] {
+            let seq = html.find("window.__spSeq=").expect("ordered sequence helper");
+            let call = html.find("window.__spAfterAnim(function(){").expect("deferred");
+            assert!(seq > call);
+        }
+        assert!(SP_STAT_JS.contains("m.px(v+1)>=m.px(v)"), "markers point along the value axis");
+    }
+
+    #[test]
+    fn model_labels_clear_native_value_labels_and_stay_inside_the_view() {
+        assert!(SP_MODEL_JS.contains("text.sp-val") && SP_MODEL_JS.contains("n+=t.nat||0"));
+        assert!(SP_MODEL_JS.contains("z.width=b.x+b.w+4-z.x"));
+    }
+
+    #[test]
+    fn marker_and_label_rules_match_the_documented_behaviour() {
+        assert!(SP_PARETO_MARKER_JS.contains("r.pos(t)-r.pos(e)"), "pareto accumulates in display order");
+        assert!(SP_ZSCORE_HEAT_JS.contains("40+215*Math.abs(e)"), "a mean bar keeps a visible tint");
+        assert!(SP_SCATTER_REGRESSION_JS.contains("clip-path"));
+        assert!(SP_TEXT_JS.contains("if(!o.on||window.__spt__)return;"), "text styling alone draws nothing");
+        assert!(SP_ROTATE_LABELS_JS.contains("[data-lbl]"), "rotated ticks recover truncated labels");
+    }
+
+    #[test]
+    fn page_backgrounds_clear_the_white_card() {
+        let html = apply_void(PAGE.to_string(), "#05070f");
+        assert!(html.contains(crate::html::hover::CLEAR_CARD_CSS));
+    }
+
+    #[test]
+    fn series_recolor_ignores_value_label_text() {
+        let html = "<svg><polyline data-series=\"0\" stroke=\"#636efa\"/><text class=\"sp-val\" data-series=\"0\" fill=\"#6b7280\">1</text><text class=\"sp-xt\" fill=\"#6b7280\">a</text><line class=\"sp-ax-x\" stroke=\"#6b7280\"/></svg>".to_string();
+        let out = apply_color_hex(html, "#ff0000");
+        assert!(out.contains("stroke=\"#ff0000\""));
+        assert_eq!(out.matches("#6b7280").count(), 3);
+    }
+
+    #[test]
+    fn margin_moves_line_series_with_their_axes() {
+        assert!(SP_MARGIN_JS.contains("tg==='polyline'||tg==='polygon'"));
     }
 }
