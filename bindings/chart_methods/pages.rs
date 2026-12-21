@@ -62,6 +62,13 @@ fn frame_height(html: &str) -> u32 {
     (base + extra).clamp(360, 1240)
 }
 
+fn sniff_meta_radius(s: &str) -> Option<u32> {
+    let needle = "name=\"sp-radius\" content=\"";
+    let start = s.rfind(needle)? + needle.len();
+    let end = start + s[start..].find('"')?;
+    s[start..end].parse::<u32>().ok().map(|r| r.min(400))
+}
+
 fn frame_dims(html: &str) -> (u32, u32) {
     sniff_meta_size(html).unwrap_or_else(|| {
         (
@@ -75,8 +82,9 @@ pub(crate) fn chart_iframe(html: &str) -> String {
     let (w, h) = frame_dims(html);
     let clean = cleaned_html(html);
     let esc = escaped_attr(&clean);
+    let radius = sniff_meta_radius(html).unwrap_or(8);
     format!(
-        r#"<iframe srcdoc="{esc}" scrolling="no" style="width:100%;max-width:100%;aspect-ratio:{w}/{h};border:none;display:block;border-radius:8px;overflow:hidden" frameborder="0" loading="lazy"></iframe>"#
+        r#"<iframe srcdoc="{esc}" scrolling="no" style="width:100%;max-width:100%;aspect-ratio:{w}/{h};border:none;display:block;border-radius:{radius}px;overflow:hidden" frameborder="0" loading="lazy"></iframe>"#
     )
 }
 
@@ -296,4 +304,16 @@ pub(crate) fn build_grid_page(
         background = background,
         cells = cells
     )
+}
+
+#[cfg(test)]
+mod frame_radius_tests {
+    use super::*;
+
+    #[test]
+    fn notebook_frame_follows_the_last_border_radius() {
+        let html = "<html><head><meta name=\"sp-radius\" content=\"4\"><meta name=\"sp-radius\" content=\"24\"></head><body><svg width=\"600\" height=\"400\"></svg></body></html>";
+        assert!(chart_iframe(html).contains("border-radius:24px"));
+        assert!(chart_iframe("<html><body><svg width=\"600\" height=\"400\"></svg></body></html>").contains("border-radius:8px"));
+    }
 }
