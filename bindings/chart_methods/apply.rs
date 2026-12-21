@@ -101,7 +101,7 @@ pub(crate) fn apply_glow(html: String, color: &str) -> String {
         if let Some(rel_end) = html[svg_pos..].find('>') {
             let insert_at = svg_pos + rel_end + 1;
             let defs = format!(
-                "<defs><filter id=\"sp-glow-f\" x=\"-60%\" y=\"-60%\" width=\"220%\" height=\"160%\"><feDropShadow dx=\"0\" dy=\"0\" stdDeviation=\"4\" flood-color=\"{}\" flood-opacity=\"0.85\"/></filter></defs>",
+                "<defs><filter id=\"sp-glow-f\" filterUnits=\"userSpaceOnUse\" x=\"-10%\" y=\"-10%\" width=\"120%\" height=\"120%\"><feDropShadow dx=\"0\" dy=\"0\" stdDeviation=\"4\" flood-color=\"{}\" flood-opacity=\"0.85\"/></filter></defs>",
                 color
             );
             html.insert_str(insert_at, &defs);
@@ -122,7 +122,7 @@ pub(crate) fn apply_neon_bloom(html: String, color: &str) -> String {
         if let Some(rel_end) = html[svg_pos..].find('>') {
             let insert_at = svg_pos + rel_end + 1;
             let defs = format!(
-                "<defs><filter id=\"sp-bloom\" x=\"-180%\" y=\"-180%\" width=\"560%\" height=\"560%\" color-interpolation-filters=\"sRGB\">\
+                "<defs><filter id=\"sp-bloom\" filterUnits=\"userSpaceOnUse\" x=\"-10%\" y=\"-10%\" width=\"120%\" height=\"120%\" color-interpolation-filters=\"sRGB\">\
                 <feFlood flood-color=\"{c}\" flood-opacity=\"1\" result=\"fc\"/>\
                 <feComposite in=\"fc\" in2=\"SourceGraphic\" operator=\"in\" result=\"col\"/>\
                 <feGaussianBlur in=\"col\" stdDeviation=\"16\" result=\"o3\"/>\
@@ -395,6 +395,14 @@ pub(crate) fn apply_highlight(html: String, index: usize, color: &str) -> String
     crate::html::hover::inject_before_head(&html, &css)
 }
 
+pub(crate) fn primed_snippet(assign: &str, js: &str) -> String {
+    model_snippet("", js).replacen("<script>", &format!("<script>{assign}"), 1)
+}
+
+pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
+    model_snippet(assign, &format!("{SP_STAT_JS}{js}"))
+}
+
 pub(crate) fn model_snippet(assign: &str, js: &str) -> String {
     format!("<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
 }
@@ -574,7 +582,7 @@ pub(crate) fn apply_highlight_range(html: String, low: usize, high: usize, color
 
 pub(crate) fn apply_iqr_band(html: String, color: &str, opacity: f64) -> String {
     let cfg = format!("{{\"c\":{},\"op\":{}}}", json_str(color), opacity.clamp(0.0, 1.0));
-    let snippet = model_snippet(&format!("window.__sp_iqr_band__={};", cfg), SP_IQR_BAND_JS);
+    let snippet = stat_snippet(&format!("window.__sp_iqr_band__={};", cfg), SP_IQR_BAND_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -640,10 +648,7 @@ pub(crate) fn apply_percentile_band(html: String, low_pct: f64, high_pct: f64, c
         json_str(color),
         opacity.clamp(0.0, 1.0)
     );
-    let snippet = format!(
-        "<script>window.__sp_percentile_band__={};{}</script></body>",
-        cfg, SP_PERCENTILE_BAND_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_percentile_band__={};", cfg), SP_PERCENTILE_BAND_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -662,6 +667,11 @@ pub(crate) fn apply_cluster(html: String, eps: f64, min_samples: usize) -> Strin
         "<script>window.__sp_cluster__={};{}</script></body>",
         cfg, SP_CLUSTER_JS
     );
+    crate::html::hover::inject_before_body(&html, &snippet)
+}
+
+pub(crate) fn apply_rotate_labels(html: String, angle: i32) -> String {
+    let snippet = format!("<script>window.__sp_rotate_labels__={};{}</script></body>", angle, SP_ROTATE_LABELS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -767,10 +777,7 @@ pub(crate) fn apply_sigma_bands(html: String, n: f64, color: &str, opacity: f64)
         json_str(color),
         opacity.clamp(0.0, 1.0)
     );
-    let snippet = format!(
-        "<script>window.__sp_sigma_bands__={};{}</script></body>",
-        cfg, SP_SIGMA_BANDS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_sigma_bands__={};", cfg), SP_SIGMA_BANDS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1495,5 +1502,53 @@ mod model_method_timing_tests {
         let gate = SP_OUTLIERS_JS.find("if(xyEls.length<3&&vEls.length>=2)").expect("z-score only without an xy cloud");
         assert!(resid < gate);
         assert!(SP_OUTLIERS_JS.contains("isFinite(parseFloat(p.getAttribute('data-x')))"), "categorical data-x must keep the z-score rule");
+    }
+
+    #[test]
+    fn value_axis_statistics_measure_the_model_after_animations() {
+        let p = || PAGE.to_string();
+        for html in [
+            apply_sigma_bands(p(), 1.0, "#000", 0.2),
+            apply_percentile_band(p(), 10.0, 90.0, "#000", 0.2),
+            apply_iqr_band(p(), "#000", 0.2),
+        ] {
+            let stat = html.find("window.__spStat=").expect("shared statistics helper");
+            let call = html.find("window.__spAfterAnim(function(){").expect("deferred");
+            assert!(stat > call);
+        }
+        assert!(deferred(&apply_iqr_band(p(), "#000", 0.2), "__sp_iqr_band__"));
+        assert!(SP_STAT_JS.contains("m.band(lo,hi)") && SP_STAT_JS.contains("m.across(val)"));
+    }
+
+    #[test]
+    fn primed_snippets_set_their_config_before_the_deferred_render() {
+        let html = primed_snippet("window.__sp_text__={position:'inside'};", SP_TEXT_JS);
+        let cfg = html.find("window.__sp_text__={position:'inside'};").expect("config");
+        let call = html.find("window.__spAfterAnim(function(){").expect("deferred");
+        assert!(cfg < call);
+        assert!(SP_TEXT_JS.contains("m.out(k,6)"), "outside labels follow the chart orientation");
+    }
+
+    #[test]
+    fn glow_filters_use_user_space_so_zero_width_stems_keep_their_glow() {
+        let html = apply_glow(PAGE.to_string(), "#f00");
+        assert!(html.contains("id=\"sp-glow-f\" filterUnits=\"userSpaceOnUse\""));
+    }
+
+    #[test]
+    fn rotate_labels_restores_full_text_and_hangs_negative_angles_below_the_axis() {
+        let html = apply_rotate_labels(PAGE.to_string(), -90);
+        assert!(html.contains("window.__sp_rotate_labels__=-90;"));
+        assert!(SP_ROTATE_LABELS_JS.contains("data-full"));
+    }
+
+    #[test]
+    fn category_methods_detect_orientation_from_bar_lengths_not_bar_centers() {
+        for js in [SP_SORT_JS, SP_BAR_GAP_JS, SP_LOG_SCALE_JS, SP_CUT_BARS_JS] {
+            assert!(js.contains("'width'") && js.contains("'height'"));
+        }
+        assert!(SP_LOG_SCALE_JS.contains("polyline[data-pts]") && SP_LOG_SCALE_JS.contains("circle[data-idx][data-y]"));
+        assert!(SP_SORT_JS.contains("polyline[data-pts]"));
+        assert!(!SP_BAR_GAP_JS.contains("maxV"), "bar_gap must only change bar thickness");
     }
 }
