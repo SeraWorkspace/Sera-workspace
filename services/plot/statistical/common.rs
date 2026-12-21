@@ -403,7 +403,7 @@ pub fn svg_legend_item(
     push_i(buf, y + 10);
     push_b(
         buf,
-        b"\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#374151\">",
+        b"\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#374151\" data-ink=\"2\">",
     );
     escape_xml(buf, truncate(name, max_len));
     push_b(buf, b"</text></g>");
