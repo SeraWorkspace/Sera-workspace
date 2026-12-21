@@ -152,4 +152,20 @@ mod sanitize_tests {
         let (_title, _args, opts) = parse_all(input);
         assert_eq!(opts.gridlines, Some(false));
     }
+
+    #[test]
+    fn parse_all_reads_color_hex_from_an_integer_a_css_hex_string_or_the_color_alias() {
+        assert_eq!(parse_all(r#"{"color_hex":16711680}"#).2.color_hex, Some(0xFF0000));
+        assert_eq!(parse_all(r##"{"color_hex":"#00ff00"}"##).2.color_hex, Some(0x00FF00));
+        assert_eq!(parse_all(r##"{"color":"#abc"}"##).2.color_hex, Some(0xAABBCC));
+        assert_eq!(parse_all(r#"{"color":"0x123456"}"#).2.color_hex, Some(0x123456));
+    }
+
+    #[test]
+    fn parse_all_keeps_the_payload_when_color_hex_is_an_unparseable_string() {
+        let (title, args, opts) = parse_all(r#"{"title":"t","values":[1.0],"color_hex":"teal-ish"}"#);
+        assert_eq!(title, "t");
+        assert_eq!(args.values, Some(vec![1.0]));
+        assert_eq!(opts.color_hex, None);
+    }
 }

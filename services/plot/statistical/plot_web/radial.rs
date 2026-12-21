@@ -312,7 +312,7 @@ pub fn render(cfg: &PlotWebConfig) -> String {
         push_b(&mut buf, b"<text x=\"");
         push_f2(&mut buf, w / 2.0);
         push_b(&mut buf, b"\" y=\"20\" text-anchor=\"middle\" font-family=\"system-ui,sans-serif\" \
-          font-size=\"11\" font-weight=\"700\" fill=\"#e2e8f0\" class=\"sp-ttl\">");
+          font-size=\"11\" font-weight=\"700\" fill=\"#1a202c\" data-ink=\"1\" class=\"sp-ttl\">");
         escape_xml(&mut buf, cfg.title);
         push_b(&mut buf, b"</text>");
     }

@@ -244,6 +244,7 @@ pub fn apply_bg(html: String, bg: Option<&str>) -> String {
         Some(c) => c,
     };
     let color = resolve_named_color(raw).to_string();
+    let ink = if is_dark_color(&color) { DARK_INK_CSS } else { "" };
     apply_deep(&html, &|region| {
         let h = if let Some(pos) = region.find(".sp-bg{fill:") {
             let end = region[pos..]
@@ -258,10 +259,34 @@ pub fn apply_bg(html: String, bg: Option<&str>) -> String {
         };
         h.replacen(
             "</head>",
-            &format!("<style>html,body{{background:{color}!important}}</style></head>"),
+            &format!("<style>html,body{{background:{color}!important}}{ink}</style></head>"),
             1,
         )
     })
+}
+
+pub const DARK_INK_CSS: &str = "[data-ink=\"0\"]{fill:#f1f5f9}[data-ink=\"1\"]{fill:#e2e8f0}[data-ink=\"2\"]{fill:#cbd5e1}";
+
+fn css_rgb(color: &str) -> Option<(f64, f64, f64)> {
+    let c = color.trim();
+    if let Some(inner) = c.strip_prefix("rgba(").or_else(|| c.strip_prefix("rgb(")) {
+        let parts: Vec<f64> = inner
+            .trim_end_matches(')')
+            .split(',')
+            .filter_map(|p| p.trim().parse::<f64>().ok())
+            .collect();
+        return (parts.len() >= 3).then(|| (parts[0], parts[1], parts[2]));
+    }
+    crate::plot::chart_input::parse_color_hex(&serde_json::Value::String(c.to_string()))
+        .map(|h| (((h >> 16) & 0xFF) as f64, ((h >> 8) & 0xFF) as f64, (h & 0xFF) as f64))
+}
+
+pub fn is_dark_color(color: &str) -> bool {
+    let lin = |c: f64| {
+        let c = c / 255.0;
+        if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    css_rgb(color).is_some_and(|(r, g, b)| 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) < 0.18)
 }
 
 #[inline]
@@ -1005,5 +1030,35 @@ mod inject_marker_composition_tests {
         let single = "<!DOCTYPE html><html><head></head><body><svg></svg></body></html>";
         let result = inject_before_head(single, "<style>x</style></head>");
         assert_eq!(result, single.replacen("</head>", "<style>x</style></head>", 1));
+    }
+}
+
+#[cfg(test)]
+mod background_ink_tests {
+    use super::{apply_bg, is_dark_color, DARK_INK_CSS};
+
+    const PAGE: &str = "<html><head></head><body><svg><rect class=\"sp-bg\"/></svg></body></html>";
+
+    #[test]
+    fn a_dark_background_switches_ink_marked_text_to_light_colors() {
+        assert!(apply_bg(PAGE.to_string(), Some("#0b0e18")).contains(DARK_INK_CSS));
+        assert!(apply_bg(PAGE.to_string(), Some("rgb(10, 12, 20)")).contains(DARK_INK_CSS));
+        assert!(apply_bg(PAGE.to_string(), Some("black")).contains(DARK_INK_CSS));
+    }
+
+    #[test]
+    fn a_light_or_transparent_background_keeps_the_dark_default_ink() {
+        for bg in ["#ffffff", "white", "transparent", "#f8fafc"] {
+            assert!(!apply_bg(PAGE.to_string(), Some(bg)).contains(DARK_INK_CSS), "{bg} must keep dark text");
+        }
+    }
+
+    #[test]
+    fn luminance_split_is_sane() {
+        assert!(is_dark_color("#000000"));
+        assert!(is_dark_color("#1e293b"));
+        assert!(!is_dark_color("#ffffff"));
+        assert!(!is_dark_color("#e2e8f0"));
+        assert!(!is_dark_color("none"));
     }
 }

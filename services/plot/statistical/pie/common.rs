@@ -186,7 +186,7 @@ pub fn render_pie_svg(
         push_f2(buf, cx);
         push_b(buf, b"\" y=\"");
         push_f2(buf, piece.area_y + 14.0);
-        push_b(buf, b"\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#cbd5e1\">");
+        push_b(buf, b"\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#374151\" data-ink=\"2\">");
         escape_xml(buf, &piece.title);
         push_b(buf, b"</text>");
     }
@@ -331,7 +331,7 @@ pub fn render_pie_svg(
         push_f2(buf, cy);
         push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"-apple-system,Arial,sans-serif\" font-weight=\"800\" font-size=\"");
         push_f2(buf, main_size);
-        push_b(buf, b"\" fill=\"#f1f5f9\" pointer-events=\"none\">");
+        push_b(buf, b"\" fill=\"#1a202c\" data-ink=\"0\" pointer-events=\"none\">");
         escape_xml(buf, &piece.center_text);
         push_b(buf, b"</text>");
         if !piece.center_subtext.is_empty() {
@@ -368,7 +368,7 @@ pub fn render_pie_svg(
             push_i(buf, ly + 11);
             push_b(
                 buf,
-                b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#cbd5e1\">",
+                b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\" data-ink=\"2\">",
             );
             escape_xml(buf, truncate(&labels[i], 22));
             push_b(buf, b" (");
@@ -400,7 +400,7 @@ pub fn write_title(buf: &mut Vec<u8>, w: i32, title: &str) {
     }
     push_b(buf, b"<text x=\"");
     push_i(buf, w / 2);
-    push_b(buf, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#e2e8f0\">");
+    push_b(buf, b"\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#1a202c\" data-ink=\"1\" class=\"sp-ttl\">");
     escape_xml(buf, title);
     push_b(buf, b"</text>");
 }
@@ -443,4 +443,32 @@ where
 
     push_b(&mut buf, b"</svg>");
     unsafe { String::from_utf8_unchecked(buf) }
+}
+
+#[cfg(test)]
+mod light_background_ink_tests {
+    fn render(variant: &str) -> String {
+        let entry = crate::bindings::fn_registry::find("build_pie").expect("build_pie is registered");
+        let payload = serde_json::json!({ "title": "Share", "labels": ["North", "South"], "values": [3.0, 2.0], "variant": variant });
+        crate::bindings::fn_registry::invoke(entry, &payload.to_string())
+    }
+
+    #[test]
+    fn pie_title_and_legend_use_dark_ink_on_the_default_white_background() {
+        for variant in ["basic", "donut", "kpi", "nested", "subplots", "waffle", "nightingale"] {
+            let html = render(variant);
+            assert!(!html.contains("fill=\"#e2e8f0\">Share"), "{variant}: title is unreadable on white");
+            assert!(!html.contains("fill=\"#cbd5e1\">North"), "{variant}: legend is unreadable on white");
+            assert!(html.contains("class=\"sp-ttl\">Share</text>"), "{variant}: title must be a regular sp-ttl text");
+        }
+    }
+
+    #[test]
+    fn pie_text_turns_light_again_on_a_dark_background() {
+        let entry = crate::bindings::fn_registry::find("build_pie").expect("build_pie is registered");
+        let payload = serde_json::json!({ "title": "Share", "labels": ["North", "South"], "values": [3.0, 2.0], "bg_color": "#0b0e18" });
+        let html = crate::bindings::fn_registry::invoke(entry, &payload.to_string());
+        assert!(html.contains("data-ink=\"1\""));
+        assert!(html.contains(crate::html::hover::DARK_INK_CSS));
+    }
 }

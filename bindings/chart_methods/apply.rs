@@ -146,10 +146,12 @@ pub(crate) fn apply_void(html: String, bg_color: &str) -> String {
         "<style>\
         body,html{{background:{bg}!important}}\
         [id^='spp'],.c3w{{background:{bg}!important;border-radius:8px}}\
-        svg text:not([data-idx]):not([fill^='#e']):not([fill^='#f']):not([fill^='#a']):not([fill^='#c']){{fill:#94a3b8!important}}\
+        svg text:not([data-idx]):not([data-ink]):not([fill^='#e']):not([fill^='#f']):not([fill^='#a']):not([fill^='#c']){{fill:#94a3b8!important}}\
+        {ink}\
         svg line[stroke='#e2e8f0'],svg line[stroke='#cbd5e1'],svg line[stroke='#f1f5f9']{{stroke:#1e293b!important}}\
         </style></head>",
-        bg = bg_color
+        bg = bg_color,
+        ink = crate::html::hover::DARK_INK_CSS
     );
     let bg_json = json_str(bg_color);
     let js = format!(
@@ -393,6 +395,10 @@ pub(crate) fn apply_highlight(html: String, index: usize, color: &str) -> String
     crate::html::hover::inject_before_head(&html, &css)
 }
 
+pub(crate) fn model_snippet(assign: &str, js: &str) -> String {
+    format!("<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
+}
+
 pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&str>) -> String {
     let cfg = format!(
         "{{\"v\":{},\"c\":{},\"lbl\":{}}}",
@@ -400,16 +406,13 @@ pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&
         json_str(color),
         label.map(json_str).unwrap_or_else(|| "null".to_string())
     );
-    let snippet = format!("<script>{}window.__sp_hline__={};{}</script></body>", SP_MODEL_JS, cfg, SP_HLINE_JS);
+    let snippet = model_snippet(&format!("window.__sp_hline__={};", cfg), SP_HLINE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_trendline(html: String, color: &str, width: f64) -> String {
     let cfg = format!("{{\"c\":{},\"w\":{}}}", json_str(color), width);
-    let snippet = format!(
-        "<script>{}window.__sp_trendline__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_TRENDLINE_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_trendline__={};", cfg), SP_TRENDLINE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -425,10 +428,7 @@ pub(crate) fn apply_annotate_extreme(
         json_str(color),
         label.map(json_str).unwrap_or_else(|| "null".to_string())
     );
-    let snippet = format!(
-        "<script>{}window.__sp_annotate_extreme__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_ANNOTATE_EXTREME_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_annotate_extreme__={};", cfg), SP_ANNOTATE_EXTREME_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -440,10 +440,7 @@ pub(crate) fn apply_reference_band(html: String, low: f64, high: f64, color: &st
         json_str(color),
         opacity.clamp(0.0, 1.0)
     );
-    let snippet = format!(
-        "<script>{}window.__sp_ref_band__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_REFERENCE_BAND_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_ref_band__={};", cfg), SP_REFERENCE_BAND_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -453,10 +450,7 @@ pub(crate) fn apply_responsive(html: String) -> String {
 
 pub(crate) fn apply_value_labels(html: String, decimals: i32, color: &str) -> String {
     let cfg = format!("{{\"d\":{},\"c\":{}}}", decimals.max(0), json_str(color));
-    let snippet = format!(
-        "<script>{}{}window.__sp_value_labels__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_VALUE_LABELS_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_value_labels__={};", cfg), SP_VALUE_LABELS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -475,28 +469,19 @@ pub(crate) fn apply_delta_labels(html: String, pos_color: &str, neg_color: &str)
         json_str(pos_color),
         json_str(neg_color)
     );
-    let snippet = format!(
-        "<script>{}{}window.__sp_delta_labels__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_DELTA_LABELS_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_delta_labels__={};", cfg), SP_DELTA_LABELS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_cumulative_line(html: String, color: &str) -> String {
     let cfg = format!("{{\"c\":{}}}", json_str(color));
-    let snippet = format!(
-        "<script>{}window.__sp_cumulative_line__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_CUMULATIVE_LINE_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_cumulative_line__={};", cfg), SP_CUMULATIVE_LINE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_rank_badges(html: String, top_n: usize, color: &str) -> String {
     let cfg = format!("{{\"n\":{},\"c\":{}}}", top_n.max(1), json_str(color));
-    let snippet = format!(
-        "<script>{}{}window.__sp_rank_badges__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_RANK_BADGES_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_rank_badges__={};", cfg), SP_RANK_BADGES_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -507,10 +492,7 @@ pub(crate) fn apply_log_scale(html: String) -> String {
 
 pub(crate) fn apply_moving_average(html: String, window: usize, color: &str) -> String {
     let cfg = format!("{{\"w\":{},\"c\":{}}}", window.max(1), json_str(color));
-    let snippet = format!(
-        "<script>{}window.__sp_moving_avg__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_MOVING_AVG_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_moving_avg__={};", cfg), SP_MOVING_AVG_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -525,28 +507,19 @@ pub(crate) fn apply_outliers(html: String, threshold_std: f64, color: &str) -> S
 
 pub(crate) fn apply_rolling_median(html: String, window: usize, color: &str) -> String {
     let cfg = format!("{{\"w\":{},\"c\":{}}}", window.max(1), json_str(color));
-    let snippet = format!(
-        "<script>{}window.__sp_rolling_median__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_ROLLING_MEDIAN_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_rolling_median__={};", cfg), SP_ROLLING_MEDIAN_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_change_points(html: String, threshold_std: f64, color: &str) -> String {
     let cfg = format!("{{\"t\":{},\"c\":{}}}", threshold_std.max(0.1), json_str(color));
-    let snippet = format!(
-        "<script>{}{}window.__sp_change_points__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_CHANGE_POINTS_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_change_points__={};", cfg), SP_CHANGE_POINTS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_rank_labels(html: String, ascending: bool) -> String {
     let cfg = format!("{{\"asc\":{}}}", ascending);
-    let snippet = format!(
-        "<script>{}{}window.__sp_rank_labels__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_RANK_LABELS_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_rank_labels__={};", cfg), SP_RANK_LABELS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -574,10 +547,7 @@ pub(crate) fn apply_pct_of_total(html: String, decimals: i32, color: &str) -> St
         decimals.max(0),
         json_str(color)
     );
-    let snippet = format!(
-        "<script>{}{}window.__sp_pct_of_total__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_PCT_OF_TOTAL_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_pct_of_total__={};", cfg), SP_PCT_OF_TOTAL_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -598,36 +568,24 @@ pub(crate) fn apply_highlight_range(html: String, low: usize, high: usize, color
         json_str(color),
         opacity.clamp(0.0, 1.0)
     );
-    let snippet = format!(
-        "<script>{}window.__sp_highlight_range__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_HIGHLIGHT_RANGE_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_highlight_range__={};", cfg), SP_HIGHLIGHT_RANGE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_iqr_band(html: String, color: &str, opacity: f64) -> String {
     let cfg = format!("{{\"c\":{},\"op\":{}}}", json_str(color), opacity.clamp(0.0, 1.0));
-    let snippet = format!(
-        "<script>{}window.__sp_iqr_band__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_IQR_BAND_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_iqr_band__={};", cfg), SP_IQR_BAND_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_growth_badge(html: String, color: &str) -> String {
     let cfg = format!("{{\"c\":{}}}", json_str(color));
-    let snippet = format!(
-        "<script>{}window.__sp_growth_badge__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_GROWTH_BADGE_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_growth_badge__={};", cfg), SP_GROWTH_BADGE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_zscore_heat(html: String) -> String {
-    let snippet = format!(
-        "<script>{}window.__sp_zscore_heat__=true;{}</script></body>",
-        SP_MODEL_JS, SP_ZSCORE_HEAT_JS
-    );
+    let snippet = model_snippet("window.__sp_zscore_heat__=true;", SP_ZSCORE_HEAT_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -637,10 +595,7 @@ pub(crate) fn apply_pareto_marker(html: String, threshold_pct: f64, color: &str)
         threshold_pct.clamp(1.0, 99.0),
         json_str(color)
     );
-    let snippet = format!(
-        "<script>{}window.__sp_pareto_marker__={};{}</script></body>",
-        SP_MODEL_JS, cfg, SP_PARETO_MARKER_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_pareto_marker__={};", cfg), SP_PARETO_MARKER_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -650,10 +605,7 @@ pub(crate) fn apply_diff_from_mean(html: String, pos_color: &str, neg_color: &st
         json_str(pos_color),
         json_str(neg_color)
     );
-    let snippet = format!(
-        "<script>{}{}window.__sp_diff_from_mean__={};{}</script></body>",
-        SP_STACK_INIT_JS, SP_MODEL_JS, cfg, SP_DIFF_FROM_MEAN_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_diff_from_mean__={};", cfg), SP_DIFF_FROM_MEAN_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -715,8 +667,9 @@ pub(crate) fn apply_cluster(html: String, eps: f64, min_samples: usize) -> Strin
 
 pub(crate) fn apply_subtitle(html: String, text: &str) -> String {
     let snippet = format!(
-        "<script>(function(){{var t=document.querySelector('.sp-ttl');if(!t)return;var ns='http://www.w3.org/2000/svg';var s=document.createElementNS(ns,'text');s.setAttribute('x',t.getAttribute('x')||'0');s.setAttribute('y',(parseFloat(t.getAttribute('y'))||0)+16);s.setAttribute('text-anchor',t.getAttribute('text-anchor')||'middle');s.setAttribute('font-family','-apple-system,Arial,sans-serif');s.setAttribute('font-size','12');s.setAttribute('fill','#94a3b8');s.setAttribute('class','sp-subtitle');s.textContent={};t.parentNode.insertBefore(s,t.nextSibling);}})();</script></body>",
-        json_str(text)
+        "<script>window.__sp_subtitle__={};{}</script></body>",
+        json_str(text),
+        SP_SUBTITLE_JS
     );
     crate::html::hover::inject_before_body(&html, &snippet)
 }
@@ -830,6 +783,12 @@ pub(crate) fn apply_annotate_gap(html: String, idx1: usize, idx2: usize, color: 
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
+pub(crate) fn apply_event_markers(html: String, indices: &[usize], labels: &[String], color: &str) -> String {
+    let cfg = serde_json::json!({ "i": indices, "l": labels, "c": color }).to_string();
+    let snippet = model_snippet(&format!("window.__sp_event_markers__={};", cfg), SP_EVENT_MARKERS_JS);
+    crate::html::hover::inject_before_body(&html, &snippet)
+}
+
 pub(crate) fn apply_callout(html: String, index: usize, text: &str, color: &str) -> String {
     let cfg = format!(
         "{{\"i\":{},\"t\":{},\"c\":{}}}",
@@ -837,10 +796,7 @@ pub(crate) fn apply_callout(html: String, index: usize, text: &str, color: &str)
         json_str(text),
         json_str(color)
     );
-    let snippet = format!(
-        "<script>window.__sp_callout__={};{}</script></body>",
-        cfg, SP_CALLOUT_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_callout__={};", cfg), SP_CALLOUT_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1474,5 +1430,70 @@ mod three_d_text_tests {
         let out = super::apply_set_y_label(html, "Y Axis");
         assert!(out.contains("class=\"sp-yl\""));
         assert!(out.contains(">Y Axis<"));
+    }
+}
+
+#[cfg(test)]
+mod model_method_timing_tests {
+    use super::*;
+
+    const PAGE: &str = "<html><head></head><body><svg data-sp=\"40,30,400,300\"><rect data-idx=\"0\" data-v=\"1\" x=\"50\" y=\"100\" width=\"20\" height=\"230\"/></svg></body></html>";
+
+    fn deferred(html: &str, cfg_global: &str) -> bool {
+        html.contains(&format!("window.__spAfterAnim(function(){{window.{cfg_global}="))
+    }
+
+    #[test]
+    fn model_based_methods_wait_for_entrance_animations_before_measuring_marks() {
+        let p = || PAGE.to_string();
+        assert!(deferred(&apply_value_labels(p(), 0, "#000"), "__sp_value_labels__"));
+        assert!(deferred(&apply_trendline(p(), "#000", 2.0), "__sp_trendline__"));
+        assert!(deferred(&apply_annotate_extreme(p(), "max", "#000", None), "__sp_annotate_extreme__"));
+        assert!(deferred(&apply_moving_average(p(), 3, "#000"), "__sp_moving_avg__"));
+        assert!(deferred(&apply_callout(p(), 0, "note", "#000"), "__sp_callout__"));
+        assert!(deferred(&apply_event_markers(p(), &[0], &["launch".to_string()], "#000"), "__sp_event_markers__"));
+        assert!(deferred(&apply_hline(p(), 1.0, "#000", None), "__sp_hline__"));
+    }
+
+    #[test]
+    fn every_model_snippet_ships_the_animation_gate_before_its_callback() {
+        let html = apply_value_labels(PAGE.to_string(), 0, "#000");
+        let gate = html.find("window.__spAfterAnim=").expect("gate defined");
+        let call = html.find("window.__spAfterAnim(function(){").expect("gate used");
+        assert!(gate < call);
+        assert!(SP_AFTER_ANIM_JS.contains("getAnimations"));
+        assert!(SP_AFTER_ANIM_JS.contains("isFinite(t.endTime)"), "infinite animations must not block forever");
+    }
+
+    #[test]
+    fn callout_and_event_markers_resolve_positions_through_the_model_not_raw_attributes() {
+        assert!(SP_CALLOUT_JS.contains("window.__spModel()"));
+        assert!(SP_CALLOUT_JS.contains("e.tip(m)"));
+        assert!(SP_EVENT_MARKERS_JS.contains("window.__spModel()"));
+        assert!(SP_EVENT_MARKERS_JS.contains("e.horiz"), "horizontal bars need horizontal event lines");
+    }
+
+    #[test]
+    fn annotate_extreme_never_fills_a_line_path_and_rounds_its_label() {
+        assert!(SP_ANNOTATE_EXTREME_JS.contains("rect|circle|ellipse|polygon"));
+        assert!(SP_ANNOTATE_EXTREME_JS.contains("e.el('circle'"));
+        assert!(SP_ANNOTATE_EXTREME_JS.contains("toPrecision(3)"));
+        assert!(!SP_ANNOTATE_EXTREME_JS.contains("t.lbl||n.v)"));
+    }
+
+    #[test]
+    fn subtitle_grows_the_viewbox_upwards_so_it_never_overlaps_the_tallest_mark() {
+        let html = apply_subtitle(PAGE.to_string(), "Monthly revenue");
+        assert!(html.contains("window.__sp_subtitle__=\"Monthly revenue\";"));
+        assert!(SP_SUBTITLE_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
+        assert!(SP_SUBTITLE_JS.contains("ty-=dy"));
+    }
+
+    #[test]
+    fn scatter_outliers_use_the_residual_from_trend_rule_before_the_value_z_score() {
+        let resid = SP_OUTLIERS_JS.find("[data-idx][data-x][data-y]:not([data-v])").expect("xy selector");
+        let gate = SP_OUTLIERS_JS.find("if(xyEls.length<3&&vEls.length>=2)").expect("z-score only without an xy cloud");
+        assert!(resid < gate);
+        assert!(SP_OUTLIERS_JS.contains("isFinite(parseFloat(p.getAttribute('data-x')))"), "categorical data-x must keep the z-score rule");
     }
 }

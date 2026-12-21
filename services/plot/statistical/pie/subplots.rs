@@ -114,7 +114,7 @@ pub fn render(cfg: &PieConfig) -> String {
         push_i(&mut buf, legend_y + 4);
         push_b(
             &mut buf,
-            b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#cbd5e1\">",
+            b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\" data-ink=\"2\">",
         );
         escape_xml(&mut buf, label);
         push_b(&mut buf, b"</text></g>");

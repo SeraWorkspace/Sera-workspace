@@ -565,7 +565,7 @@ impl Chart {
             "window.__sp_grid_at__={{vs:[{}],c:{},ls:[{}]}};",
             value, json_str(color), lbl
         );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}{}{}</script></body>", SP_MODEL_JS, cfg, SP_GRID_AT_JS)))
+        self.propagate(crate::html::hover::inject_before_body(&self.html, &model_snippet(&cfg, SP_GRID_AT_JS)))
     }
 
     #[sera_doc(
@@ -3231,16 +3231,7 @@ impl Chart {
     )]
     #[sera_sig(indices, labels, color = "#f59e0b")]
     pub fn event_markers(&self, indices: Vec<usize>, labels: Vec<String>, color: &str) -> Chart {
-        let idx_js = format!("[{}]", indices.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","));
-        let labels_js = format!(
-            "[{}]",
-            labels.iter().map(|s| json_str(s)).collect::<Vec<_>>().join(",")
-        );
-        let js = format!(
-            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var idxs={};var labels={};var color={};var d=svg.getAttribute('data-sp')||'';var sp=d.split(',').map(Number);var pT=sp[1]||36,pH=sp[3]||360;var ns='http://www.w3.org/2000/svg';var els=Array.prototype.slice.call(svg.querySelectorAll('[data-idx]'));idxs.forEach(function(idx,i){{var match=null;for(var k=0;k<els.length;k++){{if(parseInt(els[k].getAttribute('data-idx'))===idx){{match=els[k];break;}}}}if(!match)return;var x=match.hasAttribute('cx')?parseFloat(match.getAttribute('cx')):(parseFloat(match.getAttribute('x')||0)+parseFloat(match.getAttribute('width')||0)/2);var ln=document.createElementNS(ns,'line');ln.setAttribute('x1',x);ln.setAttribute('x2',x);ln.setAttribute('y1',pT);ln.setAttribute('y2',pT+pH);ln.setAttribute('stroke',color);ln.setAttribute('stroke-width','1.5');ln.setAttribute('stroke-dasharray','4,3');ln.setAttribute('opacity','0.85');svg.appendChild(ln);var t=document.createElementNS(ns,'text');t.setAttribute('x',x+4);t.setAttribute('y',pT+12);t.setAttribute('font-size','10.5');t.setAttribute('font-weight','700');t.setAttribute('fill',color);t.setAttribute('transform','rotate(-90 '+(x+4)+' '+(pT+12)+')');t.textContent=labels[i]||'';svg.appendChild(t);}});}})();",
-            idx_js, labels_js, json_str(color)
-        );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", js)))
+        self.propagate(apply_event_markers(self.html.clone(), &indices, &labels, color))
     }
 }
 
