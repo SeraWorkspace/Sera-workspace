@@ -49,7 +49,26 @@
       .replace(/"/g, "&quot;");
   }
 
-  function fileOf(name) { return SOURCE.prefix + name + SOURCE.ext; }
+  var GROUPS = {
+    no_axes: ["no_x_axis", "no_y_axis"],
+    show_grid: ["grid_x", "grid_y", "sparse_grid", "hide_grid", "gridlines"],
+    legend: ["legend_position", "show_legend", "no_legend", "legend_offset"],
+    title: ["title_size", "title_offset", "no_title", "show_title"],
+    axis_label_angle: ["y_labels_rotation"],
+    size: ["width_px", "height_px", "scale"],
+    palette: ["color_hex", "set_opacity", "set_font_size"],
+    export_png: ["export_svg", "save", "to_svg", "png_button", "export_button"],
+    crosshair: ["zoom", "no_hover", "hover", "no_select"]
+  };
+
+  var NOTEBOOK_OF = Object.keys(GROUPS).reduce(function (acc, notebook) {
+    GROUPS[notebook].forEach(function (member) { acc[member] = notebook; });
+    return acc;
+  }, {});
+
+  function notebookOf(name) { return NOTEBOOK_OF[name] || name; }
+
+  function fileOf(name) { return SOURCE.prefix + notebookOf(name) + SOURCE.ext; }
 
   function pathOf(name) { return SOURCE.folder + "/" + fileOf(name); }
 
@@ -114,9 +133,10 @@
   }
 
   function probe(name, cb) {
-    var p = INDEX.probes[name];
+    var key = notebookOf(name);
+    var p = INDEX.probes[key];
     if (!p) {
-      p = INDEX.probes[name] = fetch(URLS.raw(name), { method: "HEAD" })
+      p = INDEX.probes[key] = fetch(URLS.raw(name), { method: "HEAD" })
         .then(function (r) { return r.ok; })
         .catch(function () { return false; });
     }
@@ -124,7 +144,7 @@
   }
 
   var RESOLVERS = [
-    function (name, cb) { return INDEX.names ? (cb(!!INDEX.names[name]), true) : false; },
+    function (name, cb) { return INDEX.names ? (cb(!!INDEX.names[notebookOf(name)]), true) : false; },
     function (name, cb) { probe(name, cb); return true; }
   ];
 
