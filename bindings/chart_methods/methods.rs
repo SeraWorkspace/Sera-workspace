@@ -480,7 +480,9 @@ impl Chart {
         aliases("desat", "grayscale_elements"),
         file = "charts/chart.md",
         en = "Reduces the color saturation of specific data elements (by index) or all elements if no indices given. factor=0.0 is full grayscale, 1.0 is original color.",
-        fr = "Réduit la saturation de certains éléments de données (par indice) ou de tous si aucun indice fourni. factor=0.0 = niveaux de gris, 1.0 = couleur originale."
+        fr = "Réduit la saturation de certains éléments de données (par indice) ou de tous si aucun indice fourni. factor=0.0 = niveaux de gris, 1.0 = couleur originale.",
+        param(name = "indices", ty = "list[int] | None", en = "Indices of the elements to desaturate. None desaturates every element.", fr = "Indices des éléments à désaturer. None désature tous les éléments."),
+        param(name = "factor", ty = "float", en = "Remaining saturation from 0.0 (grayscale) to 1.0 (original color). Default 0.15.", fr = "Saturation conservée de 0.0 (niveaux de gris) à 1.0 (couleur originale). Défaut 0.15.")
     )]
     #[sera_sig(indices = None, factor = 0.15)]
     pub fn desaturate(&self, indices: Option<Vec<usize>>, factor: f64) -> Chart {
@@ -879,8 +881,7 @@ impl Chart {
     )]
     #[sera_sig(angle)]
     pub fn rotate_labels(&self, angle: i32) -> Chart {
-        let css = format!("<style>.sp-xt{{transform-box:fill-box;transform-origin:center;transform:rotate({}deg)}}</style></head>", angle);
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &css))
+        self.propagate(apply_rotate_labels(self.html.clone(), angle))
     }
 
     #[sera_doc(
@@ -932,7 +933,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn border_radius(&self, px: i32) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>[id^='spp'],.c3w{{border-radius:{}px!important;overflow:hidden}}</style></head>", px)))
+        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<meta name=\"sp-radius\" content=\"{0}\"><style>[id^='spp'],.c3w{{border-radius:{0}px!important;overflow:hidden}}</style></head>", px.max(0))))
     }
 
     #[sera_doc(
@@ -1297,8 +1298,8 @@ impl Chart {
         category = "chart_method",
         aliases("ttl_color", "tc"),
         file = "charts/chart.md",
-        en = "Sets the title color of a 3D chart (works on 3D canvas charts only). Default: white.",
-        fr = "Définit la couleur du titre d'un graphique 3D (fonctionne uniquement sur les graphiques canvas 3D). Défaut : blanc.",
+        en = "Sets the title color of any 2D or 3D chart. Default: white.",
+        fr = "Définit la couleur du titre de n'importe quel graphique 2D ou 3D. Défaut : blanc.",
         param(
             name = "color",
             ty = "str",
@@ -1384,7 +1385,7 @@ impl Chart {
             opts.push_str(&format!("color:{},", json_str(c)));
         }
         opts.push_str("};");
-        let snippet = format!("<script>{}{}</script></body>", opts, SP_TEXT_JS);
+        let snippet = primed_snippet(&opts, SP_TEXT_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1403,7 +1404,7 @@ impl Chart {
     )]
     #[sera_sig(position)]
     pub fn text_position(&self, position: &str) -> Chart {
-        let snippet = format!("<script>window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{position:{}}});{}</script></body>", json_str(position), SP_TEXT_JS);
+        let snippet = primed_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{position:{}}});", json_str(position)), SP_TEXT_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1422,7 +1423,7 @@ impl Chart {
     )]
     #[sera_sig(degrees)]
     pub fn text_angle(&self, degrees: i32) -> Chart {
-        let snippet = format!("<script>window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{angle:{}}});{}</script></body>", degrees, SP_TEXT_JS);
+        let snippet = primed_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{angle:{}}});", degrees), SP_TEXT_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1464,7 +1465,7 @@ impl Chart {
             opts.push_str(&format!("color:{},", json_str(c)));
         }
         opts.push_str("});");
-        let snippet = format!("<script>{}{}</script></body>", opts, SP_TEXT_JS);
+        let snippet = primed_snippet(&opts, SP_TEXT_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1489,7 +1490,7 @@ impl Chart {
     )]
     #[sera_sig(min_size = 8, mode = "hide")]
     pub fn uniform_text(&self, min_size: i32, mode: &str) -> Chart {
-        let snippet = format!("<script>window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{uniform_min:{},uniform_mode:{}}});{}</script></body>", min_size, json_str(mode), SP_TEXT_JS);
+        let snippet = primed_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{uniform_min:{},uniform_mode:{}}});", min_size, json_str(mode)), SP_TEXT_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -2825,7 +2826,7 @@ impl Chart {
         let dim = opacity.unwrap_or(0.2_f64).clamp(0.0, 1.0);
         let keep_js = format!("[{}]", keep.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","));
         let js = format!(
-            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var keep={};var dim={};svg.querySelectorAll('[data-idx]').forEach(function(e){{var bright=keep.indexOf(parseInt(e.getAttribute('data-idx')))>=0;e.style.opacity=bright?'1':String(dim);e.style.transition='opacity .2s';}});}})();",
+            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var keep={};var dim={};svg.querySelectorAll('[data-idx]').forEach(function(e){{var bright=keep.indexOf(parseInt(e.getAttribute('data-idx')))>=0;if(!bright)e.style.opacity=String(Math.min(dim,parseFloat(e.style.opacity)||1));e.style.transition='opacity .2s';}});}})();",
             keep_js, dim
         );
         self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", js)))
@@ -2844,7 +2845,7 @@ impl Chart {
     pub fn dim_below(&self, threshold: f64, opacity: Option<f64>) -> Chart {
         let dim = opacity.unwrap_or(0.2_f64).clamp(0.0, 1.0);
         let js = format!(
-            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var thr={};var dim={};svg.querySelectorAll('[data-idx][data-v],[data-idx][data-y]').forEach(function(e){{var v=parseFloat(e.getAttribute('data-v')||e.getAttribute('data-y'));var bright=!isNaN(v)&&v>=thr;e.style.opacity=bright?'1':String(dim);e.style.transition='opacity .2s';}});}})();",
+            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var thr={};var dim={};svg.querySelectorAll('[data-idx][data-v],[data-idx][data-y]').forEach(function(e){{var v=parseFloat(e.getAttribute('data-v')||e.getAttribute('data-y'));var bright=!isNaN(v)&&v>=thr;if(!bright)e.style.opacity=String(Math.min(dim,parseFloat(e.style.opacity)||1));e.style.transition='opacity .2s';}});}})();",
             threshold, dim
         );
         self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", js)))
@@ -2863,7 +2864,7 @@ impl Chart {
     pub fn dim_above(&self, threshold: f64, opacity: Option<f64>) -> Chart {
         let dim = opacity.unwrap_or(0.2_f64).clamp(0.0, 1.0);
         let js = format!(
-            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var thr={};var dim={};svg.querySelectorAll('[data-idx][data-v],[data-idx][data-y]').forEach(function(e){{var v=parseFloat(e.getAttribute('data-v')||e.getAttribute('data-y'));var bright=!isNaN(v)&&v<=thr;e.style.opacity=bright?'1':String(dim);e.style.transition='opacity .2s';}});}})();",
+            "(function(){{var svg=document.querySelector('svg');if(!svg)return;var thr={};var dim={};svg.querySelectorAll('[data-idx][data-v],[data-idx][data-y]').forEach(function(e){{var v=parseFloat(e.getAttribute('data-v')||e.getAttribute('data-y'));var bright=!isNaN(v)&&v<=thr;if(!bright)e.style.opacity=String(Math.min(dim,parseFloat(e.style.opacity)||1));e.style.transition='opacity .2s';}});}})();",
             threshold, dim
         );
         self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", js)))
@@ -2955,10 +2956,7 @@ impl Chart {
     #[sera_sig(color = None)]
     pub fn mean(&self, color: Option<&str>) -> Chart {
         let c = json_str(color.unwrap_or("#ef4444"));
-        let snippet = format!(
-            "<script>window.__sp_mean__={{c:{}}};{}</script></body>",
-            c, SP_MEAN_JS
-        );
+        let snippet = stat_snippet(&format!("window.__sp_mean__={{c:{}}};", c), SP_MEAN_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -2973,10 +2971,7 @@ impl Chart {
     #[sera_sig(color = None)]
     pub fn median(&self, color: Option<&str>) -> Chart {
         let c = json_str(color.unwrap_or("#6366f1"));
-        let snippet = format!(
-            "<script>window.__sp_median__={{c:{}}};{}</script></body>",
-            c, SP_MEDIAN_JS
-        );
+        let snippet = stat_snippet(&format!("window.__sp_median__={{c:{}}};", c), SP_MEDIAN_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
