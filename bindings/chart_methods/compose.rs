@@ -329,7 +329,8 @@ impl Chart {
         } else {
             self.html.clone()
         };
-        self.propagate(html)
+        let css = format!("<style>{}</style></head>", crate::html::hover::CLEAR_CARD_CSS);
+        self.propagate(crate::html::hover::inject_before_head(&html, &css))
     }
 
     #[sera_doc(
