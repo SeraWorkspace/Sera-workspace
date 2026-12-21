@@ -259,13 +259,13 @@ pub fn apply_bg(html: String, bg: Option<&str>) -> String {
         };
         h.replacen(
             "</head>",
-            &format!("<style>html,body{{background:{color}!important}}{ink}</style></head>"),
+            &format!("<style>html,body,.chart-container{{background:{color}!important}}{ink}</style></head>"),
             1,
         )
     })
 }
 
-pub const DARK_INK_CSS: &str = "[data-ink=\"0\"]{fill:#f1f5f9}[data-ink=\"1\"]{fill:#e2e8f0}[data-ink=\"2\"]{fill:#cbd5e1}";
+pub const DARK_INK_CSS: &str = "[data-ink=\"0\"]{fill:#f1f5f9}[data-ink=\"1\"],.sp-ttl{fill:#e2e8f0}[data-ink=\"2\"],.sp-xl,.sp-yl{fill:#cbd5e1}.sp-xt,.sp-yt{fill:#94a3b8}.sp-ax-x,.sp-ax-y{stroke:#475569}";
 
 fn css_rgb(color: &str) -> Option<(f64, f64, f64)> {
     let c = color.trim();
@@ -820,7 +820,7 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(b"</title>");
     buf.extend_from_slice(CSS.as_bytes());
-    buf.extend_from_slice(b"<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}svg rect[data-idx]:hover{transform:scaleY(1.03);filter:brightness(1.12) saturate(1.1)}svg circle[data-idx]:hover{transform:scale(1.3);filter:brightness(1.15)}svg path[data-idx]:hover{filter:brightness(1.1) drop-shadow(0 2px 8px rgba(0,0,0,.2))}.sp-bg{fill:#ffffff}</style></head><body>");
+    buf.extend_from_slice(b"<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}svg rect[data-idx]:hover{transform:scaleY(1.03);filter:brightness(1.12) saturate(1.1)}svg circle[data-idx]:hover{transform:scale(1.3);filter:brightness(1.15)}svg path[data-idx]:hover{filter:brightness(1.1) drop-shadow(0 2px 8px rgba(0,0,0,.2))}.sp-bg{fill:#ffffff}</style></head><body>");
     buf.extend_from_slice(b"<div role=\"main\"><h1 class=\"sp-sr-only\">");
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(b"</h1><div id=\"");
@@ -932,7 +932,7 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
         "<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}",
         "@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}",
         "@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}",
-        "@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}",
+        "@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}",
         "@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}",
         "@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}",
         "svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}",
