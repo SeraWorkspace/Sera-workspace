@@ -22,3 +22,12 @@ python/seraplot/__pycache__/
 *.ipynb
 .ipynb_checkpoints/
 CAHIER_DES_CHARGES.md
+/*.html
+/*.png
+/*.log
+/scratch*
+/dist-linux/
+__pycache__/
+*.pyc
+*.egg-info/
+node_modules/
