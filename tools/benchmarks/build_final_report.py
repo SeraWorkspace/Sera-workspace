@@ -37,7 +37,7 @@ a {{ color: #1a56db; }}
 <h1>SeraPlot vs Plotly vs Matplotlib -- version finale</h1>
 <p class="sub">Rejoue integralement contre la version 2.8.9 reellement publiee sur PyPI (plus de wheel custom). Donnees et scripts dans <code>tools/benchmarks/</code>.</p>
 
-<h2>Quatre reserves methodologiques soulevees (ChatGPT), quatre corrigees</h2>
+<h2>Quatre reserves methodologiques soulevees, quatre corrigees</h2>
 <div class="callout good">
 <b>A -- "le ratio froid n'inclut pas la generation des donnees"</b> : les ratios utilisent maintenant <code>total_ms</code> (pipeline complet, generation incluse), plus seulement <code>lib_ms</code>.
 </div>
