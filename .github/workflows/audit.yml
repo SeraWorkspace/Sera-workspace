@@ -1,0 +1,88 @@
+name: Chart audit
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  AUDIT_FEATURES: audit,ffi,sysmon,telemetry-http
+
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: audit
+
+      - name: Audit unit tests
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit
+
+      - name: Run the chart audit
+        shell: bash
+        env:
+          SERA_AUDIT_OUT: ${{ github.workspace }}/audit-report
+        run: cargo test --release --no-default-features --features ${{ env.AUDIT_FEATURES }} --test audit
+
+      - name: Publish the summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f audit-report/report.md ]; then
+            sed -n '1,/^## Warnings/p' audit-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report-${{ matrix.os }}
+          path: audit-report/
+          if-no-files-found: ignore
+
+  zero-cost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: zero-cost
+
+      - name: Release library without the audit feature
+        run: cargo build --release --lib --no-default-features --features ffi,sysmon,telemetry-http
+
+      - name: The audit probes are compiled out
+        shell: bash
+        run: |
+          lib=target/release/libseraplot.so
+          test -f "$lib"
+          if strings "$lib" | grep -q "core/audit"; then
+            echo "audit code leaked into a build without the audit feature"
+            exit 1
+          fi
+          ls -l "$lib"
