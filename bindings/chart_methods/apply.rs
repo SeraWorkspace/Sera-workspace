@@ -1614,8 +1614,17 @@ mod overlay_text_tests {
     #[test]
     fn annotate_gap_moves_the_title_above_the_bracket_and_grows_the_viewbox_to_keep_it() {
         assert!(SP_ANNOTATE_GAP_JS.contains("querySelectorAll('.sp-ttl,.sp-subtitle')"));
-        assert!(SP_ANNOTATE_GAP_JS.contains("up=hb+4>r.y?hb+4-r.y:0"));
-        assert!(SP_ANNOTATE_GAP_JS.contains("e.setAttribute('y',parseFloat(e.getAttribute('y'))-up)"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("lift=hb+4>r.y?hb+4-r.y:0"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("e.setAttribute('y',parseFloat(e.getAttribute('y'))-lift)"));
         assert!(SP_ANNOTATE_GAP_JS.contains("s.setAttribute('height',ha+gr)"), "the svg keeps its scale when the viewBox grows");
+    }
+
+    #[test]
+    fn annotate_gap_bracket_clears_value_labels_and_taller_marks_between_its_ends() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("!e.closest('.sp-ttl,.sp-subtitle,.sp-gap')"), "labels of the chart are measured, the header and the bracket itself are not");
+        assert!(SP_ANNOTATE_GAP_JS.contains("q.x<=n.cx&&q.x+q.width>=n.cx&&q.y+q.height>=t-30"), "a leg stops above the label sitting on its bar");
+        assert!(SP_ANNOTATE_GAP_JS.contains("n.cx>=lo&&n.cx<=hi?Math.min(v,up(n)):v"), "the bracket rises above every mark between its two ends");
+        assert!(SP_ANNOTATE_GAP_JS.contains("n.cy>=lo&&n.cy<=hi?Math.max(v,rt(n)):v"), "horizontal bars get the same clearance");
+        assert!(SP_ANNOTATE_GAP_JS.contains("draw();setTimeout(draw,0)"), "the bracket is redrawn once overlays chained after it have drawn their labels");
     }
 }
