@@ -392,7 +392,7 @@ pub(crate) fn build_labels_js(pos: &str, forced: &str) -> String {
         s.push_str("var FRC=null;");
     }
     s.push_str("document.addEventListener('DOMContentLoaded',function(){");
-    s.push_str("var cont=document.querySelector('.chart-container')||document.querySelector('.c3w');if(!cont)return;");
+    s.push_str("var s0=document.querySelector('svg'),cont=document.querySelector('.chart-container')||document.querySelector('.c3w')||(s0&&s0.parentElement);if(!cont)return;");
     s.push_str("if(getComputedStyle(cont).position==='static')cont.style.position='relative';");
     s.push_str("var svg=cont.querySelector('svg');");
     s.push_str("var items;if(FRC){var ac=glColors(svg);items=FRC.map(function(f,i){return{lb:f.l,co:f.c||(ac[i%ac.length]||''),se:f.s};});}else{items=svg?gl2d(svg):gl3d();if((!items||items.length<2)&&svg){var cats=glCat(svg);if(cats.length>=2)items=cats;}}");
@@ -524,6 +524,13 @@ mod inject_labels_tests {
             "<html><body><svg></svg>{}",
             super::build_labels_js("bottom", "")
         )
+    }
+
+    #[test]
+    fn the_filter_overlay_falls_back_to_the_svg_wrapper_when_the_page_has_no_chart_container() {
+        let js = super::build_labels_js("top", "");
+        let lookup = js.find("(s0&&s0.parentElement)").expect("svg wrapper fallback");
+        assert!(lookup < js.find("if(!cont)return;").unwrap());
     }
 
     #[test]
