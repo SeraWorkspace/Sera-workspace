@@ -137,19 +137,41 @@ fn median(mut xs: Vec<f64>) -> f64 {
     xs.get(xs.len() / 2).copied().unwrap_or(0.0)
 }
 
-pub fn sample(builder: &str, json: &str, runs: usize) -> Option<Sample> {
-    let entry = crate::bindings::fn_registry::find(builder)?;
-    let (mut html, mut record) = probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json));
+pub const PANIC: &str = "panic: ";
+
+fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
+    let text = payload
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "non-string panic payload".to_string());
+    format!("{PANIC}{text}")
+}
+
+fn guarded(entry: &'static crate::bindings::fn_registry::FnEntry, json: &str) -> Result<(String, Record), String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json))
+    }))
+    .map_err(panic_text)
+}
+
+pub fn quiet_panics() {
+    std::panic::set_hook(Box::new(|_| {}));
+}
+
+pub fn sample(builder: &str, json: &str, runs: usize) -> Result<Sample, String> {
+    let entry = crate::bindings::fn_registry::find(builder).ok_or_else(|| format!("`{builder}` is not registered"))?;
+    let (mut html, mut record) = guarded(entry, json)?;
     let mut times = Vec::with_capacity(runs);
     for _ in 0..runs {
         let started = Instant::now();
-        let (out, rec) = probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json));
+        let (out, rec) = guarded(entry, json)?;
         times.push(started.elapsed().as_secs_f64() * 1e3);
         html = out;
         record = rec;
     }
     let ms = if times.is_empty() { record.total_ms() } else { median(times) };
-    Some(Sample {
+    Ok(Sample {
         ms,
         record: RecordLite::from(&record),
         signature: Signature::of(&html),
@@ -204,10 +226,15 @@ pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
             continue;
         };
         o.holds("demo.available", true, "");
-        let Some(s) = sample(&family.builder, json, 3) else {
-            out.push((o, 0));
-            continue;
+        let s = match sample(&family.builder, json, 3) {
+            Ok(s) => s,
+            Err(e) => {
+                o.holds("output.no_panic", false, e);
+                out.push((o, 0));
+                continue;
+            }
         };
+        o.holds("output.no_panic", true, "");
         o.renderer = Some(s.signature.renderer);
         o.ms = Some(s.ms);
         o.bytes = Some(s.signature.bytes);
@@ -235,8 +262,14 @@ pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
         if let Some(base) = default_demo.as_deref() {
             let key = if catalog::is_scene_key(&o.variant) { "scene" } else { "variant" };
             let json = scale::with(base, key, serde_json::Value::String(o.variant.clone()));
-            let named = sample(&family.builder, &json, 0).map(|s| s.signature.renderer != Renderer::Empty).unwrap_or(false);
-            o.holds("variant.by_name", named, format!("{key}=\"{}\" on the default demo data renders nothing", o.variant));
+            match sample(&family.builder, &json, 0) {
+                Ok(s) => o.holds(
+                    "variant.by_name",
+                    s.signature.renderer != Renderer::Empty,
+                    format!("{key}=\"{}\" on the default demo data renders nothing", o.variant),
+                ),
+                Err(e) => o.holds("output.no_panic", false, format!("{key}=\"{}\" on the default demo data: {e}", o.variant)),
+            }
         }
     }
     out
@@ -252,9 +285,13 @@ pub fn in_scope(family: &Family, variant: &str, scope: Scope) -> bool {
     }
 }
 
-pub fn scaled_case(family: &Family, variant: &str, n: usize, max_points: Option<usize>) -> Option<Sample> {
-    let demo = family.variants.iter().find(|v| v.key == variant)?.demo.as_deref()?;
-    let json = scale::scaled(demo, n)?;
+pub fn scaled_case(family: &Family, variant: &str, n: usize, max_points: Option<usize>) -> Result<Option<Sample>, String> {
+    let Some(demo) = family.variants.iter().find(|v| v.key == variant).and_then(|v| v.demo.as_deref()) else {
+        return Ok(None);
+    };
+    let Some(json) = scale::scaled(demo, n) else {
+        return Ok(None);
+    };
     let json = match max_points {
         Some(m) => scale::with(&json, "max_points", serde_json::json!(m)),
         None => json,
@@ -263,10 +300,10 @@ pub fn scaled_case(family: &Family, variant: &str, n: usize, max_points: Option<
         0..=10_000 => 3,
         _ => 1,
     };
-    sample(&family.builder, &json, runs)
+    sample(&family.builder, &json, runs).map(Some)
 }
 
-pub fn judge_scaled(family: &Family, variant: &str, tier: Tier, s: Option<&Sample>, failure: Option<String>) -> Outcome {
+pub fn judge_scaled(family: &Family, variant: &str, tier: Tier, result: &Result<Sample, String>) -> Outcome {
     let Tier(name, n, _, _) = tier;
     let mut o = Outcome::new(&family.name, variant, name);
     let metric: &'static str = match name {
@@ -274,9 +311,16 @@ pub fn judge_scaled(family: &Family, variant: &str, tier: Tier, s: Option<&Sampl
         "100k" => "gen_ms.100k",
         _ => "gen_ms.1m",
     };
-    let Some(s) = s else {
-        o.check(metric, f64::INFINITY, failure.unwrap_or_else(|| "no scalable array in the demo kwargs".to_string()));
-        return o;
+    let s = match result {
+        Ok(s) => s,
+        Err(e) if e.starts_with(PANIC) => {
+            o.holds("output.no_panic", false, e.clone());
+            return o;
+        }
+        Err(e) => {
+            o.check(metric, f64::INFINITY, e.clone());
+            return o;
+        }
     };
     o.renderer = Some(s.signature.renderer);
     o.ms = Some(s.ms);
@@ -330,7 +374,7 @@ pub fn contract_outcomes() -> Vec<Outcome> {
 pub struct Isolate<'a>(pub &'a std::path::Path, pub Duration);
 
 impl Isolate<'_> {
-    pub fn run(&self, args: &[String]) -> Result<Sample, String> {
+    pub fn run(&self, args: &[String]) -> Result<Option<Sample>, String> {
         let mut child = Command::new(self.0)
             .args(args)
             .stdout(Stdio::piped())
@@ -354,8 +398,11 @@ impl Isolate<'_> {
             use std::io::Read;
             let _ = pipe.read_to_string(&mut stdout);
         }
-        let line = stdout.lines().rev().find(|l| l.starts_with('{')).ok_or("the case process crashed or printed nothing")?;
-        serde_json::from_str(line).map_err(|e| e.to_string())
+        let line = stdout.lines().rev().find(|l| !l.trim().is_empty()).ok_or("the case process crashed or printed nothing")?;
+        match line.strip_prefix('!') {
+            Some(failure) => Err(failure.to_string()),
+            None => serde_json::from_str(line).map_err(|e| e.to_string()),
+        }
     }
 }
 
