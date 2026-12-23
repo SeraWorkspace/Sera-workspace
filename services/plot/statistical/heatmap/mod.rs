@@ -284,6 +284,13 @@ mod option_tests {
     }
 
     #[test]
+    fn the_palette_kwarg_through_the_dispatcher_stays_a_ramp() {
+        let entry = crate::bindings::fn_registry::find("build_heatmap").expect("build_heatmap is registered");
+        let html = crate::bindings::fn_registry::invoke(entry, &format!(r#"{{{GRID},"palette":[0,16777215],"bins":3,"show_values":false}}"#));
+        assert_eq!(cell_fills(&html).iter().filter(|f| *f == "808080").count(), 3);
+    }
+
+    #[test]
     fn palette_with_bins_is_sampled_as_a_ramp_not_cycled_as_categories() {
         let html = build(&format!(r#"{{{GRID},"palette":[0,16777215],"bins":3,"show_values":false}}"#));
         let fills = cell_fills(&html);
