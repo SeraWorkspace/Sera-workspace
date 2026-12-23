@@ -404,7 +404,7 @@ pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
 }
 
 pub(crate) fn model_snippet(assign: &str, js: &str) -> String {
-    format!("{SP_OVERLAY_FONT_CSS}<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
+    format!("{SP_OVERLAY_FONT_CSS}<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}{SP_HEADER_CLEAR_JS}window.__spAfterAnim(function(){{{assign}var __spPre=window.__spHeaderMark();{js};window.__spHeaderClear(__spPre)}});</script></body>")
 }
 
 pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&str>) -> String {
@@ -1591,6 +1591,17 @@ mod overlay_text_tests {
         assert!(SP_OVERLAY_FONT_CSS.contains(":where(svg text:not([font-family]):not([font-family] text))"));
         assert!(SP_OVERLAY_FONT_CSS.contains("sans-serif"));
         assert!(html.find(SP_OVERLAY_FONT_CSS).unwrap() < html.find("</body>").unwrap());
+    }
+
+    #[test]
+    fn model_overlays_lift_the_title_when_their_marks_reach_it() {
+        let html = apply_annotate_extreme(PAGE.to_string(), "max", "#22c55e", None);
+        assert!(html.contains(SP_HEADER_CLEAR_JS));
+        assert!(html.contains("window.__spAfterAnim(function(){window.__sp_annotate_extreme__="), "the overlay config is still assigned first");
+        assert!(html.contains("var __spPre=window.__spHeaderMark();"));
+        assert!(html.contains(";window.__spHeaderClear(__spPre)})"), "the header is cleared after the overlay has drawn");
+        assert!(SP_HEADER_CLEAR_JS.contains("if(pre.has(e)"), "only marks added by the overlay can push the title");
+        assert!(SP_HEADER_CLEAR_JS.contains("s.setAttribute('height',ha+gr)"));
     }
 
     #[test]
