@@ -458,7 +458,7 @@ pub(crate) fn apply_responsive(html: String) -> String {
 
 pub(crate) fn apply_value_labels(html: String, decimals: i32, color: &str) -> String {
     let cfg = format!("{{\"d\":{},\"c\":{}}}", decimals.max(0), json_str(color));
-    let snippet = model_snippet(&format!("window.__sp_value_labels__={};", cfg), SP_VALUE_LABELS_JS);
+    let snippet = model_snippet(&format!("{SP_HEADROOM_JS}window.__sp_value_labels__={cfg};"), SP_VALUE_LABELS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -674,7 +674,8 @@ pub(crate) fn apply_rotate_labels(html: String, angle: i32) -> String {
 
 pub(crate) fn apply_subtitle(html: String, text: &str) -> String {
     let snippet = format!(
-        "<script>window.__sp_subtitle__={};{}</script></body>",
+        "<script>{}window.__sp_subtitle__={};{}</script></body>",
+        SP_HEADROOM_JS,
         json_str(text),
         SP_SUBTITLE_JS
     );
@@ -1442,6 +1443,7 @@ mod model_method_timing_tests {
 
     fn deferred(html: &str, cfg_global: &str) -> bool {
         html.contains(&format!("window.__spAfterAnim(function(){{window.{cfg_global}="))
+            || html.contains(&format!("window.__spAfterAnim(function(){{{SP_HEADROOM_JS}window.{cfg_global}="))
     }
 
     #[test]
@@ -1498,8 +1500,25 @@ mod model_method_timing_tests {
     fn subtitle_grows_the_viewbox_upwards_so_it_never_overlaps_the_tallest_mark() {
         let html = apply_subtitle(PAGE.to_string(), "Monthly revenue");
         assert!(html.contains("window.__sp_subtitle__=\"Monthly revenue\";"));
-        assert!(SP_SUBTITLE_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
-        assert!(SP_SUBTITLE_JS.contains("ty-=dy"));
+        assert!(html.contains(SP_HEADROOM_JS));
+        assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
+        assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox','0 0 '+w+' '+h)"), "an svg without a viewBox gets one so the header can still move up");
+        assert!(SP_SUBTITLE_JS.contains("window.__spHeadroom(svg,20)"));
+    }
+
+    #[test]
+    fn value_labels_use_a_sans_serif_font_and_lift_the_header_when_they_reach_it() {
+        let html = apply_value_labels(PAGE.to_string(), 0, "#000");
+        assert!(SP_VALUE_LABELS_JS.contains("a['font-family']='-apple-system,Arial,sans-serif'"));
+        assert!(SP_VALUE_LABELS_JS.contains("window.__spHeadroom(o.svg,hb+2-mt)"));
+        assert!(html.contains(SP_HEADROOM_JS));
+    }
+
+    #[test]
+    fn the_model_finishes_entrance_animations_before_measuring_marks() {
+        let at = SP_MODEL_JS.find("a.finish()").expect("entrance animations are finished");
+        assert!(at < SP_MODEL_JS.find("getBBox").expect("marks are measured"));
+        assert!(SP_MODEL_JS.contains("isFinite(g.endTime)"), "infinite animations such as pulses keep running");
     }
 
     #[test]
