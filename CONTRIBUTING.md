@@ -138,6 +138,41 @@ not by itself prove a chart method does something meaningful on every chart fami
 When in doubt, check more than one chart family and variant, including at least one 3D family and
 the `joint` family (see [ARCHITECTURE.md § 6](ARCHITECTURE.md#6-three-different-rendering-architectures-know-which-one-youre-editing)).
 
+## Chart audit
+
+Every chart family and variant must pass the chart audit before its pull request is merged. The
+audit is compiled out of normal builds, so you have to turn it on:
+
+```bash
+cargo test --release --no-default-features --features audit,ffi,sysmon,telemetry-http --test audit
+```
+
+The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` if you set it.
+
+| Variable | Effect |
+|---|---|
+| `SERA_AUDIT_ONLY=bar,pie` | audit only these families (demo, scaled and decimation runs, no contracts) |
+| `SERA_AUDIT_SCALED=0` | skip the 1k/100k/1M runs, demo data only (fast) |
+| `SERA_AUDIT_OUT=dir` | where `report.json`/`report.md` go |
+| `SERA_AUDIT_BLESS=1` | rewrite `tests/audit/known.json` with the current failures |
+
+Rules:
+
+- A new family or variant has no entry in `tests/audit/known.json`. It passes every `fail`-level
+  metric, or the pull request is not ready.
+- Never add a line to `known.json` to get CI green. That file lists failures that predate the
+  audit and are tracked, and it only ever shrinks. When the runner prints "known failures now pass",
+  delete those lines in the same pull request.
+- A fix for a chart-specific kwarg (a color, a range, a legend switch) comes with a `Contract` in
+  `core/audit/contracts.rs`, so the audit catches it if it regresses.
+- Budgets live in `core/audit/metric.rs` next to the claim they enforce. Change one only together
+  with the documentation that publishes that claim.
+
+The `Chart audit` workflow runs this on Linux and Windows for every pull request, uploads the
+report as an artifact, and fails on any new failure. Its `zero-cost` job checks that a release
+build without the feature contains no audit code. See
+[ARCHITECTURE.md § 9](ARCHITECTURE.md#9-the-chart-audit-audit-feature) for how the probes work.
+
 ## Reporting bugs / proposing features
 
 Use [GitHub Issues](https://github.com/SeraWorkspace/Sera-workspace/issues). Existing labels: `bug`,
