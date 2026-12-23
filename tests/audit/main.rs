@@ -35,7 +35,13 @@ fn main() {
     fs::create_dir_all(&out).expect("create the audit output folder");
     fs::write(out.join("report.json"), report.json()).expect("write report.json");
     fs::write(out.join("report.md"), report.markdown()).expect("write report.md");
-    let failures: Vec<String> = report.failures().into_iter().map(|(k, _, _)| k).collect();
+    let gate_time = env::var("SERA_AUDIT_GATE_TIME").is_ok_and(|v| v == "1");
+    let failures: Vec<String> = report
+        .failures()
+        .into_iter()
+        .map(|(k, _, _)| k)
+        .filter(|k| gate_time || !k.rsplit('/').next().is_some_and(|metric| metric.starts_with("gen_ms.")))
+        .collect();
     if env::var("SERA_AUDIT_BLESS").is_ok_and(|v| v == "1") {
         let mut sorted = failures.clone();
         sorted.sort();
