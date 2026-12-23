@@ -542,10 +542,7 @@ pub(crate) fn apply_fill_between(html: String, color: &str, opacity: f64) -> Str
 
 pub(crate) fn apply_box_annotate(html: String, color: &str) -> String {
     let cfg = format!("{{\"c\":{}}}", json_str(color));
-    let snippet = format!(
-        "<script>window.__sp_box_annotate__={};{}</script></body>",
-        cfg, SP_BOX_ANNOTATE_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_box_annotate__={};", cfg), SP_BOX_ANNOTATE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -783,10 +780,7 @@ pub(crate) fn apply_sigma_bands(html: String, n: f64, color: &str, opacity: f64)
 
 pub(crate) fn apply_annotate_gap(html: String, idx1: usize, idx2: usize, color: &str) -> String {
     let cfg = format!("{{\"i1\":{},\"i2\":{},\"c\":{}}}", idx1, idx2, json_str(color));
-    let snippet = format!(
-        "<script>window.__sp_annotate_gap__={};{}</script></body>",
-        cfg, SP_ANNOTATE_GAP_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_annotate_gap__={};", cfg), SP_ANNOTATE_GAP_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1460,6 +1454,18 @@ mod model_method_timing_tests {
         assert!(deferred(&apply_callout(p(), 0, "note", "#000"), "__sp_callout__"));
         assert!(deferred(&apply_event_markers(p(), &[0], &["launch".to_string()], "#000"), "__sp_event_markers__"));
         assert!(deferred(&apply_hline(p(), 1.0, "#000", None), "__sp_hline__"));
+    }
+
+    #[test]
+    fn secondary_axis_gap_bracket_and_box_glyph_follow_the_model() {
+        let p = || PAGE.to_string();
+        assert!(deferred(&apply_annotate_gap(p(), 0, 1, "#000"), "__sp_annotate_gap__"));
+        assert!(deferred(&apply_box_annotate(p(), "#000"), "__sp_box_annotate__"));
+        let chart = crate::Chart { html: p(), doc_str: "" };
+        assert!(deferred(&chart.secondary_y(vec![1.0, 2.0], None, None).html, "__sp_sec_y__"));
+        for js in [SP_ANNOTATE_GAP_JS, SP_BOX_ANNOTATE_JS, SP_SECONDARY_Y_JS] {
+            assert!(js.contains("window.__spModel()") && !js.contains("data-sp"));
+        }
     }
 
     #[test]
