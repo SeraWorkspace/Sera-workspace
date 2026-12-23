@@ -299,9 +299,26 @@ jobs:
       - name: Ensure npm supports OIDC trusted publishing
         run: npm install -g npm@latest
 
+      - name: Check whether this version is already on npm
+        id: npm-version
+        working-directory: v2/npm
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "seraplot@$VERSION" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "seraplot@$VERSION is already on npm, skipping"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to npm
+        if: steps.npm-version.outputs.published == 'false'
         working-directory: v2/npm
         run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   native-windows:
     runs-on: windows-latest
@@ -397,7 +414,7 @@ jobs:
         id: nuget-login
         uses: NuGet/login@v1
         with:
-          user: feur25
+          user: ${{ vars.NUGET_USER || 'feur25' }}
 
       - name: Publish to NuGet
         working-directory: v2/csharp/SeraPlot
@@ -446,6 +463,21 @@ jobs:
           stage native-windows/seraplot.dll win32-x86-64 seraplot.dll
           find v2/java/src/main/resources -type f
 
+      - name: Check whether this version is already on Maven Central
+        id: maven-version
+        shell: bash
+        run: |
+          GROUP=$(sed -n 's:^    <groupId>\(.*\)</groupId>:\1:p' v2/java/pom.xml | head -n1)
+          ARTIFACT=$(sed -n 's:^    <artifactId>\(.*\)</artifactId>:\1:p' v2/java/pom.xml | head -n1)
+          VERSION=$(sed -n 's:^    <version>\(.*\)</version>:\1:p' v2/java/pom.xml | head -n1)
+          URL="https://repo1.maven.org/maven2/${GROUP//.//}/$ARTIFACT/$VERSION/$ARTIFACT-$VERSION.pom"
+          if curl -sfI "$URL" >/dev/null; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "$GROUP:$ARTIFACT:$VERSION is already on Maven Central, skipping the deploy"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -468,6 +500,7 @@ jobs:
           GLIBC_TUNABLES: glibc.rtld.optional_static_tls=0x1000
 
       - name: Deploy to Maven Central
+        if: steps.maven-version.outputs.published == 'false'
         working-directory: v2/java
         run: mvn -B -P release deploy
         env:
