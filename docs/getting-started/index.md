@@ -28,6 +28,7 @@ SeraPlot is a Rust-native engine that brings together everything you usually wir
 | **Train ML faster than scikit-learn** | Native Rust models, 1.3× to 686× speedups |
 | **Ship to air-gapped customers** | Zero CDN, zero JS framework, zero internet at render time |
 | **Author charts inside VS Code** | Live preview, gallery, theme studio, snippets, auto-detected variables |
+| **Explore data without code** | [Sera Desktop](../tooling/desktop.md): open a file, chart it with every SeraPlot chart, notebooks and dashboards, offline |
 
 ---
 
@@ -81,6 +82,7 @@ SeraPlot est un moteur écrit en Rust qui réunit tout ce que vous assembleriez 
 | **Entraîner du ML plus vite que scikit-learn** | Modèles natifs Rust, accélérations de 1,3× à 686× |
 | **Livrer à des clients en environnement isolé** | Zéro CDN, zéro framework JS, zéro internet au moment du rendu |
 | **Coder vos graphiques dans VS Code** | Aperçu en direct, galerie, studio de thèmes, snippets, variables détectées automatiquement |
+| **Explorer des données sans coder** | [Sera Desktop](../tooling/desktop.md) : ouvrez un fichier, tracez-le avec tous les graphiques SeraPlot, notebooks et tableaux de bord, hors ligne |
 
 ---
 
