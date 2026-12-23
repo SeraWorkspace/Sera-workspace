@@ -53,11 +53,7 @@ pub fn render(cfg: &LineConfig) -> String {
         })
         .collect();
 
-    let color = if cfg.color_hex != 0 {
-        cfg.color_hex
-    } else {
-        0x636EFA
-    };
+    let color = cfg.solo_color();
     let hx = hex6(color);
     push_b(&mut f.buf, b"<path data-idx=\"0\" fill=\"none\" stroke=\"#");
     f.buf.extend_from_slice(&hx);
