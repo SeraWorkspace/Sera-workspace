@@ -70,8 +70,8 @@ pub fn render(cfg: &GraticuleMapConfig) -> String {
 
     let mut svg = svg_open(cfg.width, cfg.height);
     svg.push_str(&format!(
-        "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"#0d1117\" stroke=\"#334155\" stroke-width=\"1\"/>",
-        disc.cx, disc.cy, disc.radius
+        "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" {} stroke-width=\"1\"/>",
+        disc.cx, disc.cy, disc.radius, crate::plot::map::inset::OCEAN
     ));
 
     for (_, polys) in &raw_shapes {
@@ -87,7 +87,9 @@ pub fn render(cfg: &GraticuleMapConfig) -> String {
                 }
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
-            svg.push_str(" Z\" fill=\"#1e293b\" stroke=\"none\"/>");
+            svg.push_str(" Z\" ");
+            svg.push_str(crate::plot::map::inset::LAND);
+            svg.push_str(" stroke-width=\"0.3\"/>");
         }
     }
 
@@ -104,7 +106,7 @@ pub fn render(cfg: &GraticuleMapConfig) -> String {
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
             svg.push_str(&format!(
-                "\" fill=\"none\" stroke=\"#f8fafc\" stroke-width=\"{}\" opacity=\"{}\"/>",
+                "\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"{}\" opacity=\"{}\"/>",
                 if emphasize { 1.3 } else { 0.6 },
                 if emphasize { 0.6 } else { 0.3 },
             ));
