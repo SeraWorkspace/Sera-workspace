@@ -138,3 +138,24 @@ mod alias_dispatch_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod signature_default_tests {
+    #[test]
+    fn methods_dispatched_by_name_keep_the_defaults_of_their_signature() {
+        let entry = crate::bindings::fn_registry::find("build_bar").expect("build_bar is registered");
+        let html = crate::bindings::fn_registry::invoke(entry, r#"{"labels":["a","b","c","d","e","f"],"values":[1,2,1,8,9,8]}"#);
+        let chart = crate::Chart { html: html.clone(), doc_str: "" };
+        for (name, args, direct) in [
+            ("cluster", r#"{"eps":1.5}"#, chart.cluster(1.5, 3).html),
+            ("hline", r#"{"value":5}"#, chart.hline(5.0, "#ef4444", None).html),
+            ("watermark", r#"{"text":"W"}"#, chart.watermark("W", 0.08).html),
+            ("error_bars", r#"{"margin":1}"#, chart.error_bars(1.0, "#475569").html),
+            ("callout", r#"{"index":2,"text":"peak"}"#, chart.callout(2, "peak", "#1e293b").html),
+            ("highlight_range", r#"{"low":1,"high":3}"#, chart.highlight_range(1, 3, "#6366f1", 0.12).html),
+        ] {
+            let via_name = super::apply_by_name(&html, name, args).expect(name);
+            assert!(via_name == direct, "{name} dispatched by name lost the defaults of its signature");
+        }
+    }
+}
