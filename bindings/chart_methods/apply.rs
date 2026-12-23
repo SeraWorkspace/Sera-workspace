@@ -540,10 +540,7 @@ pub(crate) fn apply_fill_between(html: String, color: &str, opacity: f64) -> Str
 
 pub(crate) fn apply_box_annotate(html: String, color: &str) -> String {
     let cfg = format!("{{\"c\":{}}}", json_str(color));
-    let snippet = format!(
-        "<script>window.__sp_box_annotate__={};{}</script></body>",
-        cfg, SP_BOX_ANNOTATE_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_box_annotate__={};", cfg), SP_BOX_ANNOTATE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -772,10 +769,7 @@ pub(crate) fn apply_sigma_bands(html: String, n: f64, color: &str, opacity: f64)
 
 pub(crate) fn apply_annotate_gap(html: String, idx1: usize, idx2: usize, color: &str) -> String {
     let cfg = format!("{{\"i1\":{},\"i2\":{},\"c\":{}}}", idx1, idx2, json_str(color));
-    let snippet = format!(
-        "<script>window.__sp_annotate_gap__={};{}</script></body>",
-        cfg, SP_ANNOTATE_GAP_JS
-    );
+    let snippet = model_snippet(&format!("window.__sp_annotate_gap__={};", cfg), SP_ANNOTATE_GAP_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1458,6 +1452,18 @@ mod model_method_timing_tests {
     }
 
     #[test]
+    fn secondary_axis_gap_bracket_and_box_glyph_follow_the_model() {
+        let p = || PAGE.to_string();
+        assert!(deferred(&apply_annotate_gap(p(), 0, 1, "#000"), "__sp_annotate_gap__"));
+        assert!(deferred(&apply_box_annotate(p(), "#000"), "__sp_box_annotate__"));
+        let chart = crate::Chart { html: p(), doc_str: "" };
+        assert!(deferred(&chart.secondary_y(vec![1.0, 2.0], None, None).html, "__sp_sec_y__"));
+        for js in [SP_ANNOTATE_GAP_JS, SP_BOX_ANNOTATE_JS, SP_SECONDARY_Y_JS] {
+            assert!(js.contains("window.__spModel()") && !js.contains("data-sp"));
+        }
+    }
+
+    #[test]
     fn every_model_snippet_ships_the_animation_gate_before_its_callback() {
         let html = apply_value_labels(PAGE.to_string(), 0, "#000");
         let gate = html.find("window.__spAfterAnim=").expect("gate defined");
@@ -1596,5 +1602,24 @@ mod model_method_timing_tests {
     #[test]
     fn margin_moves_line_series_with_their_axes() {
         assert!(SP_MARGIN_JS.contains("tg==='polyline'||tg==='polygon'"));
+    }
+}
+
+#[cfg(test)]
+mod glyph_and_category_axis_tests {
+    use super::*;
+
+    #[test]
+    fn change_point_arrows_ship_as_real_triangles_not_mojibake() {
+        assert!(SP_CHANGE_POINTS_JS.contains('\u{25b2}') && SP_CHANGE_POINTS_JS.contains('\u{25bc}'));
+        assert!(!SP_CHANGE_POINTS_JS.contains('\u{e2}'));
+    }
+
+    #[test]
+    fn nice_x_axis_leaves_category_ticks_untouched() {
+        let chart = crate::Chart { html: "<html><body><svg></svg></body></html>".to_string(), doc_str: "" };
+        let html = chart.nice_x_axis(None).html;
+        let guard = html.find("isNaN(parseV(t))").expect("category guard");
+        assert!(guard < html.find("var step=").unwrap());
     }
 }

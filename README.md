@@ -28,9 +28,6 @@ You are free to explore the source code and contribute to the project.
 
 ## Development
 
-More than **90% of the codebase has been written manually**.  
-The documentation, however, was greatly assisted by Claude in order to provide a complete and accessible documentation as quickly as possible.
-
 Documentation:
 https://seraworkspace.github.io/Sera-workspace/introduction.html
 

@@ -51,8 +51,8 @@ impl Chart {
         param(
             name = "color",
             ty = "str | None",
-            en = "CSS color string (hex, rgb, named). None removes the background.",
-            fr = "Couleur CSS (hex, rgb, nommée). None supprime l'arrière-plan."
+            en = "CSS color string (hex, rgb, named). None removes the background. Default: None.",
+            fr = "Couleur CSS (hex, rgb, nommée). None supprime l'arrière-plan. Défaut : None."
         )
     )]
     #[sera_sig(color=None)]
@@ -265,8 +265,8 @@ impl Chart {
         param(
             name = "color",
             ty = "str | None",
-            en = "CSS color for the frame background.",
-            fr = "Couleur CSS pour l'arrière-plan du cadre."
+            en = "CSS color for the frame background. Default: None.",
+            fr = "Couleur CSS pour l'arrière-plan du cadre. Défaut : None."
         )
     )]
     #[sera_sig(color=None)]
@@ -288,20 +288,20 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "Position of the overlay: 'top', 'bottom', 'left', 'right'.",
-            fr = "Position de la superposition: 'top', 'bottom', 'left', 'right'."
+            en = "Position of the overlay: 'top', 'bottom', 'left', 'right'. Default: 'bottom'.",
+            fr = "Position de la superposition: 'top', 'bottom', 'left', 'right'. Défaut : 'bottom'."
         ),
         param(
             name = "labels",
             ty = "list[str] | None",
-            en = "Custom label names. Auto-detected if None.",
-            fr = "Noms d'étiquettes personnalisés. Détection automatique si None."
+            en = "Custom label names. Auto-detected if None. Default: None.",
+            fr = "Noms d'étiquettes personnalisés. Détection automatique si None. Défaut : None."
         ),
         param(
             name = "colors",
             ty = "list[str] | None",
-            en = "Custom color hex strings matching labels.",
-            fr = "Couleurs hex personnalisées correspondant aux étiquettes."
+            en = "Custom color hex strings matching labels. Default: None.",
+            fr = "Couleurs hex personnalisées correspondant aux étiquettes. Défaut : None."
         )
     )]
     #[sera_sig(position="bottom", labels=None, colors=None)]
@@ -387,8 +387,8 @@ impl Chart {
         param(
             name = "scale",
             ty = "float",
-            en = "Resolution multiplier (2.0 renders at double size for crisp high-DPI output).",
-            fr = "Multiplicateur de resolution (2.0 rend en taille double pour un rendu net en haute densite)."
+            en = "Resolution multiplier (2.0 renders at double size for crisp high-DPI output). Default: 2.0.",
+            fr = "Multiplicateur de resolution (2.0 rend en taille double pour un rendu net en haute densite). Défaut : 2.0."
         )
     )]
     #[sera_sig(path, scale = 2.0)]
@@ -463,9 +463,16 @@ impl Chart {
         category = "chart_method",
         aliases("group_hover", "hover_dim"),
         file = "charts/chart.md",
-        en = "When hovering a group element, dims all elements outside that group. Accepts an optional opacity level (0.0–1.0, default 0.15).",
-        fr = "Au survol d'un élément de groupe, assombrit tous les éléments hors groupe. Accepte un niveau d'opacité optionnel (0.0–1.0, défaut 0.15)."
+        en = "When hovering a group element, dims all elements outside that group.",
+        fr = "Au survol d'un élément de groupe, assombrit tous les éléments hors groupe.",
+        param(
+            name = "dim",
+            ty = "float",
+            en = "Opacity given to the elements outside the hovered group, from 0.0 to 1.0. Default: 0.15.",
+            fr = "Opacité donnée aux éléments hors du groupe survolé, de 0.0 à 1.0. Défaut : 0.15."
+        )
     )]
+    #[sera_sig(dim = 0.15)]
     pub fn group_hover_opacity(&self, dim: f64) -> Chart {
         let js = format!(
             "window.__sp_group_dim__={:.2};{}",
@@ -481,7 +488,7 @@ impl Chart {
         file = "charts/chart.md",
         en = "Reduces the color saturation of specific data elements (by index) or all elements if no indices given. factor=0.0 is full grayscale, 1.0 is original color.",
         fr = "Réduit la saturation de certains éléments de données (par indice) ou de tous si aucun indice fourni. factor=0.0 = niveaux de gris, 1.0 = couleur originale.",
-        param(name = "indices", ty = "list[int] | None", en = "Indices of the elements to desaturate. None desaturates every element.", fr = "Indices des éléments à désaturer. None désature tous les éléments."),
+        param(name = "indices", ty = "list[int] | None", en = "Indices of the elements to desaturate. None desaturates every element. Default: None.", fr = "Indices des éléments à désaturer. None désature tous les éléments. Défaut : None."),
         param(name = "factor", ty = "float", en = "Remaining saturation from 0.0 (grayscale) to 1.0 (original color). Default 0.15.", fr = "Saturation conservée de 0.0 (niveaux de gris) à 1.0 (couleur originale). Défaut 0.15.")
     )]
     #[sera_sig(indices = None, factor = 0.15)]
@@ -553,8 +560,8 @@ impl Chart {
         param(
             name = "label",
             ty = "str | None",
-            en = "Optional text label shown at the right end of the line.",
-            fr = "Étiquette optionnelle affichée à l'extrémité droite de la ligne."
+            en = "Optional text label shown at the right end of the line. Default: None.",
+            fr = "Étiquette optionnelle affichée à l'extrémité droite de la ligne. Défaut : None."
         )
     )]
     #[sera_sig(value, color = "#64748b", label = None)]
@@ -579,8 +586,8 @@ impl Chart {
         param(
             name = "step",
             ty = "float | None",
-            en = "Pixel height of each segment. None = auto (plot-height / 12).",
-            fr = "Hauteur en pixels de chaque segment. None = auto (hauteur-graphique / 12)."
+            en = "Pixel height of each segment. None = auto (plot-height / 12). Default: None.",
+            fr = "Hauteur en pixels de chaque segment. None = auto (hauteur-graphique / 12). Défaut : None."
         ),
         param(
             name = "gap",
@@ -643,7 +650,7 @@ impl Chart {
         file = "charts/chart.md",
         en = "Replaces the hover tooltip data with a JSON array of slot objects. Each slot maps to the existing tooltip fields: title (header), kv (key/value rows), image (url or data-uri — supports GIFs), video (url), html (raw HTML block). Pass one slot per data point.",
         fr = "Remplace les données de l'infobulle par un tableau JSON de slots. Chaque slot correspond aux champs existants : title (en-tête), kv (lignes clé/valeur), image (url ou data-uri — GIFs supportés), video (url), html (bloc HTML brut). Un slot par point de données.",
-        param(name = "slots_json", ty = "str", desc_en = "JSON array of slot objects, e.g. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].", desc_fr = "Tableau JSON de slots, ex. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].")
+        param(name = "slots_json", ty = "str", en = "JSON array of slot objects, e.g. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].", fr = "Tableau JSON de slots, ex. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].")
     )]
     #[sera_sig(slots_json)]
     pub fn hover_slots(&self, slots_json: &str) -> Chart {
@@ -718,7 +725,19 @@ impl Chart {
         aliases("highlight_labels", "focus_group"),
         file = "charts/chart.md",
         en = "Statically highlights elements whose label matches one of the given labels, dimming all others to the specified opacity.",
-        fr = "Met en avant de façon statique les éléments dont le label correspond à la liste donnée, en assombrissant les autres au niveau d'opacité spécifié."
+        fr = "Met en avant de façon statique les éléments dont le label correspond à la liste donnée, en assombrissant les autres au niveau d'opacité spécifié.",
+        param(
+            name = "labels",
+            ty = "list[str]",
+            en = "Labels of the elements to keep fully visible.",
+            fr = "Labels des éléments à garder pleinement visibles."
+        ),
+        param(
+            name = "dim",
+            ty = "float",
+            en = "Opacity given to every other element, from 0.0 to 1.0. Default: 0.15.",
+            fr = "Opacité donnée à tous les autres éléments, de 0.0 à 1.0. Défaut : 0.15."
+        )
     )]
     #[sera_sig(labels, dim = 0.15)]
     pub fn highlight_group(&self, labels: Vec<String>, dim: f64) -> Chart {
@@ -818,8 +837,8 @@ impl Chart {
         param(
             name = "order",
             ty = "str",
-            en = "Sort order: 'desc' (default), 'asc', 'alpha', 'alpha_desc', 'none'.",
-            fr = "Ordre de tri: 'desc' (défaut), 'asc', 'alpha', 'alpha_desc', 'none'."
+            en = "Sort order: 'desc' (default), 'asc', 'alpha', 'alpha_desc', 'none'. Default: 'desc'.",
+            fr = "Ordre de tri: 'desc' (défaut), 'asc', 'alpha', 'alpha_desc', 'none'. Défaut : 'desc'."
         )
     )]
     #[sera_sig(order = "desc")]
@@ -845,8 +864,8 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "Legend position: 'right' (default), 'left', 'top', 'bottom', 'none'.",
-            fr = "Position de la légende: 'right' (défaut), 'left', 'top', 'bottom', 'none'."
+            en = "Legend position: 'right' (default), 'left', 'top', 'bottom', 'none'. Default: 'right'.",
+            fr = "Position de la légende: 'right' (défaut), 'left', 'top', 'bottom', 'none'. Défaut : 'right'."
         )
     )]
     #[sera_sig(position = "right")]
@@ -1037,14 +1056,14 @@ impl Chart {
         param(
             name = "x_angle",
             ty = "int | None",
-            en = "Rotation angle for X axis labels in degrees.",
-            fr = "Angle de rotation des étiquettes de l'axe X en degrés."
+            en = "Rotation angle for X axis labels in degrees. Default: None.",
+            fr = "Angle de rotation des étiquettes de l'axe X en degrés. Défaut : None."
         ),
         param(
             name = "y_angle",
             ty = "int | None",
-            en = "Rotation angle for Y axis labels in degrees.",
-            fr = "Angle de rotation des étiquettes de l'axe Y en degrés."
+            en = "Rotation angle for Y axis labels in degrees. Default: None.",
+            fr = "Angle de rotation des étiquettes de l'axe Y en degrés. Défaut : None."
         )
     )]
     #[sera_sig(x_angle=None, y_angle=None)]
@@ -1147,8 +1166,8 @@ impl Chart {
         file = "charts/chart.md",
         en = "Resizes the chart to an absolute pixel width and/or height. Pass only one to change a single dimension.",
         fr = "Redimensionne le graphique a une largeur et/ou hauteur absolue en pixels. N'en passer qu'un pour changer une seule dimension.",
-        param(name = "width", ty = "int | None", en = "New width in pixels.", fr = "Nouvelle largeur en pixels."),
-        param(name = "height", ty = "int | None", en = "New height in pixels.", fr = "Nouvelle hauteur en pixels.")
+        param(name = "width", ty = "int | None", en = "New width in pixels. Default: None.", fr = "Nouvelle largeur en pixels. Défaut : None."),
+        param(name = "height", ty = "int | None", en = "New height in pixels. Default: None.", fr = "Nouvelle hauteur en pixels. Défaut : None.")
     )]
     #[sera_sig(width = None, height = None)]
     pub fn size(&self, width: Option<i32>, height: Option<i32>) -> Chart {
@@ -1210,7 +1229,7 @@ impl Chart {
         file = "charts/chart.md",
         en = "Shows or hides the chart's grid lines.",
         fr = "Affiche ou masque les lignes de grille du graphique.",
-        param(name = "on", ty = "bool", en = "True to show grid lines, False to hide them.", fr = "True pour afficher la grille, False pour la masquer.")
+        param(name = "on", ty = "bool", en = "True to show grid lines, False to hide them. Default: True.", fr = "True pour afficher la grille, False pour la masquer. Défaut : True.")
     )]
     #[sera_sig(on = true)]
     pub fn gridlines(&self, on: bool) -> Chart {
@@ -1222,7 +1241,7 @@ impl Chart {
         file = "charts/chart.md",
         en = "Enables or disables the hover tooltip. False is equivalent to no_hover(); True is a no-op since hover is on by default.",
         fr = "Active ou desactive l'infobulle au survol. False equivaut a no_hover() ; True ne fait rien car le survol est actif par defaut.",
-        param(name = "on", ty = "bool", en = "True to enable hover, False to disable it.", fr = "True pour activer le survol, False pour le desactiver.")
+        param(name = "on", ty = "bool", en = "True to enable hover, False to disable it. Default: True.", fr = "True pour activer le survol, False pour le desactiver. Défaut : True.")
     )]
     #[sera_sig(on = true)]
     pub fn hover(&self, on: bool) -> Chart {
@@ -1253,8 +1272,8 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "Legend position: 'right', 'left', 'top', 'bottom', 'none'.",
-            fr = "Position de la légende: 'right', 'left', 'top', 'bottom', 'none'."
+            en = "Legend position: 'right', 'left', 'top', 'bottom', 'none'. Default: 'right'.",
+            fr = "Position de la légende: 'right', 'left', 'top', 'bottom', 'none'. Défaut : 'right'."
         )
     )]
     #[sera_sig(position = "right")]
@@ -1271,8 +1290,8 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "Overlay position: 'top', 'bottom', 'left', 'right'.",
-            fr = "Position de la superposition: 'top', 'bottom', 'left', 'right'."
+            en = "Overlay position: 'top', 'bottom', 'left', 'right'. Default: 'bottom'.",
+            fr = "Position de la superposition: 'top', 'bottom', 'left', 'right'. Défaut : 'bottom'."
         )
     )]
     #[sera_sig(position = "bottom")]
@@ -1303,8 +1322,8 @@ impl Chart {
         param(
             name = "color",
             ty = "str",
-            en = "CSS color for the title text.",
-            fr = "Couleur CSS pour le texte du titre."
+            en = "CSS color for the title text. Default: '#ffffff'.",
+            fr = "Couleur CSS pour le texte du titre. Défaut : '#ffffff'."
         )
     )]
     #[sera_sig(color = "#ffffff")]
@@ -1331,32 +1350,32 @@ impl Chart {
         param(
             name = "format",
             ty = "str | None",
-            en = "Format string (e.g. '.2f', '.0%') or empty string for auto. None disables.",
-            fr = "Chaîne de format (ex: '.2f', '.0%') ou chaîne vide pour automatique. None désactive."
+            en = "Format string (e.g. '.2f', '.0%') or empty string for auto. None disables. Default: None.",
+            fr = "Chaîne de format (ex: '.2f', '.0%') ou chaîne vide pour automatique. None désactive. Défaut : None."
         ),
         param(
             name = "position",
             ty = "str | None",
-            en = "Label position: 'auto', 'inside', 'outside'.",
-            fr = "Position de l'étiquette: 'auto', 'inside', 'outside'."
+            en = "Label position: 'auto', 'inside', 'outside'. Default: None.",
+            fr = "Position de l'étiquette: 'auto', 'inside', 'outside'. Défaut : None."
         ),
         param(
             name = "angle",
             ty = "int | None",
-            en = "Label rotation angle in degrees.",
-            fr = "Angle de rotation des étiquettes en degrés."
+            en = "Label rotation angle in degrees. Default: None.",
+            fr = "Angle de rotation des étiquettes en degrés. Défaut : None."
         ),
         param(
             name = "font_size",
             ty = "int | None",
-            en = "Font size of the data labels in pixels.",
-            fr = "Taille de police des étiquettes de données en pixels."
+            en = "Font size of the data labels in pixels. Default: None.",
+            fr = "Taille de police des étiquettes de données en pixels. Défaut : None."
         ),
         param(
             name = "color",
             ty = "str | None",
-            en = "Color of the data labels.",
-            fr = "Couleur des étiquettes de données."
+            en = "Color of the data labels. Default: None.",
+            fr = "Couleur des étiquettes de données. Défaut : None."
         )
     )]
     #[sera_sig(format=None, position=None, angle=None, font_size=None, color=None)]
@@ -1436,20 +1455,20 @@ impl Chart {
         param(
             name = "family",
             ty = "str | None",
-            en = "Font family name.",
-            fr = "Nom de la famille de polices."
+            en = "Font family name. Default: None.",
+            fr = "Nom de la famille de polices. Défaut : None."
         ),
         param(
             name = "size",
             ty = "int | None",
-            en = "Font size in pixels.",
-            fr = "Taille de police en pixels."
+            en = "Font size in pixels. Default: None.",
+            fr = "Taille de police en pixels. Défaut : None."
         ),
         param(
             name = "color",
             ty = "str | None",
-            en = "Label text color.",
-            fr = "Couleur du texte des étiquettes."
+            en = "Label text color. Default: None.",
+            fr = "Couleur du texte des étiquettes. Défaut : None."
         )
     )]
     #[sera_sig(family=None, size=None, color=None)]
@@ -1478,14 +1497,14 @@ impl Chart {
         param(
             name = "min_size",
             ty = "int",
-            en = "Minimum font size in pixels.",
-            fr = "Taille de police minimale en pixels."
+            en = "Minimum font size in pixels. Default: 8.",
+            fr = "Taille de police minimale en pixels. Défaut : 8."
         ),
         param(
             name = "mode",
             ty = "str",
-            en = "Behaviour when label doesn't fit: 'hide' or 'show'.",
-            fr = "Comportement quand l'étiquette ne tient pas: 'hide' ou 'show'."
+            en = "Behaviour when label doesn't fit: 'hide' or 'show'. Default: 'hide'.",
+            fr = "Comportement quand l'étiquette ne tient pas: 'hide' ou 'show'. Défaut : 'hide'."
         )
     )]
     #[sera_sig(min_size = 8, mode = "hide")]
@@ -1578,14 +1597,14 @@ impl Chart {
         param(
             name = "title",
             ty = "str",
-            en = "Accessible title for screen readers.",
-            fr = "Titre accessible pour les lecteurs d'écran."
+            en = "Accessible title for screen readers. Default: ''.",
+            fr = "Titre accessible pour les lecteurs d'écran. Défaut : ''."
         ),
         param(
             name = "desc",
             ty = "str",
-            en = "Accessible description for screen readers.",
-            fr = "Description accessible pour les lecteurs d'écran."
+            en = "Accessible description for screen readers. Default: ''.",
+            fr = "Description accessible pour les lecteurs d'écran. Défaut : ''."
         )
     )]
     #[sera_sig(title = "", desc = "")]
@@ -1640,10 +1659,10 @@ impl Chart {
 
     #[sera_doc(
         category = "chart_method",
-        aliases("compare"),
+        aliases("svg_diff"),
         file = "charts/chart.md",
-        en = "Returns a textual diff between this chart's HTML and another chart's HTML.",
-        fr = "Retourne un diff textuel entre le HTML de ce graphique et celui d'un autre graphique.",
+        en = "Compares this chart's SVG with another chart's SVG and returns a JSON summary: ok, identical, size_a, size_b, common_prefix and similarity (0 to 1).",
+        fr = "Compare le SVG de ce graphique avec celui d'un autre graphique et retourne un résumé JSON : ok, identical, size_a, size_b, common_prefix et similarity (de 0 à 1).",
         param(
             name = "other",
             ty = "Chart",
@@ -1666,14 +1685,14 @@ impl Chart {
         param(
             name = "n",
             ty = "int",
-            en = "Target number of data points after downsampling.",
-            fr = "Nombre cible de points de données après réduction."
+            en = "Target number of data points after downsampling. Default: 2000.",
+            fr = "Nombre cible de points de données après réduction. Défaut : 2000."
         ),
         param(
             name = "method",
             ty = "str",
-            en = "Downsampling method. Currently only 'lttb' is supported.",
-            fr = "Méthode de réduction. Seul 'lttb' est actuellement supporté."
+            en = "Downsampling method. Currently only 'lttb' is supported. Default: 'lttb'.",
+            fr = "Méthode de réduction. Seul 'lttb' est actuellement supporté. Défaut : 'lttb'."
         )
     )]
     #[sera_sig(n = 2000, method = "lttb")]
@@ -1738,8 +1757,8 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "Where the tab strip sits relative to the chart: 'top' (default), 'bottom', 'left' or 'right'.",
-            fr = "Où se place la barre d'onglets par rapport au graphique : 'top' (défaut), 'bottom', 'left' ou 'right'."
+            en = "Where the tab strip sits relative to the chart: 'top' (default), 'bottom', 'left' or 'right'. Default: 'top'.",
+            fr = "Où se place la barre d'onglets par rapport au graphique : 'top' (défaut), 'bottom', 'left' ou 'right'. Défaut : 'top'."
         )
     )]
     #[sera_sig(name, position = "top")]
@@ -1830,8 +1849,8 @@ impl Chart {
         param(
             name = "mode",
             ty = "str",
-            en = "'iso', 'horizontal', 'vertical' or 'front'.",
-            fr = "'iso', 'horizontal', 'vertical' ou 'front'."
+            en = "'iso', 'horizontal', 'vertical' or 'front'. Default: 'iso'.",
+            fr = "'iso', 'horizontal', 'vertical' ou 'front'. Défaut : 'iso'."
         )
     )]
     #[sera_sig(mode = "iso")]
@@ -1848,8 +1867,8 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "'right', 'left', 'top' or 'bottom'.",
-            fr = "'right', 'left', 'top' ou 'bottom'."
+            en = "'right', 'left', 'top' or 'bottom'. Default: 'right'.",
+            fr = "'right', 'left', 'top' ou 'bottom'. Défaut : 'right'."
         )
     )]
     #[sera_sig(position = "right")]
@@ -1866,8 +1885,8 @@ impl Chart {
         param(
             name = "position",
             ty = "str",
-            en = "'right', 'left', 'top' or 'bottom'.",
-            fr = "'right', 'left', 'top' ou 'bottom'."
+            en = "'right', 'left', 'top' or 'bottom'. Default: 'right'.",
+            fr = "'right', 'left', 'top' ou 'bottom'. Défaut : 'right'."
         )
     )]
     #[sera_sig(position = "right")]
@@ -1942,8 +1961,8 @@ impl Chart {
         param(
             name = "label",
             ty = "str | None",
-            en = "Optional label drawn next to the line.",
-            fr = "Étiquette optionnelle affichée près de la ligne."
+            en = "Optional label drawn next to the line. Default: None.",
+            fr = "Étiquette optionnelle affichée près de la ligne. Défaut : None."
         )
     )]
     #[sera_sig(value, color = "#ef4444", label = None)]
@@ -2018,8 +2037,8 @@ impl Chart {
         param(
             name = "above",
             ty = "float | None",
-            en = "Only pulse data elements whose value exceeds this threshold.",
-            fr = "Ne fait pulser que les éléments de données dont la valeur dépasse ce seuil."
+            en = "Only pulse data elements whose value exceeds this threshold. Default: None.",
+            fr = "Ne fait pulser que les éléments de données dont la valeur dépasse ce seuil. Défaut : None."
         ),
         param(
             name = "color",
@@ -2309,8 +2328,8 @@ impl Chart {
         param(
             name = "window",
             ty = "int",
-            en = "Number of trailing points to average over.",
-            fr = "Nombre de points (précédents) sur lesquels moyenner."
+            en = "Number of trailing points to average over. Default: 3.",
+            fr = "Nombre de points (précédents) sur lesquels moyenner. Défaut : 3."
         ),
         param(
             name = "color",
@@ -2357,8 +2376,8 @@ impl Chart {
         param(
             name = "window",
             ty = "int",
-            en = "Number of trailing points the median is computed over.",
-            fr = "Nombre de points (précédents) sur lesquels la médiane est calculée."
+            en = "Number of trailing points the median is computed over. Default: 3.",
+            fr = "Nombre de points (précédents) sur lesquels la médiane est calculée. Défaut : 3."
         ),
         param(
             name = "color",
@@ -2644,8 +2663,8 @@ impl Chart {
         param(
             name = "window",
             ty = "int",
-            en = "Number of trailing points used for the rolling mean and standard deviation.",
-            fr = "Nombre de points (précédents) utilisés pour la moyenne et l'écart-type mobiles."
+            en = "Number of trailing points used for the rolling mean and standard deviation. Default: 5.",
+            fr = "Nombre de points (précédents) utilisés pour la moyenne et l'écart-type mobiles. Défaut : 5."
         ),
         param(
             name = "color",
@@ -2890,15 +2909,15 @@ impl Chart {
         file = "charts/chart.md",
         en = "Draws a line on the chart. Fractional plot-area coordinates (0.0 = bottom/left, 1.0 = top/right) for straight lines; pass `values` for a data-driven polyline overlay; `vertical=True` draws a vertical rule at x1. Chainable.",
         fr = "Trace une ligne sur le graphique. Coordonnées fractionnelles pour lignes droites ; `values` pour une superposition de polyline ; `vertical=True` pour une règle verticale. Chaînable.",
-        param(name = "x1", ty = "float", en = "Start X fraction (0.0–1.0). Used as the vertical rule position when vertical=True.", fr = "X de départ (0.0–1.0). Position de la règle verticale si vertical=True."),
-        param(name = "y1", ty = "float", en = "Start Y fraction (0.0 = bottom, 1.0 = top).", fr = "Y de départ (0.0 = bas, 1.0 = haut)."),
-        param(name = "x2", ty = "float", en = "End X fraction (0.0–1.0).", fr = "X de fin (0.0–1.0)."),
-        param(name = "y2", ty = "float", en = "End Y fraction (0.0 = bottom, 1.0 = top).", fr = "Y de fin (0.0 = bas, 1.0 = haut)."),
+        param(name = "x1", ty = "float", en = "Start X fraction (0.0–1.0). Used as the vertical rule position when vertical=True. Default: 0.0.", fr = "X de départ (0.0–1.0). Position de la règle verticale si vertical=True. Défaut : 0.0."),
+        param(name = "y1", ty = "float", en = "Start Y fraction (0.0 = bottom, 1.0 = top). Default: 0.0.", fr = "Y de départ (0.0 = bas, 1.0 = haut). Défaut : 0.0."),
+        param(name = "x2", ty = "float", en = "End X fraction (0.0–1.0). Default: 1.0.", fr = "X de fin (0.0–1.0). Défaut : 1.0."),
+        param(name = "y2", ty = "float", en = "End Y fraction (0.0 = bottom, 1.0 = top). Default: 1.0.", fr = "Y de fin (0.0 = bas, 1.0 = haut). Défaut : 1.0."),
         param(name = "color", ty = "str | None", en = "Line color. Default: #ef4444.", fr = "Couleur de la ligne. Défaut : #ef4444."),
-        param(name = "dash", ty = "str | None", en = "Stroke style: 'solid' (default), 'dashed', or 'dotted'.", fr = "Style du trait : 'solid' (défaut), 'dashed' ou 'dotted'."),
+        param(name = "dash", ty = "str | None", en = "Stroke style: 'solid' (default), 'dashed', or 'dotted'. Default: None.", fr = "Style du trait : 'solid' (défaut), 'dashed' ou 'dotted'. Défaut : None."),
         param(name = "width", ty = "float", en = "Stroke width in pixels. Default: 2.0.", fr = "Épaisseur du trait en pixels. Défaut : 2.0."),
         param(name = "vertical", ty = "bool", en = "When True, draws a vertical rule at x1 spanning y1→y2 (defaults to full height).", fr = "Si True, trace une règle verticale en x1 de y1 à y2 (hauteur totale par défaut)."),
-        param(name = "values", ty = "list[float] | None", en = "Data values to draw as a polyline overlay, mapped to the chart's Y-axis scale and distributed evenly across the X range.", fr = "Valeurs à tracer comme polyline superposée, mappées sur l'axe Y du graphique et distribuées sur la plage X.")
+        param(name = "values", ty = "list[float] | None", en = "Data values to draw as a polyline overlay, mapped to the chart's Y-axis scale and distributed evenly across the X range. Default: None.", fr = "Valeurs à tracer comme polyline superposée, mappées sur l'axe Y du graphique et distribuées sur la plage X. Défaut : None.")
     )]
     #[sera_sig(x1 = 0.0, y1 = 0.0, x2 = 1.0, y2 = 1.0, color = None, dash = None, width = 2.0, vertical = false, values = None)]
     pub fn trace(
@@ -3021,7 +3040,7 @@ impl Chart {
         file = "charts/chart.md",
         en = "Reformats x-axis tick labels to rounded values. If step is given, ticks become 0, step, 2*step… (uniform); otherwise each tick is rounded to the nearest auto-computed nice step.",
         fr = "Reformate les étiquettes de l'axe x en valeurs arrondies. Si step est fourni, les ticks deviennent 0, step, 2*step… ; sinon chaque tick est arrondi au step automatique.",
-        param(name = "step", ty = "float | None", en = "Tick interval for uniform spacing. None = auto.", fr = "Intervalle uniforme ou None pour auto.")
+        param(name = "step", ty = "float | None", en = "Tick interval for uniform spacing. None = auto. Default: None.", fr = "Intervalle uniforme ou None pour auto. Défaut : None.")
     )]
     #[sera_sig(step = None)]
     pub fn nice_x_axis(&self, step: Option<f64>) -> Chart {
@@ -3030,7 +3049,7 @@ impl Chart {
             None => "null".to_string(),
         };
         let js = format!(
-            "(function(){{var ts=Array.prototype.slice.call(document.querySelectorAll('.sp-xt'));if(ts.length<2)return;ts.sort(function(a,b){{return parseFloat(a.getAttribute('x'))-parseFloat(b.getAttribute('x'));}});function parseV(t){{var s=t.textContent.trim();return s.indexOf('k')>=0?parseFloat(s)*1000:parseFloat(s);}}function fmt(v){{if(v===0)return'0';if(v>=10000)return Math.round(v/1000)+'k';return''+Math.round(v);}}var step={};if(step!==null){{ts.forEach(function(t,i){{t.textContent=fmt(i*step);}});}}else{{var maxV=parseV(ts[ts.length-1]);if(maxV<=0)return;var rawStep=maxV/(ts.length-1);var mag=Math.pow(10,Math.floor(Math.log10(rawStep)));var niceStep=Math.round(rawStep/mag)*mag||mag;ts.forEach(function(t){{var v=parseV(t);t.textContent=fmt(Math.round(v/niceStep)*niceStep);}});}}}})()",
+            "(function(){{var ts=Array.prototype.slice.call(document.querySelectorAll('.sp-xt'));if(ts.length<2)return;ts.sort(function(a,b){{return parseFloat(a.getAttribute('x'))-parseFloat(b.getAttribute('x'));}});function parseV(t){{var s=t.textContent.trim();return s.indexOf('k')>=0?parseFloat(s)*1000:parseFloat(s);}}function fmt(v){{if(v===0)return'0';if(v>=10000)return Math.round(v/1000)+'k';return''+Math.round(v);}}if(ts.some(function(t){{return isNaN(parseV(t));}}))return;var step={};if(step!==null){{ts.forEach(function(t,i){{t.textContent=fmt(i*step);}});}}else{{var maxV=parseV(ts[ts.length-1]);if(maxV<=0)return;var rawStep=maxV/(ts.length-1);var mag=Math.pow(10,Math.floor(Math.log10(rawStep)));var niceStep=Math.round(rawStep/mag)*mag||mag;ts.forEach(function(t){{var v=parseV(t);t.textContent=fmt(Math.round(v/niceStep)*niceStep);}});}}}})()",
             step_js
         );
         let snippet = format!("<script>{}</script></body>", js);
@@ -3332,5 +3351,26 @@ mod a11y_3d_tests {
         let out = chart.a11y("A Title", "A Description").html;
         assert!(out.contains("aria-label=\"A Title\""));
         assert!(out.contains("title=\"A Description\""));
+    }
+}
+
+#[cfg(test)]
+mod diff_tests {
+    use super::Chart;
+
+    fn chart(svg: &str) -> Chart {
+        Chart { html: format!("<html><body>{svg}</body></html>"), doc_str: "" }
+    }
+
+    #[test]
+    fn diff_returns_a_json_summary_of_the_two_svgs() {
+        let a = chart("<svg><rect width=\"4\"/></svg>");
+        let same: serde_json::Value = serde_json::from_str(&a.diff(&chart("<svg><rect width=\"4\"/></svg>"))).unwrap();
+        assert_eq!(same["ok"], true);
+        assert_eq!(same["identical"], true);
+        assert_eq!(same["similarity"], 1.0);
+        let other: serde_json::Value = serde_json::from_str(&a.diff(&chart("<svg><rect width=\"9\"/></svg>"))).unwrap();
+        assert_eq!(other["identical"], false);
+        assert!(other["similarity"].as_f64().unwrap() < 1.0);
     }
 }
