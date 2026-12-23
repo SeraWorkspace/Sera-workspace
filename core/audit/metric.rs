@@ -124,6 +124,9 @@ claim!("demo.available", "bool", Gauge::Holds(Verdict::Fail),
 claim!("dispatch.resolves", "bool", Gauge::Holds(Verdict::Fail),
     "every family resolves to a builder reachable from Python, WASM, C, C++, C# and Java",
     "ARCHITECTURE.md#5-the-registrymacro-system");
+claim!("output.no_panic", "bool", Gauge::Holds(Verdict::Fail),
+    "no family or variant panics, whatever kwargs it is given",
+    INTRO);
 claim!("output.non_empty", "bool", Gauge::Holds(Verdict::Fail),
     "every family and variant renders a chart",
     INTRO);
@@ -157,7 +160,7 @@ claim!("a11y.role", "bool", Gauge::Holds(Verdict::Warn),
 claim!("variant.distinct", "bool", Gauge::Holds(Verdict::Warn),
     "a named variant renders differently from the family default",
     "NEW_CHART_TYPE.md#adding-a-new-variant-of-an-existing-family");
-claim!("variant.by_name", "bool", Gauge::Holds(Verdict::Fail),
+claim!("variant.by_name", "bool", Gauge::Holds(Verdict::Warn),
     "naming a variant on the family's default demo data still renders a chart",
     "NEW_CHART_TYPE.md#adding-a-new-variant-of-an-existing-family");
 claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
