@@ -1,5 +1,9 @@
 # SeraPlot.NET
 
+**[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [GitHub](https://github.com/SeraWorkspace/Sera-workspace) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
+
+The package is on [NuGet](https://www.nuget.org/packages/SeraPlot): `dotnet add package SeraPlot`.
+
 P/Invoke bindings over the same Rust core that ships to PyPI, generated from the same function registry -- no hand-maintained method list, no feature gap with the Python package.
 
 ## Layout
