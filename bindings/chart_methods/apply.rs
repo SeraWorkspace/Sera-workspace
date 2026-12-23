@@ -1571,6 +1571,13 @@ mod model_method_timing_tests {
     }
 
     #[test]
+    fn error_bars_on_the_longest_bar_grow_the_view_instead_of_being_clipped() {
+        assert!(SP_ERROR_BARS_JS.contains("g.push(a,b)"));
+        assert!(SP_ERROR_BARS_JS.contains("window.__spGrow(m,g)"));
+        assert!(stat_snippet("", SP_ERROR_BARS_JS).contains("window.__spGrow="));
+    }
+
+    #[test]
     fn model_labels_clear_native_value_labels_and_stay_inside_the_view() {
         assert!(SP_MODEL_JS.contains("text.sp-val") && SP_MODEL_JS.contains("n+=t.nat||0"));
         assert!(SP_MODEL_JS.contains("z.width=b.x+b.w+4-z.x"));
