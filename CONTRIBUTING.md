@@ -156,6 +156,7 @@ The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` i
 | `SERA_AUDIT_OUT=dir` | where `report.json`/`report.md` go |
 | `SERA_AUDIT_BLESS=1` | rewrite `tests/audit/known.json` with the current failures |
 | `SERA_AUDIT_GATE_TIME=1` | also fail on `gen_ms.*` budgets (off by default: timings depend on the machine) |
+| `SERA_AUDIT_TRACE=1` | print each family and case to stderr as it runs, to find the case a crash or a killed run stopped on |
 
 Rules:
 
