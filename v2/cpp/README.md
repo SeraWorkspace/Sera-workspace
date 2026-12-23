@@ -11,7 +11,7 @@ layer Python gets: `list()`, `callByName(name, json)` (alias-resolving, dynamic 
 the same path `sp._sera_call` uses), `aliasAdd`/`aliasRemove`/`aliasList`/`aliasResolve`/
 `aliasSave`/`aliasLoad`, `chartVariants()`, `params(chart, variant)`, `chartThemes()`,
 `scenes3d()`, `docs()`, `themes()`, `demos()`, `version()`.
-- `build.bat` -- copies the freshly built `seraplot.dll`/`seraplot.dll.lib` from `v2/target/release`, sets up the MSVC environment, compiles and links one `.cpp` file against them.
+- `build.bat` -- copies the freshly built `seraplot.dll`/`seraplot.dll.lib` from the workspace `target/release` folder (override with `SERAPLOT_TARGET_DIR`), locates MSVC through `vswhere`, compiles and links one `.cpp` file against them.
 
 ## Building the native library
 
