@@ -79,6 +79,7 @@ pub fn parse_args(args: &str) -> ChartArgs {
     parse_or_default(&sanitized, "chart args")
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
 pub fn parse_all(input: &str) -> (String, ChartArgs, ChartOpts) {
     #[derive(Deserialize, Default)]
     struct All {
