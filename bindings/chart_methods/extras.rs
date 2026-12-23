@@ -2,6 +2,7 @@ use super::js::{
     SP_BAR_SCALE_JS, SP_EXPORT_PNG_JS, SP_FRAMES_JS, SP_LASSO_JS, SP_RANGE_BUTTONS_JS,
     SP_RANGE_SLIDER_JS, SP_SECONDARY_Y_JS,
 };
+use super::apply::model_snippet;
 use crate::{json_str, Chart};
 #[allow(unused_imports)]
 use seraplot_macros::{sera_doc, sera_impl, sera_sig};
@@ -73,8 +74,8 @@ impl Chart {
         param(
             name = "labels",
             ty = "list[str] | None",
-            en = "Optional label shown next to the slider for each frame.",
-            fr = "Etiquette optionnelle affichee pres du slider pour chaque frame."
+            en = "Optional label shown next to the slider for each frame. Default: None.",
+            fr = "Etiquette optionnelle affichee pres du slider pour chaque frame. Défaut : None."
         )
     )]
     #[sera_sig(frames, speed_ms = 600, labels = None)]
@@ -137,8 +138,8 @@ impl Chart {
         param(
             name = "label",
             ty = "str | None",
-            en = "Optional right-axis label.",
-            fr = "Etiquette optionnelle pour l'axe droit."
+            en = "Optional right-axis label. Default: None.",
+            fr = "Etiquette optionnelle pour l'axe droit. Défaut : None."
         )
     )]
     #[sera_sig(values, color = None, label = None)]
@@ -155,12 +156,14 @@ impl Chart {
             Some(l) => json_str(l),
             None => "null".into(),
         };
-        let snippet = format!(
-            "<script>window.__sp_sec_y__={{v:{},c:{},l:{}}};{}</script></body>",
-            vals_json,
-            json_str(color.unwrap_or("#f59e0b")),
-            label_json,
-            SP_SECONDARY_Y_JS
+        let snippet = model_snippet(
+            &format!(
+                "window.__sp_sec_y__={{v:{},c:{},l:{}}};",
+                vals_json,
+                json_str(color.unwrap_or("#f59e0b")),
+                label_json
+            ),
+            SP_SECONDARY_Y_JS,
         );
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
