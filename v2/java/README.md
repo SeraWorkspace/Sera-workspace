@@ -1,6 +1,20 @@
 # SeraPlot (Java)
 
+**[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [GitHub](https://github.com/SeraWorkspace/Sera-workspace) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
+
 JNA bindings over the same Rust core that ships to PyPI, npm and NuGet, generated from the same function registry -- no hand-maintained method list, no feature gap with the Python package.
+
+## Install
+
+```xml
+<dependency>
+    <groupId>io.github.feur25</groupId>
+    <artifactId>seraplot</artifactId>
+    <version>2.8.9</version>
+</dependency>
+```
+
+Published on [Maven Central](https://central.sonatype.com/artifact/io.github.feur25/seraplot) with the native library for Windows, Linux and macOS, x64 and ARM64.
 
 ## Layout
 
