@@ -98,7 +98,7 @@ pdf-writer = ["dep:pdf-writer"]
 svg2pdf = ["dep:svg2pdf"]
 resvg = ["dep:resvg"]
 docx-rs = ["dep:docx-rs"]
-audit = []
+audit = ["dep:sysinfo"]
 
 [profile.release]
 lto = "thin"
