@@ -771,6 +771,36 @@ impl crate::Chart {
             .map_err(pyo3::exceptions::PyValueError::new_err)
     }
 
+    #[pyo3(name = "save_png", signature = (path, scale = 2.0))]
+    fn py_export_png_alias_save_png(&self, path: &str, scale: f64) -> PyResult<()> {
+        self.py_export_png(path, scale)
+    }
+
+    #[pyo3(name = "png_export", signature = (path, scale = 2.0))]
+    fn py_export_png_alias_png_export(&self, path: &str, scale: f64) -> PyResult<()> {
+        self.py_export_png(path, scale)
+    }
+
+    #[pyo3(name = "write_png", signature = (path, scale = 2.0))]
+    fn py_export_png_alias_write_png(&self, path: &str, scale: f64) -> PyResult<()> {
+        self.py_export_png(path, scale)
+    }
+
+    #[pyo3(name = "to_png", signature = (path, scale = 2.0))]
+    fn py_export_png_alias_to_png(&self, path: &str, scale: f64) -> PyResult<()> {
+        self.py_export_png(path, scale)
+    }
+
+    #[pyo3(name = "diff")]
+    fn py_diff(&self, other: PyRef<'_, crate::Chart>) -> String {
+        self.diff(&other)
+    }
+
+    #[pyo3(name = "svg_diff")]
+    fn py_diff_alias_svg_diff(&self, other: PyRef<'_, crate::Chart>) -> String {
+        self.py_diff(other)
+    }
+
     #[pyo3(name = "save")]
     fn py_save(&self, path: &str) -> PyResult<()> {
         std::fs::write(path, &self.html)
