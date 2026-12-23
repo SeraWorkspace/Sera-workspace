@@ -24,6 +24,10 @@ impl Inset {
     }
 }
 
+pub const LAND: &str = "fill=\"#e2e8f0\" stroke=\"#ffffff\" class=\"sp-land\"";
+pub const OCEAN: &str = "fill=\"#f1f5f9\" stroke=\"#cbd5e1\" class=\"sp-ocean\"";
+pub const LAND_CLOSE: &str = " Z\" fill=\"#e2e8f0\" stroke=\"#ffffff\" stroke-width=\"0.3\" class=\"sp-land\"/>";
+
 pub fn svg_open(width: i32, height: i32, capacity: usize) -> String {
     let inset = Inset::new(width, height);
     let mut svg = String::with_capacity(capacity);
@@ -87,5 +91,20 @@ mod tests {
         let t = a.find("class=\"sp-ttl\"").unwrap();
         assert!(t > g);
         assert!(a.contains(">World &amp; Co</text>"));
+    }
+
+    #[test]
+    fn maps_draw_light_land_by_default_and_turn_dark_with_a_dark_background() {
+        let payload = r#"{"labels":["FR","DE"],"values":[1,2]}"#;
+        for builder in ["build_choropleth", "build_bubble_map", "build_flow_map", "build_cartogram"] {
+            let entry = crate::bindings::fn_registry::find(builder).expect(builder);
+            let html = crate::bindings::fn_registry::invoke(entry, payload);
+            assert!(!html.contains("fill=\"#151b23\"") && !html.contains("fill=\"#1a1a2e\""), "{builder} still paints black land");
+        }
+        let choropleth = crate::bindings::fn_registry::find("build_choropleth").expect("build_choropleth");
+        let light = crate::bindings::fn_registry::invoke(choropleth, payload);
+        assert!(light.contains("class=\"sp-land\""));
+        let dark = crate::bindings::fn_registry::invoke(choropleth, r##"{"labels":["FR","DE"],"values":[1,2],"bg_color":"#0b0e18"}"##);
+        assert!(dark.contains(".sp-land{fill:#151b23"));
     }
 }
