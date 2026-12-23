@@ -404,7 +404,7 @@ pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
 }
 
 pub(crate) fn model_snippet(assign: &str, js: &str) -> String {
-    format!("<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
+    format!("{SP_OVERLAY_FONT_CSS}<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
 }
 
 pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&str>) -> String {
@@ -1575,5 +1575,36 @@ mod glyph_and_category_axis_tests {
         let html = chart.nice_x_axis(None).html;
         let guard = html.find("isNaN(parseV(t))").expect("category guard");
         assert!(guard < html.find("var step=").unwrap());
+    }
+}
+
+#[cfg(test)]
+mod overlay_text_tests {
+    use super::*;
+
+    const PAGE: &str = "<html><head></head><body><svg viewBox=\"0 0 400 300\" height=\"300\"><text class=\"sp-ttl\" y=\"22\">t</text><rect data-idx=\"0\" data-v=\"1\" x=\"50\" y=\"30\" width=\"20\" height=\"230\"/></svg></body></html>";
+
+    #[test]
+    fn model_overlays_ship_a_sans_serif_default_that_never_overrides_an_explicit_font() {
+        let html = apply_annotate_gap(PAGE.to_string(), 0, 1, "#000");
+        assert!(html.contains(SP_OVERLAY_FONT_CSS));
+        assert!(SP_OVERLAY_FONT_CSS.contains(":where(svg text:not([font-family]):not([font-family] text))"));
+        assert!(SP_OVERLAY_FONT_CSS.contains("sans-serif"));
+        assert!(html.find(SP_OVERLAY_FONT_CSS).unwrap() < html.find("</body>").unwrap());
+    }
+
+    #[test]
+    fn annotate_gap_label_uses_a_sans_serif_font_and_plain_numbers() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("'font-family':'-apple-system,Arial,sans-serif'"));
+        assert!(!SP_ANNOTATE_GAP_JS.contains("d.toFixed(2)"), "the gap must not be forced to two decimals");
+        assert!(SP_ANNOTATE_GAP_JS.contains("maximumFractionDigits:Math.abs(v)>=100?0:2"));
+    }
+
+    #[test]
+    fn annotate_gap_moves_the_title_above_the_bracket_and_grows_the_viewbox_to_keep_it() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("querySelectorAll('.sp-ttl,.sp-subtitle')"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("up=hb+4>r.y?hb+4-r.y:0"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("e.setAttribute('y',parseFloat(e.getAttribute('y'))-up)"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("s.setAttribute('height',ha+gr)"), "the svg keeps its scale when the viewBox grows");
     }
 }
