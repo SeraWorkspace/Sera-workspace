@@ -48,6 +48,8 @@ chart.show()</code></pre>
 
 Every card below is generated straight from the <code>#[sera_doc(...)]</code> annotation on the matching Rust method — name, parameters and description always match the actual implementation.
 
+Each card also has a <strong>Notebook</strong> button. It opens a step-by-step notebook for that method from <a href="https://github.com/SeraWorkspace/notebook-sera/tree/main/methods">notebook-sera/methods</a>: a minimal call, then every parameter one at a time, a realistic example, and the method on other chart families. The files are named <code>notebook_&lt;method&gt;.ipynb</code>.
+
 <div data-sp-method-explorer></div>
 <div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Magic properties</h3></div>
@@ -206,6 +208,8 @@ chart.show()</code></pre>
 <div class="cm-section"><span class="cm-sn">3</span><h3>Méthodes de Chart</h3><p>Générées depuis #[sera_doc] dans le code Rust</p></div>
 
 Chaque carte ci-dessous est générée directement depuis l'annotation <code>#[sera_doc(...)]</code> de la méthode Rust correspondante — nom, paramètres et description correspondent toujours à l'implémentation réelle.
+
+Chaque carte a aussi un bouton <strong>Notebook</strong>. Il ouvre un notebook pas à pas pour cette méthode, tiré de <a href="https://github.com/SeraWorkspace/notebook-sera/tree/main/methods">notebook-sera/methods</a> : un appel minimal, puis chaque paramètre un par un, un exemple réaliste, et la méthode sur d'autres familles de graphiques. Les fichiers se nomment <code>notebook_&lt;méthode&gt;.ipynb</code>.
 
 <div data-sp-method-explorer></div>
 <div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
