@@ -153,6 +153,10 @@ mod signature_default_tests {
             ("error_bars", r#"{"margin":1}"#, chart.error_bars(1.0, "#475569").html),
             ("callout", r#"{"index":2,"text":"peak"}"#, chart.callout(2, "peak", "#1e293b").html),
             ("highlight_range", r#"{"low":1,"high":3}"#, chart.highlight_range(1, 3, "#6366f1", 0.12).html),
+            ("reference_band", r#"{"low":2,"high":6}"#, chart.reference_band(2.0, 6.0, "#f59e0b", 0.12).html),
+            ("percentile_band", r#"{"low_pct":10,"high_pct":90}"#, chart.percentile_band(10.0, 90.0, "#6366f1", 0.10).html),
+            ("annotate_gap", r#"{"idx1":0,"idx2":4}"#, chart.annotate_gap(0, 4, "#6366f1").html),
+            ("threshold_crossings", r#"{"threshold":5}"#, chart.threshold_crossings(5.0, "#22c55e", "#ef4444").html),
         ] {
             let via_name = super::apply_by_name(&html, name, args).expect(name);
             assert!(via_name == direct, "{name} dispatched by name lost the defaults of its signature");
