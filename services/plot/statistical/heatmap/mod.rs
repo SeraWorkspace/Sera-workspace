@@ -249,6 +249,11 @@ pub fn build(input: &str) -> String {
         color_low: o.color_low.unwrap_or(0x636EFA),
         color_mid: o.color_mid.unwrap_or(0xfafbfc),
         color_high: o.color_high.unwrap_or(0xF43F5E),
+        custom_colors: o.color_low.is_some() || o.color_mid.is_some() || o.color_high.is_some(),
+        zmin: o.zmin,
+        zmax: o.zmax,
+        border_color: o.border_color,
+        value_decimals: o.value_decimals.unwrap_or(2),
         palette: &palette,
         discrete_steps: o.bins.unwrap_or(0).max(0) as usize,
         x_widths: &x_widths,
@@ -263,4 +268,49 @@ pub fn build(input: &str) -> String {
         ..HeatmapConfig::default()
     });
     apply(html, &o)
+}
+
+#[cfg(test)]
+mod option_tests {
+    use super::build;
+
+    const GRID: &str = r#""labels":["a","b","c"],"col_labels":["x","y","z"],"values":[-0.8,0.1,0.5,0.2,1.0,-0.3,0.6,-0.1,0.9]"#;
+
+    fn cell_fills(html: &str) -> Vec<String> {
+        html.split("<rect data-idx=\"")
+            .skip(1)
+            .filter_map(|cell| cell.split("fill=\"#").nth(1).map(|f| f[..6].to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn palette_with_bins_is_sampled_as_a_ramp_not_cycled_as_categories() {
+        let html = build(&format!(r#"{{{GRID},"palette":[0,16777215],"bins":3,"show_values":false}}"#));
+        let fills = cell_fills(&html);
+        assert_eq!(fills.iter().filter(|f| *f == "808080").count(), 3, "3 bins over a black to white ramp must reach mid grey: {fills:?}");
+    }
+
+    #[test]
+    fn correlation_honours_custom_colors_and_a_fixed_zmin_zmax() {
+        let html = build(&format!(
+            r##"{{{GRID},"variant":"correlation","color_low":"#0000ff","color_mid":"#ffffff","color_high":"#ff0000","zmin":-1,"zmax":1}}"##
+        ));
+        let fills = cell_fills(&html);
+        assert_eq!(fills[4], "ff0000");
+        assert!(html.contains(">-1.00</text>"), "the colorbar must span the requested zmin");
+    }
+
+    #[test]
+    fn value_decimals_and_border_color_reach_the_cells() {
+        let html = build(&format!(r##"{{{GRID},"show_values":true,"value_decimals":0,"border_color":"#123456","width":900,"height":600}}"##));
+        assert!(html.contains("stroke=\"#123456\""));
+        assert!(html.contains(">1</text>") && !html.contains(">1.00</text>"));
+    }
+
+    #[test]
+    fn background_is_themable_and_the_colorbar_is_a_legend_group() {
+        let html = build(&format!(r#"{{{GRID}}}"#));
+        assert!(html.contains("<rect class=\"sp-bg\""));
+        assert!(html.contains("<g class=\"sp-leg-grp sp-cbar\">"));
+    }
 }
