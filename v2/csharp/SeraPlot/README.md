@@ -1,5 +1,7 @@
 # SeraPlot
 
+**[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [GitHub](https://github.com/SeraWorkspace/Sera-workspace) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
+
 Rust-native data visualization, compiled straight to a native library and called
 through .NET's own P/Invoke. One hop: your C# code calls into `seraplot.dll`
 directly, the same binary a C++ or a browser build links against. No interpreter,
@@ -17,8 +19,9 @@ engine can actually do.
 dotnet add package SeraPlot
 ```
 
-Targets `net7.0` through `net10.0`. Ships the `win-x64` native asset inside the
-package -- nothing else to install.
+Targets `net48` and `net6.0` through `net10.0`. Ships the native library for
+`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`
+inside the package -- nothing else to install.
 
 ## Build a chart
 
@@ -87,5 +90,18 @@ charting stacks on large series -- because it never leaves compiled code to
 do it. This package doesn't add a layer on top of that; it's the same
 compiled engine, called directly.
 
-- Source and issue tracker: https://github.com/feur25/Sera
-- Docs and chart catalog: https://feur25.github.io/Sera/
+## Links
+
+- Official site and docs: https://seraworkspace.github.io/Sera-workspace/
+- Getting started: https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html
+- Chart catalog: https://seraworkspace.github.io/Sera-workspace/showcase.html
+- Chart methods: https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html
+- Notebook examples: https://github.com/SeraWorkspace/notebook-sera
+- Source code: https://github.com/SeraWorkspace/Sera-workspace
+- Issues: https://github.com/SeraWorkspace/Sera-workspace/issues
+- Discussions: https://github.com/SeraWorkspace/Sera-workspace/discussions
+- Contributing: https://github.com/SeraWorkspace/Sera-workspace/blob/main/CONTRIBUTING.md
+- Releases and changelog: https://github.com/SeraWorkspace/Sera-workspace/releases
+- SeraPlot in other languages: [Python (PyPI)](https://pypi.org/project/seraplot/) · [JavaScript/WASM (npm)](https://www.npmjs.com/package/seraplot) · [Java (Maven Central)](https://central.sonatype.com/artifact/io.github.feur25/seraplot) · [C++](https://github.com/SeraWorkspace/Sera-workspace/tree/main/v2/cpp)
+- Sera Desktop, the SeraPlot studio app: https://seraworkspace.github.io/Sera-workspace/tooling/desktop.html
+- VS Code extension: https://seraworkspace.github.io/Sera-workspace/tooling/vscode.html
