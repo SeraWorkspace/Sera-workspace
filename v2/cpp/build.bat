@@ -25,7 +25,8 @@ if not exist "%VCVARS%" (
   exit /b 1
 )
 
-if not defined SERAPLOT_TARGET_DIR set "SERAPLOT_TARGET_DIR=%~dp0..\..\target\release"
+if not defined SERAPLOT_TARGET_DIR if exist "%~dp0..\..\target\release\seraplot.dll" set "SERAPLOT_TARGET_DIR=%~dp0..\..\target\release"
+if not defined SERAPLOT_TARGET_DIR set "SERAPLOT_TARGET_DIR=%~dp0..\src\target\release"
 if not exist "%SERAPLOT_TARGET_DIR%\seraplot.dll" (
   echo seraplot.dll not found in "%SERAPLOT_TARGET_DIR%".
   echo Build it first with: cargo build --release --features ffi
