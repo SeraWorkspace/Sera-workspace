@@ -80,7 +80,7 @@ pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (
     if cfg.region.to_latlon.is_some() {
         layers::push_layers(&mut svg, cfg.layers, &FlatPlace { width: width as f32, height: height as f32 });
     }
-    svg.push_str("</svg>");
+    svg.push_str("</g></svg>");
     svg
 }
 
@@ -136,7 +136,7 @@ pub fn render_svg_projected(
     svg.push_str(&width.to_string());
     svg.push(' ');
     svg.push_str(&height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
+    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/><g class=\"sp-map-inset\">");
 
     if projection.draws_disc() {
         svg.push_str(&format!(
@@ -222,4 +222,23 @@ pub fn render_html(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> 
     svg = svg.replace("data-index=\"", "data-idx=\"");
     let slots = if auto { &auto_slots } else { cfg.hover };
     build_chart_html(cfg.title, &svg, &slots_to_json(slots))
+}
+
+#[cfg(test)]
+mod markup_tests {
+    fn balanced(variant: &str) -> (usize, usize) {
+        let json = format!(r#"{{"labels":["CA","TX","NY"],"values":[3.0,2.0,1.0],"map":"usa_states","variant":"{variant}"}}"#);
+        let html = super::super::build_choropleth(&json);
+        let start = html.find("<svg").expect("choropleth renders an svg");
+        let svg = &html[start..html.rfind("</svg>").unwrap_or(html.len())];
+        (svg.matches("<g").count(), svg.matches("</g>").count())
+    }
+
+    #[test]
+    fn flat_and_projected_choropleths_close_every_group_they_open() {
+        for variant in ["sequential", "binned", "diverging", "orthographic", "polar"] {
+            let (open, close) = balanced(variant);
+            assert_eq!(open, close, "{variant} opens {open} <g> but closes {close}");
+        }
+    }
 }
