@@ -50,8 +50,7 @@ Every card below is generated straight from the <code>#[sera_doc(...)]</code> an
 
 Each card also has a <strong>Notebook</strong> button. It opens a step-by-step notebook for that method from <a href="https://github.com/SeraWorkspace/notebook-sera/tree/main/methods">notebook-sera/methods</a>: a minimal call, then every parameter one at a time, a realistic example, and the method on other chart families. The files are named <code>notebook_&lt;method&gt;.ipynb</code>.
 
-<div data-sp-method-explorer></div>
-<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
+<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Magic properties</h3></div>
 
 <div class="cm-card">
@@ -211,8 +210,7 @@ Chaque carte ci-dessous est générée directement depuis l'annotation <code>#[s
 
 Chaque carte a aussi un bouton <strong>Notebook</strong>. Il ouvre un notebook pas à pas pour cette méthode, tiré de <a href="https://github.com/SeraWorkspace/notebook-sera/tree/main/methods">notebook-sera/methods</a> : un appel minimal, puis chaque paramètre un par un, un exemple réaliste, et la méthode sur d'autres familles de graphiques. Les fichiers se nomment <code>notebook_&lt;méthode&gt;.ipynb</code>.
 
-<div data-sp-method-explorer></div>
-<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
+<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Propriétés magiques</h3></div>
 
 <div class="cm-card">
