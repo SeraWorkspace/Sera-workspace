@@ -1,7 +1,7 @@
 use super::config::HeatmapConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{
-    colorscale_color, escape_xml, hex6, lerp_color, palette_color, push_b, push_f2, push_i, truncate,
+    colorscale_color, escape_xml, hex6, lerp_color, lerp_rgb, palette_color, push_b, push_f2, push_i, truncate,
 };
 
 enum ClusterTree {
@@ -188,6 +188,10 @@ pub fn clone_cfg<'a>(cfg: &HeatmapConfig<'a>) -> HeatmapConfig<'a> {
         color_low: cfg.color_low,
         color_mid: cfg.color_mid,
         color_high: cfg.color_high,
+        custom_colors: cfg.custom_colors,
+        zmin: cfg.zmin,
+        zmax: cfg.zmax,
+        border_color: cfg.border_color,
         palette: cfg.palette,
         discrete_steps: cfg.discrete_steps,
         log_scale: cfg.log_scale,
@@ -235,6 +239,35 @@ pub fn finite_minmax(data: &[f64]) -> (f64, f64) {
     (mn, mx)
 }
 
+pub fn value_range(data: &[f64], cfg: &HeatmapConfig) -> (f64, f64) {
+    let (lo, hi) = finite_minmax(data);
+    let lo = cfg.zmin.filter(|z| z.is_finite()).unwrap_or(lo);
+    let hi = cfg.zmax.filter(|z| z.is_finite()).unwrap_or(hi);
+    if hi > lo { (lo, hi) } else { (lo, lo + 1e-9) }
+}
+
+pub fn palette_ramp(palette: &[u32], t: f64) -> u32 {
+    match palette {
+        [] => 0,
+        [only] => *only,
+        _ => {
+            let span = (palette.len() - 1) as f64;
+            let p = t.clamp(0.0, 1.0) * span;
+            let i = (p.floor() as usize).min(palette.len() - 2);
+            lerp_rgb(palette[i], palette[i + 1], p - i as f64)
+        }
+    }
+}
+
+pub fn push_value(buf: &mut Vec<u8>, v: f64, decimals: usize) {
+    if decimals == 2 {
+        push_f2(buf, v);
+    } else {
+        use std::io::Write;
+        let _ = write!(buf, "{:.*}", decimals, v);
+    }
+}
+
 pub fn map_value_to_t(val: f64, vmin: f64, vmax: f64, log: bool, diverging: bool) -> f64 {
     if !val.is_finite() {
         return 0.5;
@@ -262,19 +295,17 @@ pub fn quantize_t(t: f64, steps: usize) -> f64 {
 }
 
 pub fn cell_color(t: f64, cfg: &HeatmapConfig) -> u32 {
-    if cfg.discrete_steps > 0 && !cfg.palette.is_empty() {
-        let s = cfg.discrete_steps.max(2);
-        let bin = ((t * s as f64).floor() as usize).min(s - 1);
-        return palette_color(cfg.palette, bin);
-    }
     let qt = quantize_t(t, cfg.discrete_steps);
+    if cfg.discrete_steps > 0 && !cfg.palette.is_empty() {
+        return palette_ramp(cfg.palette, qt);
+    }
     if !cfg.colorscale.is_empty() {
         return colorscale_color(cfg.colorscale, qt);
     }
     if cfg.viridis {
         return viridis_color(qt);
     }
-    if cfg.diverging {
+    if cfg.diverging && !cfg.custom_colors {
         return colorscale_color("rdbu_r", qt);
     }
     lerp_color(qt, cfg.color_low, cfg.color_mid, cfg.color_high)
@@ -344,7 +375,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
         return String::new();
     }
     let data = &cfg.flat_matrix[..n_rows * n_cols];
-    let (vmin, vmax) = finite_minmax(data);
+    let (vmin, vmax) = value_range(data, cfg);
 
     let pad_left: i32 = 100 + cfg.extra_pad_left;
     let pad_top: i32 = 88 + cfg.extra_pad_top;
@@ -394,7 +425,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
     push_b(&mut buf, b"\">");
     push_b(
         &mut buf,
-        b"<rect width=\"100%\" height=\"100%\" fill=\"#f8f9fa\"/>",
+        b"<rect class=\"sp-bg\" width=\"100%\" height=\"100%\" fill=\"#f8f9fa\"/>",
     );
 
     if !cfg.title.is_empty() {
@@ -470,10 +501,9 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
             if cfg.smooth {
                 push_b(&mut buf, b"\" stroke=\"none\"/>");
             } else {
-                push_b(
-                    &mut buf,
-                    b"\" rx=\"2\" stroke=\"#e2e8f0\" stroke-width=\"0.4\"/>",
-                );
+                push_b(&mut buf, b"\" rx=\"2\" stroke=\"#");
+                buf.extend_from_slice(&hex6(cfg.border_color.unwrap_or(0xe2e8f0)));
+                push_b(&mut buf, b"\" stroke-width=\"0.4\"/>");
             }
 
             let show = cfg.show_values || cfg.annotate;
@@ -494,7 +524,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
                 push_b(&mut buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"");
                 buf.extend_from_slice(text_col);
                 push_b(&mut buf, b"\">");
-                push_f2(&mut buf, val);
+                push_value(&mut buf, val, cfg.value_decimals);
                 push_b(&mut buf, b"</text>");
             }
             idx += 1;
@@ -565,6 +595,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
     }
 
     if !cfg.categorical {
+        push_b(&mut buf, b"<g class=\"sp-leg-grp sp-cbar\">");
         let n_steps = if cfg.discrete_steps > 0 {
             cfg.discrete_steps.max(2)
         } else {
@@ -632,7 +663,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
                 push_b(&mut buf, b"\" y=\"");
                 push_i(&mut buf, ty + 3);
                 push_b(&mut buf, b"\" text-anchor=\"start\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#475569\" class=\"sp-yt\">");
-                push_f2(&mut buf, v);
+                push_value(&mut buf, v, cfg.value_decimals);
                 push_b(&mut buf, b"</text>");
             }
             if cfg.log_scale {
@@ -675,7 +706,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
                 push_b(&mut buf, b"\" y=\"");
                 push_i(&mut buf, label_y);
                 buf.extend_from_slice(label_static);
-                push_f2(&mut buf, lv);
+                push_value(&mut buf, lv, cfg.value_decimals);
                 push_b(&mut buf, b"</text>");
             }
             if cfg.log_scale {
@@ -686,6 +717,7 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
                 push_b(&mut buf, b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#6366f1\" font-weight=\"700\">log scale</text>");
             }
         }
+        push_b(&mut buf, b"</g>");
     }
 
     push_b(&mut buf, b"</svg>");
