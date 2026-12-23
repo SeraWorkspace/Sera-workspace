@@ -103,3 +103,7 @@ docx-rs = ["dep:docx-rs"]
 lto = "thin"
 codegen-units = 1
 opt-level = 3
+
+[[bench]]
+name = "chart_build"
+harness = false
