@@ -155,6 +155,7 @@ The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` i
 | `SERA_AUDIT_SCALED=0` | skip the 1k/100k/1M runs, demo data only (fast) |
 | `SERA_AUDIT_OUT=dir` | where `report.json`/`report.md` go |
 | `SERA_AUDIT_BLESS=1` | rewrite `tests/audit/known.json` with the current failures |
+| `SERA_AUDIT_GATE_TIME=1` | also fail on `gen_ms.*` budgets (off by default: timings depend on the machine) |
 
 Rules:
 
@@ -169,7 +170,10 @@ Rules:
   with the documentation that publishes that claim.
 
 The `Chart audit` workflow runs this on Linux and Windows for every pull request, uploads the
-report as an artifact, and fails on any new failure. Its `zero-cost` job checks that a release
+report as an artifact, and fails on any new failure. Timing budgets (`gen_ms.*`) are always
+measured and reported, but they only gate the run with `SERA_AUDIT_GATE_TIME=1`, because shared
+CI runners are too noisy for a millisecond budget; check them on your own machine with a release
+build before you open the pull request. Its `zero-cost` job checks that a release
 build without the feature contains no audit code. See
 [ARCHITECTURE.md § 9](ARCHITECTURE.md#9-the-chart-audit-audit-feature) for how the probes work.
 
