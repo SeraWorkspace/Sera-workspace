@@ -1191,7 +1191,7 @@ fn collect_series_colors(html: &str) -> Vec<(usize, String)> {
 }
 
 pub(crate) fn apply_palette(html: String, colors: &[u32]) -> String {
-    if colors.is_empty() {
+    if colors.is_empty() || html.contains("data-sp-scale=\"seq\"") {
         return html;
     }
     let pairs = collect_series_colors(&html);
