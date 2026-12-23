@@ -422,7 +422,11 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
     push_i(&mut buf, svg_w);
     push_b(&mut buf, b" ");
     push_i(&mut buf, svg_h);
-    push_b(&mut buf, b"\">");
+    if cfg.categorical {
+        push_b(&mut buf, b"\">");
+    } else {
+        push_b(&mut buf, b"\" data-sp-scale=\"seq\">");
+    }
     push_b(
         &mut buf,
         b"<rect class=\"sp-bg\" width=\"100%\" height=\"100%\" fill=\"#f8f9fa\"/>",
