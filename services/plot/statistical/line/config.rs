@@ -45,6 +45,15 @@ pub struct LineConfig<'a> {
     pub pace_behind_color: u32,
 }
 
+impl<'a> LineConfig<'a> {
+    pub fn solo_color(&self) -> u32 {
+        match self.color_hex {
+            0 => self.palette.first().copied().unwrap_or(0x636EFA),
+            c => c,
+        }
+    }
+}
+
 impl<'a> Default for LineConfig<'a> {
     fn default() -> Self {
         Self {
