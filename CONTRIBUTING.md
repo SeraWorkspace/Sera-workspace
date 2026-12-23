@@ -151,11 +151,12 @@ The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` i
 
 | Variable | Effect |
 |---|---|
-| `SERA_AUDIT_ONLY=bar,pie` | audit only these families (demo, scaled and decimation runs, no contracts) |
+| `SERA_AUDIT_ONLY=bar,pie` | audit only these families (demo, scaled, decimation and their contracts) |
 | `SERA_AUDIT_SCALED=0` | skip the 1k/100k/1M runs, demo data only (fast) |
 | `SERA_AUDIT_OUT=dir` | where `report.json`/`report.md` go |
 | `SERA_AUDIT_BLESS=1` | rewrite `tests/audit/known.json` with the current failures |
 | `SERA_AUDIT_GATE_TIME=1` | also fail on `gen_ms.*` budgets (off by default: timings depend on the machine) |
+| `SERA_AUDIT_MEM_MB=2048` | memory cap of each isolated scaled case; a case above it is killed and reported as a failure |
 | `SERA_AUDIT_TRACE=1` | print each family and case to stderr as it runs, to find the case a crash or a killed run stopped on |
 
 Rules:
