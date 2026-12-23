@@ -26,6 +26,36 @@ fn stretch(items: &[Value], n: usize) -> Vec<Value> {
     (0..n).map(|i| stretch_item(&items[i % len], i, i / len)).collect()
 }
 
+fn stretch_rows(items: &[Value], n: usize) -> Vec<Value> {
+    let len = items.len().max(1);
+    (0..n)
+        .map(|i| match &items[i % len] {
+            Value::Array(row) => Value::Array(row.iter().map(|x| stretch_item(x, i, 0)).collect()),
+            other => stretch_item(other, i, i / len),
+        })
+        .collect()
+}
+
+fn rows_of(items: &[Value], width: usize) -> bool {
+    !items.is_empty() && items.iter().all(|x| x.as_array().is_some_and(|a| a.len() == width))
+}
+
+fn scaled_records(obj: &mut Map<String, Value>, n: usize) -> Option<bool> {
+    let width = obj.get("axes").and_then(Value::as_array).map(Vec::len)?;
+    let rows = obj.values().find_map(|v| v.as_array().filter(|a| rows_of(a, width)).map(Vec::len))?;
+    let mut grew = false;
+    for (k, v) in obj.iter_mut() {
+        let Value::Array(items) = v else {
+            continue;
+        };
+        if k != "axes" && (rows_of(items, width) || items.len() == rows) {
+            *items = stretch_rows(items, n);
+            grew = true;
+        }
+    }
+    Some(grew)
+}
+
 fn numeric(items: &[Value]) -> bool {
     items.iter().all(|v| v.is_number())
 }
@@ -49,6 +79,9 @@ pub fn scaled(json: &str, n: usize) -> Option<String> {
     let Value::Object(mut obj) = serde_json::from_str::<Value>(json).ok()? else {
         return None;
     };
+    if let Some(grew) = scaled_records(&mut obj, n) {
+        return grew.then(|| Value::Object(obj).to_string());
+    }
     let primary = primary_len(&obj);
     let nested = |items: &[Value]| !items.is_empty() && items.iter().all(|x| x.as_array().is_some_and(|a| a.len() >= 2 && numeric(a)));
     let groups: Vec<usize> = obj
@@ -100,6 +133,25 @@ mod tests {
         let v: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["series"][0].as_array().unwrap().len(), 7);
         assert_eq!(v["series"][1].as_array().unwrap().len(), 7);
+    }
+
+    #[test]
+    fn records_over_named_axes_grow_in_rows_and_keep_their_axes() {
+        let out = scaled(r#"{"axes":["a","b","c","d"],"series":[[1,2,3,4],[5,6,7,8],[9,1,2,3]],"series_names":["x","y","z"]}"#, 10).unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["axes"].as_array().unwrap().len(), 4);
+        assert_eq!(v["series"].as_array().unwrap().len(), 10);
+        assert!(v["series"].as_array().unwrap().iter().all(|r| r.as_array().unwrap().len() == 4));
+        assert_eq!(v["series_names"].as_array().unwrap().len(), 10);
+    }
+
+    #[test]
+    fn categorical_records_keep_their_categories_when_they_grow() {
+        let out = scaled(r#"{"axes":["g","s"],"category_series":[["M","No"],["F","Yes"]]}"#, 5).unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        let rows = v["category_series"].as_array().unwrap();
+        assert_eq!(rows.len(), 5);
+        assert_eq!(rows[4], serde_json::json!(["M", "No"]));
     }
 
     #[test]
