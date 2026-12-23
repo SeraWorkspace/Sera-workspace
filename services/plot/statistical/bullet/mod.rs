@@ -45,6 +45,7 @@ pub fn build(input: &str) -> String {
     let ranges = o.ranges.clone().unwrap_or_default();
     let comparisons = o.comparisons.clone().unwrap_or_default();
     let hover = o.hj();
+    let palette = o.pal();
     let html = render_bullet_html(&BulletConfig {
         variant,
         title,
@@ -54,6 +55,7 @@ pub fn build(input: &str) -> String {
         max_vals: &max_vals,
         ranges: &ranges,
         comparisons: &comparisons,
+        palette: &palette,
         width: o.w(800),
         height: o.h(300),
         hover: &hover,
