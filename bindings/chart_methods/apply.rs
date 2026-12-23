@@ -676,7 +676,7 @@ pub(crate) fn apply_subtitle(html: String, text: &str) -> String {
 
 pub(crate) fn apply_shadow(html: String, blur: i32, color: &str) -> String {
     let css = format!(
-        "<style>body>:first-child{{box-shadow:0 {}px {}px -8px {} !important}}</style></head>",
+        "<meta name=\"sp-shadow\" content=\"0 {0}px {1}px -8px {2}\"><style>[id^='spp'],.c3w{{box-shadow:0 {0}px {1}px -8px {2} !important}}</style></head>",
         blur / 2,
         blur,
         color
