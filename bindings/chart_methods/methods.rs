@@ -413,7 +413,11 @@ impl Chart {
     )]
     #[sera_sig(name)]
     pub fn font(&self, name: &str) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg text,body{{font-family:'{}',system-ui,sans-serif!important}}</style></head>", name)))
+        let family = match name.contains(',') || name.contains('\'') || name.contains('"') {
+            true => name.replace('"', "'"),
+            false => format!("'{name}'"),
+        };
+        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg text,body{{font-family:{family},system-ui,sans-serif!important}}</style></head>")))
     }
 
     #[sera_doc(
@@ -3372,5 +3376,16 @@ mod diff_tests {
         let other: serde_json::Value = serde_json::from_str(&a.diff(&chart("<svg><rect width=\"9\"/></svg>"))).unwrap();
         assert_eq!(other["identical"], false);
         assert!(other["similarity"].as_f64().unwrap() < 1.0);
+    }
+}
+
+#[cfg(test)]
+mod font_family_tests {
+    #[test]
+    fn font_quotes_a_single_family_and_keeps_a_stack_as_written() {
+        let one = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.font("Georgia").html;
+        assert!(one.contains("font-family:'Georgia',system-ui,sans-serif!important"));
+        let stack = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.font("Inter, 'Segoe UI', Arial").html;
+        assert!(stack.contains("font-family:Inter, 'Segoe UI', Arial,system-ui,sans-serif!important"), "a font stack must stay valid CSS: {stack}");
     }
 }
