@@ -73,8 +73,8 @@ impl Chart {
         param(
             name = "labels",
             ty = "list[str] | None",
-            en = "Optional label shown next to the slider for each frame.",
-            fr = "Etiquette optionnelle affichee pres du slider pour chaque frame."
+            en = "Optional label shown next to the slider for each frame. Default: None.",
+            fr = "Etiquette optionnelle affichee pres du slider pour chaque frame. Défaut : None."
         )
     )]
     #[sera_sig(frames, speed_ms = 600, labels = None)]
@@ -137,8 +137,8 @@ impl Chart {
         param(
             name = "label",
             ty = "str | None",
-            en = "Optional right-axis label.",
-            fr = "Etiquette optionnelle pour l'axe droit."
+            en = "Optional right-axis label. Default: None.",
+            fr = "Etiquette optionnelle pour l'axe droit. Défaut : None."
         )
     )]
     #[sera_sig(values, color = None, label = None)]
