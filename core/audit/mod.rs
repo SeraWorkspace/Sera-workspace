@@ -32,18 +32,18 @@ pub fn case(args: &[String]) -> Option<String> {
     let variant = args.get(at + 2)?;
     let n: usize = args.get(at + 3)?.parse().ok()?;
     let max_points: usize = args.get(at + 4).and_then(|m| m.parse().ok()).unwrap_or(0);
+    runner::quiet_panics();
     let f = catalog::families().into_iter().find(|f| &f.name == family)?;
-    let sample = runner::scaled_case(&f, variant, n, (max_points > 0).then_some(max_points))?;
-    serde_json::to_string(&sample).ok()
+    match runner::scaled_case(&f, variant, n, (max_points > 0).then_some(max_points)) {
+        Ok(sample) => serde_json::to_string(&sample).ok(),
+        Err(e) => Some(format!("!{}", e.replace('\n', " "))),
+    }
 }
 
-fn measure(plan: &Plan, f: &Family, variant: &str, n: usize, max_points: usize, secs: u64) -> (Option<Sample>, Option<String>) {
+fn measure(plan: &Plan, f: &Family, variant: &str, n: usize, max_points: usize, secs: u64) -> Result<Option<Sample>, String> {
     match plan.isolate {
-        Some(exe) => match Isolate(exe, Duration::from_secs(secs)).run(&case_args(&f.name, variant, n, max_points)) {
-            Ok(s) => (Some(s), None),
-            Err(e) => (None, Some(e)),
-        },
-        None => (runner::scaled_case(f, variant, n, (max_points > 0).then_some(max_points)), None),
+        Some(exe) => Isolate(exe, Duration::from_secs(secs)).run(&case_args(&f.name, variant, n, max_points)),
+        None => runner::scaled_case(f, variant, n, (max_points > 0).then_some(max_points)),
     }
 }
 
@@ -56,12 +56,15 @@ fn scaled(plan: &Plan, families: &[Family], outcomes: &mut Vec<Outcome>) {
                 if !runner::in_scope(f, &v.key, scope) || exhausted.contains(&f.name) {
                     continue;
                 }
-                let (sample, failure) = measure(plan, f, &v.key, n, 0, secs);
-                let o = runner::judge_scaled(f, &v.key, tier, sample.as_ref(), failure);
-                if sample.is_none() && runner::in_scope(f, &v.key, runner::Scope::Defaults) {
+                let result = match measure(plan, f, &v.key, n, 0, secs) {
+                    Ok(Some(sample)) => Ok(sample),
+                    Ok(None) => continue,
+                    Err(e) => Err(e),
+                };
+                if result.is_err() && runner::in_scope(f, &v.key, runner::Scope::Defaults) {
                     exhausted.push(f.name.clone());
                 }
-                outcomes.push(o);
+                outcomes.push(runner::judge_scaled(f, &v.key, tier, &result));
             }
         }
     }
@@ -69,13 +72,14 @@ fn scaled(plan: &Plan, families: &[Family], outcomes: &mut Vec<Outcome>) {
         let Some(v) = f.default_variant().filter(|v| v.demo.is_some()) else {
             continue;
         };
-        let (small, _) = measure(plan, f, &v.key, 1_000, 0, 20);
-        let (big, _) = measure(plan, f, &v.key, 100_000, 1_000, 60);
+        let small = measure(plan, f, &v.key, 1_000, 0, 20).ok().flatten();
+        let big = measure(plan, f, &v.key, 100_000, 1_000, 60).ok().flatten();
         outcomes.extend(runner::judge_decimation(f, &v.key, small.as_ref(), big.as_ref()));
     }
 }
 
 pub fn audit(plan: &Plan) -> report::Report {
+    runner::quiet_panics();
     let families: Vec<Family> = catalog::families()
         .into_iter()
         .filter(|f| plan.only.is_empty() || plan.only.contains(&f.name))
