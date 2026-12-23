@@ -993,7 +993,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn set_margin(&self, px: i32) -> Chart {
-        let css = format!("<style>body{{padding:{px}px!important;box-sizing:border-box}}[id^='spp'],.c3w{{margin:{px}px!important}}</style></head>");
+        let css = format!("<style>body{{padding:{px}px!important;box-sizing:border-box}}.c3w{{margin:{px}px!important}}</style></head>");
         let gap_ratio = ((px as f64) / 80.0).clamp(0.0, 0.7);
         let mut snippet = String::new();
         snippet.push_str("<script>window.__sp_margin_px__=");
@@ -3381,6 +3381,13 @@ mod diff_tests {
 
 #[cfg(test)]
 mod font_family_tests {
+    #[test]
+    fn set_margin_adds_the_margin_once_around_a_2d_chart() {
+        let html = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.set_margin(40).html;
+        assert!(html.contains("body{padding:40px!important;box-sizing:border-box}"));
+        assert!(!html.contains("[id^='spp'],.c3w{margin:40px"), "the card must not add a second margin on top of the body padding");
+    }
+
     #[test]
     fn font_quotes_a_single_family_and_keeps_a_stack_as_written() {
         let one = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.font("Georgia").html;
