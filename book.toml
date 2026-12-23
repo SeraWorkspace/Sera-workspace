@@ -1,12 +1,13 @@
 [book]
 title = "SeraPlot Documentation"
 authors = ["SeraPlot Team"]
-description = "High-performance data visualization — Rust/Python"
+description = "SeraPlot official documentation: a Rust-native charting engine for Python, JavaScript/WebAssembly, C#, Java and C++, with 60+ chart families, 3D charts, maps and live Pulse charts."
 src = "docs"
 language = "en"
 
 [output.html]
 default-theme = "rust"
+site-url = "/Sera-workspace/"
 preferred-dark-theme = "navy"
 theme = "docs/theme"
 additional-css = ["docs/theme/css/core/custom.css", "docs/theme/css/chart-tabs.css", "docs/theme/css/pages/support.css", "docs/theme/css/pages/themes.css", "docs/theme/css/pages/showcase.css", "docs/theme/css/pages/chart-methods.css", "docs/theme/css/pages/playground.css", "docs/theme/css/pages/vscode.css", "docs/theme/css/pages/composition.css", "docs/theme/css/pages/code-viewer.css"]
