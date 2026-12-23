@@ -83,9 +83,11 @@
     return fx.badge(d.name);
   }
 
+  var NOTEBOOK_CATEGORIES = { chart_method: true, config: true, theme: true };
+
   function renderNotebookButton(d, l) {
     var nb = window.SeraPlotMethodNotebooks;
-    if (d.category !== "chart_method" || !nb) return "";
+    if (!NOTEBOOK_CATEGORIES[d.category] || !nb) return "";
     return nb.button(d.name, l);
   }
 
