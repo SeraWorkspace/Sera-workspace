@@ -78,7 +78,7 @@ plt.savefig("chart.png")</code></pre></div>
 
 ## Why SeraPlot?
 
-**Fun facts, independently verified** — full raw data and the scripts to reproduce every one of them live in [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks):
+**Fun facts, independently verified** — full raw data and the scripts to reproduce every one of them live in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks):
 
 - A dashboard that builds 500 bar charts in a row finishes before Matplotlib has drawn its 30th — Matplotlib didn't complete a single 500-build sustained loop on categorical charts within a 90-second cap, in any of 3 tested environments.
 - One `pip install seraplot` replaces Matplotlib + Plotly + Dash + Streamlit + Seaborn and part of scikit-learn — one engine, zero runtime dependencies, no CDN, no backend.
@@ -105,13 +105,13 @@ An earlier version of this section timed SeraPlot's in-memory HTML string agains
 | 10,000 files written to disk | **~1.9 s** | ~6.4 min | ~8.9 min |
 | 100,000 files written to disk | **~19 s** | ~64 min | ~89 min |
 
-SeraPlot is ~204x faster than Plotly and ~285x faster than Matplotlib at this exact, apples-to-apples task -- see the full breakdown, every environment tested separately, and the raw per-trial data in [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks).
+SeraPlot is ~204x faster than Plotly and ~285x faster than Matplotlib at this exact, apples-to-apples task -- see the full breakdown, every environment tested separately, and the raw per-trial data in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).
 
 ---
 
 ## Render core speed
 
-**Benchmark: 10,548 cold-process trials + 1,620 warm-loop sweeps (810,000 chart builds), 6 chart types, 6 sizes (10 to 1,000,000), 3 Docker resource tiers, against Plotly and Matplotlib. Full pipeline timed end to end — import, build, and HTML serialization, for every tool, on the same footing. Raw CSVs, environment specs, and the scripts to reproduce every number below are checked into [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks).**
+**Benchmark: 10,548 cold-process trials + 1,620 warm-loop sweeps (810,000 chart builds), 6 chart types, 6 sizes (10 to 1,000,000), 3 Docker resource tiers, against Plotly and Matplotlib. Full pipeline timed end to end — import, build, and HTML serialization, for every tool, on the same footing. Raw CSVs, environment specs, and the scripts to reproduce every number below are checked into [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).**
 
 <iframe src="../previews/bench-cold-speed.html?v=20261129c" style="width:100%;height:480px;border:none;border-top:1px solid #334155"></iframe>
 
@@ -124,7 +124,7 @@ SeraPlot is ~204x faster than Plotly and ~285x faster than Matplotlib at this ex
 | Pie | **13.3×** [1.1×–20.4×] | **71×** [39×–187×] |
 | Box Plot | **7.9×** [0.8×–15.3×] | **23×** [0.35×–50×] |
 
-Median per-cell ratio (chart type × size × resource tier), with the full min-max range shown so the spread isn't hidden — one fresh process per call. In a long-running process that builds many charts in a row (a dashboard, an app), import cost is paid once and the gap widens further — on categorical charts specifically, Matplotlib didn't finish the warm-loop sweep at all within its timeout, which is where "thousands of times faster" comes from. Full breakdown, methodology, and reproduction instructions in [`tools/benchmarks/README.md`](https://github.com/feur25/Sera/blob/main/tools/benchmarks/README.md).
+Median per-cell ratio (chart type × size × resource tier), with the full min-max range shown so the spread isn't hidden — one fresh process per call. In a long-running process that builds many charts in a row (a dashboard, an app), import cost is paid once and the gap widens further — on categorical charts specifically, Matplotlib didn't finish the warm-loop sweep at all within its timeout, which is where "thousands of times faster" comes from. Full breakdown, methodology, and reproduction instructions in [`tools/benchmarks/README.md`](https://github.com/SeraWorkspace/Sera-workspace/blob/main/tools/benchmarks/README.md).
 
 ---
 
@@ -149,7 +149,7 @@ The third tab is easy to misread as "who's best" -- it isn't. It shows each tool
 
 The fourth tab breaks the median down by resource tier instead of hiding the three Docker environments behind one blended number. SeraPlot's advantage doesn't shrink on weaker hardware -- it's actually *wider*: 421x faster than Matplotlib on the 1-CPU/512MB tier, versus 223x on the 3-CPU/3GB tier (Plotly: 286x down to 214x). Every environment's own CSV is in the repo, nothing is aggregated away in the raw data.
 
-Raw data and reproduction script in [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks).
+Raw data and reproduction script in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).
 
 ---
 
@@ -170,7 +170,7 @@ Building a file fast doesn't mean a browser displays it fast. This scenario, pro
 | Pan (drag) | 217 ms | 433 ms | 2.0x |
 | JS heap after load+interaction | 1.85 MB | 25.6 MB | 13.8x |
 
-Zoom is reported as a genuine tie, not rounded into a win -- both renderers keep up with the input at this point count. Pan and the page-weight metrics show a real, repeatable gap. Full methodology (First Contentful Paint read from the browser's own Performance API, memory via the Chrome DevTools Protocol, synthetic wheel/drag events settled to the next animation frame) and raw per-trial data in [`tools/benchmarks/interactive/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks/interactive).
+Zoom is reported as a genuine tie, not rounded into a win -- both renderers keep up with the input at this point count. Pan and the page-weight metrics show a real, repeatable gap. Full methodology (First Contentful Paint read from the browser's own Performance API, memory via the Chrome DevTools Protocol, synthetic wheel/drag events settled to the next animation frame) and raw per-trial data in [`tools/benchmarks/interactive/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks/interactive).
 
 ---
 
@@ -397,7 +397,7 @@ plt.savefig("chart.png")</code></pre></div>
 
 ## Pourquoi SeraPlot ?
 
-**Fun facts, vérifiés indépendamment** — données brutes et scripts de reproduction complets dans [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks) :
+**Fun facts, vérifiés indépendamment** — données brutes et scripts de reproduction complets dans [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks) :
 
 - Un dashboard qui construit 500 graphiques en barres d'affilée a terminé avant que Matplotlib n'ait dessiné le 30e — Matplotlib n'a jamais terminé une seule boucle soutenue de 500 constructions sur des graphiques catégoriels dans les 90 secondes imparties, dans aucun des 3 environnements testés.
 - Un seul `pip install seraplot` remplace Matplotlib + Plotly + Dash + Streamlit + Seaborn et une partie de scikit-learn — un seul moteur, zéro dépendance d'exécution, pas de CDN, pas de backend.
@@ -424,13 +424,13 @@ Une version precedente de cette section chronometrait la chaine HTML en memoire 
 | 10 000 fichiers ecrits sur disque | **~1,9 s** | ~6,4 min | ~8,9 min |
 | 100 000 fichiers ecrits sur disque | **~19 s** | ~64 min | ~89 min |
 
-SeraPlot est ~204x plus rapide que Plotly et ~285x plus rapide que Matplotlib sur cette tache exacte, comparable point par point -- detail complet, chaque environnement teste separement, et donnees brutes par essai dans [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks).
+SeraPlot est ~204x plus rapide que Plotly et ~285x plus rapide que Matplotlib sur cette tache exacte, comparable point par point -- detail complet, chaque environnement teste separement, et donnees brutes par essai dans [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).
 
 ---
 
 ## Vitesse du moteur de rendu
 
-**Benchmark : 10 548 essais a froid + 1 620 boucles chaudes (810 000 graphiques construits), 6 types de graphique, 6 tailles (10 a 1 000 000), 3 paliers de ressources Docker, face a Plotly et Matplotlib. Pipeline complet chronometre de bout en bout — import, construction et serialisation HTML, pour chaque outil, sur un pied d'egalite. CSV bruts, specs d'environnement et scripts de reproduction dans [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks).**
+**Benchmark : 10 548 essais a froid + 1 620 boucles chaudes (810 000 graphiques construits), 6 types de graphique, 6 tailles (10 a 1 000 000), 3 paliers de ressources Docker, face a Plotly et Matplotlib. Pipeline complet chronometre de bout en bout — import, construction et serialisation HTML, pour chaque outil, sur un pied d'egalite. CSV bruts, specs d'environnement et scripts de reproduction dans [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).**
 
 <iframe src="../previews/bench-cold-speed.html?v=20261129c" style="width:100%;height:480px;border:none;border-top:1px solid #334155"></iframe>
 
@@ -443,7 +443,7 @@ SeraPlot est ~204x plus rapide que Plotly et ~285x plus rapide que Matplotlib su
 | Camembert | **13,3×** [1,1×–20,4×] | **71×** [39×–187×] |
 | Boîte à moustaches | **7,9×** [0,8×–15,3×] | **23×** [0,35×–50×] |
 
-Mediane du ratio par cellule (type de graphique × taille × palier de ressources), plage min-max affichee pour ne pas cacher la dispersion — un process neuf par appel. Dans un process qui construit beaucoup de graphiques d'affilee (un dashboard, une appli), le cout d'import n'est paye qu'une fois et l'ecart se creuse encore — sur les graphiques categoriels specifiquement, Matplotlib n'a meme pas termine le sweep chaud dans son delai, d'ou le "des milliers de fois plus rapide". Detail complet, methodologie et instructions de reproduction dans [`tools/benchmarks/README.md`](https://github.com/feur25/Sera/blob/main/tools/benchmarks/README.md).
+Mediane du ratio par cellule (type de graphique × taille × palier de ressources), plage min-max affichee pour ne pas cacher la dispersion — un process neuf par appel. Dans un process qui construit beaucoup de graphiques d'affilee (un dashboard, une appli), le cout d'import n'est paye qu'une fois et l'ecart se creuse encore — sur les graphiques categoriels specifiquement, Matplotlib n'a meme pas termine le sweep chaud dans son delai, d'ou le "des milliers de fois plus rapide". Detail complet, methodologie et instructions de reproduction dans [`tools/benchmarks/README.md`](https://github.com/SeraWorkspace/Sera-workspace/blob/main/tools/benchmarks/README.md).
 
 ---
 
@@ -468,7 +468,7 @@ Le troisieme onglet se lit facilement a l'envers si on y cherche "qui est le mei
 
 Le quatrieme onglet decompose la mediane par palier de ressources plutot que de cacher les trois environnements Docker derriere un seul chiffre mélangé. L'avantage de SeraPlot ne retrecit pas sur du materiel plus faible -- il est au contraire *plus large* : 421x plus rapide que Matplotlib sur le palier 1 CPU/512 Mo, contre 223x sur le palier 3 CPU/3 Go (Plotly : 286x jusqu'a 214x). Le CSV propre a chaque environnement est dans le depot, rien n'est agrege dans les donnees brutes.
 
-Donnees brutes et script de reproduction dans [`tools/benchmarks/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks).
+Donnees brutes et script de reproduction dans [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).
 
 ---
 
@@ -489,7 +489,7 @@ Graphique de nuage de points interactif a 100 000 points, donnees identiques pou
 | Deplacement (glisser) | 217 ms | 433 ms | 2,0x |
 | Tas memoire JS apres chargement+interaction | 1,85 Mo | 25,6 Mo | 13,8x |
 
-Le zoom est rapporte comme une vraie egalite, pas arrondi en victoire -- les deux moteurs suivent l'entree utilisateur a ce nombre de points. Le deplacement et les metriques de poids de page montrent un ecart reel et reproductible. Methodologie complete (First Contentful Paint lu depuis l'API Performance du navigateur, memoire via le Chrome DevTools Protocol, evenements de molette/glisser synthetiques stabilises jusqu'a la prochaine frame d'animation) et donnees brutes par essai dans [`tools/benchmarks/interactive/`](https://github.com/feur25/Sera/tree/main/tools/benchmarks/interactive).
+Le zoom est rapporte comme une vraie egalite, pas arrondi en victoire -- les deux moteurs suivent l'entree utilisateur a ce nombre de points. Le deplacement et les metriques de poids de page montrent un ecart reel et reproductible. Methodologie complete (First Contentful Paint lu depuis l'API Performance du navigateur, memoire via le Chrome DevTools Protocol, evenements de molette/glisser synthetiques stabilises jusqu'a la prochaine frame d'animation) et donnees brutes par essai dans [`tools/benchmarks/interactive/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks/interactive).
 
 ---
 
