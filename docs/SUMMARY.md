@@ -208,6 +208,7 @@
 # Tooling
 
 - [VS Code Extension](tooling/vscode.md)
+- [Sera Desktop](tooling/desktop.md)
 
 ---
 
