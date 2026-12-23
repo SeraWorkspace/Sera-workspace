@@ -40,7 +40,14 @@ pub fn case(args: &[String]) -> Option<String> {
     }
 }
 
+fn trace(family: &str, variant: &str, tier: &str) {
+    if std::env::var("SERA_AUDIT_TRACE").is_ok_and(|v| v == "1") {
+        eprintln!("audit: {family}/{variant} {tier}");
+    }
+}
+
 fn measure(plan: &Plan, f: &Family, variant: &str, n: usize, max_points: usize, secs: u64) -> Result<Option<Sample>, String> {
+    trace(&f.name, variant, &format!("{n}/{max_points}"));
     match plan.isolate {
         Some(exe) => Isolate(exe, Duration::from_secs(secs)).run(&case_args(&f.name, variant, n, max_points)),
         None => runner::scaled_case(f, variant, n, (max_points > 0).then_some(max_points)),
@@ -84,7 +91,14 @@ pub fn audit(plan: &Plan) -> report::Report {
         .into_iter()
         .filter(|f| plan.only.is_empty() || plan.only.contains(&f.name))
         .collect();
-    let mut outcomes: Vec<Outcome> = families.iter().flat_map(runner::demo).map(|(o, _)| o).collect();
+    let mut outcomes: Vec<Outcome> = families
+        .iter()
+        .flat_map(|f| {
+            trace(&f.name, "*", "demo");
+            runner::demo(f)
+        })
+        .map(|(o, _)| o)
+        .collect();
     if plan.scaled {
         scaled(plan, &families, &mut outcomes);
     }
