@@ -43,6 +43,7 @@ jobs:
         shell: bash
         env:
           SERA_AUDIT_OUT: ${{ github.workspace }}/audit-report
+          SERA_AUDIT_TRACE: "1"
         run: cargo test --release --no-default-features --features ${{ env.AUDIT_FEATURES }} --test audit
 
       - name: Publish the summary
