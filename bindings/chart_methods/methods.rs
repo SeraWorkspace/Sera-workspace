@@ -1640,10 +1640,10 @@ impl Chart {
 
     #[sera_doc(
         category = "chart_method",
-        aliases("compare"),
+        aliases("svg_diff"),
         file = "charts/chart.md",
-        en = "Returns a textual diff between this chart's HTML and another chart's HTML.",
-        fr = "Retourne un diff textuel entre le HTML de ce graphique et celui d'un autre graphique.",
+        en = "Compares this chart's SVG with another chart's SVG and returns a JSON summary: ok, identical, size_a, size_b, common_prefix and similarity (0 to 1).",
+        fr = "Compare le SVG de ce graphique avec celui d'un autre graphique et retourne un résumé JSON : ok, identical, size_a, size_b, common_prefix et similarity (de 0 à 1).",
         param(
             name = "other",
             ty = "Chart",
@@ -3332,5 +3332,26 @@ mod a11y_3d_tests {
         let out = chart.a11y("A Title", "A Description").html;
         assert!(out.contains("aria-label=\"A Title\""));
         assert!(out.contains("title=\"A Description\""));
+    }
+}
+
+#[cfg(test)]
+mod diff_tests {
+    use super::Chart;
+
+    fn chart(svg: &str) -> Chart {
+        Chart { html: format!("<html><body>{svg}</body></html>"), doc_str: "" }
+    }
+
+    #[test]
+    fn diff_returns_a_json_summary_of_the_two_svgs() {
+        let a = chart("<svg><rect width=\"4\"/></svg>");
+        let same: serde_json::Value = serde_json::from_str(&a.diff(&chart("<svg><rect width=\"4\"/></svg>"))).unwrap();
+        assert_eq!(same["ok"], true);
+        assert_eq!(same["identical"], true);
+        assert_eq!(same["similarity"], 1.0);
+        let other: serde_json::Value = serde_json::from_str(&a.diff(&chart("<svg><rect width=\"9\"/></svg>"))).unwrap();
+        assert_eq!(other["identical"], false);
+        assert!(other["similarity"].as_f64().unwrap() < 1.0);
     }
 }
