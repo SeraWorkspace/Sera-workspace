@@ -132,7 +132,7 @@ pub fn render(cfg: &CartogramConfig, glyph: Glyph) -> String {
                 }
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
-            svg.push_str(" Z\" fill=\"#141a24\" stroke=\"#242c3d\" stroke-width=\"0.3\"/>");
+            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
         }
     }
 
