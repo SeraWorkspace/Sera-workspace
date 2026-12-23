@@ -1,0 +1,364 @@
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+use super::catalog::{self, Family};
+use super::contracts;
+use super::metric::{judge, Verdict};
+use super::probe::{self, Record};
+use super::scale;
+use super::signature::{Backdrop, Renderer, Signature};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scope {
+    Variants,
+    Defaults,
+    Claims,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Tier(pub &'static str, pub usize, pub Scope, pub u64);
+
+pub const TIERS: [Tier; 3] = [
+    Tier("1k", 1_000, Scope::Variants, 20),
+    Tier("100k", 100_000, Scope::Defaults, 60),
+    Tier("1m", 1_000_000, Scope::Claims, 120),
+];
+
+pub const CLAIM_FAMILIES: [&str; 6] = ["bar", "line", "scatter", "histogram", "pie", "boxplot"];
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Check {
+    pub metric: &'static str,
+    pub value: f64,
+    pub verdict: Verdict,
+    pub note: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Outcome {
+    pub family: String,
+    pub variant: String,
+    pub tier: String,
+    pub renderer: Option<Renderer>,
+    pub ms: Option<f64>,
+    pub bytes: Option<usize>,
+    pub record: Option<RecordLite>,
+    pub checks: Vec<Check>,
+}
+
+impl Outcome {
+    fn new(family: &str, variant: &str, tier: &str) -> Self {
+        Outcome {
+            family: family.to_string(),
+            variant: variant.to_string(),
+            tier: tier.to_string(),
+            renderer: None,
+            ms: None,
+            bytes: None,
+            record: None,
+            checks: Vec::new(),
+        }
+    }
+
+    fn check(&mut self, metric: &'static str, value: f64, note: impl Into<String>) {
+        let verdict = judge(metric, value);
+        self.checks.push(Check { metric, value, verdict, note: note.into() });
+    }
+
+    fn holds(&mut self, metric: &'static str, ok: bool, note: impl Into<String>) {
+        self.check(metric, f64::from(u8::from(ok)), if ok { String::new() } else { note.into() });
+    }
+
+    pub fn worst(&self) -> Verdict {
+        self.checks.iter().map(|c| c.verdict).max().unwrap_or(Verdict::Pass)
+    }
+
+    pub fn key(&self, metric: &str) -> String {
+        format!("{}/{}/{}/{}", self.family, self.variant, self.tier, metric)
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Sample {
+    pub ms: f64,
+    pub record: RecordLite,
+    pub signature: Signature,
+    pub fingerprint: u64,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct RecordLite {
+    pub total_ms: f64,
+    pub phases_ms: Vec<(String, f64)>,
+    pub allocs: u64,
+    pub alloc_bytes: u64,
+    pub peak_bytes: u64,
+    pub output_bytes: usize,
+    pub sources: Vec<String>,
+}
+
+impl From<&Record> for RecordLite {
+    fn from(r: &Record) -> Self {
+        RecordLite {
+            total_ms: r.total_ms(),
+            phases_ms: probe::Phase::ALL
+                .iter()
+                .map(|p| (p.key().to_string(), r.phase_ms(*p)))
+                .filter(|(_, ms)| *ms > 0.0)
+                .collect(),
+            allocs: r.allocs,
+            alloc_bytes: r.alloc_bytes,
+            peak_bytes: r.peak_bytes,
+            output_bytes: r.output_bytes,
+            sources: r.sources.clone(),
+        }
+    }
+}
+
+fn fingerprint(html: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut digits = false;
+    for b in html.bytes() {
+        let d = b.is_ascii_digit();
+        if !(d && digits) {
+            (if d { b'0' } else { b }).hash(&mut h);
+        }
+        digits = d;
+    }
+    h.finish()
+}
+
+fn median(mut xs: Vec<f64>) -> f64 {
+    xs.sort_by(|a, b| a.total_cmp(b));
+    xs.get(xs.len() / 2).copied().unwrap_or(0.0)
+}
+
+pub fn sample(builder: &str, json: &str, runs: usize) -> Option<Sample> {
+    let entry = crate::bindings::fn_registry::find(builder)?;
+    let (mut html, mut record) = probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json));
+    let mut times = Vec::with_capacity(runs);
+    for _ in 0..runs {
+        let started = Instant::now();
+        let (out, rec) = probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json));
+        times.push(started.elapsed().as_secs_f64() * 1e3);
+        html = out;
+        record = rec;
+    }
+    let ms = if times.is_empty() { record.total_ms() } else { median(times) };
+    Some(Sample {
+        ms,
+        record: RecordLite::from(&record),
+        signature: Signature::of(&html),
+        fingerprint: fingerprint(&html),
+    })
+}
+
+fn kb_metric(kind: &str) -> &'static str {
+    match kind {
+        "3d" => "kb.demo.3d",
+        "map" => "kb.demo.map",
+        _ => "kb.demo.2d",
+    }
+}
+
+fn judge_markup(o: &mut Outcome, s: &Signature, strict: bool) {
+    o.holds("output.non_empty", s.renderer != Renderer::Empty, "builder returned an empty string");
+    if s.renderer == Renderer::Empty {
+        return;
+    }
+    let xml_ok = s.xml_error.is_none();
+    o.holds("xml.valid", xml_ok, s.xml_error.clone().unwrap_or_default());
+    o.holds("values.finite", s.non_finite.is_empty(), s.non_finite.join(","));
+    o.holds("self_contained", s.external_refs == 0, format!("{} external references", s.external_refs));
+    if !strict {
+        return;
+    }
+    o.holds("plot.area", s.plot_area, "zero-sized plot area");
+    if s.renderer == Renderer::Svg {
+        o.holds("marks.present", s.marks > 0, "no data-idx/data-series marks");
+        o.holds("marks.thickness", !s.degenerate(), format!("all {} rect marks are at most 2px thick", s.marks));
+        o.holds("a11y.role", s.a11y, "svg has no role or aria-label");
+    }
+    if !matches!(s.backdrop, Backdrop::NotApplicable) {
+        o.holds("backdrop.light", s.backdrop != Backdrop::Dark, "dark background under the default theme");
+        o.holds(
+            "backdrop.classed",
+            matches!(s.backdrop, Backdrop::Light | Backdrop::Dark),
+            format!("background is {:?}", s.backdrop),
+        );
+    }
+}
+
+pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
+    let mut out = Vec::new();
+    for v in &family.variants {
+        let mut o = Outcome::new(&family.name, &v.key, "demo");
+        o.holds("dispatch.resolves", family.resolved, format!("`{}` resolves to no builder", family.builder));
+        let Some(json) = v.demo.as_deref() else {
+            o.holds("demo.available", false, "no chart_demo kwargs for this variant");
+            out.push((o, 0));
+            continue;
+        };
+        o.holds("demo.available", true, "");
+        let Some(s) = sample(&family.builder, json, 3) else {
+            out.push((o, 0));
+            continue;
+        };
+        o.renderer = Some(s.signature.renderer);
+        o.ms = Some(s.ms);
+        o.bytes = Some(s.signature.bytes);
+        o.record = Some(s.record.clone());
+        o.check("gen_ms.demo", s.ms, "");
+        o.check(kb_metric(&family.kind), s.signature.bytes as f64 / 1024.0, "");
+        o.check("allocs.demo", s.record.allocs as f64, "");
+        judge_markup(&mut o, &s.signature, true);
+        out.push((o, s.fingerprint));
+    }
+    let default_print = family
+        .default_variant()
+        .and_then(|d| out.iter().find(|(o, _)| o.variant == d.key))
+        .map(|(_, p)| *p)
+        .unwrap_or(0);
+    let default_demo = family.default_variant().and_then(|d| d.demo.clone());
+    for (o, print) in out.iter_mut() {
+        let is_default = family.default_variant().is_some_and(|d| d.key == o.variant);
+        if is_default {
+            continue;
+        }
+        if *print != 0 && default_print != 0 {
+            o.holds("variant.distinct", *print != default_print, "renders exactly like the default variant");
+        }
+        if let Some(base) = default_demo.as_deref() {
+            let key = if catalog::is_scene_key(&o.variant) { "scene" } else { "variant" };
+            let json = scale::with(base, key, serde_json::Value::String(o.variant.clone()));
+            let named = sample(&family.builder, &json, 0).map(|s| s.signature.renderer != Renderer::Empty).unwrap_or(false);
+            o.holds("variant.by_name", named, format!("{key}=\"{}\" on the default demo data renders nothing", o.variant));
+        }
+    }
+    out
+}
+
+pub fn in_scope(family: &Family, variant: &str, scope: Scope) -> bool {
+    match scope {
+        Scope::Variants => true,
+        Scope::Defaults => family.default_variant().is_some_and(|d| d.key == variant),
+        Scope::Claims => {
+            CLAIM_FAMILIES.contains(&family.name.as_str()) && family.default_variant().is_some_and(|d| d.key == variant)
+        }
+    }
+}
+
+pub fn scaled_case(family: &Family, variant: &str, n: usize, max_points: Option<usize>) -> Option<Sample> {
+    let demo = family.variants.iter().find(|v| v.key == variant)?.demo.as_deref()?;
+    let json = scale::scaled(demo, n)?;
+    let json = match max_points {
+        Some(m) => scale::with(&json, "max_points", serde_json::json!(m)),
+        None => json,
+    };
+    let runs = match n {
+        0..=10_000 => 3,
+        _ => 1,
+    };
+    sample(&family.builder, &json, runs)
+}
+
+pub fn judge_scaled(family: &Family, variant: &str, tier: Tier, s: Option<&Sample>, failure: Option<String>) -> Outcome {
+    let Tier(name, n, _, _) = tier;
+    let mut o = Outcome::new(&family.name, variant, name);
+    let metric: &'static str = match name {
+        "1k" => "gen_ms.1k",
+        "100k" => "gen_ms.100k",
+        _ => "gen_ms.1m",
+    };
+    let Some(s) = s else {
+        o.check(metric, f64::INFINITY, failure.unwrap_or_else(|| "no scalable array in the demo kwargs".to_string()));
+        return o;
+    };
+    o.renderer = Some(s.signature.renderer);
+    o.ms = Some(s.ms);
+    o.bytes = Some(s.signature.bytes);
+    o.record = Some(s.record.clone());
+    o.check(metric, s.ms, "");
+    judge_markup(&mut o, &s.signature, false);
+    if n == 100_000 {
+        o.check("bytes_per_point.100k", s.signature.bytes as f64 / n as f64, "");
+        if let Some(threshold) = family.native_threshold {
+            o.holds(
+                "native.switch",
+                s.signature.renderer == Renderer::Canvas,
+                format!("still {:?} above the native threshold {threshold}", s.signature.renderer),
+            );
+        }
+    }
+    if n == 1_000_000 {
+        o.check("peak_mb.1m", s.record.peak_bytes as f64 / (1024.0 * 1024.0), "");
+    }
+    o
+}
+
+pub fn judge_decimation(family: &Family, variant: &str, small: Option<&Sample>, big: Option<&Sample>) -> Option<Outcome> {
+    let (small, big) = (small?, big?);
+    let mut o = Outcome::new(&family.name, variant, "decimation");
+    o.bytes = Some(big.signature.bytes);
+    o.ms = Some(big.ms);
+    let ratio = big.signature.bytes as f64 / small.signature.bytes.max(1) as f64;
+    o.check("decimation.ratio", ratio, format!("{} B at 100k with max_points=1000 vs {} B at 1k", big.signature.bytes, small.signature.bytes));
+    Some(o)
+}
+
+pub fn contract_outcomes() -> Vec<Outcome> {
+    contracts::contracts()
+        .into_iter()
+        .map(|c| {
+            let mut parts = c.id.splitn(2, '/');
+            let family = parts.next().unwrap_or(c.id);
+            let rest = parts.next().unwrap_or("");
+            let mut o = Outcome::new(family, rest, "contract");
+            match contracts::run(c) {
+                Ok(()) => o.holds("contract", true, ""),
+                Err(e) => o.holds("contract", false, e),
+            }
+            o
+        })
+        .collect()
+}
+
+pub struct Isolate<'a>(pub &'a std::path::Path, pub Duration);
+
+impl Isolate<'_> {
+    pub fn run(&self, args: &[String]) -> Result<Sample, String> {
+        let mut child = Command::new(self.0)
+            .args(args)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        let started = Instant::now();
+        loop {
+            match child.try_wait().map_err(|e| e.to_string())? {
+                Some(_) => break,
+                None if started.elapsed() > self.1 => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(format!("timed out after {} s", self.1.as_secs()));
+                }
+                None => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
+        let mut stdout = String::new();
+        if let Some(mut pipe) = child.stdout.take() {
+            use std::io::Read;
+            let _ = pipe.read_to_string(&mut stdout);
+        }
+        let line = stdout.lines().rev().find(|l| l.starts_with('{')).ok_or("the case process crashed or printed nothing")?;
+        serde_json::from_str(line).map_err(|e| e.to_string())
+    }
+}
+
+pub fn catalog() -> Vec<Family> {
+    catalog::families()
+}
