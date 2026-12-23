@@ -16,23 +16,43 @@
     "pkg/"
   ],
   "keywords": [
+    "seraplot",
     "chart",
-    "visualization",
-    "wasm",
+    "charts",
     "plot",
+    "plotting",
+    "visualization",
+    "data-visualization",
+    "dataviz",
     "data",
+    "wasm",
+    "webassembly",
+    "rust",
+    "svg",
+    "html",
+    "interactive",
+    "3d",
+    "maps",
+    "choropleth",
+    "dashboard",
     "bar",
     "line",
     "scatter",
     "histogram",
     "heatmap",
-    "3d"
+    "sankey",
+    "plotly-alternative"
   ],
   "author": "feur25",
   "license": "MIT",
+  "homepage": "https://seraworkspace.github.io/Sera-workspace/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/feur25/Sera"
+    "url": "git+https://github.com/SeraWorkspace/Sera-workspace.git",
+    "directory": "v2/npm"
   },
-  "homepage": "https://feur25.github.io/Sera/introduction.html"
+  "bugs": {
+    "url": "https://github.com/SeraWorkspace/Sera-workspace/issues"
+  },
+  "funding": "https://seraworkspace.github.io/Sera-workspace/about/support.html"
 }
