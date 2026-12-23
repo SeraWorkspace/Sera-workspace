@@ -48,6 +48,12 @@ jobs:
           cp docs/theme/wasm/seraplot_bg.wasm book/html/docs/theme/wasm/seraplot_bg.wasm
           cp docs/theme/images/logo_banner.png book/html/docs/theme/images/logo_banner.png
 
+      - name: Add SEO tags, sitemap.xml and robots.txt
+        env:
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+        run: python3 tools/docs_seo.py book/html
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
