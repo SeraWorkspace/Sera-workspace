@@ -48,7 +48,7 @@ pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (
                 }
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
-            svg.push_str(" Z\" fill=\"#1a1a2e\" stroke=\"#2a2a4a\" stroke-width=\"0.3\"/>");
+            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
         }
     }
 
@@ -140,8 +140,8 @@ pub fn render_svg_projected(
 
     if projection.draws_disc() {
         svg.push_str(&format!(
-            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"#111633\" stroke=\"#33406e\" stroke-width=\"1\"/>",
-            disc.cx, disc.cy, disc.radius
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" {} stroke-width=\"1\"/>",
+            disc.cx, disc.cy, disc.radius, crate::plot::map::inset::OCEAN
         ));
     }
 
@@ -152,7 +152,7 @@ pub fn render_svg_projected(
                 let (r, g, b) = color_for(v, min_val, max_val);
                 (format!("rgb({r},{g},{b})"), 0.85, format!(" data-index=\"{i}\""))
             }
-            None => ("#1a1a2e".to_string(), 1.0, String::new()),
+            None => ("#e2e8f0".to_string(), 1.0, " class=\"sp-land\"".to_string()),
         };
         for poly in polys {
             if poly.len() < 3 {
@@ -166,7 +166,7 @@ pub fn render_svg_projected(
                 svg.push_str(&format!("{:.1},{:.1}", pt[0], pt[1]));
             }
             svg.push_str(&format!(
-                " Z\" fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#2a2a4a\" stroke-width=\"0.4\"{data_attr}/>"
+                " Z\" fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#ffffff\" stroke-width=\"0.4\"{data_attr}/>"
             ));
         }
     }
