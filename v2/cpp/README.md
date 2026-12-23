@@ -1,5 +1,7 @@
 # SeraPlot for C++
 
+**[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [GitHub](https://github.com/SeraWorkspace/Sera-workspace) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
+
 A single generated header over the same Rust core that ships to PyPI and NuGet -- no hand-maintained method list, no feature gap with the Python package.
 
 ## Layout
