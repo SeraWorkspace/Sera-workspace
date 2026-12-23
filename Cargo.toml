@@ -98,6 +98,7 @@ pdf-writer = ["dep:pdf-writer"]
 svg2pdf = ["dep:svg2pdf"]
 resvg = ["dep:resvg"]
 docx-rs = ["dep:docx-rs"]
+audit = []
 
 [profile.release]
 lto = "thin"
@@ -107,3 +108,9 @@ opt-level = 3
 [[bench]]
 name = "chart_build"
 harness = false
+
+[[test]]
+name = "audit"
+path = "tests/audit/main.rs"
+harness = false
+required-features = ["audit"]
