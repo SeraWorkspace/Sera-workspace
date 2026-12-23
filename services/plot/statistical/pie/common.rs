@@ -233,8 +233,23 @@ pub fn render_pie_svg(
         let cyy = cy + off_y;
         let x1 = cxx + r * angle.cos();
         let y1 = cyy + r * angle.sin();
+        let full = sweep >= std::f64::consts::TAU - 1e-6;
 
-        if r_inner > 0.0 {
+        if sweep <= 1e-9 {
+            push_b(buf, b"<path data-idx=\"");
+            push_i(buf, i as i32);
+            push_b(buf, b"\" d=\"M");
+            push_f2(buf, x1);
+            push_b(buf, b",");
+            push_f2(buf, y1);
+            push_b(buf, b" Z\" data-lbl=\"");
+            escape_xml(buf, &labels[i]);
+            push_b(buf, b"\" data-v=\"");
+            push_f2(buf, values[i]);
+            push_b(buf, b"\" data-kv-Part=\"0%\" fill=\"#");
+            buf.extend_from_slice(&hx);
+            push_b(buf, b"\" stroke=\"none\"/>");
+        } else if r_inner > 0.0 {
             let xi2 = cxx + r_inner * end_angle.cos();
             let yi2 = cyy + r_inner * end_angle.sin();
             push_b(buf, b"<path data-idx=\"");
@@ -244,7 +259,7 @@ pub fn render_pie_svg(
             push_b(buf, b",");
             push_f2(buf, y1);
             push_arc(buf, cxx, cyy, r, angle, end_angle, true);
-            push_b(buf, b" L");
+            push_b(buf, if full { b" Z M" } else { b" L" });
             push_f2(buf, xi2);
             push_b(buf, b",");
             push_f2(buf, yi2);
@@ -268,10 +283,12 @@ pub fn render_pie_svg(
             push_b(buf, b"<path data-idx=\"");
             push_i(buf, i as i32);
             push_b(buf, b"\" d=\"M");
-            push_f2(buf, cxx);
-            push_b(buf, b",");
-            push_f2(buf, cyy);
-            push_b(buf, b" L");
+            if !full {
+                push_f2(buf, cxx);
+                push_b(buf, b",");
+                push_f2(buf, cyy);
+                push_b(buf, b" L");
+            }
             push_f2(buf, x1);
             push_b(buf, b",");
             push_f2(buf, y1);
@@ -491,6 +508,18 @@ mod full_slice_tests {
             let html = render(builder, extra);
             let d = first_slice(&html);
             assert!(d.matches(" A").count() >= 2, "{builder}{extra}: {d}");
+        }
+    }
+
+    #[test]
+    fn a_full_slice_has_no_radial_seam_and_an_empty_slice_draws_nothing() {
+        for extra in ["", r#","variant":"donut""#] {
+            let html = render("build_pie", extra);
+            let d = first_slice(&html);
+            assert!(!d.contains(" L"), "{extra}: {d}");
+            let empty = &html[html.find("<path data-idx=\"1\"").expect("the empty slice keeps its mark")..];
+            let empty = &empty[..empty.find("/>").unwrap()];
+            assert!(empty.contains("stroke=\"none\"") && !empty.contains(" A"), "{extra}: {empty}");
         }
     }
 }
