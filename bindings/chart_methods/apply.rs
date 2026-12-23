@@ -1552,3 +1552,22 @@ mod model_method_timing_tests {
         assert!(!SP_BAR_GAP_JS.contains("maxV"), "bar_gap must only change bar thickness");
     }
 }
+
+#[cfg(test)]
+mod glyph_and_category_axis_tests {
+    use super::*;
+
+    #[test]
+    fn change_point_arrows_ship_as_real_triangles_not_mojibake() {
+        assert!(SP_CHANGE_POINTS_JS.contains('\u{25b2}') && SP_CHANGE_POINTS_JS.contains('\u{25bc}'));
+        assert!(!SP_CHANGE_POINTS_JS.contains('\u{e2}'));
+    }
+
+    #[test]
+    fn nice_x_axis_leaves_category_ticks_untouched() {
+        let chart = crate::Chart { html: "<html><body><svg></svg></body></html>".to_string(), doc_str: "" };
+        let html = chart.nice_x_axis(None).html;
+        let guard = html.find("isNaN(parseV(t))").expect("category guard");
+        assert!(guard < html.find("var step=").unwrap());
+    }
+}
