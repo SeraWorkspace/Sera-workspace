@@ -371,7 +371,11 @@ pub fn contract_outcomes() -> Vec<Outcome> {
         .collect()
 }
 
-pub struct Isolate<'a>(pub &'a std::path::Path, pub Duration);
+pub fn mem_cap_mb() -> u64 {
+    std::env::var("SERA_AUDIT_MEM_MB").ok().and_then(|v| v.parse().ok()).filter(|&mb| mb > 0).unwrap_or(2048)
+}
+
+pub struct Isolate<'a>(pub &'a std::path::Path, pub Duration, pub u64);
 
 impl Isolate<'_> {
     pub fn run(&self, args: &[String]) -> Result<Option<Sample>, String> {
@@ -382,6 +386,10 @@ impl Isolate<'_> {
             .spawn()
             .map_err(|e| e.to_string())?;
         let started = Instant::now();
+        let pid = sysinfo::Pid::from_u32(child.id());
+        let mut sys = sysinfo::System::new();
+        let kind = sysinfo::ProcessRefreshKind::new().with_memory();
+        let cap = self.2.saturating_mul(1024 * 1024);
         loop {
             match child.try_wait().map_err(|e| e.to_string())? {
                 Some(_) => break,
@@ -389,6 +397,11 @@ impl Isolate<'_> {
                     let _ = child.kill();
                     let _ = child.wait();
                     return Err(format!("timed out after {} s", self.1.as_secs()));
+                }
+                None if sys.refresh_process_specifics(pid, kind) && sys.process(pid).is_some_and(|p| p.memory() > cap) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(format!("used more than {} MB", self.2));
                 }
                 None => std::thread::sleep(Duration::from_millis(5)),
             }
