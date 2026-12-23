@@ -9,6 +9,25 @@ crate::plot_family! {
     }
 }
 
+pub struct Preset(pub &'static str, pub &'static str, pub &'static str);
+
+impl JointVariant {
+    pub const fn preset(self) -> Preset {
+        match self {
+            JointVariant::Basic => Preset("hexbin", "", "histogram"),
+            JointVariant::HexbinKde => Preset("hexbin", "", "kde"),
+            JointVariant::HexbinOutlinedKde => Preset("hexbin", "outlined", "kde"),
+            JointVariant::KdeHistogram => Preset("kde", "", "histogram"),
+            JointVariant::LayeredBivariate => Preset("kde", "contour", "histogram"),
+            JointVariant::ScatterBar => Preset("scatter", "", "bar"),
+        }
+    }
+
+    pub fn preset_named(name: &str) -> Option<Preset> {
+        JointVariant::all().iter().find(|v| v.name() == name).map(|v| v.preset())
+    }
+}
+
 pub fn resolve_legacy_panel(name: &str) -> Option<&'static str> {
     Some(match name {
         "hexbin_marginal" | "hexbin_marginals" => "hexbin",
