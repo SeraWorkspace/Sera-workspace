@@ -353,7 +353,10 @@ It maps every family from the registries (`chart_variants()`, `fn_registry`,
 
 - every variant on its own demo data, plus the default demo data with the variant named;
 - every variant at 1k points, every default variant at 100k, and bar/line/scatter/histogram/pie/boxplot
-  at 1M. Each scaled case runs in its own child process with a timeout;
+  at 1M. Each scaled case runs in its own child process with a timeout and a memory cap
+  (`SERA_AUDIT_MEM_MB`, 2048 by default), so a chart that blows up is killed and reported instead
+  of exhausting the machine. A payload with `axes` (parallel, radar, splom, parcats) grows in
+  records, never in axes;
 - 100k points with `max_points=1000` for every family that accepts `max_points`;
 - every contract registered in `core/audit/contracts.rs`.
 
