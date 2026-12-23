@@ -49,7 +49,7 @@ fn trace(family: &str, variant: &str, tier: &str) {
 fn measure(plan: &Plan, f: &Family, variant: &str, n: usize, max_points: usize, secs: u64) -> Result<Option<Sample>, String> {
     trace(&f.name, variant, &format!("{n}/{max_points}"));
     match plan.isolate {
-        Some(exe) => Isolate(exe, Duration::from_secs(secs)).run(&case_args(&f.name, variant, n, max_points)),
+        Some(exe) => Isolate(exe, Duration::from_secs(secs), runner::mem_cap_mb()).run(&case_args(&f.name, variant, n, max_points)),
         None => runner::scaled_case(f, variant, n, (max_points > 0).then_some(max_points)),
     }
 }
@@ -102,8 +102,6 @@ pub fn audit(plan: &Plan) -> report::Report {
     if plan.scaled {
         scaled(plan, &families, &mut outcomes);
     }
-    if plan.only.is_empty() {
-        outcomes.extend(runner::contract_outcomes());
-    }
+    outcomes.extend(runner::contract_outcomes().into_iter().filter(|o| plan.only.is_empty() || plan.only.contains(&o.family)));
     report::Report::new(families, outcomes)
 }
