@@ -275,7 +275,7 @@ impl Chart {
             None | Some("none") | Some("transparent") | Some("") => "transparent".to_string(),
             Some(c) => c.to_string(),
         };
-        let style = format!("<style>svg{{background:{bg}!important}}.c3w canvas{{background:{bg}!important}}.c3w{{background:{bg}!important}}</style></head>");
+        let style = format!("<style>svg{{background:{bg}!important}}.c3w canvas{{background:{bg}!important}}.c3w{{background:{bg}!important}}{}</style></head>", crate::html::hover::CLEAR_CARD_CSS);
         self.propagate(crate::html::hover::inject_before_head(&self.html, &style))
     }
 
@@ -505,11 +505,11 @@ impl Chart {
         category = "chart_method",
         aliases("dashed_grid", "dotted_grid"),
         file = "charts/chart.md",
-        en = "Converts solid grid lines to a dashed pattern, reducing visual ink weight (Tufte data-ink principle).",
-        fr = "Convertit les lignes de grille pleines en pointillés, réduisant le poids visuel (principe data-ink de Tufte)."
+        en = "Shows the grid as light dashed lines, reducing visual ink weight (Tufte data-ink principle).",
+        fr = "Affiche la grille en pointillés légers, réduisant le poids visuel (principe data-ink de Tufte)."
     )]
     pub fn sparse_grid(&self) -> Chart {
-        let style = "<style>line.sp-gl{stroke-dasharray:4 4!important;stroke-opacity:.4!important}</style></head>";
+        let style = "<style>line.sp-gl{display:block!important;opacity:1!important;stroke-dasharray:4 4!important;stroke-opacity:.4!important}</style></head>";
         self.propagate(crate::html::hover::inject_before_head(&self.html, style))
     }
 
@@ -971,7 +971,7 @@ impl Chart {
     #[sera_sig(value)]
     pub fn set_opacity(&self, value: f64) -> Chart {
         let v = value.clamp(0.0, 1.0);
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg rect[data-idx],svg circle[data-idx],svg path.sp-area{{opacity:{}!important}}</style></head>", v)))
+        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg rect[data-idx],svg circle[data-idx],svg path[data-idx],svg polyline[data-idx],svg polygon[data-idx],svg path.sp-area{{opacity:{}!important}}</style></head>", v)))
     }
 
     #[sera_doc(
@@ -1387,7 +1387,7 @@ impl Chart {
         font_size: Option<i32>,
         color: Option<&str>,
     ) -> Chart {
-        let mut opts = String::from("window.__sp_text__={");
+        let mut opts = String::from("window.__sp_text__=Object.assign(window.__sp_text__||{},{on:1,");
         if let Some(f) = format {
             opts.push_str(&format!("format:{},", json_str(f)));
         }
@@ -1403,7 +1403,7 @@ impl Chart {
         if let Some(c) = color {
             opts.push_str(&format!("color:{},", json_str(c)));
         }
-        opts.push_str("};");
+        opts.push_str("});");
         let snippet = primed_snippet(&opts, SP_TEXT_JS);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }

@@ -667,7 +667,7 @@ fn inject_global_cfg(html: String) -> String {
         || text_fs_v > 0
         || text_col_v.is_some()
     {
-        let mut opts = String::from("window.__sp_text__={");
+        let mut opts = String::from("window.__sp_text__={on:1,");
         if let Some(ref t) = text_auto_v {
             opts.push_str(&format!("format:{},", json_str(t)));
         }
