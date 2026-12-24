@@ -1,0 +1,41 @@
+name: Bug report
+description: A chart, method or binding does not behave as documented
+labels: [bug, needs triage]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this. A minimal reproduction gets it fixed fastest. Bugs in the VS Code extension or Sera Desktop go to their own repositories.
+  - type: dropdown
+    id: binding
+    attributes:
+      label: Binding
+      options: [Python, JavaScript / WebAssembly, C#, Java, C++, Documentation site]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SeraPlot version
+      description: For Python, the output of `python -c "import seraplot; print(seraplot.__version__)"`
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that shows the problem, for example a single `sp.bar(...)` call.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: A screenshot of the chart helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, browser, and Python, Node, .NET or Java version

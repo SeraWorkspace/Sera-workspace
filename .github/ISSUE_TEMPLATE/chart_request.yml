@@ -1,0 +1,39 @@
+name: Chart request
+description: Ask for a new chart family, a new variant or a 3D version of a chart
+labels: [new chart, needs triage]
+body:
+  - type: input
+    id: chart
+    attributes:
+      label: Chart name
+      placeholder: Bump chart, calendar heatmap, sankey with loops…
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [New chart family, New variant of an existing family, 3D version of a 2D chart, Map]
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Reference image or link
+      description: A picture or a link to the chart in another tool or publication.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data shape
+      description: What the input looks like, for example labels and values, a matrix, a tree, edges with weights.
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What would you use it for?
+  - type: markdown
+    attributes:
+      value: Want to build it yourself? [NEW_CHART_TYPE.md](https://github.com/SeraWorkspace/Sera-workspace/blob/main/NEW_CHART_TYPE.md) walks through adding a family.

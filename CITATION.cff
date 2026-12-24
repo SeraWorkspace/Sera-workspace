@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use SeraPlot in your work, please cite it with the metadata below."
+type: software
+title: "SeraPlot: a Rust charting engine for Python, JavaScript, C#, Java and C++"
+abstract: >-
+  SeraPlot is an open-source charting library whose rendering engine is written in Rust.
+  It is called from Python, JavaScript (through WebAssembly), C#, Java and C++, and renders
+  2D charts, 3D charts and maps as self-contained interactive HTML files.
+authors:
+  - alias: feur25
+  - name: "SeraWorkspace contributors"
+version: "2.8.9.post5"
+date-released: "2026-12-19"
+license: MIT
+url: "https://seraworkspace.github.io/Sera-workspace/"
+repository-code: "https://github.com/SeraWorkspace/Sera-workspace"
+repository-artifact: "https://pypi.org/project/seraplot/"
+keywords:
+  - data visualization
+  - charts
+  - plotting
+  - interactive charts
+  - 3D charts
+  - maps
+  - Rust
+  - Python
+  - WebAssembly
