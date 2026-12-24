@@ -674,7 +674,8 @@ pub(crate) fn apply_rotate_labels(html: String, angle: i32) -> String {
 
 pub(crate) fn apply_subtitle(html: String, text: &str) -> String {
     let snippet = format!(
-        "<script>window.__sp_subtitle__={};{}</script></body>",
+        "<script>{}window.__sp_subtitle__={};{}</script></body>",
+        SP_HEADROOM_JS,
         json_str(text),
         SP_SUBTITLE_JS
     );
@@ -1498,8 +1499,10 @@ mod model_method_timing_tests {
     fn subtitle_grows_the_viewbox_upwards_so_it_never_overlaps_the_tallest_mark() {
         let html = apply_subtitle(PAGE.to_string(), "Monthly revenue");
         assert!(html.contains("window.__sp_subtitle__=\"Monthly revenue\";"));
-        assert!(SP_SUBTITLE_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
-        assert!(SP_SUBTITLE_JS.contains("ty-=dy"));
+        assert!(html.contains(SP_HEADROOM_JS));
+        assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
+        assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox','0 0 '+w+' '+h)"), "an svg without a viewBox gets one so the header can still move up");
+        assert!(SP_SUBTITLE_JS.contains("window.__spHeadroom(svg,20)"));
     }
 
     #[test]
