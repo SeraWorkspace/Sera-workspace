@@ -1,0 +1,52 @@
+name: Workspace
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workspace-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  single-source:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: workspace
+
+      - name: One workspace, one place for versions
+        run: python tools/workspace/check.py
+
+      - name: Regenerate the binding glue
+        run: cargo check --lib --no-default-features --features ffi,sysmon,telemetry-http
+
+      - name: The committed glue matches the generator
+        shell: bash
+        run: |
+          git status --porcelain -- v2
+          test -z "$(git status --porcelain -- v2)"
