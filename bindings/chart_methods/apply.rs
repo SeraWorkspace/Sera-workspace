@@ -1578,6 +1578,14 @@ mod model_method_timing_tests {
     }
 
     #[test]
+    fn grown_overlays_also_extend_the_view_upwards_and_lift_the_header_they_reach() {
+        assert!(SP_STAT_JS.contains("if(x1<vb.x){vb.width+=vb.x-x1;vb.x=x1;}"));
+        assert!(SP_STAT_JS.contains("up=hb+4>y1?hb+4-y1:0"));
+        assert!(SP_STAT_JS.contains("if(top<vb.y){var gr=vb.y-top;vb.y=top;vb.height+=gr;"));
+        assert!(SP_STAT_JS.contains("m.svg.setAttribute('height',ha+gr)"), "the chart keeps its scale when the view grows upwards");
+    }
+
+    #[test]
     fn model_labels_clear_native_value_labels_and_stay_inside_the_view() {
         assert!(SP_MODEL_JS.contains("text.sp-val") && SP_MODEL_JS.contains("n+=t.nat||0"));
         assert!(SP_MODEL_JS.contains("z.width=b.x+b.w+4-z.x"));
