@@ -4,7 +4,7 @@
 
 ## What is SeraPlot?
 
-SeraPlot is an open-source charting library with a Rust engine. You call it from Python, JavaScript, C#, Java or C++, and each call returns an interactive chart as a self-contained HTML file: 47 2D chart families, 55 3D charts and 7 map types, most with several variants. See [Why SeraPlot](../compare/why-seraplot.md) for an overview with benchmark figures.
+SeraPlot is an open-source charting library with a Rust engine. You call it from Python, JavaScript, C#, Java or C++, and each call returns an interactive chart as a self-contained HTML file: 47 2D chart families, 55 3D charts and 7 map types, most with several variants.
 
 ## Is SeraPlot free?
 
@@ -24,7 +24,7 @@ Yes. A chart displays inline when it is the last expression of a cell; [Auto Dis
 
 ## How does SeraPlot compare with Plotly and Matplotlib?
 
-In the repository's benchmark suite, SeraPlot builds charts with a median speed-up of 11× over Plotly and 39× over Matplotlib in a fresh process, and writes a self-contained bar chart file in 0.19 ms (34.9 KB) against 38.2 ms (4,460 KB) for Plotly. Both libraries are faster in a few cases at 1,000,000 points. Details: [SeraPlot vs Plotly](../compare/plotly.md) and [SeraPlot vs Matplotlib](../compare/matplotlib.md).
+In the repository's benchmark suite, SeraPlot builds charts with a median speed-up of 11× over Plotly and 39× over Matplotlib in a fresh process, and writes a self-contained bar chart file in 0.19 ms (34.9 KB) against 38.2 ms (4,460 KB) for Plotly. Both libraries are faster in a few cases at 1,000,000 points. Details: [the benchmark suite and its raw results](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).
 
 ## My chart renders empty / blank
 
@@ -58,7 +58,7 @@ Open a [GitHub issue](https://github.com/SeraWorkspace/Sera-workspace/issues/new
 
 ## Qu'est-ce que SeraPlot ?
 
-SeraPlot est une bibliothèque de graphiques open source avec un moteur Rust. Vous l'appelez depuis Python, JavaScript, C#, Java ou C++, et chaque appel renvoie un graphique interactif sous forme de fichier HTML autonome : 47 familles 2D, 55 graphiques 3D et 7 types de cartes, la plupart avec plusieurs variantes. Voir [Pourquoi SeraPlot](../compare/why-seraplot.md) pour une vue d'ensemble avec les chiffres des benchmarks.
+SeraPlot est une bibliothèque de graphiques open source avec un moteur Rust. Vous l'appelez depuis Python, JavaScript, C#, Java ou C++, et chaque appel renvoie un graphique interactif sous forme de fichier HTML autonome : 47 familles 2D, 55 graphiques 3D et 7 types de cartes, la plupart avec plusieurs variantes.
 
 ## SeraPlot est-il gratuit ?
 
@@ -78,7 +78,7 @@ Oui. Un graphique s'affiche dans la cellule quand il en est la dernière express
 
 ## Comment SeraPlot se compare-t-il à Plotly et Matplotlib ?
 
-Dans la suite de benchmarks du dépôt, SeraPlot construit les graphiques avec une accélération médiane de 11× face à Plotly et de 39× face à Matplotlib dans un nouveau processus, et écrit un fichier autonome de graphique en barres en 0,19 ms (34,9 Ko) contre 38,2 ms (4 460 Ko) pour Plotly. Les deux bibliothèques sont plus rapides dans quelques cas à 1 000 000 de points. Détails : [SeraPlot ou Plotly](../compare/plotly.md) et [SeraPlot ou Matplotlib](../compare/matplotlib.md).
+Dans la suite de benchmarks du dépôt, SeraPlot construit les graphiques avec une accélération médiane de 11× face à Plotly et de 39× face à Matplotlib dans un nouveau processus, et écrit un fichier autonome de graphique en barres en 0,19 ms (34,9 Ko) contre 38,2 ms (4 460 Ko) pour Plotly. Les deux bibliothèques sont plus rapides dans quelques cas à 1 000 000 de points. Détails : [la suite de benchmarks et ses résultats bruts](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks).
 
 ## Mon chart s'affiche vide / blanc
 
