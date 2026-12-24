@@ -92,3 +92,15 @@ pub fn build(input: &str) -> String {
     });
     apply(html, &o)
 }
+
+#[cfg(test)]
+mod label_tests {
+    #[test]
+    fn every_stage_label_is_drawn_including_the_first() {
+        let labels = ["Visits", "Signups", "Trial", "Paid", "Renewed"];
+        let html = super::build(r#"{"title":"t","labels":["Visits","Signups","Trial","Paid","Renewed"],"values":[1000,520,210,85,40]}"#);
+        for label in labels {
+            assert!(html.contains(&format!(">{label}</text>")), "{label} has no text");
+        }
+    }
+}
