@@ -3038,9 +3038,20 @@ impl Chart {
         category = "chart_method",
         aliases("round_x_ticks", "x_ticks_nice", "format_x_axis"),
         file = "charts/chart.md",
-        en = "Replaces the x-axis ticks of a numeric axis with round values (multiples of step, or of an automatic 1-2-5 step), each placed at its true position on the axis. Category axes are left unchanged.",
-        fr = "Remplace les graduations d'un axe x numérique par des valeurs rondes (multiples de step, ou d'un pas automatique 1-2-5), chacune placée à sa vraie position sur l'axe. Les axes de catégories restent inchangés.",
-        param(name = "step", ty = "float | None", en = "Interval between two ticks. None picks a 1-2-5 step for about the same number of ticks. Default: None.", fr = "Intervalle entre deux graduations. None choisit un pas 1-2-5 pour à peu près le même nombre de graduations. Défaut : None.")
+        en = "Replaces the x-axis ticks of a numeric axis with round values (multiples of step, \
+              or of an automatic 1-2-5 step), each placed at its true position on the axis. \
+              Category axes are left unchanged.",
+        fr = "Remplace les graduations d'un axe x numérique par des valeurs rondes (multiples de \
+              step, ou d'un pas automatique 1-2-5), chacune placée à sa vraie position sur \
+              l'axe. Les axes de catégories restent inchangés.",
+        param(
+            name = "step",
+            ty = "float | None",
+            en = "Interval between two ticks. None picks a 1-2-5 step for about the same \
+                  number of ticks. Default: None.",
+            fr = "Intervalle entre deux graduations. None choisit un pas 1-2-5 pour à peu près \
+                  le même nombre de graduations. Défaut : None."
+        )
     )]
     #[sera_sig(step = None)]
     pub fn nice_x_axis(&self, step: Option<f64>) -> Chart {
