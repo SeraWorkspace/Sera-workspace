@@ -1545,7 +1545,10 @@ mod model_method_timing_tests {
         for js in [SP_CORRELATION_BADGE_JS, SP_STATS_BADGE_JS, SP_RANK_BADGES_JS] {
             assert!(js.contains("system-ui,-apple-system,Segoe UI,Arial,sans-serif"));
         }
-        assert!(SP_RANK_BADGES_JS.contains("d=Math.min(Math.max(12,a.x),R-12)"), "the badge of the longest bar is not cut at the right edge");
+        assert!(
+            SP_RANK_BADGES_JS.contains("d=Math.min(Math.max(12,a.x),R-12)"),
+            "the badge of the longest bar is not cut at the right edge"
+        );
     }
 
     #[test]
