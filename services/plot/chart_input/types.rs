@@ -180,9 +180,17 @@ pub struct ChartOpts {
     pub pace_target: Option<f64>,
     pub pace_ahead_color: Option<u32>,
     pub pace_behind_color: Option<u32>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub color_low: Option<u32>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub color_mid: Option<u32>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub color_high: Option<u32>,
+    pub zmin: Option<f64>,
+    pub zmax: Option<f64>,
+    pub value_decimals: Option<usize>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
+    pub border_color: Option<u32>,
     pub col_labels: Option<Vec<String>>,
     #[serde(default, deserialize_with = "deser_opt_bool")]
     pub show_pct: Option<bool>,
