@@ -1642,6 +1642,7 @@ mod glyph_and_category_axis_tests {
         assert!(html.contains("svg circle[data-idx=\"3\"]") && html.contains("if(r>0&&r<7)c.setAttribute('r',7);"), "a small highlighted point grows");
         assert!(html.contains("window.__spAfterAnim(function(){"), "after the entrance animation");
         assert!(SP_OUTLIERS_JS.contains("'sp-out-ring'"), "a flagged point gets a ring");
+        assert!(SP_OUTLIERS_JS.contains("if(tag!=='circle'&&svg.querySelector("), "a lollipop gets one warning, on its head");
         assert!(SP_CHANGE_POINTS_JS.contains("'sp-cp-guide'"), "a change point gets a guide across the plot");
     }
 
