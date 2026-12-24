@@ -401,7 +401,7 @@ pub(crate) fn primed_snippet(assign: &str, js: &str) -> String {
 }
 
 pub(crate) fn text_snippet(assign: &str) -> String {
-    primed_snippet(assign, &format!("{SP_TEXT_JS}{SP_TEXT_CLEAR_JS}"))
+    primed_snippet(assign, &format!("{SP_TEXT_JS};{SP_TEXT_CLEAR_JS}"))
 }
 
 pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
@@ -1541,6 +1541,7 @@ mod model_method_timing_tests {
         let drawn = html.find("window.__spt__=1").expect("labels are drawn");
         let cleared = html.find("window.__sptc__=1").expect("labels are moved off the built-in ones");
         assert!(drawn < cleared);
+        assert!(html.contains(&format!("{SP_TEXT_JS};{SP_TEXT_CLEAR_JS}")), "two separate statements, the second is not called on the result of the first");
         assert!(SP_TEXT_CLEAR_JS.contains("t.setAttribute('y',low+fs*0.95)"), "an overlapping label moves under the built-in label");
         let chart = crate::Chart { html: "<html><body><svg></svg></body></html>".to_string(), doc_str: "" };
         for out in [chart.text_angle(-90).html, chart.text_position("inside").html, chart.text_font(None, Some(14), None).html, chart.uniform_text(10, "hide").html] {
