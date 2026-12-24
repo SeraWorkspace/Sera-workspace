@@ -326,7 +326,10 @@ rebuildCorners();
 applyFit();
 if(M===17&&typeof BFIT==='undefined'&&!isEnvScene()){zoom0=Math.max(zoom0,frameZoom());zoom=zoom0;}
 var cE=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-function darkBg(b){return b==='transparent'||b==='#0e1117'||(b.charAt(0)==='#'&&parseInt(b.slice(1,3),16)<60);}
+function darkBg(b){
+  if(b==='transparent'||b==='#0e1117')return true;
+  return b.charAt(0)==='#'&&parseInt(b.slice(1,3),16)<60;
+}
 var isDark=darkBg(BG);
 function drawBG(){
   g.clearRect(0,0,W,H);
@@ -1918,7 +1921,10 @@ window['__sp3dCfg_'+cid]=function(opts){
   opts=opts||{};
   if(opts.exportBtn)xBtn.classList.add('v');
   if(opts.titleColor)TC=opts.titleColor;
-  if(opts.frame!==undefined){BG=opts.frame||'transparent';isDark=darkBg(BG);}
+  if(opts.frame!==undefined){
+    BG=opts.frame||'transparent';
+    isDark=darkBg(BG);
+  }
   if(opts.legend){SHOWLEG=true;if(opts.legendPos)LPOS=opts.legendPos;}
   if(opts.noLegend)SHOWLEG=false;
   if(opts.noTitle)NOTITLE=true;
