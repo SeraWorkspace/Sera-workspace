@@ -12,7 +12,6 @@ homepage = "https://seraworkspace.github.io/Sera-workspace/"
 documentation = "https://seraworkspace.github.io/Sera-workspace/getting-started/intro-seraplot.html"
 
 [workspace.dependencies]
-seraplot-macros = { path = "seraplot-macros", version = "0.1.0" }
 syn = { version = "2", features = ["full"] }
 quote = "1"
 proc-macro2 = "1"
@@ -71,7 +70,7 @@ rayon = "1.10"
 sysinfo = { version = "0.30", optional = true }
 matrixmultiply = { version = "0.3", features = ["threading"] }
 candle-core = { version = "0.7", optional = true, default-features = false }
-seraplot-macros.workspace = true
+seraplot-macros = { path = "seraplot-macros" }
 inventory = "0.3"
 serde-wasm-bindgen = { version = "0.6", optional = true }
 pyo3 = { version = "0.21", optional = true, features = ["extension-module", "multiple-pymethods"] }
