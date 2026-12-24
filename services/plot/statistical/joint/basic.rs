@@ -1,5 +1,5 @@
 use super::common::{axis_values, build_region, cell_iframe, cell_iframe_rotated, compose_page};
-use super::variant::{resolve_legacy_panel, resolve_legacy_panel_variant};
+use super::variant::{resolve_legacy_panel, resolve_legacy_panel_variant, JointVariant, Preset};
 use crate::plot::chart_input::sanitize_non_finite_json;
 use crate::plot::statistical::chart_registry::dispatch;
 use serde_json::Value;
@@ -27,15 +27,22 @@ pub fn build(input: &str) -> String {
 
     let title = obj.get("title").and_then(Value::as_str).unwrap_or("").to_string();
     let requested = obj.get("variant").and_then(Value::as_str).unwrap_or("hexbin");
-    let panel_family = resolve_legacy_panel(requested).unwrap_or(requested).to_string();
+    let preset = JointVariant::preset_named(requested);
+    let panel_requested = preset.as_ref().map_or(requested, |Preset(panel, _, _)| panel);
+    let panel_family = resolve_legacy_panel(panel_requested).unwrap_or(panel_requested).to_string();
     let panel_variant = obj
         .get("panel_variant")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .or_else(|| resolve_legacy_panel_variant(requested))
+        .or_else(|| preset.as_ref().map(|Preset(_, variant, _)| *variant))
         .unwrap_or("")
         .to_string();
-    let marginal_requested = obj.get("marginal").and_then(Value::as_str).unwrap_or("histogram");
+    let marginal_requested = obj
+        .get("marginal")
+        .and_then(Value::as_str)
+        .or_else(|| preset.as_ref().map(|Preset(_, _, marginal)| *marginal))
+        .unwrap_or("histogram");
     let marginal_family = resolve_legacy_panel(marginal_requested).unwrap_or(marginal_requested).to_string();
     let marginal_variant = obj.get("marginal_variant").and_then(Value::as_str).unwrap_or("").to_string();
     let width = obj.get("width").and_then(Value::as_i64).unwrap_or(760);
@@ -119,5 +126,25 @@ mod demo_snippet_check {
                 .count();
             assert!(standalone_variant_keys <= 1, "{family}:{variant} produced duplicate variant= keys:\n{snippet}");
         }
+    }
+}
+
+#[cfg(test)]
+mod preset_tests {
+    const XY: &str = r#""x":[1.2,2.4,2.1,3.6,3.1,3.9,4.2,4.6,4.4,4.9],"y":[1.1,2.3,3.2,2.4,3.6,4.1,3.3,4.7,5.2,3.9]"#;
+
+    #[test]
+    fn every_joint_preset_renders_when_named_as_the_variant() {
+        for variant in super::super::variant::JointVariant::all() {
+            let html = super::build(&format!(r#"{{{XY},"variant":"{}"}}"#, variant.name()));
+            assert!(html.contains("<iframe"), "joint~{} rendered nothing", variant.name());
+        }
+    }
+
+    #[test]
+    fn explicit_marginal_still_overrides_the_preset() {
+        let preset = super::build(&format!(r#"{{{XY},"variant":"hexbin_kde"}}"#));
+        let custom = super::build(&format!(r#"{{{XY},"variant":"hexbin_kde","marginal":"histogram"}}"#));
+        assert_ne!(preset, custom);
     }
 }
