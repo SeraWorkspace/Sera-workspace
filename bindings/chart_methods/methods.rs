@@ -1411,7 +1411,7 @@ impl Chart {
             opts.push_str(&format!("color:{},", json_str(c)));
         }
         opts.push_str("});");
-        let snippet = primed_snippet(&opts, SP_TEXT_JS);
+        let snippet = text_snippet(&opts);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1430,7 +1430,7 @@ impl Chart {
     )]
     #[sera_sig(position)]
     pub fn text_position(&self, position: &str) -> Chart {
-        let snippet = primed_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{position:{}}});", json_str(position)), SP_TEXT_JS);
+        let snippet = text_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{on:1,position:{}}});", json_str(position)));
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1449,7 +1449,7 @@ impl Chart {
     )]
     #[sera_sig(degrees)]
     pub fn text_angle(&self, degrees: i32) -> Chart {
-        let snippet = primed_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{angle:{}}});", degrees), SP_TEXT_JS);
+        let snippet = text_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{on:1,angle:{}}});", degrees));
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1480,7 +1480,7 @@ impl Chart {
     )]
     #[sera_sig(family=None, size=None, color=None)]
     pub fn text_font(&self, family: Option<&str>, size: Option<i32>, color: Option<&str>) -> Chart {
-        let mut opts = String::from("window.__sp_text__=Object.assign(window.__sp_text__||{},{");
+        let mut opts = String::from("window.__sp_text__=Object.assign(window.__sp_text__||{},{on:1,");
         if let Some(f) = family {
             opts.push_str(&format!("font_family:{},", json_str(f)));
         }
@@ -1491,7 +1491,7 @@ impl Chart {
             opts.push_str(&format!("color:{},", json_str(c)));
         }
         opts.push_str("});");
-        let snippet = primed_snippet(&opts, SP_TEXT_JS);
+        let snippet = text_snippet(&opts);
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
@@ -1516,7 +1516,7 @@ impl Chart {
     )]
     #[sera_sig(min_size = 8, mode = "hide")]
     pub fn uniform_text(&self, min_size: i32, mode: &str) -> Chart {
-        let snippet = primed_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{uniform_min:{},uniform_mode:{}}});", min_size, json_str(mode)), SP_TEXT_JS);
+        let snippet = text_snippet(&format!("window.__sp_text__=Object.assign(window.__sp_text__||{{}},{{on:1,uniform_min:{},uniform_mode:{}}});", min_size, json_str(mode)));
         self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
     }
 
