@@ -1,0 +1,131 @@
+name: Feature matrix
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: features-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  check:
+    name: check ${{ matrix.set }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        set: [minimal, ffi, js, python, wheel, native-release]
+        include:
+          - os: ubuntu-latest
+            set: audit
+          - os: ubuntu-latest
+            set: gpu
+          - os: ubuntu-latest
+            set: desktop
+          - os: macos-latest
+            set: metal
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: check-${{ matrix.set }}
+
+      - name: Resolve the feature flags
+        id: flags
+        shell: bash
+        run: echo "flags=$(python tools/features/sets.py ${{ matrix.set }})" >> "$GITHUB_OUTPUT"
+
+      - name: cargo check ${{ steps.flags.outputs.flags }}
+        run: cargo check --lib ${{ steps.flags.outputs.flags }}
+
+  registries:
+    name: registries with ${{ matrix.set }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        set: [minimal, ffi, js]
+        include:
+          - os: windows-latest
+            set: python
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: registries-${{ matrix.set }}
+
+      - name: Resolve the feature flags
+        id: flags
+        shell: bash
+        run: echo "flags=$(python tools/features/sets.py ${{ matrix.set }})" >> "$GITHUB_OUTPUT"
+
+      - name: The registries are populated
+        run: cargo test --lib ${{ steps.flags.outputs.flags }} bindings::registry_population_tests
+
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm
+
+      - name: The wasm build pulls no system library
+        run: python tools/features/footprint.py wasm
+
+      - name: cargo check for wasm32
+        run: cargo check --lib --target wasm32-unknown-unknown --no-default-features --features js
+
+  footprint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Minimal builds stay minimal
+        run: python tools/features/footprint.py native >> "$GITHUB_STEP_SUMMARY"
