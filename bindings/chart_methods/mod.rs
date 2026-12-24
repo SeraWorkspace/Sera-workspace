@@ -1,4 +1,6 @@
 pub(crate) mod apply;
+#[cfg(test)]
+pub(crate) mod census;
 pub(crate) mod compose;
 pub(crate) mod methods;
 pub(crate) mod extras;
