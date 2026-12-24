@@ -596,6 +596,26 @@ pub(crate) fn json_str(s: &str) -> String {
 }
 
 #[cfg(feature = "python")]
+fn card_radius_css(br: i32) -> String {
+    format!("</style><meta name=\"sp-radius\" content=\"{br}\"><style>[id^='spp'],.chart-container,.c3w{{border-radius:{br}px!important;overflow:hidden}}")
+}
+
+fn card_margin_css(mg: i32) -> String {
+    format!("body{{padding:{mg}px!important;box-sizing:border-box}}.c3w{{margin:{mg}px!important}}")
+}
+
+#[cfg(test)]
+mod global_card_tests {
+    #[test]
+    fn global_border_radius_and_margin_reach_the_chart_card_and_the_notebook_frame() {
+        let radius = super::card_radius_css(18);
+        assert!(radius.contains("<meta name=\"sp-radius\" content=\"18\">"), "the notebook frame reads its radius from this meta");
+        assert!(radius.contains("[id^='spp'],.chart-container,.c3w{border-radius:18px!important"), "2D charts wrap their svg in the spp card");
+        assert!(radius.starts_with("</style>") && radius.ends_with("}"), "spliced into the global style block");
+        assert_eq!(super::card_margin_css(24), "body{padding:24px!important;box-sizing:border-box}.c3w{margin:24px!important}");
+    }
+}
+
 fn inject_global_cfg(html: String) -> String {
     use std::sync::atomic::Ordering::Relaxed;
     let mut css = String::new();
@@ -618,10 +638,7 @@ fn inject_global_cfg(html: String) -> String {
     }
     let br = GLOBAL_BORDER_RADIUS.load(Relaxed);
     if br > 0 {
-        css.push_str(&format!(
-            ".chart-container,.c3w{{border-radius:{}px!important;overflow:hidden}}",
-            br
-        ));
+        css.push_str(&card_radius_css(br));
     }
     if let Ok(op) = GLOBAL_OPACITY.lock() {
         if let Some(o) = *op {
@@ -635,7 +652,7 @@ fn inject_global_cfg(html: String) -> String {
     }
     let mg = GLOBAL_MARGIN.load(Relaxed);
     if mg > 0 {
-        css.push_str(&format!(".chart-container,.c3w{{padding:{}px}}", mg));
+        css.push_str(&card_margin_css(mg));
     }
     if GLOBAL_ANIMATION.load(Relaxed) {
         let dur = GLOBAL_ANIMATION_DURATION.load(Relaxed);
