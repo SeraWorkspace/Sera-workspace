@@ -58,7 +58,12 @@
     size: ["width_px", "height_px", "scale"],
     palette: ["color_hex", "set_opacity", "set_font_size"],
     export_png: ["export_svg", "save", "to_svg", "png_button", "export_button"],
-    crosshair: ["zoom", "no_hover", "hover", "no_select"]
+    crosshair: ["zoom", "no_hover", "hover", "no_select"],
+    config: ["reset_config"],
+    config_aliases: ["save_config", "load_config"],
+    bind_colors: ["clear_color_bindings"],
+    set_global_background: ["reset_global_background"],
+    theme: ["themes", "reset_theme", "set_theme"]
   };
 
   var NOTEBOOK_OF = Object.keys(GROUPS).reduce(function (acc, notebook) {

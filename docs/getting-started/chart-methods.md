@@ -22,7 +22,7 @@ Set defaults once. <strong>Every chart</strong> created afterwards inherits this
 
 <div data-sp-registry-table="methods" data-file="config/config.md,config/global.md"></div>
 <div class="cm-save">
-<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Persist aliases across sessions</span></div>
+<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Persist aliases across sessions</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="config_aliases" hidden>Notebook</button></span></div>
 <pre><code class="language-python">sp.config.add_alias("bar", "barchart")
 sp.config.add_alias("line", "linechart")
 sp.config.save()  # writes to ~/.seraplot/config.json
@@ -37,11 +37,17 @@ Curated presets that combine palette, background and gridlines.
 <table class="cm-table"><thead><tr><th>Theme</th><th>Mood</th></tr></thead><tbody><tr><td><code>"dark"</code></td><td>High-contrast dark dashboard</td></tr><tr><td><code>"light"</code></td><td>Soft pastel light backdrop</td></tr><tr><td><code>"scientific"</code></td><td>Publication-style monochrome</td></tr><tr><td><code>"apple"</code></td><td>Glassy iOS-inspired palette</td></tr><tr><td><code>"notion"</code></td><td>Calm Notion-style neutrals</td></tr><tr><td><code>"minimal"</code></td><td>Bare lines, no chrome</td></tr><tr><td><code>"neon"</code></td><td>Vibrant cyberpunk neons</td></tr></tbody></table>
 
 <div class="cm-card">
-<div class="cm-name"><code class="cm-fn">sp.config(theme=...)</code><span class="cm-tag cm-tag-global">global</span></div>
-<div class="cm-desc">Apply a theme globally to all charts created after this call. Combine with any other config keys.</div>
-<pre><code class="language-python">sp.config(theme="dark", gridlines=True, font="Inter")
+<div class="cm-name"><code class="cm-fn">sp.theme(name)</code><span class="cm-tag cm-tag-global">global</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="theme" hidden>Notebook</button></span></div>
+<div class="cm-desc">Apply a theme globally to all charts created after this call. <code>sp.themes()</code> lists the names; refine the theme with any other config key.</div>
+<pre><code class="language-python">sp.theme("dark")
+sp.config(gridlines=True, font="Inter")
 chart = sp.bar("Sales", labels=["Q1","Q2","Q3"], values=[120,180,150])
 chart.show()</code></pre>
+</div>
+<div class="cm-card">
+<div class="cm-name"><code class="cm-fn">theme=</code><span class="cm-tag cm-tag-chain">per chart</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="chart_themes" hidden>Notebook</button></span></div>
+<div class="cm-desc">Restyle a single chart with the <code>theme=</code> argument of the chart builders: lighting, gradients and glow on top of the chart colors. <code>sp.chart_themes()</code> lists the 10 chart themes and their aliases.</div>
+<pre><code class="language-python">sp.bar("Sales", labels=["Q1","Q2","Q3"], values=[120,180,150], theme="aurora")</code></pre>
 </div>
 <div class="cm-tip"><strong>Tip:</strong> Call <code>sp.reset_theme()</code> to return to the framework default at any point.</div>
 <div class="cm-section"><span class="cm-sn">3</span><h3>Chart methods</h3><p>Generated from #[sera_doc] in the Rust source</p></div>
@@ -50,8 +56,7 @@ Every card below is generated straight from the <code>#[sera_doc(...)]</code> an
 
 Each card also has a <strong>Notebook</strong> button. It opens a step-by-step notebook for that method from <a href="https://github.com/SeraWorkspace/notebook-sera/tree/main/methods">notebook-sera/methods</a>: a minimal call, then every parameter one at a time, a realistic example, and the method on other chart families. The files are named <code>notebook_&lt;method&gt;.ipynb</code>.
 
-<div data-sp-method-explorer></div>
-<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
+<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Magic properties</h3></div>
 
 <div class="cm-card">
@@ -183,7 +188,7 @@ Définis les défauts une fois. <strong>Tous les graphiques</strong> créés ens
 
 <div data-sp-registry-table="methods" data-file="config/config.md,config/global.md"></div>
 <div class="cm-save">
-<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Persister les aliases entre les sessions</span></div>
+<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Persister les aliases entre les sessions</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="config_aliases" hidden>Notebook</button></span></div>
 <pre><code class="language-python">sp.config.add_alias("bar", "barchart")
 sp.config.add_alias("line", "linechart")
 sp.config.save()  # écrit dans ~/.seraplot/config.json
@@ -198,11 +203,17 @@ Préréglages combinant palette, fond et grille.
 <table class="cm-table"><thead><tr><th>Thème</th><th>Ambiance</th></tr></thead><tbody><tr><td><code>"dark"</code></td><td>Tableau de bord sombre haut contraste</td></tr><tr><td><code>"light"</code></td><td>Fond clair pastel doux</td></tr><tr><td><code>"scientific"</code></td><td>Style publication monochrome</td></tr><tr><td><code>"apple"</code></td><td>Palette inspirée iOS, glassy</td></tr><tr><td><code>"notion"</code></td><td>Neutres calmes type Notion</td></tr><tr><td><code>"minimal"</code></td><td>Lignes pures, sans décoration</td></tr><tr><td><code>"neon"</code></td><td>Néons cyberpunk vibrants</td></tr></tbody></table>
 
 <div class="cm-card">
-<div class="cm-name"><code class="cm-fn">sp.config(theme=...)</code><span class="cm-tag cm-tag-global">global</span></div>
-<div class="cm-desc">Applique un thème à tous les graphiques créés après cet appel. Combinable avec n'importe quelle autre clé config.</div>
-<pre><code class="language-python">sp.config(theme="dark", gridlines=True, font="Inter")
+<div class="cm-name"><code class="cm-fn">sp.theme(name)</code><span class="cm-tag cm-tag-global">global</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="theme" hidden>Notebook</button></span></div>
+<div class="cm-desc">Applique un thème à tous les graphiques créés après cet appel. <code>sp.themes()</code> liste les noms ; affine le thème avec n'importe quelle autre clé config.</div>
+<pre><code class="language-python">sp.theme("dark")
+sp.config(gridlines=True, font="Inter")
 chart = sp.bar("Ventes", labels=["Q1","Q2","Q3"], values=[120,180,150])
 chart.show()</code></pre>
+</div>
+<div class="cm-card">
+<div class="cm-name"><code class="cm-fn">theme=</code><span class="cm-tag cm-tag-chain">par graphique</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="chart_themes" hidden>Notebook</button></span></div>
+<div class="cm-desc">Restyle un seul graphique avec l'argument <code>theme=</code> des constructeurs : éclairage, dégradés et halo par-dessus les couleurs du graphique. <code>sp.chart_themes()</code> liste les 10 thèmes de graphique et leurs alias.</div>
+<pre><code class="language-python">sp.bar("Ventes", labels=["Q1","Q2","Q3"], values=[120,180,150], theme="aurora")</code></pre>
 </div>
 <div class="cm-tip"><strong>Astuce :</strong> Appelle <code>sp.reset_theme()</code> pour revenir au thème par défaut du framework.</div>
 <div class="cm-section"><span class="cm-sn">3</span><h3>Méthodes de Chart</h3><p>Générées depuis #[sera_doc] dans le code Rust</p></div>
@@ -211,8 +222,7 @@ Chaque carte ci-dessous est générée directement depuis l'annotation <code>#[s
 
 Chaque carte a aussi un bouton <strong>Notebook</strong>. Il ouvre un notebook pas à pas pour cette méthode, tiré de <a href="https://github.com/SeraWorkspace/notebook-sera/tree/main/methods">notebook-sera/methods</a> : un appel minimal, puis chaque paramètre un par un, un exemple réaliste, et la méthode sur d'autres familles de graphiques. Les fichiers se nomment <code>notebook_&lt;méthode&gt;.ipynb</code>.
 
-<div data-sp-method-explorer></div>
-<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md" data-explorer="true"></div>
+<div data-sp-registry-table="methods" data-file="charts/chart.md,charts/export.md"></div>
 <div class="cm-section"><span class="cm-sn">4</span><h3>Propriétés magiques</h3></div>
 
 <div class="cm-card">

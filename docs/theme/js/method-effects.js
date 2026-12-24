@@ -338,26 +338,9 @@
     pruneAndWire(document);
   });
 
-  function request(listener) {
-    STATE.listeners.push(listener);
-    if (STATE.map) listener(STATE);
-    else runComputation();
-    return function () {
-      STATE.listeners = STATE.listeners.filter(function (l) { return l !== listener; });
-    };
-  }
-
-  function entries(methodName) {
-    return (STATE.map && STATE.map[methodName]) || [];
-  }
-
   window.SeraPlotMethodEffects = {
     badge: badge,
     wireAll: wireAll,
-    isDispatchable: isDispatchable,
-    request: request,
-    entries: entries,
-    state: function () { return STATE; },
-    variantKeysOf: variantKeysOf
+    isDispatchable: isDispatchable
   };
 })();
