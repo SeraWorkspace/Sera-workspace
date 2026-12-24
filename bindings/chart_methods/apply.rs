@@ -705,12 +705,12 @@ pub(crate) fn apply_pulse(
                 .map(|i| format!("svg [data-idx=\"{}\"]", i))
                 .collect::<Vec<_>>()
                 .join(","),
-            _ if above.is_some() => "svg [data-v]".to_string(),
+            _ if above.is_some() => "svg [data-v],svg [data-idx][data-y]".to_string(),
             _ => "svg [data-idx]".to_string(),
         };
         let thr = above.map(|t| t.to_string()).unwrap_or_else(|| "null".to_string());
         let snippet = format!(
-            "<script>(function(){{var sel={},c={},d={},thr={};document.querySelectorAll(sel).forEach(function(e){{if(thr!==null){{var v=parseFloat(e.getAttribute('data-v'));if(!(v>thr))return;}}var f=e.getAttribute('fill')||getComputedStyle(e).fill||'currentColor';e.style.setProperty('--sp-c0',f);e.style.setProperty('--sp-c1',c);e.style.setProperty('animation','sp-pulse '+d+'s ease-in-out infinite, sp-pulse-c '+d+'s ease-in-out infinite','important');}});}})();</script></body>",
+            "<script>(function(){{var sel={},c={},d={},thr={};document.querySelectorAll(sel).forEach(function(e){{if(thr!==null){{var v=parseFloat(e.getAttribute('data-v')||e.getAttribute('data-y'));if(!(v>thr))return;}}var f=e.getAttribute('fill')||getComputedStyle(e).fill||'currentColor';e.style.setProperty('--sp-c0',f);e.style.setProperty('--sp-c1',c);e.style.setProperty('animation','sp-pulse '+d+'s ease-in-out infinite, sp-pulse-c '+d+'s ease-in-out infinite','important');}});}})();</script></body>",
             json_str(&selector), json_str(c), d, thr
         );
         return crate::html::hover::inject_before_body(&html, &snippet);
@@ -719,7 +719,7 @@ pub(crate) fn apply_pulse(
         let css = format!("<style>{}</style></head>", keyframes);
         let html = crate::html::hover::inject_before_head(&html, &css);
         let snippet = format!(
-            "<script>(function(){{var thr={},d={};document.querySelectorAll('svg [data-v]').forEach(function(e){{if(parseFloat(e.getAttribute('data-v'))>thr){{e.style.setProperty('animation','sp-pulse '+d+'s ease-in-out infinite','important');}}}});}})();</script></body>",
+            "<script>(function(){{var thr={},d={};document.querySelectorAll('svg [data-v],svg [data-idx][data-y]').forEach(function(e){{if(parseFloat(e.getAttribute('data-v')||e.getAttribute('data-y'))>thr){{e.style.setProperty('animation','sp-pulse '+d+'s ease-in-out infinite','important');}}}});}})();</script></body>",
             thr, d
         );
         return crate::html::hover::inject_before_body(&html, &snippet);
@@ -1638,6 +1638,13 @@ mod glyph_and_category_axis_tests {
     fn change_point_arrows_ship_as_real_triangles_not_mojibake() {
         assert!(SP_CHANGE_POINTS_JS.contains('\u{25b2}') && SP_CHANGE_POINTS_JS.contains('\u{25bc}'));
         assert!(!SP_CHANGE_POINTS_JS.contains('\u{e2}'));
+    }
+
+    #[test]
+    fn pulse_above_a_value_also_reads_scatter_points() {
+        let page = || "<html><head></head><body><svg></svg></body></html>".to_string();
+        assert!(apply_pulse(page(), 1.0, None, Some(90.0), None).contains("querySelectorAll('svg [data-v],svg [data-idx][data-y]')"));
+        assert!(apply_pulse(page(), 1.0, None, Some(90.0), Some("#dc2626")).contains("e.getAttribute('data-v')||e.getAttribute('data-y')"));
     }
 
     #[test]
