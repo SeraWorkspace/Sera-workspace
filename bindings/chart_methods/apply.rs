@@ -1406,6 +1406,13 @@ mod three_d_text_tests {
     }
 
     #[test]
+    fn bar_scale_stretches_the_length_of_horizontal_bars() {
+        assert!(super::SP_BAR_SCALE_JS.contains("var horiz=dim('width')>dim('height')"), "orientation from the spread of bar lengths");
+        assert!(super::SP_BAR_SCALE_JS.contains("r.setAttribute('width',newW)"), "horizontal bars grow along x");
+        assert!(super::SP_BAR_SCALE_JS.contains("if(!neg)r.setAttribute('y',oy+oh-newH)"), "a negative bar keeps its baseline");
+    }
+
+    #[test]
     fn setting_the_title_on_a_joint_chart_replaces_the_sp_joint_title_paragraph() {
         let html = "<html><body><p class=\"sp-joint-title\">Old</p><div class=\"sp-joint-grid\"></div></body></html>".to_string();
         let out = super::apply_set_title(html, "New Joint Title");
