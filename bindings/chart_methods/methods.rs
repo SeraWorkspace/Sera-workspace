@@ -413,7 +413,11 @@ impl Chart {
     )]
     #[sera_sig(name)]
     pub fn font(&self, name: &str) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg text,body{{font-family:'{}',system-ui,sans-serif!important}}</style></head>", name)))
+        let family = match name.contains(',') || name.contains('\'') || name.contains('"') {
+            true => name.replace('"', "'"),
+            false => format!("'{name}'"),
+        };
+        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg text,body{{font-family:{family},system-ui,sans-serif!important}}</style></head>")))
     }
 
     #[sera_doc(
@@ -989,7 +993,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn set_margin(&self, px: i32) -> Chart {
-        let css = format!("<style>body{{padding:{px}px!important;box-sizing:border-box}}[id^='spp'],.c3w{{margin:{px}px!important}}</style></head>");
+        let css = format!("<style>body{{padding:{px}px!important;box-sizing:border-box}}.c3w{{margin:{px}px!important}}</style></head>");
         let gap_ratio = ((px as f64) / 80.0).clamp(0.0, 0.7);
         let mut snippet = String::new();
         snippet.push_str("<script>window.__sp_margin_px__=");
@@ -3372,5 +3376,23 @@ mod diff_tests {
         let other: serde_json::Value = serde_json::from_str(&a.diff(&chart("<svg><rect width=\"9\"/></svg>"))).unwrap();
         assert_eq!(other["identical"], false);
         assert!(other["similarity"].as_f64().unwrap() < 1.0);
+    }
+}
+
+#[cfg(test)]
+mod font_family_tests {
+    #[test]
+    fn set_margin_adds_the_margin_once_around_a_2d_chart() {
+        let html = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.set_margin(40).html;
+        assert!(html.contains("body{padding:40px!important;box-sizing:border-box}"));
+        assert!(!html.contains("[id^='spp'],.c3w{margin:40px"), "the card must not add a second margin on top of the body padding");
+    }
+
+    #[test]
+    fn font_quotes_a_single_family_and_keeps_a_stack_as_written() {
+        let one = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.font("Georgia").html;
+        assert!(one.contains("font-family:'Georgia',system-ui,sans-serif!important"));
+        let stack = crate::Chart { html: "<html><head></head><body></body></html>".to_string(), doc_str: "" }.font("Inter, 'Segoe UI', Arial").html;
+        assert!(stack.contains("font-family:Inter, 'Segoe UI', Arial,system-ui,sans-serif!important"), "a font stack must stay valid CSS: {stack}");
     }
 }

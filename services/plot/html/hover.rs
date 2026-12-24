@@ -464,7 +464,7 @@ fn parse_attr_int(s: &str, key: &str) -> i32 {
 pub(crate) const JS_P1: &str = "<script>(function(){\nvar wrap=document.getElementById('";
 
 pub(crate) const JS_P2: &str =
-    "');if(!wrap)return;wrap.removeAttribute('id');\nvar svg=wrap.querySelector('svg:last-of-type')||wrap.querySelector('svg');if(!svg)return;var data=";
+    "');if(!wrap)return;wrap.id='spp-'+Math.random().toString(36).slice(2);\nvar svg=wrap.querySelector('svg:last-of-type')||wrap.querySelector('svg');if(!svg)return;var data=";
 
 pub(crate) const JS_P3: &str = r#";
 
@@ -1062,5 +1062,14 @@ mod background_ink_tests {
         assert!(!is_dark_color("#ffffff"));
         assert!(!is_dark_color("#e2e8f0"));
         assert!(!is_dark_color("none"));
+    }
+}
+
+#[cfg(test)]
+mod card_id_tests {
+    #[test]
+    fn chart_script_keeps_a_card_id_that_card_methods_can_target() {
+        assert!(super::JS_P2.contains("wrap.id='spp-'+"), "[id^='spp'] rules of set_padding, border_radius, set_margin and shadow must still match once the chart script has run");
+        assert!(!super::JS_P2.contains("removeAttribute('id')"));
     }
 }

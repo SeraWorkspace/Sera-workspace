@@ -28,7 +28,11 @@ fn cleaned_html(html: &str) -> String {
         "border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04)",
         "border-radius:0;overflow:hidden",
     );
-    crate::html::hover::inject_before_head(&html, "<style>html,body{margin:0!important;padding:0!important;overflow:hidden!important;background:transparent}body>div{max-width:100%!important;min-width:0!important}svg{max-width:100%!important;width:100%!important;height:auto!important;display:block}canvas,.c3w,.sp-wrap,.chart-container{max-width:100%!important;overflow:hidden!important}</style></head>")
+    let reset = "<style>html,body{margin:0!important;padding:0!important;overflow:hidden!important;background:transparent}body>div{max-width:100%!important;min-width:0!important}svg{max-width:100%!important;width:100%!important;height:auto!important;display:block}canvas,.c3w,.sp-wrap,.chart-container{max-width:100%!important;overflow:hidden!important}</style>";
+    match html.contains("<head>") {
+        true => html.replacen("<head>", &format!("<head>{reset}"), 1),
+        false => crate::html::hover::inject_before_head(&html, &format!("{reset}</head>")),
+    }
 }
 
 fn sniff_meta_size(s: &str) -> Option<(u32, u32)> {
@@ -62,6 +66,13 @@ fn frame_height(html: &str) -> u32 {
     (base + extra).clamp(360, 1240)
 }
 
+fn sniff_meta_shadow(s: &str) -> Option<String> {
+    let needle = "name=\"sp-shadow\" content=\"";
+    let start = s.rfind(needle)? + needle.len();
+    let end = start + s[start..].find('"')?;
+    Some(s[start..end].replace(['<', '>', ';'], ""))
+}
+
 fn sniff_meta_radius(s: &str) -> Option<u32> {
     let needle = "name=\"sp-radius\" content=\"";
     let start = s.rfind(needle)? + needle.len();
@@ -83,8 +94,9 @@ pub(crate) fn chart_iframe(html: &str) -> String {
     let clean = cleaned_html(html);
     let esc = escaped_attr(&clean);
     let radius = sniff_meta_radius(html).unwrap_or(8);
+    let shadow = sniff_meta_shadow(html).map(|v| format!(";box-shadow:{v};margin:12px 0")).unwrap_or_default();
     format!(
-        r#"<iframe srcdoc="{esc}" scrolling="no" style="width:100%;max-width:100%;aspect-ratio:{w}/{h};border:none;display:block;border-radius:{radius}px;overflow:hidden" frameborder="0" loading="lazy"></iframe>"#
+        r#"<iframe srcdoc="{esc}" scrolling="no" style="width:100%;max-width:100%;aspect-ratio:{w}/{h};border:none;display:block;border-radius:{radius}px;overflow:hidden{shadow}" frameborder="0" loading="lazy"></iframe>"#
     )
 }
 
@@ -315,5 +327,26 @@ mod frame_radius_tests {
         let html = "<html><head><meta name=\"sp-radius\" content=\"4\"><meta name=\"sp-radius\" content=\"24\"></head><body><svg width=\"600\" height=\"400\"></svg></body></html>";
         assert!(chart_iframe(html).contains("border-radius:24px"));
         assert!(chart_iframe("<html><body><svg width=\"600\" height=\"400\"></svg></body></html>").contains("border-radius:8px"));
+    }
+}
+
+#[cfg(test)]
+mod frame_card_tests {
+    use super::*;
+
+    #[test]
+    fn notebook_frame_keeps_user_styles_after_its_own_reset() {
+        let html = "<html><head><style>body{background:#f8fafc}</style></head><body><svg width=\"600\" height=\"400\"></svg></body></html>";
+        let clean = cleaned_html(html);
+        let reset = clean.find("overflow:hidden!important").expect("reset style");
+        assert!(reset < clean.find("background:#f8fafc").unwrap(), "the user's own body background must come after the frame reset so it wins");
+    }
+
+    #[test]
+    fn notebook_frame_carries_the_chart_shadow() {
+        let html = "<html><head><meta name=\"sp-shadow\" content=\"0 12px 24px -8px rgba(0,0,0,.18)\"></head><body><svg width=\"600\" height=\"400\"></svg></body></html>";
+        let frame = chart_iframe(html);
+        assert!(frame.contains("box-shadow:0 12px 24px -8px rgba(0,0,0,.18);margin:12px 0"));
+        assert!(!chart_iframe("<html><body><svg width=\"600\" height=\"400\"></svg></body></html>").contains("box-shadow"));
     }
 }
