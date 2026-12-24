@@ -4,7 +4,7 @@
 
 **Plot anything. Train anything. Ship anywhere.**
 
-*A Rust-native engine for visualization, machine learning, and zero-friction delivery — independently benchmarked at 8×-135× faster than Plotly and Matplotlib, 200× smaller, zero dependencies.*
+*A Rust-native engine for visualization, machine learning, and zero-friction delivery — benchmarked at a median 8× to 135× faster than Plotly and Matplotlib depending on the chart type, with files up to 149× smaller than Plotly's and NumPy as the only dependency.*
 
 [![PyPI](https://img.shields.io/pypi/v/seraplot)](https://pypi.org/project/seraplot/)
 [![npm](https://img.shields.io/npm/v/seraplot)](https://www.npmjs.com/package/seraplot)
@@ -22,17 +22,17 @@ SeraPlot is a complete data toolkit written in Rust. The same engine powers your
 
 | Pillar | What you get |
 |---|---|
-| **Plot** | 57 chart types — 33 in 2D, 17 in 3D (WebGL), 2 maps. Built-in themes, palettes, animation, zoom, crosshair, export. |
+| **Plot** | 109 chart types — 47 2D families, 55 3D charts, 7 map types. Built-in themes, palettes, animation, zoom, crosshair, export. |
 | **Train** | Scikit-learn-compatible ML in Rust — DBSCAN, K-Means, RandomForest, GradientBoosting, SVM, PCA, GridSearchCV, train/test split. 1.3× to 686× faster. |
 | **Stream & scale** | Live updates, downsampling for millions of points, drift detection, AutoML, diff mode, facet grids. |
-| **Ship** | Self-contained 21 KB HTML — no CDN, no backend, works offline, by email, in S3, in PDFs, in Notion, in air-gapped CI. |
-| **Integrate** | Python, JavaScript, TypeScript, Rust. Drop-in `seraplot.matplotlib as plt` migration. Pandas / NumPy native. |
+| **Ship** | Self-contained HTML of a few tens of KB — no CDN, no backend; works offline, by email, in S3 and in air-gapped CI. |
+| **Integrate** | Python, JavaScript, TypeScript, C#, Java, C++ and Rust. Pandas / NumPy native. |
 | **Author** | Native VS Code extension — live preview, gallery, theme studio, snippets, auto-detection of `labels` / `values` from your code. |
 | **Explore** | [Sera Desktop](../tooling/desktop.md), the SeraPlot data studio for Windows, macOS and Linux — every chart of your SeraPlot, notebooks, pipelines and dashboards, offline. |
 | **Persist & export** | Save to HTML, PNG, SVG, PDF, pickle. Re-load trained ML models. CSP-safe output. |
 | **Stay accessible** | A11y-tagged SVG, semantic HTML, keyboard navigation, locale-aware number formatting. |
 
-> **One library replaces:** matplotlib + plotly + dash + streamlit + seaborn + parts of scikit-learn — with one `pip install` and zero runtime dependencies.
+> **One library replaces:** matplotlib + plotly + dash + streamlit + seaborn + parts of scikit-learn — with one `pip install` and NumPy as the only dependency.
 
 ---
 
@@ -52,7 +52,7 @@ SeraPlot is a complete data toolkit written in Rust. The same engine powers your
 <button class="sp-tb" onclick="spTab('g1','g1c',this)">Matplotlib — 7 lines</button>
 </div>
 <div id="g1a" class="sp-tc sp-on"><pre><code class="language-python">import seraplot as sp
-sp.bar("Revenue by Product", labels, values).save("chart.html")</code></pre></div>
+sp.bar("Revenue by Product", labels=labels, values=values).save("chart.html")</code></pre></div>
 <div id="g1b" class="sp-tc"><pre><code class="language-python">import plotly.express as px
 fig = px.bar(x=labels, y=values, title="Revenue by Product")
 fig.update_layout(template="plotly_white")
@@ -70,27 +70,28 @@ plt.savefig("chart.png")</code></pre></div>
 | ------------- | :-------: | :----: | :--------: |
 | Lines of code |   **2**   |    4   |      7     |
 | Output        |    HTML   |  HTML  |     PNG    |
-| File size     | **21 KB** | 4.7 MB |   ~150 KB  |
+| File size     | **34.9 KB** | 4,460 KB | 13.1 KB |
 | Interactive   |     ✅     |    ✅   |      ❌     |
-| Dependencies  |   **0**   |   6+   |     3+     |
-| 1-line migration | ✅     |    —   |      —     |
+| Required packages | 1 (NumPy) | 2 | 9 |
+
+File sizes come from the delivery benchmark below; required packages from each project's PyPI metadata (SeraPlot 2.8.9, Plotly 5.24.1, Matplotlib 3.9.2).
 
 ---
 
 ## Why SeraPlot?
 
-**Fun facts, independently verified** — full raw data and the scripts to reproduce every one of them live in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks):
+**Fun facts, all measured** — full raw data and the scripts to reproduce every one of them live in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks):
 
 - A dashboard that builds 500 bar charts in a row finishes before Matplotlib has drawn its 30th — Matplotlib didn't complete a single 500-build sustained loop on categorical charts within a 90-second cap, in any of 3 tested environments.
-- One `pip install seraplot` replaces Matplotlib + Plotly + Dash + Streamlit + Seaborn and part of scikit-learn — one engine, zero runtime dependencies, no CDN, no backend.
+- One `pip install seraplot` replaces Matplotlib + Plotly + Dash + Streamlit + Seaborn and part of scikit-learn — one engine, NumPy as the only dependency, no CDN, no backend.
 - SeraPlot isn't faster at everything. At very large datasets (1,000,000+ points), Matplotlib actually wins on a couple of chart types — we measure that too and say so, because a benchmark you can't contradict isn't a benchmark.
-- SeraPlot is also available across JS/TS, Rust, Python, C#, and C++, with the same command names in every language.
+- SeraPlot is also available across JS/TS, Rust, Python, C#, Java and C++, with the same command names in every language.
 
 ### Why SeraPlot, and not Plotly or Matplotlib?
 
 Plotly and Matplotlib are mature, excellent tools — SeraPlot isn't trying to replace them for every job. Reach for SeraPlot when:
 
-- You're shipping charts to people who don't control their environment — email, S3, Notion, air-gapped networks, PDFs. A self-contained HTML file a few tens of KB large just works, without a multi-megabyte bundle or a static image.
+- You're shipping charts to people who don't control their environment — email, S3, air-gapped networks. A self-contained HTML file a few tens of KB large just works, without a multi-megabyte bundle or a static image.
 - You're building something that renders a lot of charts fast — a live dashboard, a report generator, a CLI tool — where the gap is widest.
 - You want one engine for plotting, basic ML, and dataframe work instead of stitching three ecosystems together, with a chunk-resume system for recovering from a crash and multiple aliases for the same method (e.g. `sp.build_bar_chart` / `sp.bar_chart` / `sp.bar` / `sp.bars`).
 
@@ -177,45 +178,18 @@ Zoom is reported as a genuine tie, not rounded into a win -- both renderers keep
 
 ## Output file size
 
-Plotly embeds its entire JavaScript bundle in every HTML file.
-SeraPlot only includes the JS needed for that specific chart type.
+Plotly embeds its whole JavaScript library in every self-contained HTML file. A SeraPlot file holds the finished chart and a small inline script for tooltips, zoom and the legend. Median file size at 100 points, from the cold benchmark in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks):
 
-<div style="font-family:monospace;margin:1.2em 0">
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Pie</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px" title="SeraPlot 19 KB"></div>
-    <div style="background:#ef4444;width:300px;height:16px;border-radius:2px" title="Plotly 4,733 KB"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">19 KB vs 4,733 KB — <b style="color:#ef4444">246×</b></span>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Bar</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:274px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">21 KB vs 4,733 KB — <b style="color:#ef4444">225×</b></span>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Scatter</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:148px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">39 KB vs 4,740 KB — <b style="color:#ef4444">121×</b></span>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Radar</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:250px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">23 KB vs 4,733 KB — <b style="color:#ef4444">205×</b></span>
-</div>
-</div>
+| Chart | SeraPlot | Plotly | Matplotlib (PNG) |
+|---|---:|---:|---:|
+| Bar | 70.5 KB | 4,462 KB | 21.7 KB |
+| Line | 34.6 KB | 4,462 KB | 33.3 KB |
+| Scatter | 38.4 KB | 4,462 KB | 13.5 KB |
+| Histogram | 29.9 KB | 4,461 KB | 9.9 KB |
+| Box plot | 36.2 KB | 4,462 KB | 12.7 KB |
+| Pie | 70.0 KB | 4,462 KB | 141.6 KB |
 
-Matplotlib outputs PNG/SVG/PDF (50-500 KB) — not interactive HTML.
+Matplotlib writes static PNG, SVG or PDF images: usually smaller than an interactive HTML file, but with nothing to hover, zoom or click.
 
 ---
 
@@ -223,21 +197,9 @@ Matplotlib outputs PNG/SVG/PDF (50-500 KB) — not interactive HTML.
 
 SeraPlot is not a wrapper around Plotly, Chart.js, or D3.
 
-It is a **Rust-native rendering engine** that generates minimal HTML + JS per chart.
-A Pie chart gets Pie JS. A Bar chart gets Bar JS. Nothing else is bundled.
+It is a **Rust-native rendering engine**: it writes the finished chart as SVG or canvas, plus a small inline script for interaction. No charting library is bundled in the file.
 
-That's why the output is 20 KB instead of 4.7 MB.
-
----
-
-## One line migration
-
-```python
-import seraplot.matplotlib as plt
-```
-
-Everything else stays the same.
-`plt.bar()`, `plt.scatter()`, `plt.hist()`, `plt.show()`, `plt.savefig()` — unchanged.
+That's why a chart weighs tens of KB instead of 4.4 MB.
 
 ---
 
@@ -246,15 +208,16 @@ Everything else stays the same.
 <div class="sp-tabs" id="g2">
 <div class="sp-tab-btns">
 <button class="sp-tb sp-act" onclick="spTab('g2','g2a',this)">SeraPlot — 7 lines</button>
-<button class="sp-tb" onclick="spTab('g2','g2b',this)">Plotly — 10 lines</button>
-<button class="sp-tb" onclick="spTab('g2','g2c',this)">Matplotlib — 14 lines</button>
+<button class="sp-tb" onclick="spTab('g2','g2b',this)">Plotly — 8 lines</button>
+<button class="sp-tb" onclick="spTab('g2','g2c',this)">Matplotlib — 16 lines</button>
 </div>
 <div id="g2a" class="sp-tc sp-on"><pre><code class="language-python">from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 import seraplot as sp
 app = FastAPI()
-@app.get("/chart")
+@app.get("/chart", response_class=HTMLResponse)
 def revenue_chart():
-    return sp.bar("Revenue", labels, values).html</code></pre></div>
+    return sp.bar("Revenue", labels=labels, values=values).html</code></pre></div>
 <div id="g2b" class="sp-tc"><pre><code class="language-python">from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 import plotly.express as px
@@ -295,24 +258,23 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-Plotly returns 4.7 MB per request. Matplotlib requires disk I/O and returns a static PNG.
-SeraPlot returns 21 KB of interactive HTML directly from RAM.
+Plotly returns about 4.4 MB per request, with its library embedded. Matplotlib returns a static PNG.
+SeraPlot returns about 35 KB of interactive HTML, built in memory.
 
 ---
 
 ## Everything SeraPlot does
 
-- **57 chart types** — every 2D chart has a 3D WebGL variant
-- **Drop-in matplotlib API** — `import seraplot.matplotlib as plt`
-- **Pandas & NumPy native** — pass DataFrames directly
+- **109 chart types** — 47 2D families, 55 3D charts and 7 map types, most 2D families with a 3D version
+- **Pandas & NumPy native** — pass Series and arrays directly as labels and values
 - **7 built-in themes** — dark, light, scientific, apple, notion, minimal, neon
 - **Global config** — `sp.config()` sets font, zoom, crosshair, animation across all charts
-- **Zero dependencies** — pure Rust renderer
-- **200× smaller files** — no bundled JS runtime
-- **Multi-language** — Python, JavaScript/TypeScript (npm), Rust, R, Scala, C#, C++, Java
+- **One dependency** — NumPy; the renderer itself is pure Rust
+- **63× to 149× smaller files than Plotly** — no charting library bundled in the file
+- **Multi-language** — Python, JavaScript/TypeScript (npm), C# (NuGet), Java (Maven Central), C++ and Rust
 - **DBSCAN up to 600× faster** than scikit-learn
-- **Native Machine learning** — some ml methods is include by default in this tool
-- **Works everywhere** — Python ≥ 3.8, any OS
+- **Native machine learning** — some ML methods are included by default
+- **Works everywhere** — Python 3.9+, pre-built wheels for Windows, macOS and Linux
 
 ---
 
@@ -349,17 +311,17 @@ SeraPlot est une boîte à outils data complète écrite en Rust. Le même moteu
 
 | Pilier | Ce que vous obtenez |
 |---|---|
-| **Tracer** | 57 types de graphiques — 33 en 2D, 17 en 3D (WebGL), 2 cartes. Thèmes intégrés, palettes, animations, zoom, crosshair, export. |
+| **Tracer** | 109 types de graphiques — 47 familles 2D, 55 graphiques 3D, 7 types de cartes. Thèmes intégrés, palettes, animations, zoom, crosshair, export. |
 | **Entraîner** | ML compatible scikit-learn en Rust — DBSCAN, K-Means, RandomForest, GradientBoosting, SVM, PCA, GridSearchCV, train/test split. De 1,3× à 686× plus rapide. |
 | **Streamer & passer à l'échelle** | Mises à jour en direct, downsampling pour des millions de points, détection de drift, AutoML, mode diff, grilles de facettes. |
-| **Déployer** | HTML autonome de 21 Ko — pas de CDN, pas de backend, fonctionne hors-ligne, par e-mail, sur S3, dans des PDF, dans Notion, en CI isolée. |
-| **Intégrer** | Python, JavaScript, TypeScript, Rust. Migration directe `seraplot.matplotlib as plt`. Pandas / NumPy nativement. |
+| **Déployer** | HTML autonome de quelques dizaines de Ko — pas de CDN, pas de backend ; fonctionne hors-ligne, par e-mail, sur S3 et en CI isolée. |
+| **Intégrer** | Python, JavaScript, TypeScript, C#, Java, C++ et Rust. Pandas / NumPy nativement. |
 | **Coder** | Extension VS Code native — aperçu en direct, galerie, studio de thèmes, snippets, détection automatique des `labels` / `values` depuis votre code. |
 | **Explorer** | [Sera Desktop](../tooling/desktop.md), le studio de données SeraPlot pour Windows, macOS et Linux — tous les graphiques de votre SeraPlot, notebooks, pipelines et tableaux de bord, hors ligne. |
 | **Persister & exporter** | Export HTML, PNG, SVG, PDF, pickle. Rechargement des modèles ML entraînés. Sortie compatible CSP. |
 | **Rester accessible** | SVG balisé a11y, HTML sémantique, navigation clavier, formatage numérique localisé. |
 
-> **Une seule librairie remplace :** matplotlib + plotly + dash + streamlit + seaborn + une partie de scikit-learn — avec un seul `pip install` et zéro dépendance d'exécution.
+> **Une seule librairie remplace :** matplotlib + plotly + dash + streamlit + seaborn + une partie de scikit-learn — avec un seul `pip install` et NumPy pour seule dépendance.
 
 ---
 
@@ -372,7 +334,7 @@ SeraPlot est une boîte à outils data complète écrite en Rust. Le même moteu
 <button class="sp-tb" onclick="spTab('g1fr','g1frc',this)">Matplotlib — 7 lignes</button>
 </div>
 <div id="g1fra" class="sp-tc sp-on"><pre><code class="language-python">import seraplot as sp
-sp.bar("Chiffre d'affaires par produit", labels, values).save("chart.html")</code></pre></div>
+sp.bar("Chiffre d'affaires par produit", labels=labels, values=values).save("chart.html")</code></pre></div>
 <div id="g1frb" class="sp-tc"><pre><code class="language-python">import plotly.express as px
 fig = px.bar(x=labels, y=values, title="Chiffre d'affaires par produit")
 fig.update_layout(template="plotly_white")
@@ -390,27 +352,28 @@ plt.savefig("chart.png")</code></pre></div>
 | ------------------ | :-------: | :----: | :--------: |
 | Lignes de code     |   **2**   |    4   |      7     |
 | Sortie             |    HTML   |  HTML  |     PNG    |
-| Taille fichier     | **21 Ko** | 4,7 Mo |  ~150 Ko   |
+| Taille fichier     | **34,9 Ko** | 4 460 Ko | 13,1 Ko |
 | Interactif         |     ✅    |    ✅  |      ❌    |
-| Dépendances        |   **0**   |   6+   |     3+     |
-| Migration 1 ligne  |    ✅     |    —   |      —     |
+| Paquets requis     | 1 (NumPy) | 2 | 9 |
+
+Les tailles de fichier viennent du benchmark de livraison plus bas ; les paquets requis, des métadonnées PyPI de chaque projet (SeraPlot 2.8.9, Plotly 5.24.1, Matplotlib 3.9.2).
 
 ---
 
 ## Pourquoi SeraPlot ?
 
-**Fun facts, vérifiés indépendamment** — données brutes et scripts de reproduction complets dans [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks) :
+**Fun facts, tous mesurés** — données brutes et scripts de reproduction complets dans [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks) :
 
 - Un dashboard qui construit 500 graphiques en barres d'affilée a terminé avant que Matplotlib n'ait dessiné le 30e — Matplotlib n'a jamais terminé une seule boucle soutenue de 500 constructions sur des graphiques catégoriels dans les 90 secondes imparties, dans aucun des 3 environnements testés.
-- Un seul `pip install seraplot` remplace Matplotlib + Plotly + Dash + Streamlit + Seaborn et une partie de scikit-learn — un seul moteur, zéro dépendance d'exécution, pas de CDN, pas de backend.
+- Un seul `pip install seraplot` remplace Matplotlib + Plotly + Dash + Streamlit + Seaborn et une partie de scikit-learn — un seul moteur, NumPy pour seule dépendance, pas de CDN, pas de backend.
 - SeraPlot n'est pas plus rapide sur tout. Sur de très gros volumes (1 000 000+ points), Matplotlib l'emporte réellement sur deux types de graphiques — on le mesure aussi et on le dit, parce qu'un benchmark qu'on ne peut pas contredire n'en est pas un.
-- SeraPlot est aussi disponible en JS/TS, Rust, Python, C# et C++, avec les mêmes noms de commandes dans chaque langage.
+- SeraPlot est aussi disponible en JS/TS, Rust, Python, C#, Java et C++, avec les mêmes noms de commandes dans chaque langage.
 
 ### Pourquoi SeraPlot, et pas Plotly ou Matplotlib ?
 
 Plotly et Matplotlib sont des outils matures et excellents — SeraPlot ne cherche pas à les remplacer pour tous les usages. Préférez SeraPlot quand :
 
-- Vous livrez des graphiques à des gens qui ne contrôlent pas leur environnement — email, S3, Notion, réseaux isolés, PDF. Un fichier HTML autonome de quelques dizaines de Ko fonctionne tout simplement, sans bundle de plusieurs mégaoctets ni image statique.
+- Vous livrez des graphiques à des gens qui ne contrôlent pas leur environnement — email, S3, réseaux isolés. Un fichier HTML autonome de quelques dizaines de Ko fonctionne tout simplement, sans bundle de plusieurs mégaoctets ni image statique.
 - Vous construisez quelque chose qui génère beaucoup de graphiques rapidement — un dashboard en direct, un générateur de rapports, un outil CLI — là où l'écart est le plus large.
 - Vous voulez un seul moteur pour la visualisation, le ML de base et le travail sur dataframes plutôt que d'assembler trois écosystèmes, avec un système de reprise par chunks en cas de crash et plusieurs alias pour une même méthode (ex : `sp.build_bar_chart` / `sp.bar_chart` / `sp.bar` / `sp.bars`).
 
@@ -497,45 +460,18 @@ Le zoom est rapporte comme une vraie egalite, pas arrondi en victoire -- les deu
 
 ## Taille des fichiers de sortie
 
-Plotly embarque tout son bundle JavaScript dans chaque fichier HTML.
-SeraPlot n'inclut que le JS nécessaire au type de graphique spécifique.
+Plotly embarque toute sa bibliothèque JavaScript dans chaque fichier HTML autonome. Un fichier SeraPlot contient le graphique terminé et un petit script intégré pour les info-bulles, le zoom et la légende. Taille médiane des fichiers à 100 points, d'après le benchmark à froid de [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks) :
 
-<div style="font-family:monospace;margin:1.2em 0">
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Camembert</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:300px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">19 Ko vs 4 733 Ko — <b style="color:#ef4444">246×</b></span>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Barres</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:274px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">21 Ko vs 4 733 Ko — <b style="color:#ef4444">225×</b></span>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Nuage de points</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:148px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">39 Ko vs 4 740 Ko — <b style="color:#ef4444">121×</b></span>
-</div>
-<div style="display:flex;align-items:center;gap:8px;margin:6px 0">
-  <span style="min-width:90px;font-size:.85em">Radar</span>
-  <div style="display:flex;gap:3px;align-items:center">
-    <div style="background:#6366f1;width:5px;height:16px;border-radius:2px"></div>
-    <div style="background:#ef4444;width:250px;height:16px;border-radius:2px"></div>
-  </div>
-  <span style="font-size:.8em;color:#94a3b8">23 Ko vs 4 733 Ko — <b style="color:#ef4444">205×</b></span>
-</div>
-</div>
+| Graphique | SeraPlot | Plotly | Matplotlib (PNG) |
+|---|---:|---:|---:|
+| Barres | 70,5 Ko | 4 462 Ko | 21,7 Ko |
+| Courbe | 34,6 Ko | 4 462 Ko | 33,3 Ko |
+| Nuage de points | 38,4 Ko | 4 462 Ko | 13,5 Ko |
+| Histogramme | 29,9 Ko | 4 461 Ko | 9,9 Ko |
+| Boîte à moustaches | 36,2 Ko | 4 462 Ko | 12,7 Ko |
+| Camembert | 70,0 Ko | 4 462 Ko | 141,6 Ko |
 
-Matplotlib produit du PNG/SVG/PDF (50–500 Ko) — pas du HTML interactif.
+Matplotlib produit des images PNG, SVG ou PDF statiques : en général plus légères qu'un fichier HTML interactif, mais sans rien à survoler, zoomer ou cliquer.
 
 ---
 
@@ -543,21 +479,9 @@ Matplotlib produit du PNG/SVG/PDF (50–500 Ko) — pas du HTML interactif.
 
 SeraPlot n'est pas un wrapper autour de Plotly, Chart.js ou D3.
 
-C'est un **moteur de rendu natif Rust** qui génère du HTML + JS minimal par graphique.
-chaque chart reçoit soit js dédiée. Rien d'autre n'est embarqué.
+C'est un **moteur de rendu natif Rust** : il écrit le graphique terminé en SVG ou en canvas, avec un petit script intégré pour l'interaction. Aucune bibliothèque de graphiques n'est embarquée dans le fichier.
 
-C'est pour ça que la sortie fait 20 Ko au lieu de 4,7 Mo.
-
----
-
-## Migration en une ligne
-
-```python
-import seraplot.matplotlib as plt
-```
-
-Tout le reste reste identique.
-`plt.bar()`, `plt.scatter()`, `plt.hist()`, `plt.show()`, `plt.savefig()` — inchangés.
+C'est pour ça qu'un graphique pèse quelques dizaines de Ko au lieu de 4,4 Mo.
 
 ---
 
@@ -566,15 +490,16 @@ Tout le reste reste identique.
 <div class="sp-tabs" id="g2fr">
 <div class="sp-tab-btns">
 <button class="sp-tb sp-act" onclick="spTab('g2fr','g2fra',this)">SeraPlot — 7 lignes</button>
-<button class="sp-tb" onclick="spTab('g2fr','g2frb',this)">Plotly — 10 lignes</button>
-<button class="sp-tb" onclick="spTab('g2fr','g2frc',this)">Matplotlib — 14 lignes</button>
+<button class="sp-tb" onclick="spTab('g2fr','g2frb',this)">Plotly — 8 lignes</button>
+<button class="sp-tb" onclick="spTab('g2fr','g2frc',this)">Matplotlib — 16 lignes</button>
 </div>
 <div id="g2fra" class="sp-tc sp-on"><pre><code class="language-python">from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 import seraplot as sp
 app = FastAPI()
-@app.get("/chart")
+@app.get("/chart", response_class=HTMLResponse)
 def revenue_chart():
-    return sp.bar("Chiffre d'affaires", labels, values).html</code></pre></div>
+    return sp.bar("Chiffre d'affaires", labels=labels, values=values).html</code></pre></div>
 <div id="g2frb" class="sp-tc"><pre><code class="language-python">from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 import plotly.express as px
@@ -601,24 +526,23 @@ def revenue_chart():
     return FileResponse(path, media_type="image/png")</code></pre></div>
 </div>
 
-Plotly retourne 4,7 Mo par requête. Matplotlib nécessite des I/O disque et retourne un PNG statique.
-SeraPlot retourne 21 Ko de HTML interactif directement depuis la RAM.
+Plotly retourne environ 4,4 Mo par requête, bibliothèque comprise. Matplotlib retourne un PNG statique.
+SeraPlot retourne environ 35 Ko de HTML interactif, construit en mémoire.
 
 ---
 
 ## Tout ce que SeraPlot fait
 
-- **57 types de graphiques** — chaque graphique 2D a une variante 3D WebGL
-- **API matplotlib drop-in** — `import seraplot.matplotlib as plt`
-- **Pandas & NumPy natifs** — passez les DataFrames directement
+- **109 types de graphiques** — 47 familles 2D, 55 graphiques 3D et 7 types de cartes, la plupart des familles 2D avec une version 3D
+- **Pandas & NumPy natifs** — passez directement des Series et des tableaux comme labels et valeurs
 - **7 thèmes intégrés** — dark, light, scientific, apple, notion, minimal, neon
 - **Configuration globale** — `sp.config()` définit la police, le zoom, le réticule, l'animation pour tous les graphiques
-- **Zéro dépendance** — moteur de rendu Rust pur
-- **Fichiers 200× plus petits** — pas de runtime JS embarqué
-- **Multi-langage** — Python, JavaScript/TypeScript (npm), Rust, R, Scala, C#, C++, Java
+- **Une seule dépendance** — NumPy ; le moteur de rendu est en Rust pur
+- **Fichiers 63× à 149× plus légers que ceux de Plotly** — aucune bibliothèque de graphiques embarquée
+- **Multi-langage** — Python, JavaScript/TypeScript (npm), C# (NuGet), Java (Maven Central), C++ et Rust
 - **DBSCAN jusqu'à 600× plus rapide** que scikit-learn
-- **Machine learning natif** — Plusieurs methods ml, sont déjà existante dans le framework
-- **Fonctionne partout** — Python ≥ 3.8, tout OS
+- **Machine learning natif** — plusieurs méthodes de ML sont incluses par défaut
+- **Fonctionne partout** — Python 3.9+, wheels pré-compilés pour Windows, macOS et Linux
 
 ---
 
