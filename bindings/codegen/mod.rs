@@ -398,6 +398,33 @@ fn emit_class_macro(name: &str, classes: &[String]) -> String {
     s
 }
 
+const JAVA_DIR: &[&str] = &["java", "src", "main", "java", "io", "github", "feur25", "seraplot"];
+
+const GENERATED_BINDINGS: &[(&[&str], &str, fn() -> String)] = &[
+    (&["csharp", "SeraPlot"], "SeraPlot.g.cs", gen_csharp),
+    (&["cpp", "include"], "seraplot.g.h", gen_cpp_header),
+    (JAVA_DIR, "SeraPlotNative.java", gen_java_native),
+    (JAVA_DIR, "Api.java", gen_java_api),
+];
+
+fn write_if_changed(path: &Path, content: &str) {
+    let current = fs::read_to_string(path).unwrap_or_default().replace("\r\n", "\n");
+
+    if current != content {
+        fs::write(path, content).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
+    }
+}
+
+fn write_generated_bindings(v2_root: &Path) {
+    for (dir, file, generate) in GENERATED_BINDINGS {
+        let target = dir.iter().fold(v2_root.to_path_buf(), |path, part| path.join(part));
+
+        if target.is_dir() {
+            write_if_changed(&target.join(file), &generate());
+        }
+    }
+}
+
 pub(crate) fn write_all(
     manifest: &Path,
     bindings_root: &Path,
@@ -518,30 +545,7 @@ pub(crate) fn write_all(
     let adapters = generate_adapters(&chart_fns, &ml_fns, &auto_util_fns);
     fs::write(out_dir.join("adapters.rs"), adapters).expect("write adapters.rs");
 
-    if let Some(v2_root) = manifest.parent() {
-        let csharp_dir = v2_root.join("csharp").join("SeraPlot");
-        let _ = fs::create_dir_all(&csharp_dir);
-        fs::write(csharp_dir.join("SeraPlot.g.cs"), gen_csharp()).expect("write SeraPlot.g.cs");
-
-        let cpp_dir = v2_root.join("cpp").join("include");
-        let _ = fs::create_dir_all(&cpp_dir);
-        fs::write(cpp_dir.join("seraplot.g.h"), gen_cpp_header())
-            .expect("write seraplot.g.h");
-
-        let java_dir = v2_root
-            .join("java")
-            .join("src")
-            .join("main")
-            .join("java")
-            .join("io")
-            .join("github")
-            .join("feur25")
-            .join("seraplot");
-        let _ = fs::create_dir_all(&java_dir);
-        fs::write(java_dir.join("SeraPlotNative.java"), gen_java_native())
-            .expect("write SeraPlotNative.java");
-        fs::write(java_dir.join("Api.java"), gen_java_api()).expect("write Api.java");
-    }
+    write_generated_bindings(&manifest.join("v2"));
 
     let chart_py_wrappers: Vec<String> = chart_fns
         .iter()
