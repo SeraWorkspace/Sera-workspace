@@ -394,7 +394,16 @@ pub(crate) fn apply_highlight(html: String, index: usize, color: &str) -> String
         index, color, color, color
     );
     let html = crate::html::hover::inject_before_head(&html, &css);
-    let grow = format!("document.querySelectorAll('svg circle[data-idx=\"{index}\"]').forEach(function(c){{var r=parseFloat(c.getAttribute('r'))||0;if(r>0&&r<7)c.setAttribute('r',7);}});");
+    let grow = format!(
+        concat!(
+            "document.querySelectorAll('svg circle[data-idx=\"{index}\"]').forEach(function(c){{",
+            "var r=parseFloat(c.getAttribute('r'))||0;",
+            "if(r>0&&r<7)c.setAttribute('r',7);",
+            "}});"
+        ),
+        index = index
+    );
+
     crate::html::hover::inject_before_body(&html, &model_snippet("", &grow))
 }
 
@@ -1638,12 +1647,28 @@ mod glyph_and_category_axis_tests {
 
     #[test]
     fn point_markers_stay_visible_on_lines_and_areas() {
-        let html = apply_highlight("<html><head></head><body><svg></svg></body></html>".to_string(), 3, "#f43f5e");
-        assert!(html.contains("svg circle[data-idx=\"3\"]") && html.contains("if(r>0&&r<7)c.setAttribute('r',7);"), "a small highlighted point grows");
-        assert!(html.contains("window.__spAfterAnim(function(){"), "after the entrance animation");
+        let page = "<html><head></head><body><svg></svg></body></html>".to_string();
+        let html = apply_highlight(page, 3, "#f43f5e");
+
+        assert!(html.contains("svg circle[data-idx=\"3\"]"));
+        assert!(
+            html.contains("if(r>0&&r<7)c.setAttribute('r',7);"),
+            "a small highlighted point grows"
+        );
+        assert!(
+            html.contains("window.__spAfterAnim(function(){"),
+            "after the entrance animation"
+        );
+
         assert!(SP_OUTLIERS_JS.contains("'sp-out-ring'"), "a flagged point gets a ring");
-        assert!(SP_OUTLIERS_JS.contains("if(tag!=='circle'&&svg.querySelector("), "a lollipop gets one warning, on its head");
-        assert!(SP_CHANGE_POINTS_JS.contains("'sp-cp-guide'"), "a change point gets a guide across the plot");
+        assert!(
+            SP_OUTLIERS_JS.contains("if(tag!=='circle'&&svg.querySelector("),
+            "a lollipop gets one warning, on its head"
+        );
+        assert!(
+            SP_CHANGE_POINTS_JS.contains("'sp-cp-guide'"),
+            "a change point gets a guide across the plot"
+        );
     }
 
     #[test]
