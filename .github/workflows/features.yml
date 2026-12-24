@@ -127,5 +127,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Cargo.lock matches the manifest
+        run: cargo metadata --locked --format-version 1 > /dev/null
+
       - name: Minimal builds stay minimal
         run: python tools/features/footprint.py native >> "$GITHUB_STEP_SUMMARY"
