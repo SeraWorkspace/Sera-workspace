@@ -20,9 +20,11 @@
     <Authors>Quentin</Authors>
     <Description>Rust-native data visualization engine for .NET. Compiled straight to a native library and called through .NET's own P/Invoke -- no interpreter, no bridge, one hop from Rust to your C# code. 60+ chart families, 400+ variants, chainable styling, all discovered live from the same registry the engine ships with.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/feur25/Sera</RepositoryUrl>
-    <PackageProjectUrl>https://feur25.github.io/Sera/</PackageProjectUrl>
-    <PackageTags>dataviz;charts;rust;ffi</PackageTags>
+    <RepositoryUrl>https://github.com/SeraWorkspace/Sera-workspace</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://seraworkspace.github.io/Sera-workspace/</PackageProjectUrl>
+    <PackageReleaseNotes>https://github.com/SeraWorkspace/Sera-workspace/releases</PackageReleaseNotes>
+    <PackageTags>seraplot;dataviz;data-visualization;charts;chart;plot;plotting;visualization;html;svg;3d;maps;dashboard;rust;native;ffi;pinvoke</PackageTags>
     <IncludeSymbols>false</IncludeSymbols>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

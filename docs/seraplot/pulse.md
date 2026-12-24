@@ -125,47 +125,47 @@ chart.export_video("session.mp4", "session.spls", format="mp4", fps=30)
 <div class="sp-video-grid">
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_60fps_bar_pictogram.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_60fps_bar_pictogram.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-pictogram" data-sp-code-title="serastudio_60fps_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_battle_10s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_battle_10s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-battle" data-sp-code-title="serastudio_smooth_battle_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_scatter_regression_12s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_scatter_regression_12s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-scatter" data-sp-code-title="serastudio_smooth_scatter_regression_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_connected_scatter_12s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_connected_scatter_12s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-connected-scatter" data-sp-code-title="serastudio_smooth_line_connected_scatter_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_multi_reveal.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_multi_reveal.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-multi-reveal" data-sp-code-title="serastudio_smooth_line_multi_reveal_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_stepped_12s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_stepped_12s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-stepped" data-sp-code-title="serastudio_smooth_line_stepped_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_cardiogram.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_cardiogram.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-cardiogram" data-sp-code-title="serastudio_smooth_line_cardiogram_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<img loading="lazy" src="videos/serastudio_smooth_bar3d_race_10s.gif" alt="SeraStudio export_gif demo - 3D bar chart race">
+<img loading="lazy" decoding="async" src="videos/serastudio_smooth_bar3d_race_10s.gif" alt="SeraStudio export_gif demo - 3D bar chart race">
 <button class="sp-code-btn" data-sp-code-target="sp-code-bar3d" data-sp-code-title="serastudio_smooth_bar3d_race_demo.py">View code</button>
 </div>
 
 <div class="sp-video-card">
-<img loading="lazy" src="videos/serastudio_smooth_line3d_wave_10s.gif" alt="SeraStudio export_gif demo - a traveling wave spiraling down a 3D line, fixed camera">
+<img loading="lazy" decoding="async" src="videos/serastudio_smooth_line3d_wave_10s.gif" alt="SeraStudio export_gif demo - a traveling wave spiraling down a 3D line, fixed camera">
 <button class="sp-code-btn" data-sp-code-target="sp-code-line3d" data-sp-code-title="serastudio_smooth_line3d_wave_demo.py">View code</button>
 </div>
 
@@ -311,47 +311,47 @@ chart.export_video("session.mp4", "session.spls", format="mp4", fps=30)
 <div class="sp-video-grid">
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_60fps_bar_pictogram.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_60fps_bar_pictogram.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-pictogram" data-sp-code-title="serastudio_60fps_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_battle_10s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_battle_10s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-battle" data-sp-code-title="serastudio_smooth_battle_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_scatter_regression_12s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_scatter_regression_12s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-scatter" data-sp-code-title="serastudio_smooth_scatter_regression_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_connected_scatter_12s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_connected_scatter_12s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-connected-scatter" data-sp-code-title="serastudio_smooth_line_connected_scatter_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_multi_reveal.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_multi_reveal.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-multi-reveal" data-sp-code-title="serastudio_smooth_line_multi_reveal_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_stepped_12s.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_stepped_12s.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-stepped" data-sp-code-title="serastudio_smooth_line_stepped_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<video controls autoplay loop muted playsinline preload="auto" src="videos/serastudio_smooth_line_cardiogram.mp4"></video>
+<video controls autoplay loop muted playsinline preload="none" data-src="videos/serastudio_smooth_line_cardiogram.mp4"></video>
 <button class="sp-code-btn" data-sp-code-target="sp-code-line-cardiogram" data-sp-code-title="serastudio_smooth_line_cardiogram_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<img loading="lazy" src="videos/serastudio_smooth_bar3d_race_10s.gif" alt="Démo export_gif de SeraStudio - course de barres 3D">
+<img loading="lazy" decoding="async" src="videos/serastudio_smooth_bar3d_race_10s.gif" alt="Démo export_gif de SeraStudio - course de barres 3D">
 <button class="sp-code-btn" data-sp-code-target="sp-code-bar3d" data-sp-code-title="serastudio_smooth_bar3d_race_demo.py">Voir le code</button>
 </div>
 
 <div class="sp-video-card">
-<img loading="lazy" src="videos/serastudio_smooth_line3d_wave_10s.gif" alt="Démo export_gif de SeraStudio - une vague qui se déplace le long d'une ligne 3D, caméra fixe">
+<img loading="lazy" decoding="async" src="videos/serastudio_smooth_line3d_wave_10s.gif" alt="Démo export_gif de SeraStudio - une vague qui se déplace le long d'une ligne 3D, caméra fixe">
 <button class="sp-code-btn" data-sp-code-target="sp-code-line3d" data-sp-code-title="serastudio_smooth_line3d_wave_demo.py">Voir le code</button>
 </div>
 

@@ -17,12 +17,14 @@ pub(crate) fn rasterize_svg_to_png_file(svg: &str, path: &str, scale: f64) -> Re
     let opts = usvg::Options { fontdb: shared_fontdb(), ..usvg::Options::default() };
     let tree = usvg::Tree::from_str(svg, &opts).map_err(|e| format!("chart SVG failed to parse: {e}"))?;
     let size = tree.size();
+    const MARGIN: f32 = 16.0;
     let scale = scale.max(0.01) as f32;
-    let width = (size.width() * scale).round().max(1.0) as u32;
-    let height = (size.height() * scale).round().max(1.0) as u32;
+    let pad = MARGIN * scale;
+    let width = (size.width() * scale + 2.0 * pad).round().max(1.0) as u32;
+    let height = (size.height() * scale + 2.0 * pad).round().max(1.0) as u32;
     let mut pixmap = tiny_skia::Pixmap::new(width, height).ok_or_else(|| "invalid chart pixmap size".to_string())?;
     pixmap.fill(tiny_skia::Color::WHITE);
-    resvg::render(&tree, tiny_skia::Transform::from_scale(scale, scale), &mut pixmap.as_mut());
+    resvg::render(&tree, tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, pad, pad), &mut pixmap.as_mut());
     pixmap.save_png(path).map_err(|e| format!("failed to write PNG: {e}"))
 }
 

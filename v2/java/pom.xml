@@ -10,7 +10,7 @@
 
     <name>SeraPlot</name>
     <description>Rust-native data visualization engine for the JVM. Compiled straight to a native library and called through JNA -- no interpreter, no bridge, one hop from Rust to your Java code. 60+ chart families, 400+ variants, chainable styling, all discovered live from the same registry the engine ships with.</description>
-    <url>https://feur25.github.io/Sera/</url>
+    <url>https://seraworkspace.github.io/Sera-workspace/</url>
 
     <licenses>
         <license>
@@ -28,10 +28,15 @@
     </developers>
 
     <scm>
-        <connection>scm:git:https://github.com/feur25/Sera.git</connection>
-        <developerConnection>scm:git:https://github.com/feur25/Sera.git</developerConnection>
-        <url>https://github.com/feur25/Sera</url>
+        <connection>scm:git:https://github.com/SeraWorkspace/Sera-workspace.git</connection>
+        <developerConnection>scm:git:https://github.com/SeraWorkspace/Sera-workspace.git</developerConnection>
+        <url>https://github.com/SeraWorkspace/Sera-workspace</url>
     </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/SeraWorkspace/Sera-workspace/issues</url>
+    </issueManagement>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

@@ -9,9 +9,12 @@ edition = "2021"
 authors = ["feur25"]
 description = "Rust data visualization framework - The modern Plotly alternative"
 license = "MIT"
-repository = "https://github.com/feur25/Sera"
-homepage = "https://feur25.github.io/Sera/getting-started/intro-seraplot.html"
+repository = "https://github.com/SeraWorkspace/Sera-workspace"
+homepage = "https://seraworkspace.github.io/Sera-workspace/"
+documentation = "https://seraworkspace.github.io/Sera-workspace/getting-started/intro-seraplot.html"
 readme = "README.md"
+keywords = ["seraplot", "chart", "plotting", "visualization", "dataviz"]
+categories = ["visualization", "science", "wasm", "graphics"]
 exclude = [
     "docs/**",
     "!docs/gen/**",
@@ -98,8 +101,19 @@ pdf-writer = ["dep:pdf-writer"]
 svg2pdf = ["dep:svg2pdf"]
 resvg = ["dep:resvg"]
 docx-rs = ["dep:docx-rs"]
+audit = ["dep:sysinfo"]
 
 [profile.release]
 lto = "thin"
 codegen-units = 1
 opt-level = 3
+
+[[bench]]
+name = "chart_build"
+harness = false
+
+[[test]]
+name = "audit"
+path = "tests/audit/main.rs"
+harness = false
+required-features = ["audit"]

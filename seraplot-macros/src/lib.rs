@@ -2,6 +2,7 @@ use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TS2;
 use quote::quote;
 
+mod audit;
 mod bind;
 mod class;
 mod doc;
@@ -47,7 +48,7 @@ pub fn chart_demo(attr: TokenStream, item: TokenStream) -> TokenStream {
         Some(lit) => quote!(#lit),
         None => quote!(""),
     };
-    let item2: TS2 = item.into();
+    let item2: TS2 = audit::decorate(quote!(variant), item).into();
     let out = quote! {
         #item2
         inventory::submit! {
@@ -73,8 +74,17 @@ pub fn sera_alias(_attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 #[proc_macro_attribute]
-pub fn sera_builder(_attr: TokenStream, item: TokenStream) -> TokenStream {
-    item
+pub fn sera_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let probe = match syn::parse::<syn::LitStr>(attr) {
+        Ok(name) => quote!(builder = #name),
+        Err(_) => quote!(builder),
+    };
+    audit::decorate(probe, item)
+}
+
+#[proc_macro_attribute]
+pub fn sera_audit(attr: TokenStream, item: TokenStream) -> TokenStream {
+    audit::sera_audit_fn(attr, item)
 }
 
 #[proc_macro_attribute]

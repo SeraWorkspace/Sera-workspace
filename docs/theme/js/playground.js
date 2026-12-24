@@ -1027,6 +1027,16 @@
         }
     }
 
+    function whenNear(el, cb) {
+        if (typeof IntersectionObserver !== 'function') { cb(); return; }
+        var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+                if (entries[i].isIntersecting) { io.disconnect(); cb(); return; }
+            }
+        }, { rootMargin: '600px 0px' });
+        io.observe(el);
+    }
+
     function buildUI() {
         injectStyles();
         var slug = state.slug;
@@ -1080,7 +1090,7 @@
             contentRoot.appendChild(wrap);
         }
 
-        fitWrapWidth(wrap);
+        requestAnimationFrame(function () { fitWrapWidth(wrap); });
         watchWrapWidth(wrap);
 
         state.iframe = wrap.querySelector('.sp-pg-iframe');
@@ -1109,55 +1119,59 @@
         }
         window.addEventListener('sp-pglang-change', applyProgLang);
 
-        setStatus('loading', 'Loading editor');
-        loadMonaco(function () {
-            setStatus('loading', 'Loading WASM');
-            state.editor = window.monaco.editor.create(monacoHost, {
-                value: buildCode(variants[0]),
-                language: PROG_LANGS[detectProgLang()].monaco,
-                theme: 'vs-dark',
-                automaticLayout: true,
-                fontFamily: '"Cascadia Code","JetBrains Mono","Fira Code","Consolas",monospace',
-                fontSize: 13,
-                lineHeight: 21,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                renderLineHighlight: 'all',
-                tabSize: 4,
-                insertSpaces: true,
-                wordWrap: 'on',
-                bracketPairColorization: { enabled: false },
-                guides: { indentation: true, bracketPairs: false },
-                padding: { top: 10, bottom: 10 },
-                smoothScrolling: false,
-                cursorBlinking: 'blink',
-                fixedOverflowWidgets: true,
-                occurrencesHighlight: 'off',
-                renderWhitespace: 'none',
-                folding: false,
-            });
-            state.editor.onDidChangeModelContent(debouncedRun);
-            attachResize(divider, ecol);
-            ensureWasm(function () {
-                var fresh = discoverVariants();
-                if (fresh.length > variants.length) {
-                    variants = fresh;
-                    state.variants = fresh;
-                    var tabsBar = wrap.querySelector('.sp-pg-tabs');
-                    if (tabsBar) {
-                        tabsBar.innerHTML = tabsHtmlFor(variants);
-                        tabs = wrap.querySelectorAll('.sp-pg-tab');
-                        wireTabs(tabs, variants, wrap, slug, fileTab);
+        whenNear(wrap, startEditor);
+
+        function startEditor() {
+            setStatus('loading', 'Loading editor');
+            loadMonaco(function () {
+                setStatus('loading', 'Loading WASM');
+                state.editor = window.monaco.editor.create(monacoHost, {
+                    value: buildCode(variants[0]),
+                    language: PROG_LANGS[detectProgLang()].monaco,
+                    theme: 'vs-dark',
+                    automaticLayout: true,
+                    fontFamily: '"Cascadia Code","JetBrains Mono","Fira Code","Consolas",monospace',
+                    fontSize: 13,
+                    lineHeight: 21,
+                    minimap: { enabled: false },
+                    scrollBeyondLastLine: false,
+                    renderLineHighlight: 'all',
+                    tabSize: 4,
+                    insertSpaces: true,
+                    wordWrap: 'on',
+                    bracketPairColorization: { enabled: false },
+                    guides: { indentation: true, bracketPairs: false },
+                    padding: { top: 10, bottom: 10 },
+                    smoothScrolling: false,
+                    cursorBlinking: 'blink',
+                    fixedOverflowWidgets: true,
+                    occurrencesHighlight: 'off',
+                    renderWhitespace: 'none',
+                    folding: false,
+                });
+                state.editor.onDidChangeModelContent(debouncedRun);
+                attachResize(divider, ecol);
+                ensureWasm(function () {
+                    var fresh = discoverVariants();
+                    if (fresh.length > variants.length) {
+                        variants = fresh;
+                        state.variants = fresh;
+                        var tabsBar = wrap.querySelector('.sp-pg-tabs');
+                        if (tabsBar) {
+                            tabsBar.innerHTML = tabsHtmlFor(variants);
+                            tabs = wrap.querySelectorAll('.sp-pg-tab');
+                            wireTabs(tabs, variants, wrap, slug, fileTab);
+                        }
                     }
-                }
-                if (state.editor) {
-                    var current = isFullPagePlayground() ? 'basic' : variants[state.currentVariant];
-                    state.editor.setValue(buildCode(current));
-                }
-                setStatus('ready', 'Live · in-browser');
-                runOnce(true);
+                    if (state.editor) {
+                        var current = isFullPagePlayground() ? 'basic' : variants[state.currentVariant];
+                        state.editor.setValue(buildCode(current));
+                    }
+                    setStatus('ready', 'Live · in-browser');
+                    runOnce(true);
+                });
             });
-        });
+        }
     }
 
     function init() {

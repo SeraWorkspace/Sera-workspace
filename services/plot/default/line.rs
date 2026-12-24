@@ -334,7 +334,9 @@ pub fn render_lines_html(
         push_i(&mut b, x);
         push_b(&mut b, b"\" y=\"");
         push_i(&mut b, pad_t + plot_h + 14);
-        push_b(&mut b, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\" class=\"sp-xt\">");
+        push_b(&mut b, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\" class=\"sp-xt\" data-full=\"");
+        escape_xml(&mut b, &labels[i]);
+        push_b(&mut b, b"\">");
         escape_xml(&mut b, truncate(&labels[i], 10));
         push_b(&mut b, b"</text>");
     }

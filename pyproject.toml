@@ -11,12 +11,36 @@ requires-python = ">=3.9"
 authors = [{name = "Quentin", email = "feur09@gmail.com"}]
 license = {text = "MIT"}
 dependencies = ["numpy"]
+keywords = ["seraplot", "chart", "charts", "plot", "plotting", "data-visualization", "visualization", "dataviz", "interactive-charts", "html-charts", "3d-charts", "maps", "choropleth", "dashboard", "plotly-alternative", "matplotlib-alternative", "rust", "webassembly", "jupyter"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Rust",
+    "Framework :: Jupyter",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 
 [project.urls]
-Homepage = "https://feur25.github.io/Sera/getting-started/intro-seraplot.html"
-Repository = "https://github.com/feur25/Sera"
-Documentation = "https://feur25.github.io/Sera/"
-Issues = "https://github.com/feur25/Sera/issues"
+Homepage = "https://seraworkspace.github.io/Sera-workspace/"
+Documentation = "https://seraworkspace.github.io/Sera-workspace/getting-started/intro-seraplot.html"
+Repository = "https://github.com/SeraWorkspace/Sera-workspace"
+Issues = "https://github.com/SeraWorkspace/Sera-workspace/issues"
+Changelog = "https://github.com/SeraWorkspace/Sera-workspace/releases"
+Discussions = "https://github.com/SeraWorkspace/Sera-workspace/discussions"
+"Chart catalog" = "https://seraworkspace.github.io/Sera-workspace/showcase.html"
+"Chart methods" = "https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html"
+Examples = "https://github.com/SeraWorkspace/notebook-sera"
 
 [tool.maturin]
 features = ["python", "webapp", "sysmon", "telemetry-http", "resvg"]

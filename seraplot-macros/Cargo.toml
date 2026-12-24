@@ -2,6 +2,14 @@
 name = "seraplot-macros"
 version = "0.1.0"
 edition = "2021"
+authors = ["feur25"]
+description = "Procedural macros for the SeraPlot data visualization engine"
+license = "MIT"
+repository = "https://github.com/SeraWorkspace/Sera-workspace"
+homepage = "https://seraworkspace.github.io/Sera-workspace/"
+documentation = "https://seraworkspace.github.io/Sera-workspace/getting-started/intro-seraplot.html"
+keywords = ["seraplot", "chart", "plotting", "visualization", "proc-macro"]
+categories = ["visualization", "development-tools::procedural-macro-helpers"]
 
 [lib]
 proc-macro = true
