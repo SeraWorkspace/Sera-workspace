@@ -101,8 +101,19 @@ pdf-writer = ["dep:pdf-writer"]
 svg2pdf = ["dep:svg2pdf"]
 resvg = ["dep:resvg"]
 docx-rs = ["dep:docx-rs"]
+audit = ["dep:sysinfo"]
 
 [profile.release]
 lto = "thin"
 codegen-units = 1
 opt-level = 3
+
+[[bench]]
+name = "chart_build"
+harness = false
+
+[[test]]
+name = "audit"
+path = "tests/audit/main.rs"
+harness = false
+required-features = ["audit"]

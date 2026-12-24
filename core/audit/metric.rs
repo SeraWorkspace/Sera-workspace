@@ -1,0 +1,168 @@
+use serde::Serialize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verdict {
+    Pass,
+    Warn,
+    Fail,
+}
+
+impl Verdict {
+    pub fn key(self) -> &'static str {
+        match self {
+            Verdict::Pass => "pass",
+            Verdict::Warn => "warn",
+            Verdict::Fail => "fail",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Gauge {
+    AtMost(f64, f64),
+    Holds(Verdict),
+}
+
+impl Gauge {
+    pub fn judge(self, value: f64) -> Verdict {
+        match self {
+            Gauge::AtMost(pass, _) if value <= pass => Verdict::Pass,
+            Gauge::AtMost(_, warn) if value <= warn => Verdict::Warn,
+            Gauge::AtMost(..) => Verdict::Fail,
+            Gauge::Holds(_) if value >= 1.0 => Verdict::Pass,
+            Gauge::Holds(otherwise) => otherwise,
+        }
+    }
+
+    pub fn describe(self) -> String {
+        match self {
+            Gauge::AtMost(pass, warn) => format!("pass <= {pass}, warn <= {warn}, fail above"),
+            Gauge::Holds(Verdict::Fail) => "must hold, fail otherwise".to_string(),
+            Gauge::Holds(_) => "should hold, warn otherwise".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct Metric {
+    pub id: &'static str,
+    pub unit: &'static str,
+    pub claim: &'static str,
+    pub source: &'static str,
+    pub gauge: Gauge,
+}
+
+inventory::collect!(Metric);
+
+pub fn metrics() -> Vec<&'static Metric> {
+    let mut all: Vec<&'static Metric> = inventory::iter::<Metric>().collect();
+    all.sort_by_key(|m| m.id);
+    all
+}
+
+pub fn metric(id: &str) -> &'static Metric {
+    inventory::iter::<Metric>()
+        .find(|m| m.id == id)
+        .unwrap_or_else(|| panic!("audit metric `{id}` is not registered"))
+}
+
+pub fn judge(id: &str, value: f64) -> Verdict {
+    metric(id).gauge.judge(value)
+}
+
+macro_rules! claim {
+    ($id:literal, $unit:literal, $gauge:expr, $claim:literal, $source:expr) => {
+        inventory::submit! {
+            Metric { id: $id, unit: $unit, claim: $claim, source: $source, gauge: $gauge }
+        }
+    };
+}
+
+const INTRO: &str = "docs/getting-started/intro-seraplot.md";
+
+claim!("gen_ms.demo", "ms", Gauge::AtMost(1.0, 5.0),
+    "0.19 ms per chart, built and written to disk",
+    "docs/getting-started/intro-seraplot.md#real-self-contained-delivery");
+claim!("gen_ms.1k", "ms", Gauge::AtMost(3.0, 16.0),
+    "8x-135x faster than Plotly (Plotly needs ~130 ms at 1k points; SeraPlot published 2.1-5.6 ms through Python)",
+    "tools/benchmarks/results/*.csv");
+claim!("gen_ms.100k", "ms", Gauge::AtMost(150.0, 300.0),
+    "faster than Plotly at 100k points (Plotly 250-470 ms; SeraPlot published 85-410 ms through Python)",
+    "tools/benchmarks/results/*.csv");
+claim!("gen_ms.1m", "ms", Gauge::AtMost(1000.0, 2000.0),
+    "handles 1,000,000 points (Plotly 1.35-2.4 s; SeraPlot published 0.8-1.4 s through Python)",
+    "tools/benchmarks/results/*.csv");
+claim!("kb.demo.2d", "KB", Gauge::AtMost(40.0, 80.0),
+    "self-contained 19-39 KB HTML per 2D chart, no CDN",
+    "docs/getting-started/intro-seraplot.md#output-file-size");
+claim!("kb.demo.3d", "KB", Gauge::AtMost(160.0, 473.0),
+    "only the JS a chart needs is embedded; at least 10x lighter than Plotly's 4,733 KB",
+    "docs/getting-started/intro-seraplot.md#what-seraplot-actually-is");
+claim!("kb.demo.map", "KB", Gauge::AtMost(250.0, 473.0),
+    "maps out of the box, self-contained; at least 10x lighter than Plotly's 4,733 KB",
+    "PYPI_README.md#why-not-matplotlib-or-plotly");
+claim!("bytes_per_point.100k", "B/pt", Gauge::AtMost(40.0, 200.0),
+    "downsampling and native canvas rendering for large datasets",
+    "docs/getting-started/intro-seraplot.md#render-core-speed");
+claim!("decimation.ratio", "x", Gauge::AtMost(1.5, 3.0),
+    "max_points decimation keeps 100k-point output within 1.5x of a 1k-point chart",
+    "services/plot/decimate.rs");
+claim!("native.switch", "bool", Gauge::Holds(Verdict::Fail),
+    "native canvas/WebGL renderer takes over above each family's registered threshold",
+    "services/plot/canvas_points.rs");
+claim!("peak_mb.1m", "MB", Gauge::AtMost(256.0, 512.0),
+    "Rust-native memory management at 1,000,000 points",
+    "tools/benchmarks/results/*.csv peak_mem_mb");
+claim!("allocs.demo", "count", Gauge::AtMost(4000.0, 40000.0),
+    "native CPU optimisations and memory allocation management",
+    "README.md");
+claim!("demo.available", "bool", Gauge::Holds(Verdict::Fail),
+    "every registered family and variant ships a working demo",
+    "NEW_CHART_TYPE.md#3-demo-data");
+claim!("dispatch.resolves", "bool", Gauge::Holds(Verdict::Fail),
+    "every family resolves to a builder reachable from Python, WASM, C, C++, C# and Java",
+    "ARCHITECTURE.md#5-the-registrymacro-system");
+claim!("output.no_panic", "bool", Gauge::Holds(Verdict::Fail),
+    "no family or variant panics, whatever kwargs it is given",
+    INTRO);
+claim!("output.non_empty", "bool", Gauge::Holds(Verdict::Fail),
+    "every family and variant renders a chart",
+    INTRO);
+claim!("xml.valid", "bool", Gauge::Holds(Verdict::Fail),
+    "well-formed SVG markup",
+    INTRO);
+claim!("plot.area", "bool", Gauge::Holds(Verdict::Fail),
+    "a non-empty plot area",
+    INTRO);
+claim!("marks.present", "bool", Gauge::Holds(Verdict::Fail),
+    "data marks tagged data-idx/data-series for every input (NEW_CHART_TYPE.md)",
+    "NEW_CHART_TYPE.md#1-renderer");
+claim!("marks.thickness", "bool", Gauge::Holds(Verdict::Warn),
+    "marks are drawn at a visible size",
+    INTRO);
+claim!("values.finite", "bool", Gauge::Holds(Verdict::Fail),
+    "no NaN, Infinity or undefined leaks into the output",
+    INTRO);
+claim!("backdrop.light", "bool", Gauge::Holds(Verdict::Fail),
+    "white sp-bg background by default, like every other chart",
+    "NEW_CHART_TYPE.md");
+claim!("backdrop.classed", "bool", Gauge::Holds(Verdict::Warn),
+    "the background rect carries class sp-bg so set_bg and themes reach it",
+    "services/plot/html/hover.rs");
+claim!("self_contained", "bool", Gauge::Holds(Verdict::Fail),
+    "no CDN, no external script or stylesheet",
+    "PYPI_README.md");
+claim!("a11y.role", "bool", Gauge::Holds(Verdict::Warn),
+    "accessibility-tagged SVG",
+    INTRO);
+claim!("variant.distinct", "bool", Gauge::Holds(Verdict::Warn),
+    "a named variant renders differently from the family default",
+    "NEW_CHART_TYPE.md#adding-a-new-variant-of-an-existing-family");
+claim!("variant.by_name", "bool", Gauge::Holds(Verdict::Warn),
+    "naming a variant on the family's default demo data still renders a chart",
+    "NEW_CHART_TYPE.md#adding-a-new-variant-of-an-existing-family");
+claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
+    "chart-specific kwargs contracts registered in core/audit/contracts.rs",
+    "core/audit/contracts.rs");

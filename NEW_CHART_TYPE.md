@@ -60,10 +60,25 @@ up, not written from a template.
 - If the family has multiple variants, check more than one — a method working on the default
   variant doesn't guarantee it works on every variant (see issue #11 for a case where it didn't).
 
+## 6. Pass the chart audit
+
+- Keep `#[crate::sera_builder]` on the family builder and `#[crate::chart_demo(...)]` on every
+  variant entry point. Those two markers attach the `#[sera_audit]` probe; there is nothing else to
+  add.
+- Run `SERA_AUDIT_ONLY=<family> cargo test --release --no-default-features --features
+  audit,ffi,sysmon,telemetry-http --test audit` and read `target/tmp/audit/report.md`. Every
+  `fail`-level check must pass for each variant on its demo data, on the default demo data with the
+  variant named, and at 1k points: valid SVG, a plot area, data marks, finite values, a light
+  `sp-bg` background, and generation time and size within budget.
+- If the family has kwargs of its own (colors, ranges, legend switches), register a `Contract` for
+  each in `core/audit/contracts.rs`.
+- See [CONTRIBUTING.md § Chart audit](CONTRIBUTING.md#chart-audit) for the rules around
+  `tests/audit/known.json`.
+
 ## Adding a new variant of an *existing* family
 
 Smaller version of the same checklist: one new file under the family's own
 `services/plot/statistical/<family>/` directory with its own `#[chart_demo(...)]`-annotated render
 function, a new entry in that family's `plot_family!`/registration call, and the same end-to-end
-verification in step 5 — steps 2 (new dispatch arm) and 4 (new docs page) aren't needed since the
-family already has both.
+verification in step 5 and the audit in step 6 — steps 2 (new dispatch arm) and 4 (new docs page)
+aren't needed since the family already has both.
