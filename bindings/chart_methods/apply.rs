@@ -1800,6 +1800,51 @@ mod model_method_timing_tests {
 }
 
 #[cfg(test)]
+mod method_behaviour_tests {
+    use super::*;
+
+    const PAGE: &str = "<html><head></head><body><svg></svg></body></html>";
+
+    #[test]
+    fn horizontal_flips_lollipops_histograms_and_waterfalls() {
+        let chart = crate::Chart { html: PAGE.to_string(), doc_str: "" };
+        let html = chart.horizontal().html;
+
+        assert!(html.contains("data-sp-flipped"), "the generic flip runs after the bar flip");
+        assert!(SP_FLIP_ANY_JS.contains("var map=function(x,y){"));
+        assert!(SP_FLIP_ANY_JS.contains("all('circle')"), "lollipop heads move too");
+    }
+
+    #[test]
+    fn faint_grid_lines_become_visible_when_a_grid_method_shows_them() {
+        let html = apply_gridlines(PAGE.to_string(), true);
+
+        assert!(html.contains(SP_GRID_INK_CSS));
+        assert!(SP_GRID_INK_CSS.contains(r##"line.sp-gl[stroke="#e2e8f0"]"##));
+    }
+
+    #[test]
+    fn color_hex_shades_the_tiles_of_charts_without_axes() {
+        let tiles = "<html><head></head><body><svg><rect data-idx=\"0\"/></svg></body></html>";
+        let html = apply_color_hex(tiles.to_string(), "#0ea5e9");
+
+        assert!(html.contains(r##"window.__sp_color_hex__="#0ea5e9";"##));
+        let separator = "e.style.setProperty('stroke','#ffffff','important');";
+
+        assert!(SP_COLOR_SHADES_JS.contains(separator));
+    }
+
+    #[test]
+    fn value_label_sizes_and_si_formats_follow_their_settings() {
+        assert!(SP_TEXT_JS.contains("fs=Math.max(o.font_size||11,o.uniform_min||0)"));
+        assert!(
+            SP_TEXT_JS.contains("parseFloat(sn.toPrecision(Math.max(1,d)))+u[i]"),
+            "'.2s' keeps two significant digits"
+        );
+    }
+}
+
+#[cfg(test)]
 mod glyph_and_category_axis_tests {
     use super::*;
 
@@ -1921,50 +1966,5 @@ mod overlay_text_tests {
         assert!(SP_ANNOTATE_GAP_JS.contains("n.cx>=lo&&n.cx<=hi?Math.min(v,up(n)):v"), "the bracket rises above every mark between its two ends");
         assert!(SP_ANNOTATE_GAP_JS.contains("n.cy>=lo&&n.cy<=hi?Math.max(v,rt(n)):v"), "horizontal bars get the same clearance");
         assert!(SP_ANNOTATE_GAP_JS.contains("draw();setTimeout(draw,0)"), "the bracket is redrawn once overlays chained after it have drawn their labels");
-    }
-}
-
-#[cfg(test)]
-mod method_behaviour_tests {
-    use super::*;
-
-    const PAGE: &str = "<html><head></head><body><svg></svg></body></html>";
-
-    #[test]
-    fn horizontal_flips_lollipops_histograms_and_waterfalls() {
-        let chart = crate::Chart { html: PAGE.to_string(), doc_str: "" };
-        let html = chart.horizontal().html;
-
-        assert!(html.contains("data-sp-flipped"), "the generic flip runs after the bar flip");
-        assert!(SP_FLIP_ANY_JS.contains("var map=function(x,y){"));
-        assert!(SP_FLIP_ANY_JS.contains("all('circle')"), "lollipop heads move too");
-    }
-
-    #[test]
-    fn faint_grid_lines_become_visible_when_a_grid_method_shows_them() {
-        let html = apply_gridlines(PAGE.to_string(), true);
-
-        assert!(html.contains(SP_GRID_INK_CSS));
-        assert!(SP_GRID_INK_CSS.contains(r##"line.sp-gl[stroke="#e2e8f0"]"##));
-    }
-
-    #[test]
-    fn color_hex_shades_the_tiles_of_charts_without_axes() {
-        let tiles = "<html><head></head><body><svg><rect data-idx=\"0\"/></svg></body></html>";
-        let html = apply_color_hex(tiles.to_string(), "#0ea5e9");
-
-        assert!(html.contains(r##"window.__sp_color_hex__="#0ea5e9";"##));
-        let separator = "e.style.setProperty('stroke','#ffffff','important');";
-
-        assert!(SP_COLOR_SHADES_JS.contains(separator));
-    }
-
-    #[test]
-    fn value_label_sizes_and_si_formats_follow_their_settings() {
-        assert!(SP_TEXT_JS.contains("fs=Math.max(o.font_size||11,o.uniform_min||0)"));
-        assert!(
-            SP_TEXT_JS.contains("parseFloat(sn.toPrecision(Math.max(1,d)))+u[i]"),
-            "'.2s' keeps two significant digits"
-        );
     }
 }
