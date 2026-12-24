@@ -1643,8 +1643,11 @@ mod glyph_and_category_axis_tests {
     #[test]
     fn pulse_above_a_value_also_reads_scatter_points() {
         let page = || "<html><head></head><body><svg></svg></body></html>".to_string();
-        assert!(apply_pulse(page(), 1.0, None, Some(90.0), None).contains("querySelectorAll('svg [data-v],svg [data-idx][data-y]')"));
-        assert!(apply_pulse(page(), 1.0, None, Some(90.0), Some("#dc2626")).contains("e.getAttribute('data-v')||e.getAttribute('data-y')"));
+        let plain = apply_pulse(page(), 1.0, None, Some(90.0), None);
+        let colored = apply_pulse(page(), 1.0, None, Some(90.0), Some("#dc2626"));
+
+        assert!(plain.contains("querySelectorAll('svg [data-v],svg [data-idx][data-y]')"));
+        assert!(colored.contains("e.getAttribute('data-v')||e.getAttribute('data-y')"));
     }
 
     #[test]
