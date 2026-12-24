@@ -19,7 +19,7 @@ and hoping nothing's missed.
 
 ```bash
 git clone https://github.com/SeraWorkspace/Sera-workspace.git
-cd Sera
+cd Sera-workspace
 
 # Rust
 cargo build
