@@ -1605,6 +1605,17 @@ mod model_method_timing_tests {
     }
 
     #[test]
+    fn badges_use_a_sans_serif_font_and_rank_badges_stay_inside_the_chart() {
+        for js in [SP_CORRELATION_BADGE_JS, SP_STATS_BADGE_JS, SP_RANK_BADGES_JS] {
+            assert!(js.contains("system-ui,-apple-system,Segoe UI,Arial,sans-serif"));
+        }
+        assert!(
+            SP_RANK_BADGES_JS.contains("d=Math.min(Math.max(12,a.x),R-12)"),
+            "the badge of the longest bar is not cut at the right edge"
+        );
+    }
+
+    #[test]
     fn glow_filters_use_user_space_so_zero_width_stems_keep_their_glow() {
         let html = apply_glow(PAGE.to_string(), "#f00");
         assert!(html.contains("id=\"sp-glow-f\" filterUnits=\"userSpaceOnUse\""));
