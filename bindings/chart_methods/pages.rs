@@ -63,7 +63,10 @@ fn frame_height(html: &str) -> u32 {
     if html.contains("__sprs__") || html.contains("__sp_frames__") {
         extra += 52;
     }
-    (base + extra).clamp(360, 1240)
+    if html.contains("window.__sp_cadrage__=") {
+        extra += base + 64;
+    }
+    (base + extra).clamp(360, 2400)
 }
 
 fn sniff_meta_shadow(s: &str) -> Option<String> {
@@ -321,6 +324,16 @@ pub(crate) fn build_grid_page(
 #[cfg(test)]
 mod frame_radius_tests {
     use super::*;
+
+    #[test]
+    fn a_cadrage_frame_leaves_room_for_the_zoom_panel_above_the_heatmap() {
+        let plain = "<svg width=\"720\" height=\"520\"></svg>";
+        let cadrage = "<script>window.__sp_cadrage__={c:[],r:null,f:\"#000\"};</script>";
+        let framed = format!("{plain}{cadrage}");
+
+        assert_eq!(super::frame_height(plain), 600);
+        assert_eq!(super::frame_height(&framed), 600 + 520 + 64);
+    }
 
     #[test]
     fn notebook_frame_follows_the_last_border_radius() {
