@@ -22,7 +22,7 @@ Plotly, scikit-learn, and pandas are each excellent at what they do — and each
 
 | Pillar | What it is | Where to go deeper |
 |---|---|---|
-| **SeraPlot** | The rendering engine — 61 2D chart families, 24 3D types, 2 map types, each with several variants. Self-contained HTML/SVG output, no JS bundle. | [Intro SeraPlot](getting-started/intro-seraplot.md) · [Showcase](showcase.md) |
+| **SeraPlot** | The rendering engine — 47 2D chart families, 55 3D charts and 7 map types, most with several variants. Self-contained HTML/SVG output, no JS bundle. | [Intro SeraPlot](getting-started/intro-seraplot.md) · [Showcase](showcase.md) |
 | **SeraML** | A scikit-learn-shaped machine learning layer written in Rust — linear models, trees, ensembles (random forest, gradient boosting, AdaBoost), SVM, k-NN, Naive Bayes, PCA, clustering, anomaly detection, model selection, metrics, preprocessing. Plus a model registry, PowerBI/Tableau export, and GPU/distributed backends that scikit-learn itself doesn't ship. | [Machine Learning](ml/index.md) |
 | **SeraDFrame** | A native columnar dataframe, built for the same pipeline rather than adapted from one — no pandas dependency, no copy at the boundary when it feeds a chart or a model. | [SeraDFrame](canvas/dframe.md) |
 
@@ -44,15 +44,15 @@ import seraplot as sp
 
 sp.config(
     font="Inter", font_size=13,
-    palette="viridis", background="#0d1117",
+    palette=[0x6366F1, 0xFB7185, 0x10B981], background="#0d1117",
     animation=True, animation_duration=420,
-    crosshair=True, zoom=True, tooltip=True,
+    crosshair=True, zoom=True,
     locale="en-US", thousands_sep=",",
     responsive=True, export_button=True,
 )
 
-sp.bar("Revenue", labels, values)          # inherits every setting above
-sp.bar("Revenue", labels, values, font_size=16)  # overrides just this one
+sp.bar("Revenue", labels=labels, values=values)                # inherits every setting above
+sp.bar("Revenue", labels=labels, values=values, font_size=16)  # overrides just this one
 ```
 
 `sp.config()` exposes 30+ knobs this way — typography, palette/background, gridlines and despine, text auto-formatting and rotation, bar corner radius, watermark, drop shadow, crosshair/zoom/tooltip behavior, locale-aware number formatting, responsive layout, export button visibility. `sp.reset_config()` reverts to defaults, `sp.theme()` swaps a whole preset in one call. See [Chart Methods](getting-started/chart-methods.md) for the full controller reference and every chainable per-chart method, and [Configuration](config/index.md) for the config surface in depth.
@@ -94,7 +94,7 @@ Plotly, scikit-learn et pandas sont chacun excellents dans leur domaine — et c
 
 | Pilier | Ce que c'est | Pour aller plus loin |
 |---|---|---|
-| **SeraPlot** | Le moteur de rendu — 61 familles de graphiques 2D, 24 types 3D, 2 types de cartes, chacun avec plusieurs variantes. Sortie HTML/SVG autonome, sans bundle JS. | [Intro SeraPlot](getting-started/intro-seraplot.md) · [Vitrine](showcase.md) |
+| **SeraPlot** | Le moteur de rendu — 47 familles de graphiques 2D, 55 graphiques 3D et 7 types de cartes, la plupart avec plusieurs variantes. Sortie HTML/SVG autonome, sans bundle JS. | [Intro SeraPlot](getting-started/intro-seraplot.md) · [Vitrine](showcase.md) |
 | **SeraML** | Une couche de machine learning façon scikit-learn écrite en Rust — modèles linéaires, arbres, ensembles (random forest, gradient boosting, AdaBoost), SVM, k-NN, Naive Bayes, PCA, clustering, détection d'anomalies, sélection de modèle, métriques, preprocessing. Plus un registre de modèles, un export PowerBI/Tableau, et des backends GPU/distribués que scikit-learn lui-même n'a pas. | [Machine Learning](ml/index.md) |
 | **SeraDFrame** | Un dataframe colonnaire natif, conçu pour le même pipeline plutôt qu'adapté depuis un autre — pas de dépendance pandas, pas de copie à la frontière quand il alimente un graphique ou un modèle. | [SeraDFrame](canvas/dframe.md) |
 
@@ -116,15 +116,15 @@ import seraplot as sp
 
 sp.config(
     font="Inter", font_size=13,
-    palette="viridis", background="#0d1117",
+    palette=[0x6366F1, 0xFB7185, 0x10B981], background="#0d1117",
     animation=True, animation_duration=420,
-    crosshair=True, zoom=True, tooltip=True,
+    crosshair=True, zoom=True,
     locale="fr-FR", thousands_sep=" ",
     responsive=True, export_button=True,
 )
 
-sp.bar("Revenu", labels, values)                  # hérite de tous les réglages ci-dessus
-sp.bar("Revenu", labels, values, font_size=16)     # surcharge juste celui-ci
+sp.bar("Revenu", labels=labels, values=values)                # hérite de tous les réglages ci-dessus
+sp.bar("Revenu", labels=labels, values=values, font_size=16)  # surcharge juste celui-ci
 ```
 
 `sp.config()` expose 30+ réglages de cette façon — typographie, palette/fond, gridlines et despine, formatage/rotation automatique du texte, rayon des coins de barre, watermark, ombre portée, comportement crosshair/zoom/tooltip, formatage numérique localisé, mise en page responsive, visibilité du bouton d'export. `sp.reset_config()` revient aux défauts, `sp.theme()` change tout un preset en un appel. Voir [Méthodes des graphiques](getting-started/chart-methods.md) pour la référence complète du contrôleur et chaque méthode chainable par graphique, et [Configuration](config/index.md) pour la surface de config en détail.
