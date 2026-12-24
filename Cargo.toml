@@ -44,7 +44,7 @@ egui = "0.27"
 eframe = { version = "0.27", optional = true }
 egui_plot = { version = "0.27", optional = true }
 lazy_static = "1.4"
-image = "0.24"
+image = { version = "0.24", default-features = false, features = ["png", "gif"] }
 reqwest = { version = "0.11", default-features = false, features = ["stream", "blocking", "json", "rustls-tls"], optional = true }
 tokio = { version = "1", features = ["full"], optional = true }
 base64 = "0.22"
@@ -77,14 +77,15 @@ mimalloc = "0.1"
 criterion = "0.5"
 
 [features]
-default = ["gui", "sysmon", "telemetry-http"]
-gui = ["dep:eframe", "dep:egui_plot"]
+default = []
+desktop = ["gui", "sysmon", "telemetry-http"]
+gui = ["dep:eframe", "dep:egui_plot", "image/default"]
 js = ["dep:wasm-bindgen", "dep:js-sys", "dep:getrandom", "dep:serde-wasm-bindgen"]
 ffi = ["sera-pulse"]
 telemetry-http = ["dep:reqwest", "dep:tokio"]
 webapp = ["dep:tokio"]
 sysmon = ["dep:sysinfo"]
-python = ["dep:pyo3", "dep:numpy", "sera-pulse", "sera-secure", "sera-report"]
+python = ["dep:pyo3", "dep:numpy", "image/default", "sera-pulse", "sera-secure", "sera-report"]
 sera-pulse = ["dep:sha2", "dep:zeroize"]
 sera-secure = ["dep:aes-gcm", "dep:argon2", "dep:zeroize", "dep:sha2"]
 sera-report = ["dep:pdf-writer", "dep:svg2pdf", "dep:resvg", "dep:docx-rs"]
