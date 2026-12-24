@@ -1258,6 +1258,15 @@ pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
     if html.contains("class=\"c3w\"") {
         return apply_3d_cfg(html, &format!("{{\"colorHex\":{}}}", json_str(color)));
     }
+    let axisless = !html.contains("class=\"sp-xt\"") && !html.contains("class=\"sp-gl\"");
+
+    if axisless && html.contains("data-idx") {
+        let config = format!("window.__sp_color_hex__={};", json_str(color));
+        let shades = format!("<script>{config}{SP_COLOR_SHADES_JS}</script></body>");
+
+        return crate::html::hover::inject_before_body(&html, &shades);
+    }
+
     let pairs = collect_series_colors(&html);
     let mut out = html;
     for (_, old_color) in pairs {
@@ -1266,9 +1275,20 @@ pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
     out
 }
 
+pub(crate) const SPARSE_GRID_CSS: &str = concat!(
+    "line.sp-gl{display:block!important;opacity:1!important;",
+    "stroke-dasharray:4 4!important;stroke-opacity:.4!important}"
+);
+
+pub(crate) fn shown_grid_css() -> String {
+    let shown = ".sp-gl{display:block!important;opacity:1!important}";
+
+    format!("<style>{shown}{SP_GRID_INK_CSS}</style></head>")
+}
+
 pub(crate) fn apply_gridlines(html: String, on: bool) -> String {
     if on {
-        crate::html::hover::inject_before_head(&html, "<style>.sp-gl{display:block!important;opacity:1!important}</style></head>")
+        crate::html::hover::inject_before_head(&html, &shown_grid_css())
     } else {
         crate::html::hover::inject_before_head(&html, "<style>.sp-gl{display:none!important}</style></head>")
     }
@@ -1901,5 +1921,50 @@ mod overlay_text_tests {
         assert!(SP_ANNOTATE_GAP_JS.contains("n.cx>=lo&&n.cx<=hi?Math.min(v,up(n)):v"), "the bracket rises above every mark between its two ends");
         assert!(SP_ANNOTATE_GAP_JS.contains("n.cy>=lo&&n.cy<=hi?Math.max(v,rt(n)):v"), "horizontal bars get the same clearance");
         assert!(SP_ANNOTATE_GAP_JS.contains("draw();setTimeout(draw,0)"), "the bracket is redrawn once overlays chained after it have drawn their labels");
+    }
+}
+
+#[cfg(test)]
+mod method_behaviour_tests {
+    use super::*;
+
+    const PAGE: &str = "<html><head></head><body><svg></svg></body></html>";
+
+    #[test]
+    fn horizontal_flips_lollipops_histograms_and_waterfalls() {
+        let chart = crate::Chart { html: PAGE.to_string(), doc_str: "" };
+        let html = chart.horizontal().html;
+
+        assert!(html.contains("data-sp-flipped"), "the generic flip runs after the bar flip");
+        assert!(SP_FLIP_ANY_JS.contains("var map=function(x,y){"));
+        assert!(SP_FLIP_ANY_JS.contains("all('circle')"), "lollipop heads move too");
+    }
+
+    #[test]
+    fn faint_grid_lines_become_visible_when_a_grid_method_shows_them() {
+        let html = apply_gridlines(PAGE.to_string(), true);
+
+        assert!(html.contains(SP_GRID_INK_CSS));
+        assert!(SP_GRID_INK_CSS.contains(r##"line.sp-gl[stroke="#e2e8f0"]"##));
+    }
+
+    #[test]
+    fn color_hex_shades_the_tiles_of_charts_without_axes() {
+        let tiles = "<html><head></head><body><svg><rect data-idx=\"0\"/></svg></body></html>";
+        let html = apply_color_hex(tiles.to_string(), "#0ea5e9");
+
+        assert!(html.contains(r##"window.__sp_color_hex__="#0ea5e9";"##));
+        let separator = "e.style.setProperty('stroke','#ffffff','important');";
+
+        assert!(SP_COLOR_SHADES_JS.contains(separator));
+    }
+
+    #[test]
+    fn value_label_sizes_and_si_formats_follow_their_settings() {
+        assert!(SP_TEXT_JS.contains("fs=Math.max(o.font_size||11,o.uniform_min||0)"));
+        assert!(
+            SP_TEXT_JS.contains("parseFloat(sn.toPrecision(Math.max(1,d)))+u[i]"),
+            "'.2s' keeps two significant digits"
+        );
     }
 }
