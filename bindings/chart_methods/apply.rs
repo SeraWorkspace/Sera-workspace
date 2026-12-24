@@ -1475,6 +1475,13 @@ mod model_method_timing_tests {
     }
 
     #[test]
+    fn the_animation_gate_finishes_unsettled_entrance_animations_before_marks_are_measured() {
+        let finish = SP_AFTER_ANIM_JS.find("x.finish()").expect("entrance animations are finished");
+        let callback = SP_AFTER_ANIM_JS.find("f();").expect("callback runs");
+        assert!(finish < callback, "a throttled sp-bar grow-in must not leave scaleY(0) bars when the timeout fires");
+    }
+
+    #[test]
     fn callout_and_event_markers_resolve_positions_through_the_model_not_raw_attributes() {
         assert!(SP_CALLOUT_JS.contains("window.__spModel()"));
         assert!(SP_CALLOUT_JS.contains("e.tip(m)"));
