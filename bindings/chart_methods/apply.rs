@@ -400,6 +400,10 @@ pub(crate) fn primed_snippet(assign: &str, js: &str) -> String {
     model_snippet("", js).replacen("<script>", &format!("<script>{assign}"), 1)
 }
 
+pub(crate) fn text_snippet(assign: &str) -> String {
+    primed_snippet(assign, &format!("{SP_TEXT_JS}{SP_TEXT_CLEAR_JS}"))
+}
+
 pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
     model_snippet(assign, &format!("{SP_STAT_JS}{js}"))
 }
@@ -1529,6 +1533,20 @@ mod model_method_timing_tests {
         }
         assert!(deferred(&apply_iqr_band(p(), "#000", 0.2), "__sp_iqr_band__"));
         assert!(SP_STAT_JS.contains("m.band(lo,hi)") && SP_STAT_JS.contains("m.across(val)"));
+    }
+
+    #[test]
+    fn text_label_methods_draw_labels_and_keep_them_off_the_built_in_labels() {
+        let html = text_snippet("window.__sp_text__={on:1};");
+        let drawn = html.find("window.__spt__=1").expect("labels are drawn");
+        let cleared = html.find("window.__sptc__=1").expect("labels are moved off the built-in ones");
+        assert!(drawn < cleared);
+        assert!(SP_TEXT_CLEAR_JS.contains("t.setAttribute('y',low+fs*0.95)"), "an overlapping label moves under the built-in label");
+        let chart = crate::Chart { html: "<html><body><svg></svg></body></html>".to_string(), doc_str: "" };
+        for out in [chart.text_angle(-90).html, chart.text_position("inside").html, chart.text_font(None, Some(14), None).html, chart.uniform_text(10, "hide").html] {
+            assert!(out.contains("{on:1,"), "a label styling method shows the labels it styles");
+            assert!(out.contains("window.__sptc__=1"));
+        }
     }
 
     #[test]
