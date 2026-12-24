@@ -3,6 +3,26 @@ use crate::plot::map::layers::{self, FlatPlace, ProjectedPlace};
 use crate::plot::map::projections::{self, Projection};
 use crate::plot::map::regions;
 
+fn rgb(c: u32) -> (u8, u8, u8) {
+    (((c >> 16) & 0xFF) as u8, ((c >> 8) & 0xFF) as u8, (c & 0xFF) as u8)
+}
+
+pub fn shade(cfg: &ChoroplethConfig, t: f64, fallback: (u8, u8, u8)) -> (u8, u8, u8) {
+    let t = if t.is_finite() { t.clamp(0.0, 1.0) } else { 0.0 };
+    match (cfg.palette, cfg.colorscale) {
+        ([only], _) => rgb(*only),
+        (p, _) if p.len() >= 2 => {
+            let at = t * (p.len() - 1) as f64;
+            let i = (at.floor() as usize).min(p.len() - 2);
+            let (a, b, f) = (rgb(p[i]), rgb(p[i + 1]), at - i as f64);
+            let mix = |x: u8, y: u8| (x as f64 + (y as f64 - x as f64) * f).round() as u8;
+            (mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
+        }
+        (_, Some(name)) if !name.is_empty() => rgb(crate::plot::statistical::common::colorscale_color(name, t)),
+        _ => fallback,
+    }
+}
+
 pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (u8, u8, u8)) -> String {
     let n = cfg.values.len().min(cfg.labels.len());
     if n == 0 {
@@ -48,7 +68,7 @@ pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (
                 }
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
-            svg.push_str(" Z\" fill=\"#1a1a2e\" stroke=\"#2a2a4a\" stroke-width=\"0.3\"/>");
+            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
         }
     }
 
@@ -80,7 +100,7 @@ pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (
     if cfg.region.to_latlon.is_some() {
         layers::push_layers(&mut svg, cfg.layers, &FlatPlace { width: width as f32, height: height as f32 });
     }
-    svg.push_str("</svg>");
+    svg.push_str("</g></svg>");
     svg
 }
 
@@ -136,12 +156,12 @@ pub fn render_svg_projected(
     svg.push_str(&width.to_string());
     svg.push(' ');
     svg.push_str(&height.to_string());
-    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
+    svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/><g class=\"sp-map-inset\">");
 
     if projection.draws_disc() {
         svg.push_str(&format!(
-            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"#111633\" stroke=\"#33406e\" stroke-width=\"1\"/>",
-            disc.cx, disc.cy, disc.radius
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" {} stroke-width=\"1\"/>",
+            disc.cx, disc.cy, disc.radius, crate::plot::map::inset::OCEAN
         ));
     }
 
@@ -152,7 +172,7 @@ pub fn render_svg_projected(
                 let (r, g, b) = color_for(v, min_val, max_val);
                 (format!("rgb({r},{g},{b})"), 0.85, format!(" data-index=\"{i}\""))
             }
-            None => ("#1a1a2e".to_string(), 1.0, String::new()),
+            None => ("#e2e8f0".to_string(), 1.0, " class=\"sp-land\"".to_string()),
         };
         for poly in polys {
             if poly.len() < 3 {
@@ -166,7 +186,7 @@ pub fn render_svg_projected(
                 svg.push_str(&format!("{:.1},{:.1}", pt[0], pt[1]));
             }
             svg.push_str(&format!(
-                " Z\" fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#2a2a4a\" stroke-width=\"0.4\"{data_attr}/>"
+                " Z\" fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#ffffff\" stroke-width=\"0.4\"{data_attr}/>"
             ));
         }
     }
@@ -222,4 +242,23 @@ pub fn render_html(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> 
     svg = svg.replace("data-index=\"", "data-idx=\"");
     let slots = if auto { &auto_slots } else { cfg.hover };
     build_chart_html(cfg.title, &svg, &slots_to_json(slots))
+}
+
+#[cfg(test)]
+mod markup_tests {
+    fn balanced(variant: &str) -> (usize, usize) {
+        let json = format!(r#"{{"labels":["CA","TX","NY"],"values":[3.0,2.0,1.0],"map":"usa_states","variant":"{variant}"}}"#);
+        let html = super::super::build_choropleth(&json);
+        let start = html.find("<svg").expect("choropleth renders an svg");
+        let svg = &html[start..html.rfind("</svg>").unwrap_or(html.len())];
+        (svg.matches("<g").count(), svg.matches("</g>").count())
+    }
+
+    #[test]
+    fn flat_and_projected_choropleths_close_every_group_they_open() {
+        for variant in ["sequential", "binned", "diverging", "orthographic", "polar"] {
+            let (open, close) = balanced(variant);
+            assert_eq!(open, close, "{variant} opens {open} <g> but closes {close}");
+        }
+    }
 }

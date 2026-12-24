@@ -14,7 +14,7 @@ pub fn render(cfg: &ChoroplethConfig) -> String {
     render_html(cfg, move |value, _min, _max| {
         let bin = edges.iter().filter(|&&e| value >= e).count().min(bins - 1);
         let t = bin as f64 / (bins - 1).max(1) as f64;
-        unpack(colorscale_color("viridis", t))
+        super::common::shade(cfg, t, unpack(colorscale_color("viridis", t)))
     })
 }
 

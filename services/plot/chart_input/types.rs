@@ -31,6 +31,16 @@ where
     Ok(parse_color_hex(&v))
 }
 
+fn deser_opt_palette<'de, D>(d: D) -> Result<Option<Vec<u32>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
+    Ok(v.as_array()
+        .map(|items| items.iter().filter_map(parse_color_hex).collect::<Vec<u32>>())
+        .filter(|p| !p.is_empty()))
+}
+
 fn deser_opt_fill_opacity<'de, D>(d: D) -> Result<Option<i32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -142,6 +152,7 @@ pub struct ChartOpts {
     pub sub_variant: Option<String>,
     pub orientation3d: Option<String>,
     pub zone: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_palette")]
     pub palette: Option<Vec<u32>>,
     pub background: Option<String>,
     pub bg_color: Option<String>,

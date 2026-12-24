@@ -17,6 +17,8 @@ pub struct ChoroplethConfig<'a> {
     pub center_lon: Option<f64>,
     pub projection: Option<crate::plot::map::projections::Projection>,
     pub layers: &'a [crate::plot::map::layers::GeoLayer],
+    pub palette: &'a [u32],
+    pub colorscale: Option<&'a str>,
 }
 
 impl<'a> ChoroplethConfig<'a> {
@@ -38,6 +40,8 @@ impl<'a> ChoroplethConfig<'a> {
             center_lon: None,
             projection: None,
             layers: &[],
+            palette: &[],
+            colorscale: None,
         }
     }
 }

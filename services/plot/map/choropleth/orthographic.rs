@@ -10,5 +10,5 @@ use crate::plot::map::projections::Projection;
 pub fn render(cfg: &ChoroplethConfig) -> String {
     let lat = cfg.center_lat.unwrap_or(15.0);
     let lon = cfg.center_lon.unwrap_or(10.0);
-    render_html_projected(cfg, |value, _min, max| heat_color(value, max), Projection::Orthographic, lat, lon)
+    render_html_projected(cfg, |value, _min, max| super::common::shade(cfg, value / max.max(1.0), heat_color(value, max)), Projection::Orthographic, lat, lon)
 }

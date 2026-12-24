@@ -36,7 +36,7 @@ pub fn push_outlines(svg: &mut String, cfg: &BubbleMapConfig, shapes: &[&'static
                 }
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
-            svg.push_str(" Z\" fill=\"#151b23\" stroke=\"#2a2a4a\" stroke-width=\"0.3\"/>");
+            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
         }
     }
 }
@@ -58,7 +58,7 @@ pub fn push_projected_outlines(svg: &mut String, projected: &[(usize, Vec<Vec<[f
                 }
                 svg.push_str(&format!("{:.1},{:.1}", pt[0], pt[1]));
             }
-            svg.push_str(" Z\" fill=\"#151b23\" stroke=\"#2a2a4a\" stroke-width=\"0.3\"/>");
+            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
         }
     }
 }

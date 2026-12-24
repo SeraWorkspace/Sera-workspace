@@ -49,7 +49,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
                 }
                 svg.push_str(&format!("{:.1},{:.1}", px, py));
             }
-            svg.push_str(" Z\" fill=\"#151b23\" stroke=\"#242c3d\" stroke-width=\"0.3\"/>");
+            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
         }
     }
 

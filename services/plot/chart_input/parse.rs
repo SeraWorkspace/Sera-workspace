@@ -169,4 +169,11 @@ mod sanitize_tests {
         assert_eq!(args.values, Some(vec![1.0]));
         assert_eq!(opts.color_hex, None);
     }
+
+    #[test]
+    fn a_palette_of_hex_strings_parses_instead_of_dropping_every_kwarg() {
+        let (_, _, o) = parse_all(r##"{"labels":["a"],"values":[1],"palette":["#ff0000","#0f0",255],"projection":"robinson"}"##);
+        assert_eq!(o.palette, Some(vec![0xFF0000, 0x00FF00, 0xFF]));
+        assert_eq!(o.projection.as_deref(), Some("robinson"));
+    }
 }
