@@ -660,8 +660,14 @@ pub(crate) fn apply_cluster(html: String, eps: f64, min_samples: usize) -> Strin
 }
 
 pub(crate) fn apply_nice_x_axis(html: String, step: Option<f64>) -> String {
-    let step = step.filter(|s| s.is_finite() && *s > 0.0).map(|s| s.to_string()).unwrap_or_else(|| "null".to_string());
-    let snippet = format!("<script>window.__sp_nice_x__={{step:{step}}};{SP_NICE_X_AXIS_JS}</script></body>");
+    let step = step
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| "null".to_string());
+
+    let config = format!("window.__sp_nice_x__={{step:{step}}};");
+    let snippet = format!("<script>{config}{SP_NICE_X_AXIS_JS}</script></body>");
+
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1656,12 +1662,21 @@ mod glyph_and_category_axis_tests {
 
     #[test]
     fn nice_x_axis_places_round_ticks_at_their_true_position() {
-        assert!(SP_NICE_X_AXIS_JS.contains("xa+(v-va)*(xb-xa)/(vb-va)"), "ticks are placed on the existing linear scale");
-        assert!(SP_NICE_X_AXIS_JS.contains("t.setAttribute('x',px(v))"), "each label moves to the position of its value");
-        assert!(!SP_NICE_X_AXIS_JS.contains("i*step"), "labels are never renumbered in place");
-        let html = apply_nice_x_axis("<html><body><svg></svg></body></html>".to_string(), Some(10.0));
-        assert!(html.contains("window.__sp_nice_x__={step:10};"));
-        assert!(apply_nice_x_axis("<html><body><svg></svg></body></html>".to_string(), Some(-2.0)).contains("{step:null}"));
+        let js = SP_NICE_X_AXIS_JS;
+        let page = || "<html><body><svg></svg></body></html>".to_string();
+
+        assert!(
+            js.contains("xa+(v-va)*(xb-xa)/(vb-va)"),
+            "ticks are placed on the existing linear scale"
+        );
+        assert!(
+            js.contains("t.setAttribute('x',px(v))"),
+            "each label moves to the position of its value"
+        );
+        assert!(!js.contains("i*step"), "labels are never renumbered in place");
+
+        assert!(apply_nice_x_axis(page(), Some(10.0)).contains("window.__sp_nice_x__={step:10};"));
+        assert!(apply_nice_x_axis(page(), Some(-2.0)).contains("{step:null}"));
     }
 }
 
