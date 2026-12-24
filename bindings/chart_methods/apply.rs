@@ -1661,7 +1661,7 @@ mod glyph_and_category_axis_tests {
         assert!(!SP_NICE_X_AXIS_JS.contains("i*step"), "labels are never renumbered in place");
         let html = apply_nice_x_axis("<html><body><svg></svg></body></html>".to_string(), Some(10.0));
         assert!(html.contains("window.__sp_nice_x__={step:10};"));
-        assert!(apply_nice_x_axis(String::new(), Some(-2.0)).contains("{step:null}"));
+        assert!(apply_nice_x_axis("<html><body><svg></svg></body></html>".to_string(), Some(-2.0)).contains("{step:null}"));
     }
 }
 
