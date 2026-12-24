@@ -4,7 +4,7 @@
 
 ## Requirements
 
-- Python **3.8+**
+- Python **3.9+**
 - pip 21+
 
 SeraPlot ships as a compiled Rust extension (`.pyd` / `.so`) bundled in the wheel. There is **no compiler required** on the user side — the binary is pre-built for each platform.
@@ -78,7 +78,7 @@ SeraPlot ships as a compiled Rust extension (`.pyd` / `.so`) bundled in the whee
 
 ## Why the install is this simple
 
-SeraPlot has **zero required Python dependencies**. The Rust extension is entirely self-contained — the HTML output embeds its own JavaScript inline and does not load anything from a CDN.
+SeraPlot has **one required Python dependency, NumPy**. Everything else ships inside the Rust extension, and the HTML output embeds its own JavaScript inline instead of loading anything from a CDN.
 
 <div class="sp-why-card">
 <div class="sp-why-item">
@@ -86,16 +86,16 @@ SeraPlot has **zero required Python dependencies**. The Rust extension is entire
 <span>Charts render in air-gapped environments, emails, PDF exports via browser print — no CDN, no internet.</span>
 </div>
 <div class="sp-why-item">
-<strong>🔒 No conflicts</strong>
-<span>Zero dependency on <code>numpy</code>, <code>pandas</code>, or <code>scipy</code> — nothing to conflict with your existing stack.</span>
+<strong>🔒 Few conflicts</strong>
+<span>NumPy is the only dependency: no <code>pandas</code>, <code>scipy</code> or plotting backend to keep in step with your stack.</span>
 </div>
 <div class="sp-why-item">
 <strong>🚀 All platforms</strong>
 <span>Pre-built wheels for Windows, Linux, and macOS. No compiler, no Rust toolchain needed.</span>
 </div>
 <div class="sp-why-item">
-<strong>🪶 Tiny footprint</strong>
-<span><code>pip install plotly</code> downloads ~15 MB. <code>pip install seraplot</code> downloads ~2 MB.</span>
+<strong>🪶 One wheel</strong>
+<span>One pre-built wheel per platform, about 20 MB, holds the whole engine: every chart family, 3D charts, maps and their region data.</span>
 </div>
 </div>
 
@@ -104,7 +104,7 @@ SeraPlot has **zero required Python dependencies**. The Rust extension is entire
 
 ## Prérequis
 
-- Python **3.8+**
+- Python **3.9+**
 - pip 21+
 
 SeraPlot se distribue sous forme d'extension Rust compilée (`.pyd` / `.so`) incluse dans le wheel. **Aucun compilateur n'est requis** côté utilisateur — le binaire est pré-compilé pour chaque plateforme.
@@ -178,7 +178,7 @@ SeraPlot se distribue sous forme d'extension Rust compilée (`.pyd` / `.so`) inc
 
 ## Pourquoi l'installation est aussi simple
 
-SeraPlot n'a **aucune dépendance Python requise**. L'extension Rust est entièrement autonome — le HTML embarque son propre JavaScript sans rien charger depuis un CDN.
+SeraPlot a **une seule dépendance Python requise, NumPy**. Tout le reste est livré dans l'extension Rust, et le HTML embarque son propre JavaScript au lieu de charger quoi que ce soit depuis un CDN.
 
 <div class="sp-why-card">
 <div class="sp-why-item">
@@ -186,16 +186,16 @@ SeraPlot n'a **aucune dépendance Python requise**. L'extension Rust est entièr
 <span>Les graphiques se génèrent en environnement isolé, dans les e-mails, en impression PDF — sans CDN ni internet.</span>
 </div>
 <div class="sp-why-item">
-<strong>🔒 Zéro conflit</strong>
-<span>Aucune dépendance sur <code>numpy</code>, <code>pandas</code> ou <code>scipy</code> — rien qui puisse entrer en conflit avec votre stack.</span>
+<strong>🔒 Peu de conflits</strong>
+<span>NumPy est la seule dépendance : pas de <code>pandas</code>, de <code>scipy</code> ni de moteur de rendu à garder synchronisés avec votre stack.</span>
 </div>
 <div class="sp-why-item">
 <strong>🚀 Toutes plateformes</strong>
 <span>Wheels pré-compilés pour Windows, Linux et macOS. Aucun compilateur, aucune toolchain Rust requise.</span>
 </div>
 <div class="sp-why-item">
-<strong>🪶 Empreinte minimale</strong>
-<span><code>pip install plotly</code> télécharge ~15 Mo. <code>pip install seraplot</code> télécharge ~2 Mo.</span>
+<strong>🪶 Un seul wheel</strong>
+<span>Un wheel pré-compilé par plateforme, d'environ 20 Mo, contient tout le moteur : chaque famille de graphiques, la 3D, les cartes et leurs données de régions.</span>
 </div>
 </div>
 
