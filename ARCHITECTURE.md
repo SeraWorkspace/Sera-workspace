@@ -237,21 +237,35 @@ add a chart_method with an "already applied?" guard, make sure it replaces rathe
 
 ## 7. Build & test
 
+The crate has no default features: a plain `cargo build` is the core engine alone, and each
+binding opts in to what it needs. `tools/features/sets.py` is the one list of the feature sets
+that CI and the release builds use.
+
+| Set | Flags | Used by |
+|---|---|---|
+| `minimal` | `--no-default-features` | Rust library users |
+| `ffi` | `--features ffi` | C, C++, C# and Java |
+| `js` | `--features js` | npm and WASM |
+| `wheel` | `--features python,webapp,sysmon,telemetry-http,resvg` | PyPI wheels |
+| `native-release` | `--features ffi,sysmon,telemetry-http,resvg` | release native libraries |
+| `desktop` | `--features desktop` | the egui viewer: `gui`, `sysmon` and `telemetry-http` |
+
+The chart, method and function registries are populated in every set
+(`bindings/registry_population_tests.rs`), so `cargo test --lib` gives meaningful results with
+any of them.
+
 ```bash
-# Rust unit tests — MUST pass --features python, or every #[sera_impl] registry is empty
-# (default features = ["gui", "sysmon", "telemetry-http"], not "python")
-cargo test --lib --features python
-
-# Python binding, installed into the surrounding workspace's .venv
-maturin develop            # debug, fast
-maturin develop --release  # optimized, ~7-8 min from clean
-
-# WASM/JS binding
-wasm-pack build --target web --out-dir pkg --features js
-
-# full-suite Rust run (map pack checks, FFI, etc.)
-cargo test --features js,ffi
+cargo test --lib --no-default-features --features ffi
+maturin develop
+wasm-pack build --target web --out-dir pkg --no-default-features --features js
+cargo test --no-default-features --features js,ffi
 ```
+
+The `Feature matrix` workflow (`.github/workflows/features.yml`) checks every set on Linux, Windows
+and macOS, runs the registry tests per set, checks that the wasm build pulls no system library,
+and fails when a minimal set starts pulling a GUI, HTTP, Python or extra image-codec crate
+(`tools/features/footprint.py`). `cuda`, `accelerate` and `mkl` need vendor toolkits and are not
+built in CI; `metal` is checked on macOS and `gpu` (CPU candle) on Linux.
 
 Rebuilding is per-binding: a Rust change needs the matching rebuild step above before it is
 visible from that language (the Python extension does not pick up Rust changes until
