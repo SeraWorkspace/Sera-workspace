@@ -405,7 +405,7 @@ pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
 }
 
 pub(crate) fn model_snippet(assign: &str, js: &str) -> String {
-    format!("<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
+    format!("{SP_OVERLAY_FONT_CSS}<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}{SP_HEADER_CLEAR_JS}window.__spAfterAnim(function(){{{assign}var __spPre=window.__spHeaderMark();{js};window.__spHeaderClear(__spPre)}});</script></body>")
 }
 
 pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&str>) -> String {
@@ -1636,5 +1636,56 @@ mod glyph_and_category_axis_tests {
         let html = chart.nice_x_axis(None).html;
         let guard = html.find("isNaN(parseV(t))").expect("category guard");
         assert!(guard < html.find("var step=").unwrap());
+    }
+}
+
+#[cfg(test)]
+mod overlay_text_tests {
+    use super::*;
+
+    const PAGE: &str = "<html><head></head><body><svg viewBox=\"0 0 400 300\" height=\"300\"><text class=\"sp-ttl\" y=\"22\">t</text><rect data-idx=\"0\" data-v=\"1\" x=\"50\" y=\"30\" width=\"20\" height=\"230\"/></svg></body></html>";
+
+    #[test]
+    fn model_overlays_ship_a_sans_serif_default_that_never_overrides_an_explicit_font() {
+        let html = apply_annotate_gap(PAGE.to_string(), 0, 1, "#000");
+        assert!(html.contains(SP_OVERLAY_FONT_CSS));
+        assert!(SP_OVERLAY_FONT_CSS.contains(":where(svg text:not([font-family]):not([font-family] text))"));
+        assert!(SP_OVERLAY_FONT_CSS.contains("sans-serif"));
+        assert!(html.find(SP_OVERLAY_FONT_CSS).unwrap() < html.find("</body>").unwrap());
+    }
+
+    #[test]
+    fn model_overlays_lift_the_title_when_their_marks_reach_it() {
+        let html = apply_annotate_extreme(PAGE.to_string(), "max", "#22c55e", None);
+        assert!(html.contains(SP_HEADER_CLEAR_JS));
+        assert!(html.contains("window.__spAfterAnim(function(){window.__sp_annotate_extreme__="), "the overlay config is still assigned first");
+        assert!(html.contains("var __spPre=window.__spHeaderMark();"));
+        assert!(html.contains(";window.__spHeaderClear(__spPre)})"), "the header is cleared after the overlay has drawn");
+        assert!(SP_HEADER_CLEAR_JS.contains("if(pre.has(e)"), "only marks added by the overlay can push the title");
+        assert!(SP_HEADER_CLEAR_JS.contains("s.setAttribute('height',ha+gr)"));
+    }
+
+    #[test]
+    fn annotate_gap_label_uses_a_sans_serif_font_and_plain_numbers() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("'font-family':'-apple-system,Arial,sans-serif'"));
+        assert!(!SP_ANNOTATE_GAP_JS.contains("d.toFixed(2)"), "the gap must not be forced to two decimals");
+        assert!(SP_ANNOTATE_GAP_JS.contains("maximumFractionDigits:Math.abs(v)>=100?0:2"));
+    }
+
+    #[test]
+    fn annotate_gap_moves_the_title_above_the_bracket_and_grows_the_viewbox_to_keep_it() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("querySelectorAll('.sp-ttl,.sp-subtitle')"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("lift=hb+4>r.y?hb+4-r.y:0"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("e.setAttribute('y',parseFloat(e.getAttribute('y'))-lift)"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("s.setAttribute('height',ha+gr)"), "the svg keeps its scale when the viewBox grows");
+    }
+
+    #[test]
+    fn annotate_gap_bracket_clears_value_labels_and_taller_marks_between_its_ends() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("!e.closest('.sp-ttl,.sp-subtitle,.sp-gap')"), "labels of the chart are measured, the header and the bracket itself are not");
+        assert!(SP_ANNOTATE_GAP_JS.contains("q.x<=n.cx&&q.x+q.width>=n.cx&&q.y+q.height>=t-30"), "a leg stops above the label sitting on its bar");
+        assert!(SP_ANNOTATE_GAP_JS.contains("n.cx>=lo&&n.cx<=hi?Math.min(v,up(n)):v"), "the bracket rises above every mark between its two ends");
+        assert!(SP_ANNOTATE_GAP_JS.contains("n.cy>=lo&&n.cy<=hi?Math.max(v,rt(n)):v"), "horizontal bars get the same clearance");
+        assert!(SP_ANNOTATE_GAP_JS.contains("draw();setTimeout(draw,0)"), "the bracket is redrawn once overlays chained after it have drawn their labels");
     }
 }
