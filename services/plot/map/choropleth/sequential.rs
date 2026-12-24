@@ -1,4 +1,4 @@
-use super::common::render_html;
+use super::common::{render_html, shade};
 use super::config::ChoroplethConfig;
 use crate::core::math::heat_color;
 
@@ -7,5 +7,5 @@ use crate::core::math::heat_color;
 )]
 
 pub fn render(cfg: &ChoroplethConfig) -> String {
-    render_html(cfg, |value, _min, max| heat_color(value, max))
+    render_html(cfg, |value, _min, max| shade(cfg, value / max.max(1.0), heat_color(value, max)))
 }
