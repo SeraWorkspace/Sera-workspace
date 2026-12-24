@@ -11,7 +11,7 @@ pub fn render(cfg: &ChoroplethConfig) -> String {
     render_html(cfg, move |value, min, max| {
         let spread = (max - mid).abs().max((min - mid).abs()).max(1e-9);
         let t = 0.5 + 0.5 * (value - mid) / spread;
-        unpack(colorscale_color("rdbu", t.clamp(0.0, 1.0)))
+        super::common::shade(cfg, t, unpack(colorscale_color("rdbu", t.clamp(0.0, 1.0))))
     })
 }
 
