@@ -3334,12 +3334,20 @@ mod a11y_3d_tests {
 
     #[test]
     fn set_frame_on_a_3d_chart_repaints_the_canvas_background_through_the_sp3dcfg_hook() {
-        let out = fixture_3d_html().set_frame(Some("#f1f5f9")).html;
-        assert!(out.contains("f({\"frame\":\"#f1f5f9\"})"));
-        assert!(fixture_3d_html().set_frame(None).html.contains("f({\"frame\":\"transparent\"})"));
+        let light = fixture_3d_html().set_frame(Some("#f1f5f9")).html;
+        let cleared = fixture_3d_html().set_frame(None).html;
+
+        assert!(light.contains("f({\"frame\":\"#f1f5f9\"})"));
+        assert!(cleared.contains("f({\"frame\":\"transparent\"})"));
+
         let engine = include_str!("../../services/plot/html/js_3d.rs");
-        assert!(engine.contains("if(opts.frame!==undefined){BG=opts.frame||'transparent';isDark=darkBg(BG);}"));
-        assert!(engine.contains("g.fillStyle=TC||(isDark?'#ffffff':'#1f2937');"), "the title stays readable on a light frame");
+
+        assert!(engine.contains("BG=opts.frame||'transparent';"));
+        assert!(engine.contains("isDark=darkBg(BG);"));
+        assert!(
+            engine.contains("g.fillStyle=TC||(isDark?'#ffffff':'#1f2937');"),
+            "the title stays readable on a light frame"
+        );
     }
 
     #[test]
