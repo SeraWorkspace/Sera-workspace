@@ -316,7 +316,9 @@ mod frame_radius_tests {
     #[test]
     fn a_cadrage_frame_leaves_room_for_the_zoom_panel_above_the_heatmap() {
         let plain = "<svg width=\"720\" height=\"520\"></svg>";
-        let framed = format!("{plain}<script>window.__sp_cadrage__={{c:[],r:null,f:\"#000\"}};</script>");
+        let cadrage = "<script>window.__sp_cadrage__={c:[],r:null,f:\"#000\"};</script>";
+        let framed = format!("{plain}{cadrage}");
+
         assert_eq!(super::frame_height(plain), 600);
         assert_eq!(super::frame_height(&framed), 600 + 520 + 64);
     }
