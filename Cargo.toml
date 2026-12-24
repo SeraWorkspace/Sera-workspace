@@ -56,6 +56,7 @@ rayon = "1.10"
 sysinfo = { version = "0.30", optional = true }
 matrixmultiply = { version = "0.3", features = ["threading"] }
 candle-core = { version = "0.7", optional = true, default-features = false }
+half = { version = ">=2.3.1, <2.5", optional = true }
 seraplot-macros = { path = "seraplot-macros" }
 inventory = "0.3"
 serde-wasm-bindgen = { version = "0.6", optional = true }
@@ -89,7 +90,7 @@ python = ["dep:pyo3", "dep:numpy", "image/default", "sera-pulse", "sera-secure",
 sera-pulse = ["dep:sha2", "dep:zeroize"]
 sera-secure = ["dep:aes-gcm", "dep:argon2", "dep:zeroize", "dep:sha2"]
 sera-report = ["dep:pdf-writer", "dep:svg2pdf", "dep:resvg", "dep:docx-rs"]
-gpu = ["dep:candle-core"]
+gpu = ["dep:candle-core", "dep:half"]
 cuda = ["gpu", "candle-core/cuda"]
 metal = ["gpu", "candle-core/metal"]
 accelerate = ["gpu", "candle-core/accelerate"]
