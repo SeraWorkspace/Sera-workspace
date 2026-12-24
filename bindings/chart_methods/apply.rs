@@ -1258,7 +1258,9 @@ pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
     if html.contains("class=\"c3w\"") {
         return apply_3d_cfg(html, &format!("{{\"colorHex\":{}}}", json_str(color)));
     }
-    let axisless = !html.contains("class=\"sp-xt\"") && !html.contains("class=\"sp-gl\"");
+    let axisless = html.contains("class=\"sp-bg\"")
+        && !html.contains("class=\"sp-xt\"")
+        && !html.contains("class=\"sp-gl\"");
 
     if axisless && html.contains("data-idx") {
         let config = format!("window.__sp_color_hex__={};", json_str(color));
@@ -1825,7 +1827,11 @@ mod method_behaviour_tests {
 
     #[test]
     fn color_hex_shades_the_tiles_of_charts_without_axes() {
-        let tiles = "<html><head></head><body><svg><rect data-idx=\"0\"/></svg></body></html>";
+        let tiles = concat!(
+            "<html><head></head><body><svg>",
+            "<rect class=\"sp-bg\"/><rect data-idx=\"0\"/>",
+            "</svg></body></html>"
+        );
         let html = apply_color_hex(tiles.to_string(), "#0ea5e9");
 
         assert!(html.contains(r##"window.__sp_color_hex__="#0ea5e9";"##));
