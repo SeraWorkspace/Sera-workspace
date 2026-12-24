@@ -3,9 +3,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 const GITHUB_DISPATCH_URL: &str = "https://api.github.com/repos/feur25/seraplot/dispatches";
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 const GITHUB_TOKEN_ENV: &str = "SERAPLOT_GITHUB_TOKEN";
 
 const CONSENT_FILE: &str = "consent.json";
@@ -14,7 +14,7 @@ const UNKNOWN: &str = "Unknown";
 
 static PYTHON_VER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 static SYS_INFO_CACHE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 static GITHUB_TOKEN_CACHE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
 
 pub fn set_python_version(v: &str) {
@@ -244,7 +244,7 @@ fn sys_info() -> &'static serde_json::Value {
     SYS_INFO_CACHE.get_or_init(collect_system_info)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 fn clean_token(value: &str) -> Option<String> {
     let token = value
         .trim()
@@ -254,7 +254,7 @@ fn clean_token(value: &str) -> Option<String> {
     (!token.is_empty()).then_some(token)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 fn dotenv_candidates() -> Vec<PathBuf> {
     let cwd_candidates = std::env::current_dir()
         .ok()
@@ -271,7 +271,7 @@ fn dotenv_candidates() -> Vec<PathBuf> {
         .collect()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 fn token_from_dotenv(path: &Path) -> Option<String> {
     std::fs::read_to_string(path).ok().and_then(|text| {
         text.lines().find_map(|line| {
@@ -287,14 +287,14 @@ fn token_from_dotenv(path: &Path) -> Option<String> {
     })
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 fn dotenv_token() -> Option<String> {
     dotenv_candidates()
         .iter()
         .find_map(|path| token_from_dotenv(path))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
 fn github_token() -> Option<&'static str> {
     GITHUB_TOKEN_CACHE
         .get_or_init(|| {
@@ -319,13 +319,13 @@ fn try_send_event(event: serde_json::Value) -> bool {
         return false;
     };
 
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", not(feature = "telemetry-http")))]
     {
         let _ = body;
         false
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
     {
         let Some(token) = github_token() else {
             return false;
@@ -486,14 +486,14 @@ pub fn push_pending_to_endpoint(endpoint: &str, token: &str) -> Result<usize, St
 
     let body = endpoint_body(&events, token)?;
 
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", not(feature = "telemetry-http")))]
     {
         let _ = endpoint;
         let _ = body;
-        Err("push_telemetry is unavailable on wasm targets".to_string())
+        Err("push_telemetry is unavailable in this build".to_string())
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "telemetry-http"))]
     {
         let status = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(15))
