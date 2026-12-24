@@ -604,6 +604,7 @@ fn card_radius_css(br: i32) -> String {
     format!("</style>{meta}<style>{rule}")
 }
 
+#[cfg(feature = "python")]
 fn card_margin_css(mg: i32) -> String {
     let body = format!("body{{padding:{mg}px!important;box-sizing:border-box}}");
     let wrap = format!(".c3w{{margin:{mg}px!important}}");
@@ -611,7 +612,7 @@ fn card_margin_css(mg: i32) -> String {
     format!("{body}{wrap}")
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "python"))]
 mod global_card_tests {
     #[test]
     fn global_border_radius_and_margin_reach_the_chart_card_and_the_notebook_frame() {
@@ -637,6 +638,7 @@ mod global_card_tests {
     }
 }
 
+#[cfg(feature = "python")]
 fn inject_global_cfg(html: String) -> String {
     use std::sync::atomic::Ordering::Relaxed;
     let mut css = String::new();
