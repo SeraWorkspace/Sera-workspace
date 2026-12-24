@@ -2,7 +2,7 @@
 
 <div class="lang-en">
 
-SeraPlot provides 53 three-dimensional chart types rendered with full WebGL acceleration.
+SeraPlot provides 55 three-dimensional chart types rendered with full WebGL acceleration.
 
 | Chart | Function |
 |---|---|
@@ -57,14 +57,14 @@ SeraPlot provides 53 three-dimensional chart types rendered with full WebGL acce
 | [Contour Map 3D](contour_map3d.md) | `contour_map3d()` |
 | [Graticule Map 3D](graticule_map3d.md) | `graticule_map3d()` |
 | [Vector Field Map 3D](vector_field_map3d.md) | `vector_field_map3d()` |
-| [Stacked Bar 3D](stacked-bar3d.md) | `stacked_bar3d()` |
+| [Stacked Bar 3D](bar3d.md) | `stacked_bar3d()` |
 | [Globe 3D](globe3d.md) | `globe3d()` |
 
 </div>
 
 <div class="lang-fr">
 
-SeraPlot propose 53 types de graphiques tridimensionnels rendus avec acc\u00e9l\u00e9ration WebGL compl\u00e8te.
+SeraPlot propose 55 types de graphiques tridimensionnels rendus avec accélération WebGL complète.
 
 | Graphique | Fonction |
 |-----------|----------|
@@ -83,7 +83,7 @@ SeraPlot propose 53 types de graphiques tridimensionnels rendus avec acc\u00e9l\
 | [Boîte à moustaches 3D](boxplot3d.md) | `boxplot3d()` |
 | [Cascade 3D](waterfall3d.md) | `waterfall3d()` |
 | [Histogramme 3D](histogram3d.md) | `histogram3d()` |
-| [Halt\u00e8re 3D](dumbbell3d.md) | `dumbbell3d()` |
+| [Haltère 3D](dumbbell3d.md) | `dumbbell3d()` |
 | [Bullet 3D](bullet3d.md) | `bullet3d()` |
 | [Gantt 3D](gantt3d.md) | `gantt3d()` |
 | [Entonnoir 3D](funnel3d.md) | `funnel3d()` |
@@ -107,19 +107,19 @@ SeraPlot propose 53 types de graphiques tridimensionnels rendus avec acc\u00e9l\
 | [Chord 3D](chord3d.md) | `chord3d()` |
 | [Diagramme en arcs 3D](arc_diagram3d.md) | `arc_diagram3d()` |
 | [Hive 3D](hive3d.md) | `hive3d()` |
-| [Coordonn\u00e9es parall\u00e8les 3D](parallel3d.md) | `parallel3d()` |
-| [Cat\u00e9gories parall\u00e8les 3D](parcats3d.md) | `parcats3d()` |
+| [Coordonnées parallèles 3D](parallel3d.md) | `parallel3d()` |
+| [Catégories parallèles 3D](parcats3d.md) | `parcats3d()` |
 | [Diagramme de Venn 3D](venn3d.md) | `venn3d()` |
 | [Nuage de mots 3D](wordcloud3d.md) | `wordcloud3d()` |
 | [Pulse 3D](pulse3d.md) | `pulse3d()` |
 | [Choropleth 3D](choropleth3d.md) | `choropleth3d()` |
-| [Carte \u00e0 bulles 3D](bubble_map3d.md) | `bubble_map3d()` |
+| [Carte à bulles 3D](bubble_map3d.md) | `bubble_map3d()` |
 | [Cartogramme 3D](cartogram3d.md) | `cartogram3d()` |
 | [Carte de flux 3D](flow_map3d.md) | `flow_map3d()` |
 | [Carte de contours 3D](contour_map3d.md) | `contour_map3d()` |
 | [Carte du graticule 3D](graticule_map3d.md) | `graticule_map3d()` |
 | [Carte de champ vectoriel 3D](vector_field_map3d.md) | `vector_field_map3d()` |
-| [Barres empil\u00e9es 3D](stacked-bar3d.md) | `stacked_bar3d()` |
+| [Barres empilées 3D](bar3d.md) | `stacked_bar3d()` |
 | [Globe 3D](globe3d.md) | `globe3d()` |
 
 </div>
