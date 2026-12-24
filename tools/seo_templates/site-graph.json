@@ -1,0 +1,40 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "$site_name",
+      "alternateName": ["Sera", "SeraPlot Documentation"],
+      "url": "$site_url",
+      "inLanguage": ["en", "fr"]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "$site_name",
+      "alternateName": "Sera",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Data visualization library",
+      "operatingSystem": "Windows, macOS, Linux",
+      "url": "$site_url",
+      "image": "${site_url}media/share/home.png",
+      "screenshot": "${site_url}media/gallery/2d/bar.webp",
+      "description": "$description",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "codeRepository": "https://github.com/SeraWorkspace/Sera-workspace",
+      "programmingLanguage": ["Rust", "Python", "JavaScript", "C#", "Java", "C++"],
+      "downloadUrl": "https://pypi.org/project/seraplot/",
+      "sameAs": [
+        "https://github.com/SeraWorkspace/Sera-workspace",
+        "https://github.com/SeraWorkspace",
+        "https://pypi.org/project/seraplot/",
+        "https://www.npmjs.com/package/seraplot",
+        "https://www.nuget.org/packages/SeraPlot",
+        "https://central.sonatype.com/artifact/io.github.feur25/seraplot",
+        "https://marketplace.visualstudio.com/items?itemName=feur25.seraplot-vscode",
+        "https://github.com/SeraWorkspace/sera-desktop"
+      ]
+    }
+  ]
+}

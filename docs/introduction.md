@@ -76,7 +76,7 @@ Not a claim — verified this way: `axe-core` runs against real Chromium for eve
 ## Where to start
 
 - **[Installation](getting-started/installation.md)** — `pip install seraplot`
-- **[Quick Start](getting-started/quickstart.md)** — first chart in 3 lines
+- **[Why SeraPlot](compare/why-seraplot.md)** — benchmarks against Plotly and Matplotlib, with their sources
 - **[Intro SeraPlot](getting-started/intro-seraplot.md)** — the charting engine in depth, with head-to-head benchmarks
 - **[Showcase](showcase.md)** — every chart family and variant, with a preview image
 - **[Machine Learning](ml/index.md)** — SeraML's estimator catalog
@@ -148,7 +148,7 @@ Pas une affirmation — vérifié ainsi : `axe-core` s'exécute contre un vrai C
 ## Par où commencer
 
 - **[Installation](getting-started/installation.md)** — `pip install seraplot`
-- **[Démarrage rapide](getting-started/quickstart.md)** — premier graphique en 3 lignes
+- **[Pourquoi SeraPlot](compare/why-seraplot.md)** — benchmarks face à Plotly et Matplotlib, avec leurs sources
 - **[Intro SeraPlot](getting-started/intro-seraplot.md)** — le moteur de graphiques en détail, avec benchmarks face à face
 - **[Vitrine](showcase.md)** — toutes les familles de graphiques et variantes, avec un aperçu image
 - **[Machine Learning](ml/index.md)** — le catalogue d'estimateurs SeraML

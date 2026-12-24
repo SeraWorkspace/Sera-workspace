@@ -28,7 +28,7 @@ Aliases: `sp.stackplot`, `sp.stack_plot`, `sp.stacked_area`, `sp.build_stackplot
 
 ## Description
 
-`sp.stackplot()` draws multiple series as cumulatively stacked areas over a shared x-axis — reuses the exact same `x_labels`/`series`/`series_names` input shape as [`multiline()`](multiline.md), so any dataset already used with `multiline()` works unchanged. Negative values are clamped to 0 before stacking (a stack has no meaningful negative contribution).
+`sp.stackplot()` draws multiple series as cumulatively stacked areas over a shared x-axis — reuses the exact same `x_labels`/`series`/`series_names` input shape as [`multiline()`](line.md), so any dataset already used with `multiline()` works unchanged. Negative values are clamped to 0 before stacking (a stack has no meaningful negative contribution).
 
 ## Variants
 
@@ -111,7 +111,7 @@ Alias : `sp.stackplot`, `sp.stack_plot`, `sp.stacked_area`, `sp.build_stackplot`
 
 ## Description
 
-`sp.stackplot()` trace plusieurs séries en aires empilées cumulativement sur un axe x partagé — réutilise exactement la même forme d'entrée `x_labels`/`series`/`series_names` que [`multiline()`](multiline.md), donc tout jeu de données déjà utilisé avec `multiline()` fonctionne sans modification. Les valeurs négatives sont ramenées à 0 avant l'empilement (un empilement n'a pas de contribution négative significative).
+`sp.stackplot()` trace plusieurs séries en aires empilées cumulativement sur un axe x partagé — réutilise exactement la même forme d'entrée `x_labels`/`series`/`series_names` que [`multiline()`](line.md), donc tout jeu de données déjà utilisé avec `multiline()` fonctionne sans modification. Les valeurs négatives sont ramenées à 0 avant l'empilement (un empilement n'a pas de contribution négative significative).
 
 ## Variantes
 

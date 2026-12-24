@@ -2,7 +2,7 @@
 
 <div class="lang-en">
 
-SeraPlot provides 41 two-dimensional chart types, from basic bar and line charts to specialized plots like ridgeline, dumbbell, sankey, chord, dendrogram, venn, correlogram, hive, pulse, and orbita.
+SeraPlot provides 47 two-dimensional chart types, from basic bar and line charts to specialized plots like ridgeline, dumbbell, sankey, chord, dendrogram, venn, correlogram, hive, pulse, and orbita.
 
 | Chart | Function |
 |---|---|
@@ -15,14 +15,14 @@ SeraPlot provides 41 two-dimensional chart types, from basic bar and line charts
 | [Stacked Bar](bar.md) | `stacked_bar()` |
 | [Heatmap](heatmap.md) | `heatmap()` |
 | [Pie Chart](pie.md) | `pie()` |
-| [Donut Chart](donut.md) | `donut()` |
+| [Donut Chart](pie.md) | `donut()` |
 | [Box Plot](boxplot.md) | `boxplot()` |
 | [Violin Chart](violin.md) | `violin()` |
 | [Slope Chart](slope.md) | `slope()` |
 | [Sunburst](sunburst.md) | `sunburst()` |
 | [Funnel](funnel.md) | `funnel()` |
 | [Treemap](treemap.md) | `treemap()` |
-| [Multi-line Chart](multiline.md) | `multiline()` |
+| [Multi-line Chart](line.md) | `multiline()` |
 | [Area Chart](area.md) | `area()` |
 | [Waterfall](waterfall.md) | `waterfall()` |
 | [Bullet Chart](bullet.md) | `bullet()` |
@@ -51,7 +51,7 @@ SeraPlot provides 41 two-dimensional chart types, from basic bar and line charts
 
 <div class="lang-fr">
 
-SeraPlot propose 41 types de graphiques 2D, des barres et courbes basiques aux graphiques spécialisés (ridgeline, haltère, sankey, corde, dendrogramme, venn, corrélogramme, ruche, pulse et orbita).
+SeraPlot propose 47 types de graphiques 2D, des barres et courbes basiques aux graphiques spécialisés (ridgeline, haltère, sankey, corde, dendrogramme, venn, corrélogramme, ruche, pulse et orbita).
 
 | Graphique | Fonction |
 |---|---|
@@ -64,14 +64,14 @@ SeraPlot propose 41 types de graphiques 2D, des barres et courbes basiques aux g
 | [Barres empilées](bar.md) | `stacked_bar()` |
 | [Heatmap](heatmap.md) | `heatmap()` |
 | [Camembert](pie.md) | `pie()` |
-| [Anneau](donut.md) | `donut()` |
+| [Anneau](pie.md) | `donut()` |
 | [Boîte à moustaches](boxplot.md) | `boxplot()` |
 | [Violon](violin.md) | `violin()` |
 | [Pente](slope.md) | `slope()` |
 | [Sunburst](sunburst.md) | `sunburst()` |
 | [Entonnoir](funnel.md) | `funnel()` |
 | [Treemap](treemap.md) | `treemap()` |
-| [Multi-courbes](multiline.md) | `multiline()` |
+| [Multi-courbes](line.md) | `multiline()` |
 | [Aires](area.md) | `area()` |
 | [Cascade](waterfall.md) | `waterfall()` |
 | [Bullet](bullet.md) | `bullet()` |

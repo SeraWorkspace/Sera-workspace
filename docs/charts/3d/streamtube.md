@@ -32,7 +32,7 @@ Aliases: `sp.streamtube`, `sp.stream_tube`, `sp.streamtube_chart`, `sp.flow_tube
 
 ## Description
 
-3D streamtube chart — traces a tube along a sequence of seed points `(x, y, z)` following the local flow direction `(u, v, w)` at each point, visualizing fluid or vector-field flow paths as continuous ribbons rather than discrete arrows (see [Cone 3D](cone.md) for the arrow-based alternative).
+3D streamtube chart — traces a tube along a sequence of seed points `(x, y, z)` following the local flow direction `(u, v, w)` at each point, visualizing fluid or vector-field flow paths as continuous ribbons rather than discrete arrows (see `sp.cone()` for the arrow-based alternative).
 
 ---
 
@@ -163,7 +163,7 @@ Alias : `sp.streamtube`, `sp.stream_tube`, `sp.streamtube_chart`, `sp.flow_tube`
 
 <h2>Description</h2>
 
-Graphique de tube de flux 3D — trace un tube le long d'une séquence de points de départ `(x, y, z)` en suivant la direction d'écoulement locale `(u, v, w)` à chaque point, pour visualiser les trajectoires d'un flux ou d'un champ vectoriel sous forme de rubans continus plutôt que de flèches discrètes (voir [Cône 3D](cone.md) pour l'alternative à base de flèches).
+Graphique de tube de flux 3D — trace un tube le long d'une séquence de points de départ `(x, y, z)` en suivant la direction d'écoulement locale `(u, v, w)` à chaque point, pour visualiser les trajectoires d'un flux ou d'un champ vectoriel sous forme de rubans continus plutôt que de flèches discrètes (voir `sp.cone()` pour l'alternative à base de flèches).
 
 ---
 

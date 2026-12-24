@@ -331,10 +331,10 @@ SeraPlot returns 21 KB of interactive HTML directly from RAM.
 ## Navigation
 
 - **[Installation](installation.md)** — `pip install seraplot`
-- **[Quick Start](quickstart.md)** — first chart in 3 lines
+- **[Showcase](../showcase.md)** — every chart type in one gallery
 - **[Chart Methods](chart-methods.md)** — all universal Chart methods
-- **[2D Charts](../charts/2d/bar.md)** — 33 chart types
-- **[3D Charts](../charts/3d/scatter3d.md)** — 17 chart types, WebGL GPU renderer
+- **[2D Charts](../charts/2d/index.md)** — 47 chart families
+- **[3D Charts](../charts/3d/index.md)** — 55 interactive 3D charts
 - **[Machine Learning](../ml/dbscan.md)** — DBSCAN up to 600x faster than scikit-learn
 
 </div>
@@ -637,10 +637,10 @@ SeraPlot retourne 21 Ko de HTML interactif directement depuis la RAM.
 ## Navigation
 
 - **[Installation](installation.md)** — `pip install seraplot`
-- **[Démarrage rapide](quickstart.md)** — premier graphique en 3 lignes
+- **[Showcase](../showcase.md)** — tous les types de graphiques dans une galerie
 - **[Méthodes des graphiques](chart-methods.md)** — toutes les méthodes universelles Chart
-- **[Graphiques 2D](../charts/2d/bar.md)** — 33 types
-- **[Graphiques 3D](../charts/3d/scatter3d.md)** — 17 types, rendu GPU WebGL
+- **[Graphiques 2D](../charts/2d/index.md)** — 47 familles
+- **[Graphiques 3D](../charts/3d/index.md)** — 55 graphiques 3D interactifs
 - **[Machine Learning](../ml/dbscan.md)** — DBSCAN jusqu'à 600× plus rapide que scikit-learn
 
 </div>
