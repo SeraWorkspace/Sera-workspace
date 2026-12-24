@@ -394,21 +394,21 @@ mod tests {
 
     #[test]
     fn the_palette_kwarg_ramps_the_fill_and_accepts_hex_strings() {
-        let out = build_choropleth(r##"{"title":"t","labels":["FRA","DEU"],"values":[1.0,4.0],"palette":["#ff0000","#0000ff"]}"##);
+        let out = build_choropleth(r##"{"title":"t","labels":["FR","DE"],"values":[1.0,4.0],"palette":["#ff0000","#0000ff"]}"##);
         assert!(out.contains("fill=\"rgb(0,0,255)\""), "the largest value takes the last palette color");
         assert!(out.contains("fill=\"rgb(191,0,64)\""), "a quarter of the range sits a quarter along the ramp");
     }
 
     #[test]
     fn the_colorscale_kwarg_replaces_the_default_heat_ramp() {
-        let out = build_choropleth(r#"{"title":"t","labels":["FRA","DEU"],"values":[1.0,4.0],"colorscale":"blues"}"#);
+        let out = build_choropleth(r#"{"title":"t","labels":["FR","DE"],"values":[1.0,4.0],"colorscale":"blues"}"#);
         assert!(out.contains("fill=\"rgb(8,48,107)\""));
     }
 
     #[test]
     fn a_hex_palette_no_longer_drops_the_projection_and_the_rest_of_the_kwargs() {
-        let flat = build_choropleth(r##"{"title":"t","labels":["FRA","DEU"],"values":[1.0,4.0],"palette":["#ff0000","#0000ff"]}"##);
-        let globe = build_choropleth(r##"{"title":"t","labels":["FRA","DEU"],"values":[1.0,4.0],"palette":["#ff0000","#0000ff"],"projection":"orthographic"}"##);
+        let flat = build_choropleth(r##"{"title":"t","labels":["FR","DE"],"values":[1.0,4.0],"palette":["#ff0000","#0000ff"]}"##);
+        let globe = build_choropleth(r##"{"title":"t","labels":["FR","DE"],"values":[1.0,4.0],"palette":["#ff0000","#0000ff"],"projection":"orthographic"}"##);
         assert!(globe.contains("<svg") && globe.contains("fill=\"rgb(0,0,255)\""));
         assert!(globe != flat, "the projection kwarg reprojects the map");
     }
