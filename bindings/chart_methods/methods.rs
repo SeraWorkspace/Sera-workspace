@@ -3042,22 +3042,24 @@ impl Chart {
         category = "chart_method",
         aliases("round_x_ticks", "x_ticks_nice", "format_x_axis"),
         file = "charts/chart.md",
-        en = "Reformats x-axis tick labels to rounded values. If step is given, ticks become 0, step, 2*step… (uniform); otherwise each tick is rounded to the nearest auto-computed nice step.",
-        fr = "Reformate les étiquettes de l'axe x en valeurs arrondies. Si step est fourni, les ticks deviennent 0, step, 2*step… ; sinon chaque tick est arrondi au step automatique.",
-        param(name = "step", ty = "float | None", en = "Tick interval for uniform spacing. None = auto. Default: None.", fr = "Intervalle uniforme ou None pour auto. Défaut : None.")
+        en = "Replaces the x-axis ticks of a numeric axis with round values (multiples of step, \
+              or of an automatic 1-2-5 step), each placed at its true position on the axis. \
+              Category axes are left unchanged.",
+        fr = "Remplace les graduations d'un axe x numérique par des valeurs rondes (multiples de \
+              step, ou d'un pas automatique 1-2-5), chacune placée à sa vraie position sur \
+              l'axe. Les axes de catégories restent inchangés.",
+        param(
+            name = "step",
+            ty = "float | None",
+            en = "Interval between two ticks. None picks a 1-2-5 step for about the same \
+                  number of ticks. Default: None.",
+            fr = "Intervalle entre deux graduations. None choisit un pas 1-2-5 pour à peu près \
+                  le même nombre de graduations. Défaut : None."
+        )
     )]
     #[sera_sig(step = None)]
     pub fn nice_x_axis(&self, step: Option<f64>) -> Chart {
-        let step_js = match step {
-            Some(s) => format!("{}", s),
-            None => "null".to_string(),
-        };
-        let js = format!(
-            "(function(){{var ts=Array.prototype.slice.call(document.querySelectorAll('.sp-xt'));if(ts.length<2)return;ts.sort(function(a,b){{return parseFloat(a.getAttribute('x'))-parseFloat(b.getAttribute('x'));}});function parseV(t){{var s=t.textContent.trim();return s.indexOf('k')>=0?parseFloat(s)*1000:parseFloat(s);}}function fmt(v){{if(v===0)return'0';if(v>=10000)return Math.round(v/1000)+'k';return''+Math.round(v);}}if(ts.some(function(t){{return isNaN(parseV(t));}}))return;var step={};if(step!==null){{ts.forEach(function(t,i){{t.textContent=fmt(i*step);}});}}else{{var maxV=parseV(ts[ts.length-1]);if(maxV<=0)return;var rawStep=maxV/(ts.length-1);var mag=Math.pow(10,Math.floor(Math.log10(rawStep)));var niceStep=Math.round(rawStep/mag)*mag||mag;ts.forEach(function(t){{var v=parseV(t);t.textContent=fmt(Math.round(v/niceStep)*niceStep);}});}}}})()",
-            step_js
-        );
-        let snippet = format!("<script>{}</script></body>", js);
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+        self.propagate(apply_nice_x_axis(self.html.clone(), step))
     }
 
     #[sera_doc(
