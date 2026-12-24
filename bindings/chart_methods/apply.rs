@@ -238,8 +238,7 @@ fn extract_attr_range(html: &str, attr: &str) -> Option<(f64, f64)> {
 }
 
 fn strip_existing_colorbar(html: &str) -> String {
-    let marker = "box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.15)";
-    let Some(marker_pos) = html.find(marker) else {
+    let Some(marker_pos) = html.find(OVERLAY_COLORBAR) else {
         return html.to_string();
     };
     let Some(div_start) = html[..marker_pos].rfind("<div") else {
@@ -255,121 +254,98 @@ fn strip_existing_colorbar(html: &str) -> String {
     out
 }
 
-pub(crate) fn apply_colorbar(html: String, position: &str) -> String {
-    let html = strip_existing_colorbar(&html);
-    let pos = match position {
+const COLORBAR_STOPS: [&str; 5] = ["#6366f1", "#06b6d4", "#22c55e", "#fbbf24", "#ef4444"];
+const COLORBAR_3D_STOPS: [&str; 5] = ["#00008f", "#00ffff", "#00ff00", "#ffff00", "#ff0000"];
+const NATIVE_COLORBAR: &str = "class=\"sp-leg-grp sp-cbar\"";
+const OVERLAY_COLORBAR: &str = "box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.15)";
+
+fn colorbar_position(position: &str) -> &str {
+    match position {
         "left" | "right" | "top" | "bottom" => position,
         _ => "right",
-    };
-    let is_3d = html.contains("class=\"c3w\"");
-    let range = if is_3d {
-        extract_bracket_range(&html, ",Z=[")
-    } else {
-        extract_attr_range(&html, "data-v=\"").or_else(|| extract_attr_range(&html, "data-y=\""))
-    };
-    let (lo, hi) = range.unwrap_or((0.0, 1.0));
-    let horizontal = pos == "top" || pos == "bottom";
-    let gradient = if horizontal {
-        "linear-gradient(to right,#00008f,#00ffff,#00ff00,#ffff00,#ff0000)"
-    } else {
-        "linear-gradient(to top,#00008f,#00ffff,#00ff00,#ffff00,#ff0000)"
-    };
-    let (css_pos, w, h) = match pos {
-        "left" => ("top:50%;left:10px;transform:translateY(-50%)", 14, 150),
-        "top" => ("top:10px;left:50%;transform:translateX(-50%)", 150, 14),
-        "bottom" => ("bottom:10px;left:50%;transform:translateX(-50%)", 150, 14),
-        _ => ("top:50%;right:10px;transform:translateY(-50%)", 14, 150),
-    };
-    let label_css = if horizontal {
-        "position:absolute;top:16px;font-size:10px;color:#94a3b8;font-family:-apple-system,Arial,sans-serif"
-    } else {
-        "position:absolute;left:18px;font-size:10px;color:#94a3b8;font-family:-apple-system,Arial,sans-serif"
-    };
-    let (lo_pos, hi_pos) = if horizontal {
-        ("left:0", "right:0")
-    } else {
-        ("bottom:0", "top:0")
-    };
-    let bar = format!(
-        "<div style=\"position:absolute;{};width:{}px;height:{}px;background:{};border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.15);z-index:50\"><span style=\"{};{}\">{:.2}</span><span style=\"{};{}\">{:.2}</span></div>",
-        css_pos, w, h, gradient, label_css, lo_pos, lo, label_css, hi_pos, hi
-    );
-    if is_3d {
-        html.replacen("</button></div>", &format!("</button>{}</div>", bar), 1)
-    } else {
-        let insert_at = html
-            .find("</body>")
-            .and_then(|body_pos| html[..body_pos].rfind("</div>"));
-        match insert_at {
-            Some(at) => {
-                let mut out = html;
-                out.insert_str(at, &bar);
-                out
-            }
-            None => html,
-        }
     }
 }
 
-pub(crate) fn apply_heatify(html: String, position: &str) -> String {
-    let already_gauged =
-        html.contains("box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.15)");
-    let pos = match position {
-        "left" | "right" | "top" | "bottom" => position,
-        _ => "right",
-    };
-    let is_3d = html.contains("class=\"c3w\"");
+fn colorbar_range(html: &str, is_3d: bool) -> (f64, f64) {
     let range = if is_3d {
-        extract_bracket_range(&html, ",Z=[")
+        extract_bracket_range(html, ",Z=[")
     } else {
-        extract_attr_range(&html, "data-v=\"").or_else(|| extract_attr_range(&html, "data-y=\""))
+        extract_attr_range(html, "data-v=\"").or_else(|| extract_attr_range(html, "data-y=\""))
     };
-    let (lo, hi) = range.unwrap_or((0.0, 1.0));
+    range.unwrap_or((0.0, 1.0))
+}
+
+pub(crate) fn colorbar_tick(v: f64) -> String {
+    let a = v.abs();
+    if a >= 10_000.0 {
+        format!("{}k", (v / 1000.0).round())
+    } else if a >= 100.0 || v.fract() == 0.0 {
+        format!("{}", v.round())
+    } else if a >= 10.0 {
+        format!("{v:.1}")
+    } else {
+        format!("{v:.2}")
+    }
+}
+
+fn colorbar_2d(html: &str, pos: &str, lo: f64, hi: f64) -> String {
+    let stops = COLORBAR_STOPS.iter().map(|c| json_str(c)).collect::<Vec<_>>().join(",");
+    let cfg = format!("{{\"pos\":{},\"lo\":{},\"hi\":{},\"stops\":[{stops}]}}", json_str(pos), json_str(&colorbar_tick(lo)), json_str(&colorbar_tick(hi)));
+    crate::html::hover::inject_before_body(html, &format!("<script>window.__sp_colorbar__={cfg};{SP_COLORBAR_JS}</script></body>"))
+}
+
+fn colorbar_3d(html: &str, pos: &str, lo: f64, hi: f64, stops: &[&str]) -> String {
     let horizontal = pos == "top" || pos == "bottom";
-    let gradient = if horizontal {
-        "linear-gradient(to right,#6366f1,#06b6d4,#22c55e,#fbbf24,#ef4444)"
-    } else {
-        "linear-gradient(to top,#6366f1,#06b6d4,#22c55e,#fbbf24,#ef4444)"
-    };
+    let gradient = format!("linear-gradient(to {},{})", if horizontal { "right" } else { "top" }, stops.join(","));
     let (css_pos, w, h) = match pos {
         "left" => ("top:50%;left:10px;transform:translateY(-50%)", 14, 150),
         "top" => ("top:10px;left:50%;transform:translateX(-50%)", 150, 14),
         "bottom" => ("bottom:10px;left:50%;transform:translateX(-50%)", 150, 14),
         _ => ("top:50%;right:10px;transform:translateY(-50%)", 14, 150),
     };
-    let label_css = if horizontal {
-        "position:absolute;top:16px;font-size:10px;color:#94a3b8;font-family:-apple-system,Arial,sans-serif"
-    } else {
-        "position:absolute;left:18px;font-size:10px;color:#94a3b8;font-family:-apple-system,Arial,sans-serif"
+    let side = match pos {
+        "top" | "bottom" => "top:16px",
+        "left" => "left:18px",
+        _ => "right:18px;text-align:right",
     };
-    let (lo_pos, hi_pos) = if horizontal {
-        ("left:0", "right:0")
-    } else {
-        ("bottom:0", "top:0")
-    };
+    let label_css = format!("position:absolute;{side};font-size:10px;color:#94a3b8;font-family:-apple-system,Arial,sans-serif;white-space:nowrap");
+    let (lo_pos, hi_pos) = if horizontal { ("left:0", "right:0") } else { ("bottom:0", "top:0") };
     let bar = format!(
-        "<div style=\"position:absolute;{};width:{}px;height:{}px;background:{};border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.15);z-index:50\"><span style=\"{};{}\">{:.2}</span><span style=\"{};{}\">{:.2}</span></div>",
-        css_pos, w, h, gradient, label_css, lo_pos, lo, label_css, hi_pos, hi
+        "<div style=\"position:absolute;{css_pos};width:{w}px;height:{h}px;background:{gradient};border-radius:4px;{OVERLAY_COLORBAR};z-index:50\"><span style=\"{label_css};{lo_pos}\">{}</span><span style=\"{label_css};{hi_pos}\">{}</span></div>",
+        colorbar_tick(lo),
+        colorbar_tick(hi)
     );
+    html.replacen("</button></div>", &format!("</button>{bar}</div>"), 1)
+}
+
+fn with_colorbar(html: String, position: &str, stops_3d: &[&str]) -> String {
+    let pos = colorbar_position(position);
+    let is_3d = html.contains("class=\"c3w\"");
+    let (lo, hi) = colorbar_range(&html, is_3d);
+    if is_3d {
+        colorbar_3d(&html, pos, lo, hi, stops_3d)
+    } else {
+        colorbar_2d(&html, pos, lo, hi)
+    }
+}
+
+pub(crate) fn apply_colorbar(html: String, position: &str) -> String {
+    if html.contains(NATIVE_COLORBAR) {
+        return html;
+    }
+    with_colorbar(strip_existing_colorbar(&html), position, &COLORBAR_3D_STOPS)
+}
+
+pub(crate) fn apply_heatify(html: String, position: &str) -> String {
+    if html.contains(NATIVE_COLORBAR) {
+        return html;
+    }
+    let gauged = html.contains(OVERLAY_COLORBAR) || html.contains("window.__sp_colorbar__=");
     let recolored = crate::html::hover::inject_before_body(&html, &format!("<script>{}</script></body>", SP_COLOR_DENSITY_JS));
-    if already_gauged {
+    if gauged {
         return recolored;
     }
-    if is_3d {
-        recolored.replacen("</button></div>", &format!("</button>{}</div>", bar), 1)
-    } else {
-        let insert_at = recolored
-            .find("</body>")
-            .and_then(|body_pos| recolored[..body_pos].rfind("</div>"));
-        match insert_at {
-            Some(at) => {
-                let mut out = recolored;
-                out.insert_str(at, &bar);
-                out
-            }
-            None => recolored,
-        }
-    }
+    with_colorbar(recolored, position, &COLORBAR_STOPS)
 }
 
 pub(crate) fn apply_orient3d(html: String, mode: &str) -> String {
@@ -1336,6 +1312,20 @@ mod three_d_text_tests {
         let out = super::apply_set_size(fixture_3d_html(), Some(640), None);
         assert!(out.contains("\"width\":640"));
         assert!(!out.contains("\"height\""));
+    }
+
+    #[test]
+    fn colorbars_reserve_their_own_room_and_follow_the_density_colors() {
+        let page = "<html><head></head><body><div><svg viewBox=\"0 0 900 520\"><rect data-idx=\"0\" data-v=\"2\"/><rect data-idx=\"1\" data-v=\"15\"/></svg></div></body></html>".to_string();
+        let bar = super::apply_colorbar(page.clone(), "right");
+        assert!(bar.contains("window.__sp_colorbar__={\"pos\":\"right\",\"lo\":\"2\",\"hi\":\"15\""));
+        assert!(super::SP_COLORBAR_JS.contains("nw=w+pad") && super::SP_COLORBAR_JS.contains("svg.setAttribute('viewBox'"), "the view grows so the labels are never cut");
+        assert!(bar.contains("\"#6366f1\",\"#06b6d4\",\"#22c55e\",\"#fbbf24\",\"#ef4444\""), "same ramp as color_density");
+        assert!(super::apply_heatify(page.clone(), "bottom").contains("\"pos\":\"bottom\""));
+        let heatmap = "<html><body><svg><g class=\"sp-leg-grp sp-cbar\"></g></svg></body></html>".to_string();
+        assert_eq!(super::apply_colorbar(heatmap.clone(), "right"), heatmap, "a heatmap keeps its own colorbar only");
+        assert_eq!(super::apply_heatify(heatmap.clone(), "right"), heatmap);
+        assert_eq!((super::colorbar_tick(15.0), super::colorbar_tick(14.9), super::colorbar_tick(0.25), super::colorbar_tick(31200.0)), ("15".to_string(), "14.9".to_string(), "0.25".to_string(), "31k".to_string()));
     }
 
     #[test]
