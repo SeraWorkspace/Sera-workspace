@@ -2,7 +2,35 @@
 
 **[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [Sera Desktop](https://seraworkspace.github.io/Sera-workspace/tooling/desktop.html) · [VS Code](https://seraworkspace.github.io/Sera-workspace/tooling/vscode.html) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
 
-[![PyPI](https://img.shields.io/pypi/v/seraplot)](https://pypi.org/project/seraplot/) [![npm](https://img.shields.io/npm/v/seraplot)](https://www.npmjs.com/package/seraplot) [![NuGet](https://img.shields.io/nuget/v/SeraPlot)](https://www.nuget.org/packages/SeraPlot) [![Maven Central](https://img.shields.io/maven-central/v/io.github.feur25/seraplot)](https://central.sonatype.com/artifact/io.github.feur25/seraplot) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/seraplot)](https://pypi.org/project/seraplot/) [![PyPI downloads](https://img.shields.io/pypi/dm/seraplot?label=downloads)](https://pypistats.org/packages/seraplot) [![npm](https://img.shields.io/npm/v/seraplot)](https://www.npmjs.com/package/seraplot) [![NuGet](https://img.shields.io/nuget/v/SeraPlot)](https://www.nuget.org/packages/SeraPlot) [![Maven Central](https://img.shields.io/maven-central/v/io.github.feur25/seraplot)](https://central.sonatype.com/artifact/io.github.feur25/seraplot) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-seraworkspace.github.io-2b4aa8)](https://seraworkspace.github.io/Sera-workspace/) [![Discussions](https://img.shields.io/github/discussions/SeraWorkspace/Sera-workspace)](https://github.com/SeraWorkspace/Sera-workspace/discussions)
+
+**SeraPlot draws interactive charts in Rust and hands you one self-contained HTML file, from Python, JavaScript, C#, Java or C++.** 47 2D chart families, 55 3D charts and 7 map types: an open-source alternative to Plotly and Matplotlib, [measured against both](https://seraworkspace.github.io/Sera-workspace/compare/why-seraplot.html).
+
+<p align="center">
+  <img src="docs/theme/images/readme/bar_3d.png" alt="Interactive 3D bar chart rendered by SeraPlot" width="32%">
+  <img src="docs/theme/images/readme/chord.png" alt="Chord diagram rendered by SeraPlot" width="32%">
+  <img src="docs/theme/images/readme/choropleth.png" alt="Choropleth map of the United States rendered by SeraPlot" width="32%">
+</p>
+
+```bash
+pip install seraplot          # Python
+npm install seraplot          # JavaScript and TypeScript, through WebAssembly
+dotnet add package SeraPlot   # C#
+```
+
+```python
+import seraplot as sp
+
+labels = ["Q1", "Q2", "Q3", "Q4"]
+sp.bar("Revenue by quarter", labels=labels, values=[24, 38, 17, 42]).save("revenue.html")
+
+sp.bar3d("Sales", labels=labels, series=[[24, 38, 17, 42], [18, 29, 33, 21]],
+         series_names=["2025", "2026"], variant="grouped").save("sales3d.html")
+
+sp.choropleth("GDP share", labels=["US", "CN", "DE", "JP"], values=[25, 18, 4.5, 4.2]).save("map.html")
+```
+
+Every file opens offline in any browser: no CDN, no server. Java (Maven `io.github.feur25:seraplot`) and [C++](https://github.com/SeraWorkspace/Sera-workspace/tree/main/v2/cpp) call the same engine. Browse [every chart](https://seraworkspace.github.io/Sera-workspace/showcase.html), or compare with [Plotly](https://seraworkspace.github.io/Sera-workspace/compare/plotly.html) and [Matplotlib](https://seraworkspace.github.io/Sera-workspace/compare/matplotlib.html).
 
 Sera is a framework that combines three tools into one ecosystem, providing cross-tool features such as native CPU/GPU optimizations, memory allocation management, chunking systems, alias management, and more.
 
