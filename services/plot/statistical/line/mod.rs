@@ -40,11 +40,7 @@ fn canvas_fallback(cfg: &LineConfig) -> Option<String> {
         y_label: cfg.y_label,
         gridlines: cfg.gridlines,
         mode,
-        color_hex: if cfg.color_hex != 0 {
-            cfg.color_hex
-        } else {
-            cfg.palette.first().copied().unwrap_or(0x636EFA)
-        },
+        color_hex: cfg.solo_color(),
     };
     Some(crate::plot::canvas_points::render_canvas_points_html(
         &spec, &x_values, cfg.values,
@@ -183,6 +179,22 @@ pub fn build(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn single_series_line_takes_its_color_from_the_palette_when_no_color_hex_is_given() {
+        for variant in ["basic", "spline", "stepped", "filled", "dashed", "gapped", "connected_scatter"] {
+            let input = serde_json::json!({"title": "t", "labels": ["a", "b", "c"], "values": [1.0, 3.0, 2.0], "palette": [0x0EA5E9], "variant": variant}).to_string();
+            let out = build(&input);
+            assert!(out.to_lowercase().contains("0ea5e9"), "the {variant} line must use the first palette color: {out}");
+        }
+    }
+
+    #[test]
+    fn single_series_line_keeps_an_explicit_color_hex_over_the_palette() {
+        let input = serde_json::json!({"title": "t", "labels": ["a", "b", "c"], "values": [1.0, 3.0, 2.0], "palette": [0x0EA5E9], "color_hex": 0xDC2626}).to_string();
+        let out = build(&input).to_lowercase();
+        assert!(out.contains("dc2626") && !out.contains("0ea5e9"), "color_hex must win over the palette: {out}");
+    }
 
     #[test]
     fn build_line_accepts_x_y_as_an_alias_for_labels_values() {

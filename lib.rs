@@ -1629,9 +1629,26 @@ pub fn reset_config() {
     if let Ok(mut g) = GLOBAL_PATTERN_SHAPE.lock() {
         *g = None;
     }
+    crate::plot::set_global_bg(None);
+    crate::plot::set_global_pal(Vec::new());
+    crate::plot::set_global_grid(false);
     crate::plot::utils::set_global_despine(false);
     crate::plot::utils::set_global_watermark(None);
     crate::plot::utils::set_global_shadow(None);
+}
+
+#[cfg(test)]
+mod reset_config_tests {
+    #[test]
+    fn reset_config_clears_the_background_palette_and_gridlines_read_by_the_renderers() {
+        crate::plot::set_global_bg(Some("#0f172a".to_string()));
+        crate::plot::set_global_pal(vec![0x0EA5E9, 0xF97316]);
+        crate::plot::set_global_grid(true);
+        crate::reset_config();
+        assert_eq!(crate::plot::get_global_bg(), None);
+        assert!(crate::plot::get_global_pal().is_empty());
+        assert!(!crate::plot::get_global_grid());
+    }
 }
 
 #[sera_doc(
@@ -2124,20 +2141,18 @@ pub fn config(
         crate::plot::set_global_grid(value);
     }
     if let Some(value) = text_auto {
-        let text = if let Ok(boolean) = value.extract::<bool>() {
-            if boolean {
-                String::new()
-            } else {
-                reset_text_auto();
-                return;
-            }
-        } else if let Ok(text) = value.extract::<String>() {
-            text
-        } else {
-            return;
+        let text = match value.extract::<bool>() {
+            Ok(true) => Some(String::new()),
+            Ok(false) => None,
+            Err(_) => value.extract::<String>().ok(),
         };
-        if let Ok(mut field) = GLOBAL_TEXT_AUTO.lock() {
-            *field = Some(text);
+        match text {
+            Some(text) => {
+                if let Ok(mut field) = GLOBAL_TEXT_AUTO.lock() {
+                    *field = Some(text);
+                }
+            }
+            None => reset_text_auto(),
         }
     }
     if let Some(value) = bar_corner_radius {

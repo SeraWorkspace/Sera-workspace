@@ -43,11 +43,7 @@ pub fn render(cfg: &LineConfig) -> String {
     f.axes(cfg.x_label, cfg.y_label);
 
     let step_x = f.pw as f64 / (n - 1).max(1) as f64;
-    let color = if cfg.color_hex != 0 {
-        cfg.color_hex
-    } else {
-        0x636EFA
-    };
+    let color = cfg.solo_color();
     let hx = hex6(color);
     let shape = match cfg.step_shape {
         "vh" => 1u8,

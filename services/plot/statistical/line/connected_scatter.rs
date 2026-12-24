@@ -77,10 +77,8 @@ pub fn render(cfg: &LineConfig) -> String {
     for (si, (_, vals)) in series_iter.iter().enumerate() {
         let color = if multi {
             palette_color(cfg.palette, si)
-        } else if cfg.color_hex != 0 {
-            cfg.color_hex
         } else {
-            0x636EFA
+            cfg.solo_color()
         };
         let hx = hex6(color);
 

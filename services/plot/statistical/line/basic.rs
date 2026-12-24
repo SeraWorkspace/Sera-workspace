@@ -5,11 +5,7 @@ use super::config::LineConfig;
 )]
 
 pub fn render(cfg: &LineConfig) -> String {
-    let color = if cfg.color_hex != 0 {
-        cfg.color_hex
-    } else {
-        0x636EFA
-    };
+    let color = cfg.solo_color();
     crate::plot::default::render_lines_html(
         cfg.title,
         cfg.labels,
