@@ -7,6 +7,7 @@ crate::chart_config!(BulletConfig, 800, 300;
         pub max_vals: &'a [f64],
         pub ranges: &'a [f64],
         pub comparisons: &'a [f64],
+        pub palette: &'a [u32],
         pub show_text: bool,
     }
     defaults {
@@ -17,6 +18,7 @@ crate::chart_config!(BulletConfig, 800, 300;
         max_vals: &[],
         ranges: &[],
         comparisons: &[],
+        palette: &[],
         show_text: false,
     }
 );
