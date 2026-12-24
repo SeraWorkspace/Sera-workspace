@@ -3,6 +3,26 @@ use crate::plot::map::layers::{self, FlatPlace, ProjectedPlace};
 use crate::plot::map::projections::{self, Projection};
 use crate::plot::map::regions;
 
+fn rgb(c: u32) -> (u8, u8, u8) {
+    (((c >> 16) & 0xFF) as u8, ((c >> 8) & 0xFF) as u8, (c & 0xFF) as u8)
+}
+
+pub fn shade(cfg: &ChoroplethConfig, t: f64, fallback: (u8, u8, u8)) -> (u8, u8, u8) {
+    let t = if t.is_finite() { t.clamp(0.0, 1.0) } else { 0.0 };
+    match (cfg.palette, cfg.colorscale) {
+        ([only], _) => rgb(*only),
+        (p, _) if p.len() >= 2 => {
+            let at = t * (p.len() - 1) as f64;
+            let i = (at.floor() as usize).min(p.len() - 2);
+            let (a, b, f) = (rgb(p[i]), rgb(p[i + 1]), at - i as f64);
+            let mix = |x: u8, y: u8| (x as f64 + (y as f64 - x as f64) * f).round() as u8;
+            (mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
+        }
+        (_, Some(name)) if !name.is_empty() => rgb(crate::plot::statistical::common::colorscale_color(name, t)),
+        _ => fallback,
+    }
+}
+
 pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (u8, u8, u8)) -> String {
     let n = cfg.values.len().min(cfg.labels.len());
     if n == 0 {
