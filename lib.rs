@@ -1,4 +1,4 @@
-﻿#[cfg(not(target_arch = "wasm32"))]
+﻿#[cfg(all(not(target_arch = "wasm32"), not(feature = "audit")))]
 #[global_allocator]
 static GLOBAL_ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
@@ -21,7 +21,7 @@ pub(crate) use crate::bindings::registry_macro::{
 };
 pub use seraplot_macros::{
     chart_demo, ml_doc, model, params, sera_alias, sera_bind, sera_binding, sera_builder,
-    sera_class, sera_doc, sera_doc_impl, sera_impl, sera_register, sera_sig,
+    sera_audit, sera_class, sera_doc, sera_doc_impl, sera_impl, sera_register, sera_sig,
 };
 
 include!(concat!(env!("OUT_DIR"), "/demo_registry.rs"));
@@ -667,7 +667,7 @@ fn inject_global_cfg(html: String) -> String {
         || text_fs_v > 0
         || text_col_v.is_some()
     {
-        let mut opts = String::from("window.__sp_text__={");
+        let mut opts = String::from("window.__sp_text__={on:1,");
         if let Some(ref t) = text_auto_v {
             opts.push_str(&format!("format:{},", json_str(t)));
         }

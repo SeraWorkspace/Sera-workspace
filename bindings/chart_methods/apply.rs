@@ -147,11 +147,12 @@ pub(crate) fn apply_void(html: String, bg_color: &str) -> String {
         body,html{{background:{bg}!important}}\
         [id^='spp'],.c3w{{background:{bg}!important;border-radius:8px}}\
         svg text:not([data-idx]):not([data-ink]):not([fill^='#e']):not([fill^='#f']):not([fill^='#a']):not([fill^='#c']){{fill:#94a3b8!important}}\
-        {ink}\
+        {ink}{card}\
         svg line[stroke='#e2e8f0'],svg line[stroke='#cbd5e1'],svg line[stroke='#f1f5f9']{{stroke:#1e293b!important}}\
         </style></head>",
         bg = bg_color,
-        ink = crate::html::hover::DARK_INK_CSS
+        ink = crate::html::hover::DARK_INK_CSS,
+        card = crate::html::hover::CLEAR_CARD_CSS
     );
     let bg_json = json_str(bg_color);
     let js = format!(
@@ -404,7 +405,7 @@ pub(crate) fn stat_snippet(assign: &str, js: &str) -> String {
 }
 
 pub(crate) fn model_snippet(assign: &str, js: &str) -> String {
-    format!("<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}window.__spAfterAnim(function(){{{assign}{js}}});</script></body>")
+    format!("{SP_OVERLAY_FONT_CSS}<script>{SP_STACK_INIT_JS}{SP_AFTER_ANIM_JS}{SP_MODEL_JS}{SP_HEADER_CLEAR_JS}window.__spAfterAnim(function(){{{assign}var __spPre=window.__spHeaderMark();{js};window.__spHeaderClear(__spPre)}});</script></body>")
 }
 
 pub(crate) fn apply_hline(html: String, value: f64, color: &str, label: Option<&str>) -> String {
@@ -464,10 +465,7 @@ pub(crate) fn apply_value_labels(html: String, decimals: i32, color: &str) -> St
 
 pub(crate) fn apply_error_bars(html: String, margin: f64, color: &str) -> String {
     let cfg = format!("{{\"m\":{},\"c\":{}}}", margin.abs(), json_str(color));
-    let snippet = format!(
-        "<script>{}window.__sp_error_bars__={};{}</script></body>",
-        SP_STACK_INIT_JS, cfg, SP_ERROR_BARS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_error_bars__={};", cfg), SP_ERROR_BARS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -621,19 +619,13 @@ pub(crate) fn apply_rolling_std_band(html: String, window: usize, color: &str, o
         json_str(color),
         opacity.clamp(0.0, 1.0)
     );
-    let snippet = format!(
-        "<script>window.__sp_rolling_std_band__={};{}</script></body>",
-        cfg, SP_ROLLING_STD_BAND_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_rolling_std_band__={};", cfg), SP_ROLLING_STD_BAND_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_forecast_line(html: String, periods: usize, color: &str) -> String {
     let cfg = format!("{{\"n\":{},\"c\":{}}}", periods.max(1), json_str(color));
-    let snippet = format!(
-        "<script>window.__sp_forecast_line__={};{}</script></body>",
-        cfg, SP_FORECAST_LINE_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_forecast_line__={};", cfg), SP_FORECAST_LINE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -674,7 +666,8 @@ pub(crate) fn apply_rotate_labels(html: String, angle: i32) -> String {
 
 pub(crate) fn apply_subtitle(html: String, text: &str) -> String {
     let snippet = format!(
-        "<script>window.__sp_subtitle__={};{}</script></body>",
+        "<script>{}window.__sp_subtitle__={};{}</script></body>",
+        SP_HEADROOM_JS,
         json_str(text),
         SP_SUBTITLE_JS
     );
@@ -760,10 +753,7 @@ pub(crate) fn apply_turning_points(html: String, peak_color: &str, trough_color:
         json_str(peak_color),
         json_str(trough_color)
     );
-    let snippet = format!(
-        "<script>window.__sp_turning_points__={};{}</script></body>",
-        cfg, SP_TURNING_POINTS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_turning_points__={};", cfg), SP_TURNING_POINTS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -808,10 +798,7 @@ pub(crate) fn apply_threshold_crossings(html: String, threshold: f64, up_color: 
         json_str(up_color),
         json_str(down_color)
     );
-    let snippet = format!(
-        "<script>window.__sp_threshold_crossings__={};{}</script></body>",
-        cfg, SP_THRESHOLD_CROSSINGS_JS
-    );
+    let snippet = stat_snippet(&format!("window.__sp_threshold_crossings__={};", cfg), SP_THRESHOLD_CROSSINGS_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
@@ -1113,10 +1100,19 @@ fn collect_tagged_colors(html: &str, needle: &str) -> Vec<(usize, String)> {
         let series_str = &html[pos..pos + end_rel];
         if let Ok(series_idx) = series_str.parse::<usize>() {
             let tag_start = html[..pos].rfind('<').unwrap_or(pos);
-            let window_end = html[pos..]
-                .find(needle)
-                .map(|r| pos + r)
-                .unwrap_or_else(|| (pos + 1200).min(html.len()));
+            if html[tag_start..].starts_with("<text") {
+                idx = pos + end_rel;
+                continue;
+            }
+            let tag_end = html[pos..].find('>').map(|r| pos + r).unwrap_or(html.len());
+            let window_end = if html[tag_start..].starts_with("<g") {
+                html[pos..]
+                    .find(needle)
+                    .map(|r| pos + r)
+                    .unwrap_or_else(|| (pos + 1200).min(html.len()))
+            } else {
+                tag_end
+            };
             let window = &html[tag_start..window_end];
             for attr in ["fill=\"#", "stroke=\"#"] {
                 if let Some(frel) = window.find(attr) {
@@ -1191,7 +1187,7 @@ fn collect_series_colors(html: &str) -> Vec<(usize, String)> {
 }
 
 pub(crate) fn apply_palette(html: String, colors: &[u32]) -> String {
-    if colors.is_empty() {
+    if colors.is_empty() || html.contains("data-sp-scale=\"seq\"") {
         return html;
     }
     let pairs = collect_series_colors(&html);
@@ -1498,8 +1494,10 @@ mod model_method_timing_tests {
     fn subtitle_grows_the_viewbox_upwards_so_it_never_overlaps_the_tallest_mark() {
         let html = apply_subtitle(PAGE.to_string(), "Monthly revenue");
         assert!(html.contains("window.__sp_subtitle__=\"Monthly revenue\";"));
-        assert!(SP_SUBTITLE_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
-        assert!(SP_SUBTITLE_JS.contains("ty-=dy"));
+        assert!(html.contains(SP_HEADROOM_JS));
+        assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
+        assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox','0 0 '+w+' '+h)"), "an svg without a viewBox gets one so the header can still move up");
+        assert!(SP_SUBTITLE_JS.contains("window.__spHeadroom(svg,20)"));
     }
 
     #[test]
@@ -1557,6 +1555,72 @@ mod model_method_timing_tests {
         assert!(SP_SORT_JS.contains("polyline[data-pts]"));
         assert!(!SP_BAR_GAP_JS.contains("maxV"), "bar_gap must only change bar thickness");
     }
+
+    #[test]
+    fn sequence_overlays_follow_the_model_on_every_orientation() {
+        let p = || PAGE.to_string();
+        for html in [
+            apply_error_bars(p(), 5.0, "#000"),
+            apply_forecast_line(p(), 3, "#000"),
+            apply_rolling_std_band(p(), 3, "#000", 0.2),
+            apply_turning_points(p(), "#0f0", "#f00"),
+            apply_threshold_crossings(p(), 1.0, "#0f0", "#f00"),
+        ] {
+            let seq = html.find("window.__spSeq=").expect("ordered sequence helper");
+            let call = html.find("window.__spAfterAnim(function(){").expect("deferred");
+            assert!(seq > call);
+        }
+        assert!(SP_STAT_JS.contains("m.px(v+1)>=m.px(v)"), "markers point along the value axis");
+    }
+
+    #[test]
+    fn error_bars_on_the_longest_bar_grow_the_view_instead_of_being_clipped() {
+        assert!(SP_ERROR_BARS_JS.contains("g.push(a,b)"));
+        assert!(SP_ERROR_BARS_JS.contains("window.__spGrow(m,g)"));
+        assert!(stat_snippet("", SP_ERROR_BARS_JS).contains("window.__spGrow="));
+    }
+
+    #[test]
+    fn grown_overlays_also_extend_the_view_upwards_and_lift_the_header_they_reach() {
+        assert!(SP_STAT_JS.contains("if(x1<vb.x){vb.width+=vb.x-x1;vb.x=x1;}"));
+        assert!(SP_STAT_JS.contains("up=hb+4>y1?hb+4-y1:0"));
+        assert!(SP_STAT_JS.contains("if(top<vb.y){var gr=vb.y-top;vb.y=top;vb.height+=gr;"));
+        assert!(SP_STAT_JS.contains("m.svg.setAttribute('height',ha+gr)"), "the chart keeps its scale when the view grows upwards");
+    }
+
+    #[test]
+    fn model_labels_clear_native_value_labels_and_stay_inside_the_view() {
+        assert!(SP_MODEL_JS.contains("text.sp-val") && SP_MODEL_JS.contains("n+=t.nat||0"));
+        assert!(SP_MODEL_JS.contains("z.width=b.x+b.w+4-z.x"));
+    }
+
+    #[test]
+    fn marker_and_label_rules_match_the_documented_behaviour() {
+        assert!(SP_PARETO_MARKER_JS.contains("r.pos(t)-r.pos(e)"), "pareto accumulates in display order");
+        assert!(SP_ZSCORE_HEAT_JS.contains("40+215*Math.abs(e)"), "a mean bar keeps a visible tint");
+        assert!(SP_SCATTER_REGRESSION_JS.contains("clip-path"));
+        assert!(SP_TEXT_JS.contains("if(!o.on||window.__spt__)return;"), "text styling alone draws nothing");
+        assert!(SP_ROTATE_LABELS_JS.contains("[data-lbl]"), "rotated ticks recover truncated labels");
+    }
+
+    #[test]
+    fn page_backgrounds_clear_the_white_card() {
+        let html = apply_void(PAGE.to_string(), "#05070f");
+        assert!(html.contains(crate::html::hover::CLEAR_CARD_CSS));
+    }
+
+    #[test]
+    fn series_recolor_ignores_value_label_text() {
+        let html = "<svg><polyline data-series=\"0\" stroke=\"#636efa\"/><text class=\"sp-val\" data-series=\"0\" fill=\"#6b7280\">1</text><text class=\"sp-xt\" fill=\"#6b7280\">a</text><line class=\"sp-ax-x\" stroke=\"#6b7280\"/></svg>".to_string();
+        let out = apply_color_hex(html, "#ff0000");
+        assert!(out.contains("stroke=\"#ff0000\""));
+        assert_eq!(out.matches("#6b7280").count(), 3);
+    }
+
+    #[test]
+    fn margin_moves_line_series_with_their_axes() {
+        assert!(SP_MARGIN_JS.contains("tg==='polyline'||tg==='polygon'"));
+    }
 }
 
 #[cfg(test)]
@@ -1575,5 +1639,56 @@ mod glyph_and_category_axis_tests {
         let html = chart.nice_x_axis(None).html;
         let guard = html.find("isNaN(parseV(t))").expect("category guard");
         assert!(guard < html.find("var step=").unwrap());
+    }
+}
+
+#[cfg(test)]
+mod overlay_text_tests {
+    use super::*;
+
+    const PAGE: &str = "<html><head></head><body><svg viewBox=\"0 0 400 300\" height=\"300\"><text class=\"sp-ttl\" y=\"22\">t</text><rect data-idx=\"0\" data-v=\"1\" x=\"50\" y=\"30\" width=\"20\" height=\"230\"/></svg></body></html>";
+
+    #[test]
+    fn model_overlays_ship_a_sans_serif_default_that_never_overrides_an_explicit_font() {
+        let html = apply_annotate_gap(PAGE.to_string(), 0, 1, "#000");
+        assert!(html.contains(SP_OVERLAY_FONT_CSS));
+        assert!(SP_OVERLAY_FONT_CSS.contains(":where(svg text:not([font-family]):not([font-family] text))"));
+        assert!(SP_OVERLAY_FONT_CSS.contains("sans-serif"));
+        assert!(html.find(SP_OVERLAY_FONT_CSS).unwrap() < html.find("</body>").unwrap());
+    }
+
+    #[test]
+    fn model_overlays_lift_the_title_when_their_marks_reach_it() {
+        let html = apply_annotate_extreme(PAGE.to_string(), "max", "#22c55e", None);
+        assert!(html.contains(SP_HEADER_CLEAR_JS));
+        assert!(html.contains("window.__spAfterAnim(function(){window.__sp_annotate_extreme__="), "the overlay config is still assigned first");
+        assert!(html.contains("var __spPre=window.__spHeaderMark();"));
+        assert!(html.contains(";window.__spHeaderClear(__spPre)})"), "the header is cleared after the overlay has drawn");
+        assert!(SP_HEADER_CLEAR_JS.contains("if(pre.has(e)"), "only marks added by the overlay can push the title");
+        assert!(SP_HEADER_CLEAR_JS.contains("s.setAttribute('height',ha+gr)"));
+    }
+
+    #[test]
+    fn annotate_gap_label_uses_a_sans_serif_font_and_plain_numbers() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("'font-family':'-apple-system,Arial,sans-serif'"));
+        assert!(!SP_ANNOTATE_GAP_JS.contains("d.toFixed(2)"), "the gap must not be forced to two decimals");
+        assert!(SP_ANNOTATE_GAP_JS.contains("maximumFractionDigits:Math.abs(v)>=100?0:2"));
+    }
+
+    #[test]
+    fn annotate_gap_moves_the_title_above_the_bracket_and_grows_the_viewbox_to_keep_it() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("querySelectorAll('.sp-ttl,.sp-subtitle')"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("lift=hb+4>r.y?hb+4-r.y:0"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("e.setAttribute('y',parseFloat(e.getAttribute('y'))-lift)"));
+        assert!(SP_ANNOTATE_GAP_JS.contains("s.setAttribute('height',ha+gr)"), "the svg keeps its scale when the viewBox grows");
+    }
+
+    #[test]
+    fn annotate_gap_bracket_clears_value_labels_and_taller_marks_between_its_ends() {
+        assert!(SP_ANNOTATE_GAP_JS.contains("!e.closest('.sp-ttl,.sp-subtitle,.sp-gap')"), "labels of the chart are measured, the header and the bracket itself are not");
+        assert!(SP_ANNOTATE_GAP_JS.contains("q.x<=n.cx&&q.x+q.width>=n.cx&&q.y+q.height>=t-30"), "a leg stops above the label sitting on its bar");
+        assert!(SP_ANNOTATE_GAP_JS.contains("n.cx>=lo&&n.cx<=hi?Math.min(v,up(n)):v"), "the bracket rises above every mark between its two ends");
+        assert!(SP_ANNOTATE_GAP_JS.contains("n.cy>=lo&&n.cy<=hi?Math.max(v,rt(n)):v"), "horizontal bars get the same clearance");
+        assert!(SP_ANNOTATE_GAP_JS.contains("draw();setTimeout(draw,0)"), "the bracket is redrawn once overlays chained after it have drawn their labels");
     }
 }

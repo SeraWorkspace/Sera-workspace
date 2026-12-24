@@ -150,6 +150,7 @@ fn raw_native_opts(obj: &serde_json::Map<String, serde_json::Value>, default_w: 
 }
 
 #[allow(unused_variables)]
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Native))]
 fn try_native_fast_path(target: &str, obj: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
     for entry in inventory::iter::<crate::plot::canvas_points::NativeChartEntry>() {
         if entry.name != target {
@@ -226,6 +227,7 @@ fn try_native_fast_path(target: &str, obj: &serde_json::Map<String, serde_json::
     None
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Methods))]
 pub fn apply_method_kwargs(html: String, obj: &serde_json::Map<String, serde_json::Value>) -> String {
     let mut out = html;
     for (key, value) in obj {
@@ -250,6 +252,7 @@ pub fn apply_method_kwargs_from_json(html: String, json: &str) -> String {
     }
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
 pub fn invoke(entry: &FnEntry, json: &str) -> String {
     let parsed: serde_json::Value = match serde_json::from_str(json) {
         Ok(v) => v,

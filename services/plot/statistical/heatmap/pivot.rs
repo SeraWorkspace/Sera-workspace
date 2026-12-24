@@ -1,4 +1,4 @@
-use super::common::{cell_color, clone_cfg, finite_minmax, map_value_to_t};
+use super::common::{cell_color, clone_cfg, map_value_to_t, value_range};
 use super::config::HeatmapConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, push_b, push_f2, push_i, truncate};
@@ -23,7 +23,7 @@ pub fn render(cfg: &HeatmapConfig) -> String {
         return String::new();
     }
     let data = &cfg.flat_matrix[..n_rows * n_cols];
-    let (vmin, vmax) = finite_minmax(data);
+    let (vmin, vmax) = value_range(data, &cfg);
 
     let pad_left: i32 = 110;
     let pad_top: i32 = 90;

@@ -80,7 +80,7 @@ pub fn render_impl(cfg: &PulseConfig, filled: bool, outlined: bool) -> String {
             push_b(&mut buf, b"#");
             buf.extend_from_slice(&hx);
             push_b(&mut buf, b"\" fill-opacity=\"");
-            if filled { push_b(&mut buf, b"0.92\""); } else { push_b(&mut buf, b"0.60\""); }
+            if filled { push_b(&mut buf, b"0.92"); } else { push_b(&mut buf, b"0.60"); }
         }
         if outlined {
             push_b(&mut buf, b"\" stroke=\"#");
@@ -89,7 +89,7 @@ pub fn render_impl(cfg: &PulseConfig, filled: bool, outlined: bool) -> String {
         } else if filled {
             push_b(&mut buf, b"\" stroke=\"none\" data-idx=\"");
         } else {
-            push_b(&mut buf, b" stroke=\"#fff\" stroke-width=\"0.5\" data-idx=\"");
+            push_b(&mut buf, b"\" stroke=\"#fff\" stroke-width=\"0.5\" data-idx=\"");
         }
         push_i(&mut buf, i as i32);
         push_b(&mut buf, b"\" d=\"M");
@@ -179,7 +179,7 @@ pub fn render_wave_impl(cfg: &PulseConfig) -> String {
     buf.extend_from_slice(&hx0);
     push_b(&mut buf, b"\" fill-opacity=\"0.25\" stroke=\"#");
     buf.extend_from_slice(&hx0);
-    push_b(&mut buf, b"\" stroke-width=\"2\" d=\"M");
+    push_b(&mut buf, b"\" stroke-width=\"2\" data-series=\"0\" d=\"M");
     push_f2(&mut buf, path_pts[0].0); push_b(&mut buf, b","); push_f2(&mut buf, path_pts[0].1);
 
     for i in 1..path_pts.len() {
@@ -306,4 +306,17 @@ pub fn render_dot_impl(cfg: &PulseConfig) -> String {
     push_b(&mut buf, b"</svg>");
     html_suffix(&mut buf, hid, &slots_to_json(cfg.hover));
     unsafe { String::from_utf8_unchecked(buf) }
+}
+
+#[cfg(test)]
+mod markup_tests {
+    #[test]
+    fn every_pulse_variant_closes_each_attribute_exactly_once() {
+        for variant in ["radial", "wave", "dot", "filled", "outlined"] {
+            let json = format!(r#"{{"labels":["a","b","c"],"values":[0.4,0.7,0.9],"variant":"{variant}"}}"#);
+            let html = super::super::build(&json);
+            assert!(html.contains("data-idx=\"0\"") || html.contains("data-series=\"0\""), "{variant} has no data mark");
+            assert!(!html.contains("\"\" stroke"), "{variant} emitted a stray quote");
+        }
+    }
 }

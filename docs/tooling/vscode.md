@@ -1,13 +1,11 @@
 # VS Code Extension
 
-<!-- Hero GIF — shared between EN and FR (placed once, outside both lang divs) -->
 <div id="sp-pip-wrap">
-  <img id="sp-pip-img" src="https://raw.githubusercontent.com/feur25/seraplot-documentation/main/seraplot-demo.gif" alt="SeraPlot Live Preview" loading="lazy">
+  <img id="sp-pip-img" src="https://raw.githubusercontent.com/feur25/seraplot-documentation/main/seraplot-demo.gif" alt="SeraPlot Live Preview" decoding="async">
 </div>
 
-<!-- Floating mini GIF (PiP) -->
 <div id="sp-pip-float">
-  <img src="https://raw.githubusercontent.com/feur25/seraplot-documentation/main/seraplot-demo.gif" alt="">
+  <img src="https://raw.githubusercontent.com/feur25/seraplot-documentation/main/seraplot-demo.gif" alt="" decoding="async">
   <div class="sp-pip-bar">
     <span class="sp-pip-lbl">Live Preview</span>
     <button class="sp-pip-x" id="sp-pip-close" title="Close">×</button>
@@ -16,7 +14,7 @@
 
 <div class="lang-en">
 
-Official **SeraPlot** extension for Visual Studio Code — live preview, theme studio, snippets and a chart gallery.
+Official **SeraPlot** extension for Visual Studio Code — live preview for Python, JavaScript, TypeScript and C#, a chart studio, a theme studio, a gallery, snippets and a WebAssembly playground.
 
 **Marketplace**: <https://marketplace.visualstudio.com/items?itemName=feur25.seraplot-vscode>
 
@@ -59,13 +57,47 @@ Official **SeraPlot** extension for Visual Studio Code — live preview, theme s
 
 ## Commands
 
+Every command is in the palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and in the **SeraPlot** activity-bar panel, with *Quick Actions*, the *Chart Gallery* and *Recent Files*.
+
 | ID | Title | Description |
 |----|-------|-------------|
-| `seraplot.preview`     | SeraPlot: Live Preview      | Render every `sp.Chart` of the current Python file in a side panel and refresh on save |
-| `seraplot.themeStudio` | SeraPlot: Open Theme Studio | Pick a palette + background, copy the generated `sp.set_global_background(...)` snippet |
-| `seraplot.gallery`     | SeraPlot: Open Gallery      | Browse all chart families with thumbnails and one-click code samples |
+| `seraplot.preview` | SeraPlot: Live Preview | Render every chart of the current Python, JavaScript, TypeScript or C# file in a side panel |
+| `seraplot.refreshPreview` | SeraPlot: Refresh Preview | Force a re-render |
+| `seraplot.togglePreview` | SeraPlot: Toggle Live Preview | Open or close the preview |
+| `seraplot.previewMode` | SeraPlot: Switch Preview Mode | Cycle the preview between panel, tab and window |
+| `seraplot.previewFloat` | SeraPlot: Float Preview to New Window | Detach the preview to its own window, e.g. on a second screen |
+| `seraplot.chartStudio` | SeraPlot: Open Chart Studio | Pick a chart and variant, fill its parameters and chain methods, then insert the code |
+| `seraplot.methodToggle` | SeraPlot: Method Toggle | Chain builder for chart methods, showing only those that change the selected chart |
+| `seraplot.gallery` | SeraPlot: Open Gallery | Searchable cards for every chart family, with favorites and folders |
+| `seraplot.themeStudio` | SeraPlot: Open Theme Studio | Visual editor for every <code>sp.config(...)</code> option, plus the extension's own colors |
+| `seraplot.wasmPlayground` | SeraPlot: WASM Playground | Try charts in the bundled WebAssembly engine, no Python needed |
+| `seraplot.insertChart` | SeraPlot: Insert Chart… | Quick-pick a chart and insert it at the cursor |
+| `seraplot.insertConfig` | SeraPlot: Insert sp.config(…) | Insert a fully expanded config block |
+| `seraplot.newDemo` | SeraPlot: New Demo File | Create a starter scratch file |
+| `seraplot.exportHtml` | SeraPlot: Export Preview as HTML | Save the rendered chart as a standalone page |
+| `seraplot.autoInstall` | SeraPlot: Install / Update SeraPlot | Pick Python (PyPI), Node.js (npm) or C# (NuGet), then a version |
+| `seraplot.useWheel` | SeraPlot: Drop / Use Wheel (.whl) | Preview against a local SeraPlot wheel in an isolated cache |
+| `seraplot.refreshCatalog` | SeraPlot: Refresh Framework Catalog | Re-read the charts and methods of the installed SeraPlot |
+| `seraplot.checkInstall` | SeraPlot: Check Installation | Verify that Python and SeraPlot are reachable |
+| `seraplot.sysmon` | SeraPlot: Monitor System | CPU, RAM and disk usage while rendering |
+| `seraplot.keyboardShortcuts` | SeraPlot: Keyboard Shortcuts | Open VS Code's shortcut editor filtered to SeraPlot |
 
-The **Live Preview** button also appears in the editor title bar for any `.py` file.
+The **Live Preview** button also appears in the editor title bar and the status bar.
+
+---
+
+## Keyboard shortcuts
+
+| Keys | Command |
+|------|---------|
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | Live Preview |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | Refresh Preview |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | Chart Studio |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd> | Gallery |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> | Insert Chart… |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Theme Studio |
+
+On macOS use <kbd>Cmd</kbd>+<kbd>Alt</kbd>. *SeraPlot: Keyboard Shortcuts* opens VS Code's shortcut editor to rebind them.
 
 ---
 
@@ -73,12 +105,16 @@ The **Live Preview** button also appears in the editor title bar for any `.py` f
 
 | Prefix | Description |
 |--------|-------------|
-| `seraplot-import`    | `import seraplot as sp` |
-| `seraplot-bar`       | Minimal bar chart |
-| `seraplot-scatter`   | Scatter chart |
-| `seraplot-dashboard` | 2x2 grid layout |
-| `seraplot-automl`    | `sp.auto_classify(...)` skeleton |
-| `seraplot-drift`     | `sp.drift_detect(...)` skeleton |
+| `spi` | import seraplot as sp |
+| `spconfig` | Full <code>sp.config(...)</code> block |
+| `spbar` `spbarh` `sphbar` `spgroupbar` `spstackbar` | Bar charts: vertical, horizontal, grouped, stacked |
+| `spline` `spmultiline` `sparea` | Line and area charts |
+| `spscatter` `spbubble` `sphist` `spbox` `spviolin` `spkde` `spridge` | Distributions and scatter plots |
+| `sppie` `spdonut` `sptreemap` `spsunburst` `spfunnel` `spwaterfall` | Part-to-whole charts |
+| `spscatter3d` `spbar3d` `spline3d` `spheat3d` `spglobe` | 3D charts and the globe |
+| `spmap` `spchoro` | Bubble map and choropleth |
+| `spauto` `spdrift` `spkmeans` `spdbscan` `sppipe` `spgrid` `sptts` | AutoML, drift, clustering, pipelines, grid search, train/test split |
+| `spdemo` | A complete demo file |
 
 ---
 
@@ -86,8 +122,21 @@ The **Live Preview** button also appears in the editor title bar for any `.py` f
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `seraplot.pythonPath` | `python` | Python interpreter used to render previews |
-| `seraplot.autoReload` | `true`   | Re-render on save |
+| `seraplot.pythonPath` | `python` | Python interpreter used for previews |
+| `seraplot.nodePath` | `node` | Node.js used for JavaScript and TypeScript previews |
+| `seraplot.dotnetPath` | `dotnet` | dotnet CLI used for C# previews (runs the nearest <code>.csproj</code>) |
+| `seraplot.autoReload` | `true` | Re-render on save |
+| `seraplot.liveType` | `true` | Re-render as you type, debounced 800 ms |
+| `seraplot.previewMode` | `panel` | Where the preview opens: <code>panel</code>, <code>tab</code> or <code>window</code> |
+| `seraplot.previewColumn` | `beside` | Editor column used in <code>tab</code> mode |
+| `seraplot.previewOnOpen` | `false` | Open the preview when a Python file opens |
+| `seraplot.autoOpenPreview` | `true` | Open the preview the first time a chart is inserted |
+| `seraplot.timeout` | `30000` | Preview script timeout in ms |
+| `seraplot.defaultPalette` | 6 colors | Theme Studio default palette |
+| `seraplot.defaultBackground` | `#0f172a` | Theme Studio default background |
+| `seraplot.statusBar` | `true` | Show the SeraPlot status-bar item |
+| `seraplot.wheelPath` | — | A local SeraPlot <code>.whl</code> to preview against |
+| `seraplot.wheelAutoReload` | `true` | Reinstall when that wheel changes on disk |
 
 Set `seraplot.pythonPath` to your project venv, e.g.
 `${workspaceFolder}/.venv/Scripts/python.exe` on Windows or
@@ -97,12 +146,14 @@ Set `seraplot.pythonPath` to your project venv, e.g.
 
 ## How the preview works
 
-1. The active `.py` file is executed via `runpy.run_path` in a child Python process using `seraplot.pythonPath`.
-2. Every `sp.Chart` instance found in the module globals is exported with `sp.export_html(chart)`.
-3. The HTML is concatenated and rendered inside a VS Code Webview panel.
-4. With `seraplot.autoReload = true` the panel re-runs automatically when the file is saved.
+1. The active file runs in a child process: Python with `seraplot.pythonPath`, JavaScript and TypeScript with `seraplot.nodePath`, C# with `dotnet run` on the nearest project.
+2. Every SeraPlot chart it creates is exported to HTML.
+3. The charts are shown in the preview, as a panel, a tab or a floating window; with several charts, numbered chips switch and reorder them.
+4. With `seraplot.autoReload` the preview re-runs on save, and with `seraplot.liveType` as you type.
 
 > The preview is sandboxed in a Webview — no network access, no `eval`. Charts are CSP-safe (see [`config/csp.md`](../config/csp.md)).
+
+Prefer a full data studio with a grid, notebooks and dashboards? See [Sera Desktop](desktop.md).
 
 ---
 
@@ -116,7 +167,7 @@ License: MIT.
 
 <div class="lang-fr">
 
-Extension officielle **SeraPlot** pour Visual Studio Code — aperçu en direct, theme studio, snippets et galerie de graphiques.
+Extension officielle **SeraPlot** pour Visual Studio Code — aperçu en direct pour Python, JavaScript, TypeScript et C#, un chart studio, un theme studio, une galerie, des snippets et un playground WebAssembly.
 
 **Marketplace** : <https://marketplace.visualstudio.com/items?itemName=feur25.seraplot-vscode>
 
@@ -159,13 +210,47 @@ Extension officielle **SeraPlot** pour Visual Studio Code — aperçu en direct,
 
 ## Commandes
 
+Toutes les commandes sont dans la palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) et dans le panneau **SeraPlot** de la barre d'activité, avec *Quick Actions*, la *Chart Gallery* et les *Recent Files*.
+
 | ID | Titre | Description |
 |----|-------|-------------|
-| `seraplot.preview`     | SeraPlot: Live Preview      | Affiche tous les `sp.Chart` du fichier Python courant dans un panneau et rafraîchit à la sauvegarde |
-| `seraplot.themeStudio` | SeraPlot: Open Theme Studio | Choisir une palette + un fond, copier le snippet `sp.set_global_background(...)` généré |
-| `seraplot.gallery`     | SeraPlot: Open Gallery      | Parcourir toutes les familles de graphiques avec aperçus et exemples de code en un clic |
+| `seraplot.preview` | SeraPlot: Live Preview | Affiche tous les graphiques du fichier Python, JavaScript, TypeScript ou C# courant dans un panneau |
+| `seraplot.refreshPreview` | SeraPlot: Refresh Preview | Force un nouveau rendu |
+| `seraplot.togglePreview` | SeraPlot: Toggle Live Preview | Ouvre ou ferme l'aperçu |
+| `seraplot.previewMode` | SeraPlot: Switch Preview Mode | Fait passer l'aperçu de panneau à onglet puis fenêtre |
+| `seraplot.previewFloat` | SeraPlot: Float Preview to New Window | Détache l'aperçu dans sa propre fenêtre, par exemple sur un second écran |
+| `seraplot.chartStudio` | SeraPlot: Open Chart Studio | Choisir un graphique et sa variante, remplir ses paramètres et chaîner des méthodes, puis insérer le code |
+| `seraplot.methodToggle` | SeraPlot: Method Toggle | Constructeur de chaîne de méthodes, limité à celles qui changent le graphique choisi |
+| `seraplot.gallery` | SeraPlot: Open Gallery | Cartes de toutes les familles de graphiques, avec recherche, favoris et dossiers |
+| `seraplot.themeStudio` | SeraPlot: Open Theme Studio | Éditeur visuel de chaque option de <code>sp.config(...)</code>, et des couleurs de l'extension |
+| `seraplot.wasmPlayground` | SeraPlot: WASM Playground | Essayer les graphiques dans le moteur WebAssembly embarqué, sans Python |
+| `seraplot.insertChart` | SeraPlot: Insert Chart… | Choisir un graphique et l'insérer au curseur |
+| `seraplot.insertConfig` | SeraPlot: Insert sp.config(…) | Insérer un bloc de configuration complet |
+| `seraplot.newDemo` | SeraPlot: New Demo File | Créer un fichier de démarrage |
+| `seraplot.exportHtml` | SeraPlot: Export Preview as HTML | Enregistrer le graphique rendu en page autonome |
+| `seraplot.autoInstall` | SeraPlot: Install / Update SeraPlot | Choisir Python (PyPI), Node.js (npm) ou C# (NuGet), puis une version |
+| `seraplot.useWheel` | SeraPlot: Drop / Use Wheel (.whl) | Utiliser une wheel SeraPlot locale dans un cache isolé |
+| `seraplot.refreshCatalog` | SeraPlot: Refresh Framework Catalog | Relire les graphiques et méthodes du SeraPlot installé |
+| `seraplot.checkInstall` | SeraPlot: Check Installation | Vérifier que Python et SeraPlot sont accessibles |
+| `seraplot.sysmon` | SeraPlot: Monitor System | Utilisation CPU, RAM et disque pendant le rendu |
+| `seraplot.keyboardShortcuts` | SeraPlot: Keyboard Shortcuts | Ouvrir l'éditeur de raccourcis de VS Code filtré sur SeraPlot |
 
-Le bouton **Live Preview** apparaît également dans la barre de titre de l'éditeur pour tout fichier `.py`.
+Le bouton **Live Preview** apparaît aussi dans la barre de titre de l'éditeur et dans la barre d'état.
+
+---
+
+## Raccourcis clavier
+
+| Touches | Commande |
+|---------|----------|
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | Live Preview |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | Refresh Preview |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | Chart Studio |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd> | Gallery |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> | Insert Chart… |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Theme Studio |
+
+Sous macOS, <kbd>Cmd</kbd>+<kbd>Alt</kbd>. *SeraPlot: Keyboard Shortcuts* ouvre l'éditeur de raccourcis de VS Code pour les modifier.
 
 ---
 
@@ -173,12 +258,16 @@ Le bouton **Live Preview** apparaît également dans la barre de titre de l'édi
 
 | Préfixe | Description |
 |---------|-------------|
-| `seraplot-import`    | `import seraplot as sp` |
-| `seraplot-bar`       | Graphique en barres minimal |
-| `seraplot-scatter`   | Nuage de points |
-| `seraplot-dashboard` | Grille 2×2 |
-| `seraplot-automl`    | Squelette `sp.auto_classify(...)` |
-| `seraplot-drift`     | Squelette `sp.drift_detect(...)` |
+| `spi` | import seraplot as sp |
+| `spconfig` | Bloc <code>sp.config(...)</code> complet |
+| `spbar` `spbarh` `sphbar` `spgroupbar` `spstackbar` | Barres : verticales, horizontales, groupées, empilées |
+| `spline` `spmultiline` `sparea` | Courbes et aires |
+| `spscatter` `spbubble` `sphist` `spbox` `spviolin` `spkde` `spridge` | Distributions et nuages de points |
+| `sppie` `spdonut` `sptreemap` `spsunburst` `spfunnel` `spwaterfall` | Graphiques de répartition |
+| `spscatter3d` `spbar3d` `spline3d` `spheat3d` `spglobe` | Graphiques 3D et globe |
+| `spmap` `spchoro` | Carte à bulles et choroplèthe |
+| `spauto` `spdrift` `spkmeans` `spdbscan` `sppipe` `spgrid` `sptts` | AutoML, dérive, clustering, pipelines, grid search, découpage train/test |
+| `spdemo` | Un fichier de démo complet |
 
 ---
 
@@ -187,7 +276,20 @@ Le bouton **Live Preview** apparaît également dans la barre de titre de l'édi
 | Clé | Défaut | Description |
 |-----|--------|-------------|
 | `seraplot.pythonPath` | `python` | Interpréteur Python utilisé pour les aperçus |
-| `seraplot.autoReload` | `true`   | Re-rendu à chaque sauvegarde |
+| `seraplot.nodePath` | `node` | Node.js utilisé pour les aperçus JavaScript et TypeScript |
+| `seraplot.dotnetPath` | `dotnet` | CLI dotnet utilisée pour les aperçus C# (lance le <code>.csproj</code> le plus proche) |
+| `seraplot.autoReload` | `true` | Nouveau rendu à chaque sauvegarde |
+| `seraplot.liveType` | `true` | Nouveau rendu pendant la frappe, après 800 ms |
+| `seraplot.previewMode` | `panel` | Où s'ouvre l'aperçu : <code>panel</code>, <code>tab</code> ou <code>window</code> |
+| `seraplot.previewColumn` | `beside` | Colonne d'éditeur utilisée en mode <code>tab</code> |
+| `seraplot.previewOnOpen` | `false` | Ouvrir l'aperçu à l'ouverture d'un fichier Python |
+| `seraplot.autoOpenPreview` | `true` | Ouvrir l'aperçu au premier graphique inséré |
+| `seraplot.timeout` | `30000` | Délai maximal du script d'aperçu, en ms |
+| `seraplot.defaultPalette` | 6 couleurs | Palette par défaut du Theme Studio |
+| `seraplot.defaultBackground` | `#0f172a` | Fond par défaut du Theme Studio |
+| `seraplot.statusBar` | `true` | Afficher l'élément SeraPlot dans la barre d'état |
+| `seraplot.wheelPath` | — | Une wheel SeraPlot locale à utiliser pour les aperçus |
+| `seraplot.wheelAutoReload` | `true` | Réinstaller quand cette wheel change sur le disque |
 
 Pointer `seraplot.pythonPath` vers le venv du projet, par exemple
 `${workspaceFolder}/.venv/Scripts/python.exe` sous Windows ou
@@ -197,12 +299,14 @@ Pointer `seraplot.pythonPath` vers le venv du projet, par exemple
 
 ## Fonctionnement de l'aperçu
 
-1. Le fichier `.py` actif est exécuté via `runpy.run_path` dans un processus Python enfant utilisant `seraplot.pythonPath`.
-2. Chaque instance `sp.Chart` trouvée dans les globales du module est exportée avec `sp.export_html(chart)`.
-3. Le HTML est concaténé et rendu dans un panneau Webview de VS Code.
-4. Avec `seraplot.autoReload = true`, le panneau se relance automatiquement à chaque sauvegarde du fichier.
+1. Le fichier actif est exécuté dans un processus enfant : Python avec `seraplot.pythonPath`, JavaScript et TypeScript avec `seraplot.nodePath`, C# avec `dotnet run` sur le projet le plus proche.
+2. Chaque graphique SeraPlot créé est exporté en HTML.
+3. Les graphiques s'affichent dans l'aperçu, en panneau, en onglet ou en fenêtre flottante ; avec plusieurs graphiques, des pastilles numérotées permettent de passer de l'un à l'autre et de les réordonner.
+4. Avec `seraplot.autoReload`, l'aperçu se relance à la sauvegarde, et avec `seraplot.liveType`, pendant la frappe.
 
 > L'aperçu est sandboxé dans un Webview — pas d'accès réseau, pas d'`eval`. Les graphiques sont CSP-safe (voir [`config/csp.md`](../config/csp.md)).
+
+Besoin d'un vrai studio de données, avec grille, notebooks et tableaux de bord ? Voir [Sera Desktop](desktop.md).
 
 ---
 
@@ -215,7 +319,6 @@ Licence : MIT.
 </div>
 
 <script>
-/* ── Install switch ──────────────────────────────────────────── */
 function spIsw(lang, pane, btn) {
   var wrap = btn.closest('.sp-isw');
   wrap.querySelectorAll('.sp-isw-pane').forEach(function(p) { p.classList.remove('on'); });
@@ -223,8 +326,6 @@ function spIsw(lang, pane, btn) {
   document.getElementById('sp-isw-' + lang + '-' + pane).classList.add('on');
   btn.classList.add('on');
 }
-
-/* ── Floating PiP GIF ────────────────────────────────────────── */
 (function () {
   var dismissed = false;
   var dragging  = false;
@@ -234,8 +335,6 @@ function spIsw(lang, pane, btn) {
   var pip   = document.getElementById('sp-pip-float');
   var close = document.getElementById('sp-pip-close');
   if (!wrap || !pip || !close) return;
-
-  /* close */
   close.addEventListener('click', function () {
     dismissed = true;
     pip.style.transition = 'opacity .3s, transform .3s';
@@ -249,8 +348,6 @@ function spIsw(lang, pane, btn) {
       pip.classList.remove('sp-pip-on');
     }, 320);
   });
-
-  /* mouse drag */
   pip.addEventListener('mousedown', function (e) {
     if (e.target === close) return;
     dragging = true;
@@ -270,8 +367,6 @@ function spIsw(lang, pane, btn) {
     pip.style.bottom = 'auto';
   });
   document.addEventListener('mouseup', function () { dragging = false; });
-
-  /* touch drag */
   pip.addEventListener('touchstart', function (e) {
     if (e.target === close) return;
     var t = e.touches[0];
@@ -290,8 +385,6 @@ function spIsw(lang, pane, btn) {
     pip.style.top    = y + 'px';
     pip.style.bottom = 'auto';
   }, { passive: true });
-
-  /* IntersectionObserver: show mini when hero scrolls off-top */
   var io = new IntersectionObserver(function (entries) {
     var e = entries[0];
     if (!e.isIntersecting && e.boundingClientRect.top < 0 && !dismissed) {

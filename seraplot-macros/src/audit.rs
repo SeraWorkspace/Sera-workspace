@@ -1,0 +1,104 @@
+use proc_macro::TokenStream;
+use proc_macro2::TokenStream as TS2;
+use quote::{quote, ToTokens};
+use syn::{
+    parse::{Parse, ParseStream},
+    FnArg, Ident, ItemFn, LitStr, Pat, ReturnType, Token, Type,
+};
+
+pub enum Probe {
+    Call(syn::Expr),
+    Builder(Option<LitStr>),
+    Variant,
+    Phase(Ident),
+}
+
+impl Parse for Probe {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let kind: Ident = input.parse()?;
+        let assigned = input.peek(Token![=]);
+        if assigned {
+            input.parse::<Token![=]>()?;
+        }
+        match (kind.to_string().as_str(), assigned) {
+            ("call", true) => Ok(Probe::Call(input.parse()?)),
+            ("builder", true) => Ok(Probe::Builder(Some(input.parse()?))),
+            ("builder", false) => Ok(Probe::Builder(None)),
+            ("variant", false) => Ok(Probe::Variant),
+            ("phase", true) => Ok(Probe::Phase(input.parse()?)),
+            _ => Err(syn::Error::new(
+                kind.span(),
+                "expected `call = <expr>`, `builder`, `builder = \"name\"`, `variant` or `phase = <Phase>`",
+            )),
+        }
+    }
+}
+
+fn str_input(func: &ItemFn) -> TS2 {
+    func.sig
+        .inputs
+        .iter()
+        .find_map(|arg| match arg {
+            FnArg::Typed(pt) => match (&*pt.pat, &*pt.ty) {
+                (Pat::Ident(pi), Type::Reference(r)) if r.elem.to_token_stream().to_string() == "str" => {
+                    let ident = &pi.ident;
+                    Some(quote!(#ident))
+                }
+                _ => None,
+            },
+            FnArg::Receiver(_) => None,
+        })
+        .unwrap_or_else(|| quote!(""))
+}
+
+fn returns_string(func: &ItemFn) -> bool {
+    match &func.sig.output {
+        ReturnType::Type(_, ty) => ty.to_token_stream().to_string() == "String",
+        ReturnType::Default => false,
+    }
+}
+
+fn opener(probe: &Probe, func: &ItemFn) -> TS2 {
+    let input = str_input(func);
+    let fn_name = func.sig.ident.to_string();
+    match probe {
+        Probe::Call(name) => quote!(crate::core::audit::Probe::call(#name, #input)),
+        Probe::Builder(Some(name)) => quote!(crate::core::audit::Probe::builder(#name, #input)),
+        Probe::Builder(None) => quote!(crate::core::audit::Probe::builder(#fn_name, #input)),
+        Probe::Variant => quote!(crate::core::audit::Probe::variant(file!(), #fn_name)),
+        Probe::Phase(phase) => quote!(crate::core::audit::Probe::phase(crate::core::audit::Phase::#phase)),
+    }
+}
+
+pub fn sera_audit_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let probe = match syn::parse::<Probe>(attr) {
+        Ok(p) => p,
+        Err(e) => return e.to_compile_error().into(),
+    };
+    let Ok(func) = syn::parse::<ItemFn>(item.clone()) else {
+        return item;
+    };
+    let open = opener(&probe, &func);
+    let ItemFn { attrs, vis, sig, block } = &func;
+    let body = if returns_string(&func) {
+        quote!({
+            let __sp_audit = #open;
+            __sp_audit.close((|| -> String #block)())
+        })
+    } else {
+        quote!({
+            let __sp_audit = #open;
+            #block
+        })
+    };
+    TokenStream::from(quote! {
+        #(#attrs)*
+        #vis #sig #body
+    })
+}
+
+pub fn decorate(probe: TS2, item: TokenStream) -> TokenStream {
+    let mut out: TS2 = quote!(#[cfg_attr(feature = "audit", crate::sera_audit(#probe))]);
+    out.extend(TS2::from(item));
+    TokenStream::from(out)
+}

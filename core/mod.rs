@@ -1,5 +1,7 @@
 pub mod adaptive_exec;
 pub mod asset_pack;
+#[cfg(feature = "audit")]
+pub mod audit;
 pub mod dispatch;
 pub mod hw_profile;
 pub mod math;

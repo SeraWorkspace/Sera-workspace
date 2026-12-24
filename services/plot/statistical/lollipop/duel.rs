@@ -93,10 +93,13 @@ fn callout(buf: &mut Vec<u8>, ax: f64, ay: f64, bx: f64, by: f64, lines: &[&str]
 )]
 
 pub fn render(cfg: &LollipopConfig) -> String {
-    let p = match prepare(cfg) {
+    let mut p = match prepare(cfg) {
         Some(v) => v,
         None => return String::new(),
     };
+    if p.groups.len() != p.n {
+        p.groups = vec![String::new(); p.n];
+    }
 
     let cx = 520.0;
     let cy = 560.0;
@@ -395,6 +398,15 @@ mod tests {
             .map(|c| c.split("r=\"").nth(1).unwrap().split('"').next().unwrap().parse::<f64>().unwrap())
             .collect();
         assert!(radii[0] > radii[4]);
+    }
+
+    #[test]
+    fn rows_without_color_groups_render_as_a_single_side_instead_of_panicking() {
+        let labels: Vec<String> = vec!["1990".into(), "1991".into(), "1992".into()];
+        let values = vec![12.0, 45.0, 78.0];
+        let groups: Vec<String> = vec![];
+        let html = render(&cfg(&labels, &values, &groups));
+        assert!(html.contains("<svg"));
     }
 
     #[test]

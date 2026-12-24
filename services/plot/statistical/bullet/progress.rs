@@ -12,8 +12,16 @@ pub fn render(cfg: &BulletConfig) -> String {
     let mut b = Vec::<u8>::with_capacity(p.n * 360 + 1024);
     open_svg(&mut b, cfg, &p);
     let bar_h = (p.row_h as f64 * 0.5).max(14.0) as i32;
-    push_b(&mut b, b"<defs><linearGradient id=\"sp-bp-grad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#6366F1\"/><stop offset=\"100%\" stop-color=\"#22D3EE\"/></linearGradient></defs>");
-    let hx_track = hex6(0xE5E7EB);
+    let (from, to) = match cfg.palette {
+        [] => (0x6366F1, 0x22D3EE),
+        [only] => (*only, *only),
+        [first, second, ..] => (*first, *second),
+    };
+    push_b(&mut b, b"<defs><linearGradient id=\"sp-bp-grad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#");
+    b.extend_from_slice(&hex6(from));
+    push_b(&mut b, b"\"/><stop offset=\"100%\" stop-color=\"#");
+    b.extend_from_slice(&hex6(to));
+    push_b(&mut b, b"\"/></linearGradient></defs>");
     for i in 0..p.n {
         let max_v = max_for(&p, i);
         let by = p.pad_t + i as i32 * p.row_h + (p.row_h - bar_h) / 2;
@@ -27,9 +35,7 @@ pub fn render(cfg: &BulletConfig) -> String {
         push_i(&mut b, p.plot_w);
         push_b(&mut b, b"\" height=\"");
         push_i(&mut b, bar_h);
-        push_b(&mut b, b"\" fill=\"#");
-        b.extend_from_slice(&hx_track);
-        push_b(&mut b, b"\" rx=\"");
+        push_b(&mut b, b"\" fill=\"#94a3b8\" fill-opacity=\"0.25\" rx=\"");
         push_i(&mut b, bar_h / 2);
         push_b(&mut b, b"\"/>");
         push_b(&mut b, b"<rect data-idx=\"");
@@ -73,4 +79,23 @@ pub fn render(cfg: &BulletConfig) -> String {
         label_left(&mut b, &p, i, by, bar_h);
     }
     finalize(b, cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    fn render(extra: &str) -> String {
+        super::super::build(&format!(r#"{{"labels":["A"],"values":[40],"targets":[50],"max_vals":[100],"variant":"progress"{extra}}}"#))
+    }
+
+    #[test]
+    fn progress_gradient_follows_the_palette() {
+        let html = render(r#","palette":[16711680,65280]"#);
+        assert!(html.contains("stop-color=\"#ff0000\"") && html.contains("stop-color=\"#00ff00\""));
+    }
+
+    #[test]
+    fn progress_keeps_its_signature_gradient_without_a_palette() {
+        let html = render("");
+        assert!(html.contains("stop-color=\"#6366f1\"") && html.contains("stop-color=\"#22d3ee\""));
+    }
 }

@@ -265,6 +265,8 @@ pub fn apply_bg(html: String, bg: Option<&str>) -> String {
     })
 }
 
+pub const CLEAR_CARD_CSS: &str = ".sp-bg{fill:transparent!important}";
+
 pub const DARK_INK_CSS: &str = "[data-ink=\"0\"]{fill:#f1f5f9}[data-ink=\"1\"],.sp-ttl{fill:#e2e8f0}[data-ink=\"2\"],.sp-xl,.sp-yl{fill:#cbd5e1}.sp-xt,.sp-yt{fill:#94a3b8}.sp-ax-x,.sp-ax-y{stroke:#475569}.sp-land{fill:#151b23;stroke:#2a2a4a}.sp-ocean{fill:#0d1117;stroke:#334155}";
 
 fn css_rgb(color: &str) -> Option<(f64, f64, f64)> {

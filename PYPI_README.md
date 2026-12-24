@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://feur25.github.io/Sera/getting-started/intro-seraplot.html"><img src="https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/icon.png" alt="SeraPlot" width="110"></a>
+  <a href="https://seraworkspace.github.io/Sera-workspace/"><img src="https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/icon.png" alt="SeraPlot" width="110"></a>
 </p>
 
 <h1 align="center">SeraPlot</h1>
@@ -9,12 +9,25 @@
 <p align="center">
 <a href="https://pypi.org/project/seraplot/"><img src="https://img.shields.io/pypi/v/seraplot" alt="PyPI"></a>
 <a href="https://www.npmjs.com/package/seraplot"><img src="https://img.shields.io/npm/v/seraplot" alt="npm"></a>
-<a href="https://github.com/feur25/Sera/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+<a href="https://www.nuget.org/packages/SeraPlot"><img src="https://img.shields.io/nuget/v/SeraPlot" alt="NuGet"></a>
+<a href="https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+<a href="https://github.com/SeraWorkspace/Sera-workspace/discussions"><img src="https://img.shields.io/github/discussions/SeraWorkspace/Sera-workspace" alt="GitHub Discussions"></a>
+</p>
+
+<p align="center">
+<a href="https://seraworkspace.github.io/Sera-workspace/"><b>Official site</b></a> ·
+<a href="https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html">Getting started</a> ·
+<a href="https://seraworkspace.github.io/Sera-workspace/showcase.html">Chart catalog</a> ·
+<a href="https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html">Chart methods</a> ·
+<a href="https://github.com/SeraWorkspace/notebook-sera">Notebooks</a> ·
+<a href="https://seraworkspace.github.io/Sera-workspace/tooling/desktop.html">Sera Desktop</a> ·
+<a href="https://seraworkspace.github.io/Sera-workspace/tooling/vscode.html">VS Code</a>
 </p>
 
 One `pip install` gets you 60+ chart types across 2D, 3D, and maps. Every chart renders to a single self-contained HTML file — no CDN, no backend, works offline or embedded anywhere a browser can open a file.
 
-> **Full documentation:** https://feur25.github.io/Sera/getting-started/intro-seraplot.html
+> **Official site and full documentation:** https://seraworkspace.github.io/Sera-workspace/  
+> **Source code:** https://github.com/SeraWorkspace/Sera-workspace
 
 ---
 
@@ -24,16 +37,16 @@ Two real 3D renders, captured straight from the engine.
 
 | | |
 |:---:|:---:|
-| ![bar_3d animated](https://raw.githubusercontent.com/feur25/Sera/main/docs/seraplot/videos/serastudio_smooth_bar3d_race_10s.gif) | ![line_3d animated](https://raw.githubusercontent.com/feur25/Sera/main/docs/seraplot/videos/serastudio_smooth_line3d_wave_10s.gif) |
+| ![bar_3d animated](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/seraplot/videos/serastudio_smooth_bar3d_race_10s.gif) | ![line_3d animated](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/seraplot/videos/serastudio_smooth_line3d_wave_10s.gif) |
 | `bar_3d` — animated race | `line_3d` — animated wave |
 
 ---
 
 ## Not just a library — a desktop app too
 
-SeraPlot ships a native viewer (C#/WPF): a live, browsable catalog of every chart family and variant, one-click switching between chart types, an interactive legend, export — a dedicated visualization desktop app bundled with the engine.
+[Sera Desktop](https://seraworkspace.github.io/Sera-workspace/tooling/desktop.html) opens a data file, profiles its columns and charts it with SeraPlot — every chart family and variant, in 2D, 3D and on maps, offline on Windows, macOS and Linux. The [VS Code extension](https://seraworkspace.github.io/Sera-workspace/tooling/vscode.html) adds live preview, a chart gallery and a theme studio to your editor.
 
-![SeraPlot native viewer](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/app_demo.gif)
+![Sera Desktop](https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/00-hero.png)
 
 ---
 
@@ -43,11 +56,11 @@ SeraPlot ships a native viewer (C#/WPF): a live, browsable catalog of every char
 |---|---|
 | **pip** | `pip install seraplot` |
 | **uv** | `uv pip install seraplot` |
-| **conda** | `conda install -c conda-forge seraplot` |
 | **npm** (JS/WASM) | `npm install seraplot` |
 | **NuGet** (C#) | `dotnet add package SeraPlot` |
+| **Maven** (Java) | `io.github.feur25:seraplot` |
 
-2.8.8 ships wheels for Python 3.9–3.12 on Windows, Linux, and macOS, plus an sdist. C/C++ bindings build from source — see [CONTRIBUTING.md](https://github.com/feur25/Sera/blob/main/CONTRIBUTING.md).
+Wheels for Python 3.9–3.12 on Windows, Linux, and macOS, x64 and ARM64, plus an sdist. C/C++ bindings build from source — see the [installation guide](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) and [CONTRIBUTING.md](https://github.com/SeraWorkspace/Sera-workspace/blob/main/CONTRIBUTING.md).
 
 ## Two lines of code
 
@@ -132,16 +145,28 @@ A non-exhaustive list — every point below is a real, shipped feature, not a ma
 
 | | | | |
 |:---:|:---:|:---:|:---:|
-| ![bar_3d](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/bar_3d.png) `bar_3d` | ![scatter_3d](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/scatter_3d.png) `scatter_3d` | ![pie3d](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/pie3d.png) `pie3d` | ![globe](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/globe.png) `globe` |
-| ![choropleth](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/choropleth.png) `choropleth` | ![contour_map](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/contour_map.png) `contour_map` | ![vector_field_map](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/vector_field_map.png) `vector_field_map` | ![heatmap3d](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/heatmap3d.png) `heatmap3d` |
-| ![bubble3d](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/bubble3d.png) `bubble3d` | ![radar](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/radar.png) `radar` | ![sunburst](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/sunburst.png) `sunburst` | ![icicle](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/icicle.png) `icicle` |
-| ![circle_pack](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/circle_pack.png) `circle_pack` | ![chord](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/chord.png) `chord` | ![sankey](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/sankey.png) `sankey` | ![arc_diagram](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/arc_diagram.png) `arc_diagram` |
-| ![parallel](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/parallel.png) `parallel` | ![venn](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/venn.png) `venn` | ![violin](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/violin.png) `violin` | ![boxplot](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/boxplot.png) `boxplot` |
-| ![histogram](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/histogram.png) `histogram` | ![hexbin](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/hexbin.png) `hexbin` | ![heatmap](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/heatmap.png) `heatmap` | ![treemap](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/treemap.png) `treemap` |
-| ![waterfall](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/waterfall.png) `waterfall` | ![candlestick](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/candlestick.png) `candlestick` | ![gantt](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/gantt.png) `gantt` | ![dumbbell](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/dumbbell.png) `dumbbell` |
-| ![lollipop](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/lollipop.png) `lollipop` | ![funnel](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/funnel.png) `funnel` | ![gauge](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/gauge.png) `gauge` | ![bullet](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/bullet.png) `bullet` |
-| ![wordcloud](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/wordcloud.png) `wordcloud` | ![bubble](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/bubble.png) `bubble` | ![area](https://raw.githubusercontent.com/feur25/Sera/main/docs/theme/images/readme/area.png) `area` | |
+| ![bar_3d](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/bar_3d.png) `bar_3d` | ![scatter_3d](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/scatter_3d.png) `scatter_3d` | ![pie3d](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/pie3d.png) `pie3d` | ![globe](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/globe.png) `globe` |
+| ![choropleth](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/choropleth.png) `choropleth` | ![contour_map](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/contour_map.png) `contour_map` | ![vector_field_map](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/vector_field_map.png) `vector_field_map` | ![heatmap3d](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/heatmap3d.png) `heatmap3d` |
+| ![bubble3d](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/bubble3d.png) `bubble3d` | ![radar](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/radar.png) `radar` | ![sunburst](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/sunburst.png) `sunburst` | ![icicle](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/icicle.png) `icicle` |
+| ![circle_pack](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/circle_pack.png) `circle_pack` | ![chord](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/chord.png) `chord` | ![sankey](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/sankey.png) `sankey` | ![arc_diagram](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/arc_diagram.png) `arc_diagram` |
+| ![parallel](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/parallel.png) `parallel` | ![venn](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/venn.png) `venn` | ![violin](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/violin.png) `violin` | ![boxplot](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/boxplot.png) `boxplot` |
+| ![histogram](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/histogram.png) `histogram` | ![hexbin](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/hexbin.png) `hexbin` | ![heatmap](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/heatmap.png) `heatmap` | ![treemap](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/treemap.png) `treemap` |
+| ![waterfall](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/waterfall.png) `waterfall` | ![candlestick](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/candlestick.png) `candlestick` | ![gantt](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/gantt.png) `gantt` | ![dumbbell](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/dumbbell.png) `dumbbell` |
+| ![lollipop](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/lollipop.png) `lollipop` | ![funnel](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/funnel.png) `funnel` | ![gauge](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/gauge.png) `gauge` | ![bullet](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/bullet.png) `bullet` |
+| ![wordcloud](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/wordcloud.png) `wordcloud` | ![bubble](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/bubble.png) `bubble` | ![area](https://raw.githubusercontent.com/SeraWorkspace/Sera-workspace/main/docs/theme/images/readme/area.png) `area` | |
 
 ---
 
-<p align="center"><a href="https://feur25.github.io/Sera/getting-started/intro-seraplot.html">Full documentation</a> · <a href="https://github.com/feur25/Sera">GitHub</a> · <a href="https://github.com/feur25/Sera/blob/main/CONTRIBUTING.md">Contributing</a></p>
+## Links
+
+| | |
+|---|---|
+| **Official site** | [seraworkspace.github.io/Sera-workspace](https://seraworkspace.github.io/Sera-workspace/) |
+| **Docs** | [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Intro to SeraPlot](https://seraworkspace.github.io/Sera-workspace/getting-started/intro-seraplot.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [Sera Pulse](https://seraworkspace.github.io/Sera-workspace/seraplot/pulse.html) |
+| **Examples** | [Notebook examples](https://github.com/SeraWorkspace/notebook-sera) |
+| **Source** | [SeraWorkspace/Sera-workspace](https://github.com/SeraWorkspace/Sera-workspace) · [Releases and changelog](https://github.com/SeraWorkspace/Sera-workspace/releases) |
+| **Community** | [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions) · [Issues](https://github.com/SeraWorkspace/Sera-workspace/issues) · [Contributing](https://github.com/SeraWorkspace/Sera-workspace/blob/main/CONTRIBUTING.md) · [Support](https://seraworkspace.github.io/Sera-workspace/about/support.html) |
+| **Other languages** | [npm](https://www.npmjs.com/package/seraplot) · [NuGet](https://www.nuget.org/packages/SeraPlot) · [Maven Central](https://central.sonatype.com/artifact/io.github.feur25/seraplot) · [C++](https://github.com/SeraWorkspace/Sera-workspace/tree/main/v2/cpp) |
+| **Tools** | [Sera Desktop](https://github.com/SeraWorkspace/sera-desktop) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=feur25.seraplot-vscode) |
+
+<p align="center"><a href="https://seraworkspace.github.io/Sera-workspace/">Official site</a> · <a href="https://github.com/SeraWorkspace/Sera-workspace">GitHub</a> · <a href="https://github.com/SeraWorkspace/Sera-workspace/discussions">Discussions</a> · <a href="https://github.com/SeraWorkspace/Sera-workspace/blob/main/CONTRIBUTING.md">Contributing</a></p>

@@ -105,4 +105,16 @@ mod tests {
         assert!(html.contains("spill</title>"));
         assert!(html.contains("\"In\""));
     }
+
+    #[test]
+    fn every_node_label_is_drawn_and_the_last_column_ends_at_its_node() {
+        let html = build(r#"{"title":"t","labels":["Source A","Source B","Middle C","Sink D","Renewable energy storage"],"edges_i":[0,0,1,2],"edges_j":[2,3,4,4],"edges_w":[10,5,8,7]}"#);
+        for label in ["Source A", "Source B", "Middle C", "Sink D", "Renewable energy storage"] {
+            assert!(html.contains(&format!(">{label}</text>")), "{label} has no text");
+        }
+        let at = html.find(">Renewable energy storage</text>").unwrap();
+        let tag = &html[html[..at].rfind("<text").unwrap()..at];
+        assert!(tag.contains("text-anchor=\"end\""), "the last column must not run past the right edge: {tag}");
+        assert!(html[..html.find(">Source A</text>").unwrap()].rfind("text-anchor=\"start\"").is_some());
+    }
 }

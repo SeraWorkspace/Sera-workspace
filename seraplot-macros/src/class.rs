@@ -7,9 +7,12 @@ use syn::{parse::Parser, parse_macro_input, ItemImpl};
 
 fn parse_sig_defaults(sig_tokens: &TS2) -> HashMap<String, TS2> {
     let mut map = HashMap::new();
-    let parser = syn::punctuated::Punctuated::<syn::ExprAssign, syn::Token![,]>::parse_terminated;
+    let parser = syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
     if let Ok(list) = parser.parse2(sig_tokens.clone()) {
-        for ea in list {
+        for ea in list.into_iter().filter_map(|e| match e {
+            syn::Expr::Assign(ea) => Some(ea),
+            _ => None,
+        }) {
             if let syn::Expr::Path(p) = *ea.left {
                 if let Some(ident) = p.path.get_ident() {
                     let right = *ea.right;
@@ -19,6 +22,13 @@ fn parse_sig_defaults(sig_tokens: &TS2) -> HashMap<String, TS2> {
         }
     }
     map
+}
+
+fn optional_default(default: Option<TS2>) -> TS2 {
+    match default {
+        Some(d) if d.to_string() != "None" => quote! { Some(#d) },
+        _ => quote! { None },
+    }
 }
 
 fn js_method_blocks(
@@ -115,14 +125,14 @@ fn js_method_blocks(
                 call_args.push(quote! { #var });
             }
             "Option<f64>" => {
-                let d = default.unwrap_or_else(|| quote! { None });
+                let d = optional_default(default);
                 decls.push(quote! {
                     let #var: Option<f64> = __args.get(#name).and_then(|v| v.as_f64()).or(#d);
                 });
                 call_args.push(quote! { #var });
             }
             "Option<i32>" => {
-                let d = default.unwrap_or_else(|| quote! { None });
+                let d = optional_default(default);
                 decls.push(quote! {
                     let #var: Option<i32> = __args.get(#name).and_then(|v| v.as_i64()).map(|x| x as i32).or(#d);
                 });

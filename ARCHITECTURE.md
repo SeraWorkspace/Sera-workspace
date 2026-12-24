@@ -276,3 +276,89 @@ time chasing a process gap that's actually already tracked:
   to its source SVGs; `regions::pack::every_pack_entry_matches_its_source_svg_file_byte_for_byte`
   catches this but needs the pack-regenerate step run manually when it fails — it is not
   automatic.
+
+## 9. The chart audit (`audit` feature)
+
+Every chart family and every variant carries an audit probe, and that probe costs nothing unless
+the crate is compiled with `--features audit`.
+
+### How the decorator is attached
+
+The probe is the `#[sera_audit]` proc-macro attribute (`seraplot-macros/src/audit.rs`). Nobody
+writes it on a chart by hand: the markers every chart already needs insert it for you.
+
+| Marker you already write | What it now also emits | What it measures |
+|---|---|---|
+| `#[crate::sera_builder]` on a family builder | `#[cfg_attr(feature = "audit", crate::sera_audit(builder))]` | the family call, `build` phase |
+| `#[crate::chart_demo(...)]` on a variant entry point | `#[cfg_attr(feature = "audit", crate::sera_audit(variant))]` | the variant, `render` phase, tagged with its source file |
+| `fn_registry::invoke` (the one dispatcher) | `sera_audit(call = entry.name)` | the whole call: output size, allocations, peak heap |
+| `try_native_fast_path`, `apply_method_kwargs`, `parse_all` | `sera_audit(phase = ...)` | the `native`, `methods` and `parse` phases |
+
+A family without `#[sera_builder]` is not registered in `fn_registry`, and a variant without
+`#[chart_demo]` fails `demo.available`, so a chart cannot exist without its probe.
+
+### Why it is free
+
+`cfg_attr(feature = "audit", ...)` is resolved before macro expansion. Without the feature the
+attribute disappears, `#[sera_audit]` never runs, and the function keeps its original tokens.
+`core/audit/` is behind `#[cfg(feature = "audit")]`, and so is the counting allocator that replaces
+mimalloc while auditing. A release build without the feature compiles the same code as before the
+probes existed. The `zero-cost` CI job builds it and checks that no `core/audit` symbol made it
+into the library.
+
+### What a probe records
+
+With the feature on, each call through the dispatcher produces one `core::audit::probe::Record`:
+total time, time per phase (`parse`, `native`, `build`, `render`, `methods`), allocation count,
+bytes allocated, peak heap, input and output bytes, and the variant source files it went through.
+`core::audit::signature::Signature` then checks the output:
+
+- well-formed SVG markup (balanced tags, quoted attributes, no stray `"`);
+- a non-empty plot area;
+- data marks tagged `data-idx`/`data-series`, and not all of them 2 px thin;
+- no `NaN`, `Infinity` or `undefined` in attributes, text or script data arrays;
+- a light, `sp-bg`-classed background under the default theme;
+- no external script or stylesheet;
+- `role`/`aria-label` on the SVG.
+
+### Metrics and budgets
+
+Every budget comes from a published claim and is registered with `claim!` in
+`core/audit/metric.rs`. The generated report lists all of them with their source. The main ones:
+
+| Metric | Pass | Warn up to | Claim it checks |
+|---|---:|---:|---|
+| `gen_ms.demo` | 1 ms | 5 ms | 0.19 ms per chart, built and written |
+| `gen_ms.1k` | 3 ms | 16 ms | 8x-135x faster than Plotly (about 130 ms at 1k) |
+| `gen_ms.100k` | 150 ms | 300 ms | faster than Plotly at 100k (250-470 ms) |
+| `gen_ms.1m` | 1000 ms | 2000 ms | handles 1,000,000 points (Plotly 1.35-2.4 s) |
+| `kb.demo.2d` | 40 KB | 80 KB | 19-39 KB self-contained HTML |
+| `kb.demo.3d` / `kb.demo.map` | 160 / 250 KB | 473 KB | at least 10x lighter than Plotly's 4,733 KB |
+| `bytes_per_point.100k` | 40 B | 200 B | downsampling and native canvas for large data |
+| `decimation.ratio` | 1.5x | 3x | `max_points` keeps 100k-point output close to a 1k chart |
+| `native.switch` | must hold | | the canvas/WebGL path takes over above its threshold |
+| `peak_mb.1m` | 256 MB | 512 MB | memory at 1,000,000 points |
+
+The correctness checks (`output.no_panic`, `xml.valid`, `values.finite`, `marks.present`,
+`backdrop.light`, `contract`, ...) are pass/fail. A few checks only warn: `a11y.role`,
+`backdrop.classed`, `marks.thickness`, `variant.distinct` (two variants render the same markup) and
+`variant.by_name` (a variant renders nothing when named on the family's default demo data, which is
+often a data-shape mismatch rather than a bug).
+
+### The runner
+
+`tests/audit/main.rs` is a test target with no harness, and it only exists with the feature on.
+It maps every family from the registries (`chart_variants()`, `fn_registry`,
+`CHART_ALIAS_REGISTRY`, `doc_registry`, the `canvas_points` native entries) and then runs:
+
+- every variant on its own demo data, plus the default demo data with the variant named;
+- every variant at 1k points, every default variant at 100k, and bar/line/scatter/histogram/pie/boxplot
+  at 1M. Each scaled case runs in its own child process with a timeout and a memory cap
+  (`SERA_AUDIT_MEM_MB`, 2048 by default), so a chart that blows up is killed and reported instead
+  of exhausting the machine. A payload with `axes` (parallel, radar, splom, parcats) grows in
+  records, never in axes;
+- 100k points with `max_points=1000` for every family that accepts `max_points`;
+- every contract registered in `core/audit/contracts.rs`.
+
+It writes `report.json` and `report.md` (summary, budgets, failures, warnings, timings per family,
+full inventory). It exits non-zero on any failure not listed in `tests/audit/known.json`.

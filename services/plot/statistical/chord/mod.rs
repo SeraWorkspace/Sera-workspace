@@ -59,3 +59,14 @@ pub fn build(input: &str) -> String {
     });
     apply(html, &o)
 }
+
+#[cfg(test)]
+mod label_tests {
+    #[test]
+    fn every_group_label_is_drawn_including_the_first() {
+        let html = super::build(r#"{"title":"t","labels":["Alpha","Beta","Gamma","Delta"],"matrix":[[0,10,5,8],[10,0,7,3],[5,7,0,12],[8,3,12,0]]}"#);
+        for label in ["Alpha", "Beta", "Gamma", "Delta"] {
+            assert!(html.contains(&format!(">{label}</text>")), "{label} has no text");
+        }
+    }
+}

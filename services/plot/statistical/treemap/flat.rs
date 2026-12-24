@@ -23,9 +23,20 @@ pub fn render(cfg: &TreemapConfig) -> String {
         push_b(&mut b, b"<rect");
         tile_data_attrs(&mut b, &p, ri);
         rect_attrs(&mut b, r);
+        push_b(&mut b, b" stroke=\"none");
         fill_hex(&mut b, leaf_color(&p, ri));
         push_b(&mut b, b"\"/>");
         label_inside(&mut b, &p, ri, b"#fff", cfg.show_text);
     }
     finalize(b, cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn flat_tiles_carry_no_stray_quote_before_their_fill() {
+        let html = super::super::build(r#"{"labels":["A","B","C"],"values":[4,2,1],"variant":"flat"}"#);
+        assert!(html.contains("data-idx=\"0\""));
+        assert!(!html.contains("\"\" fill"));
+    }
 }

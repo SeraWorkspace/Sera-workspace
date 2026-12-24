@@ -1,13 +1,20 @@
-<meta property="og:site_name" content="SeraPlot Documentation">
+<meta property="og:site_name" content="SeraPlot">
 <meta property="og:title" content="{{ title }}">
-<meta property="og:description" content="High-performance data visualization and machine learning framework -- Rust core, Python API.">
-<meta property="og:image" content="https://feur25.github.io/Sera/docs/theme/images/logo_banner.png">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="https://seraworkspace.github.io/Sera-workspace/docs/theme/images/logo_banner.png">
+<meta property="og:image:width" content="638">
+<meta property="og:image:height" content="267">
+<meta property="og:image:alt" content="SeraPlot">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://feur25.github.io/Sera/">
+<meta property="og:url" content="https://seraworkspace.github.io/Sera-workspace/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ title }}">
-<meta name="twitter:description" content="High-performance data visualization and machine learning framework -- Rust core, Python API.">
-<meta name="twitter:image" content="https://feur25.github.io/Sera/docs/theme/images/logo_banner.png">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="https://seraworkspace.github.io/Sera-workspace/docs/theme/images/logo_banner.png">
+<meta name="twitter:image:alt" content="SeraPlot">
+<link rel="sitemap" type="application/xml" href="https://seraworkspace.github.io/Sera-workspace/sitemap.xml">
 <script type="text/x-mathjax-config">
 MathJax.Hub.Config({
   tex2jax: {
@@ -17,4 +24,25 @@ MathJax.Hub.Config({
     skipTags: ["script", "noscript", "style", "textarea", "pre", "code"]
   }
 });
+</script>
+<script>
+(function () {
+  var MATH = /\$\$[\s\S]+?\$\$|\\\(|\\\[|\$[^$\s][^$\n]*?\$/;
+  function hasMath() {
+    var main = document.querySelector("main");
+    if (!main) return false;
+    var raw = main.textContent;
+    if (raw.indexOf("$") === -1 && raw.indexOf("\\(") === -1 && raw.indexOf("\\[") === -1) return false;
+    var copy = main.cloneNode(true);
+    copy.querySelectorAll("pre, code, script, style, textarea, noscript").forEach(function (n) { n.remove(); });
+    return MATH.test(copy.textContent);
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!hasMath()) return;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.head.appendChild(s);
+  });
+})();
 </script>

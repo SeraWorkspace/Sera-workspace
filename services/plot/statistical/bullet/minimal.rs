@@ -2,7 +2,7 @@ use super::common::{
     data_value_rect, finalize, label_left, max_for, open_svg, prepare, value_text,
 };
 use super::config::BulletConfig;
-use crate::plot::statistical::common::{push_b, push_i};
+use crate::plot::statistical::common::{palette_color, push_b, push_i};
 
 #[crate::chart_demo("labels=[\"Revenue\",\"Profit\",\"Satisfaction\",\"NPS\",\"Speed\",\"Quality\"], values=[71,42,80,65,33,71], targets=[75,55,85,70,50,80], max_vals=[100,100,100,100,100,100]")]
 
@@ -26,7 +26,7 @@ pub fn render(cfg: &BulletConfig) -> String {
         push_i(&mut b, p.pad_l + p.plot_w);
         push_b(&mut b, b"\" y2=\"");
         push_i(&mut b, by + bar_h / 2);
-        push_b(&mut b, b"\" stroke=\"#e2e8f0\" stroke-width=\"1\"/>");
+        push_b(&mut b, b"\" stroke=\"#94a3b8\" stroke-opacity=\"0.4\" stroke-width=\"1\"/>");
         data_value_rect(
             &mut b,
             &p,
@@ -35,7 +35,7 @@ pub fn render(cfg: &BulletConfig) -> String {
             by,
             value_w,
             bar_h,
-            0x636EFA,
+            palette_color(cfg.palette, 0),
             bar_h / 2,
             1.0,
         );
@@ -62,4 +62,14 @@ pub fn render(cfg: &BulletConfig) -> String {
         }
     }
     finalize(b, cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn minimal_takes_its_value_color_from_the_palette_and_keeps_a_theme_neutral_track() {
+        let html = super::super::build(r#"{"labels":["A"],"values":[40],"targets":[50],"max_vals":[100],"variant":"minimal","palette":[16711680]}"#);
+        assert!(html.contains("fill=\"#ff0000\""));
+        assert!(!html.contains("stroke=\"#e2e8f0\""));
+    }
 }
