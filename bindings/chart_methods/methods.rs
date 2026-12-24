@@ -276,7 +276,10 @@ impl Chart {
             Some(c) => c.to_string(),
         };
         let style = format!("<style>svg{{background:{bg}!important}}.c3w canvas{{background:{bg}!important}}.c3w{{background:{bg}!important}}{}</style></head>", crate::html::hover::CLEAR_CARD_CSS);
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &style))
+        let html = crate::html::hover::inject_before_head(&self.html, &style);
+        let frame = format!("{{\"frame\":{}}}", json_str(&bg));
+
+        self.propagate(apply_3d_cfg(html, &frame))
     }
 
     #[sera_doc(
@@ -3333,6 +3336,24 @@ mod a11y_3d_tests {
             html: "<!DOCTYPE html><html><head></head><body><div id=\"c3d0\" class=\"c3w\"><canvas id=\"c3d0c\"></canvas></div><script>(function(){window['__sp3dCfg_c3d0']=function(opts){};})();</script></body></html>".to_string(),
             doc_str: "",
         }
+    }
+
+    #[test]
+    fn set_frame_on_a_3d_chart_repaints_the_canvas_background_through_the_sp3dcfg_hook() {
+        let light = fixture_3d_html().set_frame(Some("#f1f5f9")).html;
+        let cleared = fixture_3d_html().set_frame(None).html;
+
+        assert!(light.contains("f({\"frame\":\"#f1f5f9\"})"));
+        assert!(cleared.contains("f({\"frame\":\"transparent\"})"));
+
+        let engine = include_str!("../../services/plot/html/js_3d.rs");
+
+        assert!(engine.contains("BG=opts.frame||'transparent';"));
+        assert!(engine.contains("isDark=darkBg(BG);"));
+        assert!(
+            engine.contains("g.fillStyle=TC||(isDark?'#ffffff':'#1f2937');"),
+            "the title stays readable on a light frame"
+        );
     }
 
     #[test]
