@@ -27,6 +27,40 @@ pub const TIERS: [Tier; 3] = [
     Tier("1m", 1_000_000, Scope::Claims, 120),
 ];
 
+pub const BROWSER_TIER: Tier = Tier("10k", 10_000, Scope::Variants, 30);
+
+
+pub fn html_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("SERA_AUDIT_HTML")
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+}
+
+
+pub fn tiers() -> Vec<Tier> {
+    let mut all = TIERS.to_vec();
+
+    if html_dir().is_some() {
+        all.insert(1, BROWSER_TIER);
+    }
+
+    all
+}
+
+
+fn keep_html(family: &str, variant: &str, tier: &str, html: &str) {
+    let Some(dir) = html_dir() else {
+        return;
+    };
+
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+
+    let _ = std::fs::write(dir.join(format!("{family}__{variant}__{tier}.html")), html);
+}
+
+
 pub const CLAIM_FAMILIES: [&str; 6] = ["bar", "line", "scatter", "histogram", "pie", "boxplot"];
 
 #[derive(Clone, Debug, Serialize)]
@@ -160,6 +194,11 @@ pub fn quiet_panics() {
 }
 
 pub fn sample(builder: &str, json: &str, runs: usize) -> Result<Sample, String> {
+    sample_with_html(builder, json, runs).map(|(s, _)| s)
+}
+
+
+pub fn sample_with_html(builder: &str, json: &str, runs: usize) -> Result<(Sample, String), String> {
     let entry = crate::bindings::fn_registry::find(builder).ok_or_else(|| format!("`{builder}` is not registered"))?;
     let (mut html, mut record) = guarded(entry, json)?;
     let mut times = Vec::with_capacity(runs);
@@ -171,12 +210,14 @@ pub fn sample(builder: &str, json: &str, runs: usize) -> Result<Sample, String> 
         record = rec;
     }
     let ms = if times.is_empty() { record.total_ms() } else { median(times) };
-    Ok(Sample {
+    let sample = Sample {
         ms,
         record: RecordLite::from(&record),
         signature: Signature::of(&html),
         fingerprint: fingerprint(&html),
-    })
+    };
+
+    Ok((sample, html))
 }
 
 fn kb_metric(kind: &str) -> &'static str {
@@ -300,7 +341,13 @@ pub fn scaled_case(family: &Family, variant: &str, n: usize, max_points: Option<
         0..=10_000 => 3,
         _ => 1,
     };
-    sample(&family.builder, &json, runs).map(Some)
+    let (sample, html) = sample_with_html(&family.builder, &json, runs)?;
+
+    if n == BROWSER_TIER.1 {
+        keep_html(&family.name, variant, BROWSER_TIER.0, &html);
+    }
+
+    Ok(Some(sample))
 }
 
 pub fn judge_scaled(family: &Family, variant: &str, tier: Tier, result: &Result<Sample, String>) -> Outcome {
@@ -308,6 +355,7 @@ pub fn judge_scaled(family: &Family, variant: &str, tier: Tier, result: &Result<
     let mut o = Outcome::new(&family.name, variant, name);
     let metric: &'static str = match name {
         "1k" => "gen_ms.1k",
+        "10k" => "gen_ms.10k",
         "100k" => "gen_ms.100k",
         _ => "gen_ms.1m",
     };
