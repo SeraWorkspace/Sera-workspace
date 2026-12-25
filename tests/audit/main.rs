@@ -6,6 +6,7 @@ use std::{env, fs, process};
 use seraplot::core::audit::baseline::{self, Baseline};
 use seraplot::core::audit::known::Known;
 use seraplot::core::audit::report::Report;
+use seraplot::core::audit::suite::feed;
 use seraplot::core::audit::{audit, child, Plan};
 
 use settings::Settings;
@@ -87,6 +88,11 @@ fn main() {
         return;
     }
 
+    if args.iter().any(|a| a == "--pages") {
+        feed(&args).expect("--pages <family> <depth>");
+        return;
+    }
+
     let settings = Settings::from_env();
     let exe = env::current_exe().ok();
 
@@ -98,6 +104,7 @@ fn main() {
         suites: settings.suites.clone(),
         depth: settings.depth,
         jobs: settings.jobs,
+        browser: settings.browser(),
     });
 
     write(&settings.out.join("report.json"), &report.json());
