@@ -6,10 +6,12 @@ pub(crate) mod methods;
 pub(crate) mod extras;
 pub(crate) mod interactive;
 pub(crate) mod layout;
+pub(crate) mod nice_y_axis;
 #[allow(dead_code)]
 pub(crate) mod js;
 pub(crate) mod pages;
 pub(crate) mod png_raster;
+pub(crate) mod unified_hover;
 
 #[cfg(feature = "python")]
 pub(crate) use pages::{build_compare_page, cmp_score};
