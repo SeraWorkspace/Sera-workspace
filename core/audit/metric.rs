@@ -84,6 +84,8 @@ macro_rules! claim {
     };
 }
 
+pub(crate) use claim;
+
 const INTRO: &str = "docs/getting-started/intro-seraplot.md";
 
 claim!("gen_ms.demo", "ms", Gauge::AtMost(1.0, 5.0),
@@ -167,6 +169,12 @@ claim!("variant.distinct", "bool", Gauge::Holds(Verdict::Warn),
 claim!("variant.by_name", "bool", Gauge::Holds(Verdict::Warn),
     "naming a variant on the family's default demo data still renders a chart",
     "NEW_CHART_TYPE.md#adding-a-new-variant-of-an-existing-family");
+claim!("suite.completed", "bool", Gauge::Holds(Verdict::Fail),
+    "every suite runs to its end on every family, inside its time and memory limits",
+    "core/audit/suite.rs");
+claim!("suite.checks_something", "bool", Gauge::Holds(Verdict::Fail),
+    "no suite passes by checking nothing",
+    "core/audit/suite.rs");
 claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
     "chart-specific kwargs contracts registered in core/audit/contracts.rs",
     "core/audit/contracts.rs");
