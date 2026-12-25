@@ -1,4 +1,4 @@
-use crate::plot::{apply, apply_h, parse_all};
+use crate::plot::{apply, apply_h, parse_all, ChartArgs, ChartOpts};
 pub mod basic;
 pub mod common;
 pub mod config;
@@ -38,8 +38,28 @@ pub use build as build_boxplot;
 #[crate::sera_alias("boxplot", "box_plot")]
 #[crate::sera_builder("build_boxplot")]
 pub fn build(input: &str) -> String {
-    let (title_s, a, o) = parse_all(input);
-    let title = title_s.as_str();
+    let (title, a, o) = parse_all(input);
+
+    render_parsed(&title, a, o)
+}
+
+pub fn build_columns(input: &str, columns: crate::bindings::fn_registry::Columns) -> String {
+    let (title, mut a, o) = parse_all(input);
+    a.labels = Some(columns.labels);
+    a.values = Some(columns.values);
+
+    render_parsed(&title, a, o)
+}
+
+inventory::submit! {
+    crate::bindings::fn_registry::ColumnarEntry {
+        name: "build_boxplot",
+        threshold: 2_000,
+        build: build_columns,
+    }
+}
+
+fn render_parsed(title: &str, a: ChartArgs, o: ChartOpts) -> String {
     let category_labels = a.labels.unwrap_or_default();
     let values = a.values.unwrap_or_default();
     let series = a.series.unwrap_or_default();
@@ -118,5 +138,48 @@ mod series_regression_tests {
         let input = r#"{"labels":["A","B"],"series":[[1.0,2.0],[3.0,4.0]],"variant":"grouped"}"#;
         let html = super::build(input);
         assert!(!html.is_empty(), "grouped variant should still render from raw series");
+    }
+}
+
+#[cfg(test)]
+mod columnar_tests {
+    use crate::bindings::fn_registry::Columns;
+
+    fn without_ids(html: &str) -> String {
+        regex::Regex::new(r"spp[0-9]+").unwrap().replace_all(html, "spp").into_owned()
+    }
+
+    fn sample(n: usize) -> (Vec<String>, Vec<f64>) {
+        let labels = (0..n).map(|i| format!("group_{}", (i / 7) % 4)).collect();
+        let values = (0..n)
+            .map(|i| ((i * 37) % 101) as f64 * 0.5 - if i % 89 == 0 { 90.0 } else { 7.0 })
+            .collect();
+
+        (labels, values)
+    }
+
+    #[test]
+    fn columnar_input_renders_the_same_chart_as_the_json_payload() {
+        for variant in ["basic", "horizontal", "notched", "violin", "letter_value"] {
+            let (labels, values) = sample(6_000);
+            let json = serde_json::json!({
+                "title": "t",
+                "variant": variant,
+                "labels": labels,
+                "values": values,
+            });
+            let head = serde_json::json!({ "title": "t", "variant": variant });
+
+            let from_json = super::build(&json.to_string());
+            let from_columns = super::build_columns(&head.to_string(), Columns { labels, values });
+
+            assert_eq!(without_ids(&from_json), without_ids(&from_columns), "variant {variant}");
+        }
+    }
+
+    #[test]
+    fn boxplot_registers_a_columnar_entry() {
+        let entry = crate::bindings::fn_registry::find_columnar("build_boxplot");
+        assert!(entry.is_some_and(|e| e.threshold > 0));
     }
 }
