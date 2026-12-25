@@ -417,6 +417,13 @@ impl Census {
         Marks(all).mechanism()
     }
 
+    pub(crate) fn now(&self, method: &str) -> Mechanism {
+        match modelled(method) {
+            true => Mechanism::Model,
+            false => self.mechanism(method),
+        }
+    }
+
     pub(crate) fn changes(&self, baseline: &Census) -> Vec<String> {
         let mut changed = Vec::new();
 
@@ -440,8 +447,8 @@ impl Census {
         let mut md = String::new();
         let groups: Vec<&str> = Group::ALL.iter().map(|g| g.title()).collect();
 
-        let _ = writeln!(md, "| Method | Aliases | Mechanism | {} |", groups.join(" | "));
-        let _ = writeln!(md, "|---|---:|---|{}|", vec!["---"; groups.len()].join("|"));
+        let _ = writeln!(md, "| Method | Aliases | Before | Now | {} |", groups.join(" | "));
+        let _ = writeln!(md, "|---|---:|---|---|{}|", vec!["---"; groups.len()].join("|"));
 
         for doc in methods().into_iter().filter(|d| self.methods.contains_key(d.name)) {
             let cells: Vec<String> = Group::ALL
@@ -451,10 +458,11 @@ impl Census {
 
             let _ = writeln!(
                 md,
-                "| `{}` | {} | {} | {} |",
+                "| `{}` | {} | {} | {} | {} |",
                 doc.name,
                 doc.aliases.len(),
                 self.mechanism(doc.name).title(),
+                self.now(doc.name).title(),
                 cells.join(" | "),
             );
         }
@@ -465,17 +473,22 @@ impl Census {
     pub(crate) fn summary(&self) -> String {
         let mut md = String::new();
 
-        let _ = writeln!(md, "| Mechanism | Methods |");
-        let _ = writeln!(md, "|---|---:|");
+        let _ = writeln!(md, "| Mechanism | Before | Now |");
+        let _ = writeln!(md, "|---|---:|---:|");
 
         for mechanism in Mechanism::ALL {
-            let count = self.methods.keys().filter(|m| self.mechanism(m) == mechanism).count();
+            let before = self.methods.keys().filter(|m| self.mechanism(m) == mechanism).count();
+            let now = self.methods.keys().filter(|m| self.now(m) == mechanism).count();
 
-            let _ = writeln!(md, "| {} | {} |", mechanism.title(), count);
+            let _ = writeln!(md, "| {} | {before} | {now} |", mechanism.title());
         }
 
         md
     }
+}
+
+fn modelled(method: &str) -> bool {
+    crate::plot::chart_input::LAYOUT_METHODS.iter().any(|(name, _)| *name == method)
 }
 
 fn out_dir() -> Option<PathBuf> {
