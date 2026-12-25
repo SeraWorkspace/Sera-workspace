@@ -58,6 +58,8 @@ pub struct Signature {
     pub bytes: usize,
     pub elements: usize,
     pub marks: usize,
+    #[serde(default)]
+    pub mark_tags: Vec<String>,
     pub thin_marks: usize,
     pub xml_error: Option<String>,
     pub plot_area: bool,
@@ -244,6 +246,7 @@ fn positive_box(attrs: &[(&str, &str)]) -> bool {
 struct Walk {
     elements: usize,
     marks: usize,
+    mark_tags: Vec<String>,
     thin_marks: usize,
     plot_area: Option<bool>,
     backdrop: Option<String>,
@@ -253,9 +256,44 @@ struct Walk {
     svgs: usize,
 }
 
+const VISIBLE: [&str; 7] = ["rect", "circle", "ellipse", "path", "polygon", "polyline", "line"];
+
+fn group_hook(name: &str, attrs: &[(&str, &str)]) -> Option<&'static str> {
+    if name != "g" || attr(attrs, "data-legend").is_some() {
+        return None;
+    }
+
+    match (attr(attrs, "data-series"), attr(attrs, "data-idx")) {
+        (Some(_), _) => Some("g[data-series]"),
+        (None, Some(_)) => Some("g[data-idx]"),
+        (None, None) => None,
+    }
+}
+
+fn mark_key(name: &str, attrs: &[(&str, &str)], inherited: Option<&str>) -> Option<String> {
+    let tagged = attr(attrs, "data-idx").is_some() || attr(attrs, "data-series").is_some();
+    let legend = attr(attrs, "data-legend").is_some();
+
+    match (tagged && !legend, inherited) {
+        (true, _) if name == "g" => None,
+        (true, _) => Some(name.to_string()),
+        (false, Some(hook)) if VISIBLE.contains(&name) => Some(format!("{hook} {name}")),
+        _ => None,
+    }
+}
+
+impl Walk {
+    fn note_mark(&mut self, key: Option<String>) {
+        if let Some(key) = key.filter(|k| !self.mark_tags.contains(k)) {
+            self.mark_tags.push(key);
+        }
+    }
+}
+
 fn walk_markup(html: &str, w: &mut Walk) -> Result<(), String> {
     let mut s = Scan::new(html);
     let mut stack: Vec<&str> = Vec::new();
+    let mut hooks: Vec<Option<&'static str>> = Vec::new();
     while let Some(rel) = s.rest().find('<') {
         let text = &s.rest()[..rel];
         if stack.contains(&"svg") {
@@ -282,6 +320,7 @@ fn walk_markup(html: &str, w: &mut Walk) -> Result<(), String> {
             if !stack.contains(&"svg") && name != "svg" {
                 continue;
             }
+            hooks.pop();
             match stack.pop() {
                 Some(open) if open == name => {}
                 Some(open) => return Err(format!("</{name}> closes <{open}>")),
@@ -305,6 +344,9 @@ fn walk_markup(html: &str, w: &mut Walk) -> Result<(), String> {
         }
         let Tag(name, attrs, closed) = s.tag()?;
         w.elements += 1;
+
+        let inherited = hooks.iter().rev().flatten().next().copied();
+        w.note_mark(mark_key(name, &attrs, inherited));
         for (key, value) in &attrs {
             match *key {
                 "d" | "points" => {
@@ -356,6 +398,7 @@ fn walk_markup(html: &str, w: &mut Walk) -> Result<(), String> {
         }
         if !closed {
             stack.push(name);
+            hooks.push(group_hook(name, &attrs));
         }
     }
     match stack.last() {
@@ -402,6 +445,7 @@ impl Signature {
             bytes: html.len(),
             elements: w.elements,
             marks: w.marks,
+            mark_tags: w.mark_tags,
             thin_marks: w.thin_marks,
             xml_error,
             plot_area: w.plot_area.unwrap_or(!matches!(renderer, Renderer::Svg)),
@@ -462,6 +506,17 @@ mod tests {
     fn every_rect_mark_at_most_two_pixels_thick_is_degenerate() {
         let s = Signature::of("<svg viewBox=\"0 0 9 9\"><rect data-idx=\"0\" width=\"2\" height=\"40\"/></svg>");
         assert!(s.degenerate());
+    }
+
+    #[test]
+    fn mark_tags_name_leaf_marks_and_the_shapes_inside_marked_groups() {
+        let s = Signature::of(
+            "<svg viewBox=\"0 0 9 9\"><line data-idx=\"0\" x2=\"9\"/>\
+             <g data-idx=\"1\"><rect width=\"2\" height=\"2\"/><title>t</title></g>\
+             <g data-legend=\"1\" data-series=\"0\"><rect width=\"2\" height=\"2\"/><text>a</text></g></svg>",
+        );
+
+        assert_eq!(s.mark_tags, vec!["line".to_string(), "g[data-idx] rect".to_string()]);
     }
 
     #[test]
