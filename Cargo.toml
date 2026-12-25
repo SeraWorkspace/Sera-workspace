@@ -80,13 +80,22 @@ criterion = "0.5"
 [features]
 default = []
 desktop = ["gui", "sysmon", "telemetry-http"]
-gui = ["dep:eframe", "dep:egui_plot", "image/default"]
+gui = ["dep:eframe", "dep:egui_plot", "dep:reqwest", "dep:tokio", "image/default"]
 js = ["dep:wasm-bindgen", "dep:js-sys", "dep:getrandom", "dep:serde-wasm-bindgen"]
 ffi = ["sera-pulse"]
 telemetry-http = ["dep:reqwest", "dep:tokio"]
 webapp = ["dep:tokio"]
 sysmon = ["dep:sysinfo"]
-python = ["dep:pyo3", "dep:numpy", "image/default", "sera-pulse", "sera-secure", "sera-report"]
+python = [
+    "dep:pyo3",
+    "dep:numpy",
+    "dep:reqwest",
+    "dep:tokio",
+    "image/default",
+    "sera-pulse",
+    "sera-secure",
+    "sera-report",
+]
 sera-pulse = ["dep:sha2", "dep:zeroize"]
 sera-secure = ["dep:aes-gcm", "dep:argon2", "dep:zeroize", "dep:sha2"]
 sera-report = ["dep:pdf-writer", "dep:svg2pdf", "dep:resvg", "dep:docx-rs"]
