@@ -144,7 +144,9 @@ impl Trial<'_> {
         let json = merged(self.demo, setting.kwargs);
         let result = self.settle(json, setting.method, setting.args);
 
-        tally.holds((at, setting.kwargs), "equiv.setting", result);
+        let result = result.map_err(|e| format!("{}: {e}", setting.kwargs));
+
+        tally.holds((at, setting.method), "equiv.setting", result);
     }
 }
 
