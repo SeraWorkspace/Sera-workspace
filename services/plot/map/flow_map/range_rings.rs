@@ -58,7 +58,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         }
     }
 
-    let (red, green, blue) = super::common::PALETTE[0];
+    let (red, green, blue) = cfg.color(0);
     for hub in 0..n {
         for (ring_idx, &dist) in sorted_rings.iter().enumerate() {
             if dist <= 0.0 {
