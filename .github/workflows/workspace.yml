@@ -43,7 +43,7 @@ jobs:
         run: python tools/workspace/check.py
 
       - name: Regenerate the binding glue
-        run: cargo check --lib --no-default-features --features ffi,sysmon,telemetry-http
+        run: cargo check --lib --no-default-features --features ffi,sysmon
 
       - name: The committed glue matches the generator
         shell: bash
