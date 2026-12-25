@@ -406,15 +406,6 @@ jobs:
           mkdir -p v2/csharp/SeraPlot/runtimes/win-x64/native
           cp target/release/seraplot.dll v2/csharp/SeraPlot/runtimes/win-x64/native/seraplot.dll
 
-      # build.rs's codegen writes SeraPlot.g.cs one directory above
-      # CARGO_MANIFEST_DIR (it assumes the crate lives at <repo>/v2/src, so
-      # that path lands in the real <repo>/v2/csharp/SeraPlot sibling). A
-      # plain checkout here has no such sibling, so collect it from there
-      # into this checkout's own v2/csharp/SeraPlot before packing.
-      - name: Collect generated csharp bindings
-        shell: bash
-        run: cp ../csharp/SeraPlot/SeraPlot.g.cs v2/csharp/SeraPlot/SeraPlot.g.cs
-
       - uses: actions/upload-artifact@v4
         with:
           name: nuget-native-win-x64
