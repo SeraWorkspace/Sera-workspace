@@ -29,9 +29,97 @@ pub fn quartile(s: &[f64], q: f64) -> f64 {
     }
 }
 
+fn by_value(a: &f64, b: &f64) -> std::cmp::Ordering {
+    a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal)
+}
+
+fn rank_pair(s: &mut [f64], k: usize, ceiling: f64) -> (f64, f64) {
+    let (_, at, above) = s.select_nth_unstable_by(k, by_value);
+    let next = above.iter().copied().fold(ceiling, f64::min);
+
+    (*at, next)
+}
+
+fn quantile_from(pair: (f64, f64), q: f64, n: usize) -> f64 {
+    let pos = q * n.saturating_sub(1) as f64;
+    let lo = pos.floor() as usize;
+    let hi = (pos.ceil() as usize).min(n - 1);
+
+    if lo == hi {
+        pair.0
+    } else {
+        pair.0 + (pair.1 - pair.0) * (pos - lo as f64)
+    }
+}
+
+fn quantile_rank(q: f64, n: usize) -> usize {
+    (q * n.saturating_sub(1) as f64).floor() as usize
+}
+
+fn quartiles_in_place(s: &mut [f64]) -> (f64, f64, f64) {
+    let n = s.len();
+    let k2 = quantile_rank(0.5, n);
+    let mid = rank_pair(s, k2, f64::INFINITY);
+    let (lower, upper) = s.split_at_mut(k2);
+
+    let k1 = quantile_rank(0.25, n);
+    let low = if k1 == k2 {
+        mid
+    } else {
+        rank_pair(lower, k1, mid.0)
+    };
+
+    let k3 = quantile_rank(0.75, n);
+    let high = rank_pair(upper, k3 - k2, f64::INFINITY);
+
+    (
+        quantile_from(low, 0.25, n),
+        quantile_from(mid, 0.5, n),
+        quantile_from(high, 0.75, n),
+    )
+}
+
+struct Spread {
+    whisker_lo: f64,
+    whisker_hi: f64,
+    outliers: Vec<f64>,
+    sum: f64,
+}
+
+fn spread(s: &[f64], q1: f64, q3: f64) -> Spread {
+    let iqr = q3 - q1;
+    let fence_lo = q1 - 1.5 * iqr;
+    let fence_hi = q3 + 1.5 * iqr;
+
+    let mut out = Spread {
+        whisker_lo: q1,
+        whisker_hi: q3,
+        outliers: Vec::new(),
+        sum: 0.0,
+    };
+
+    for &v in s {
+        out.sum += v;
+
+        if v >= fence_lo {
+            out.whisker_lo = out.whisker_lo.min(v);
+        }
+
+        if v <= fence_hi {
+            out.whisker_hi = out.whisker_hi.max(v);
+        }
+
+        if v < fence_lo || v > fence_hi {
+            out.outliers.push(v);
+        }
+    }
+
+    out.outliers.sort_unstable_by(by_value);
+    out
+}
+
 pub fn compute_box(vals: &[f64]) -> BoxStats {
     let mut s: Vec<f64> = vals.iter().copied().filter(|v| v.is_finite()).collect();
-    s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     if s.is_empty() {
         return BoxStats {
             q1: 0.0,
@@ -44,29 +132,16 @@ pub fn compute_box(vals: &[f64]) -> BoxStats {
             mean: 0.0,
         };
     }
-    let q1 = quartile(&s, 0.25);
-    let median = quartile(&s, 0.5);
-    let q3 = quartile(&s, 0.75);
-    let iqr = q3 - q1;
-    let fence_lo = q1 - 1.5 * iqr;
-    let fence_hi = q3 + 1.5 * iqr;
-    let whisker_lo = s
-        .iter()
-        .copied()
-        .filter(|&v| v >= fence_lo)
-        .fold(q1, f64::min);
-    let whisker_hi = s
-        .iter()
-        .copied()
-        .filter(|&v| v <= fence_hi)
-        .fold(q3, f64::max);
-    let outliers: Vec<f64> = s
-        .iter()
-        .copied()
-        .filter(|&v| v < fence_lo || v > fence_hi)
-        .collect();
+
+    let (q1, median, q3) = quartiles_in_place(&mut s);
+    let Spread {
+        whisker_lo,
+        whisker_hi,
+        outliers,
+        sum,
+    } = spread(&s, q1, q3);
     let n = s.len();
-    let mean = s.iter().sum::<f64>() / n as f64;
+
     BoxStats {
         q1,
         median,
@@ -75,7 +150,7 @@ pub fn compute_box(vals: &[f64]) -> BoxStats {
         whisker_hi,
         outliers,
         n,
-        mean,
+        mean: sum / n as f64,
     }
 }
 
@@ -84,16 +159,23 @@ pub fn group_values(cats: &[String], vals: &[f64]) -> (Vec<String>, Vec<Vec<f64>
     let mut keys: Vec<String> = Vec::new();
     let mut groups: Vec<Vec<f64>> = Vec::new();
     let mut index: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    let mut run: Option<(&str, usize)> = None;
+
     for i in 0..n {
-        match index.get(cats[i].as_str()) {
-            Some(&p) => groups[p].push(vals[i]),
-            None => {
-                index.insert(cats[i].as_str(), keys.len());
+        let cat = cats[i].as_str();
+        let slot = match run {
+            Some((prev, slot)) if prev == cat => slot,
+            _ => *index.entry(cat).or_insert_with(|| {
                 keys.push(cats[i].clone());
-                groups.push(vec![vals[i]]);
-            }
-        }
+                groups.push(Vec::new());
+                keys.len() - 1
+            }),
+        };
+
+        groups[slot].push(vals[i]);
+        run = Some((cat, slot));
     }
+
     (keys, groups)
 }
 
@@ -441,4 +523,130 @@ pub fn open_axes_horizontal(f: &mut Frame, title: &str, gridlines: bool, x_min: 
     f.open(title, false);
     f.x_grid(5, x_min, x_max, gridlines);
     svg_axis_lines(&mut f.buf, f.pl, f.pt, f.pw, f.ph);
+}
+
+#[cfg(test)]
+mod selection_tests {
+    use super::{compute_box, group_values, quartile, BoxStats};
+
+    fn sorted_reference(vals: &[f64]) -> BoxStats {
+        let mut s: Vec<f64> = vals.iter().copied().filter(|v| v.is_finite()).collect();
+        s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+
+        let q1 = quartile(&s, 0.25);
+        let median = quartile(&s, 0.5);
+        let q3 = quartile(&s, 0.75);
+        let iqr = q3 - q1;
+        let fence_lo = q1 - 1.5 * iqr;
+        let fence_hi = q3 + 1.5 * iqr;
+
+        BoxStats {
+            q1,
+            median,
+            q3,
+            whisker_lo: s
+                .iter()
+                .copied()
+                .filter(|&v| v >= fence_lo)
+                .fold(q1, f64::min),
+            whisker_hi: s
+                .iter()
+                .copied()
+                .filter(|&v| v <= fence_hi)
+                .fold(q3, f64::max),
+            outliers: s
+                .iter()
+                .copied()
+                .filter(|&v| v < fence_lo || v > fence_hi)
+                .collect(),
+            n: s.len(),
+            mean: s.iter().sum::<f64>() / s.len().max(1) as f64,
+        }
+    }
+
+    fn noise(n: usize, seed: u64) -> Vec<f64> {
+        let mut state = seed | 1;
+
+        (0..n)
+            .map(|i| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                let u = (state >> 11) as f64 / (1u64 << 53) as f64;
+                let tail = if i % 97 == 0 { 40.0 } else { 1.0 };
+                ((u - 0.5) * 20.0 * tail * 4.0).round() / 4.0
+            })
+            .collect()
+    }
+
+    fn assert_same(got: &BoxStats, want: &BoxStats, n: usize) {
+        assert_eq!(got.q1.to_bits(), want.q1.to_bits(), "q1 at n={n}");
+        assert_eq!(
+            got.median.to_bits(),
+            want.median.to_bits(),
+            "median at n={n}"
+        );
+        assert_eq!(got.q3.to_bits(), want.q3.to_bits(), "q3 at n={n}");
+        assert_eq!(got.whisker_lo, want.whisker_lo, "whisker_lo at n={n}");
+        assert_eq!(got.whisker_hi, want.whisker_hi, "whisker_hi at n={n}");
+        assert_eq!(got.outliers, want.outliers, "outliers at n={n}");
+        assert_eq!(got.n, want.n, "count at n={n}");
+        assert!(
+            (got.mean - want.mean).abs() <= 1e-9 * want.mean.abs().max(1.0),
+            "mean at n={n}"
+        );
+    }
+
+    #[test]
+    fn selection_quartiles_match_the_sorted_reference_for_every_small_size() {
+        for n in 1..64 {
+            let vals = noise(n, n as u64 * 7919);
+            assert_same(&compute_box(&vals), &sorted_reference(&vals), n);
+        }
+    }
+
+    #[test]
+    fn selection_quartiles_match_the_sorted_reference_on_large_tailed_samples() {
+        for (n, seed) in [(1_000, 3), (25_001, 11), (250_000, 29)] {
+            let vals = noise(n, seed);
+            assert_same(&compute_box(&vals), &sorted_reference(&vals), n);
+        }
+    }
+
+    #[test]
+    fn non_finite_values_are_ignored_like_before() {
+        let vals = [
+            3.0,
+            f64::NAN,
+            1.0,
+            f64::INFINITY,
+            2.0,
+            f64::NEG_INFINITY,
+            9.0,
+        ];
+        assert_same(&compute_box(&vals), &sorted_reference(&vals), vals.len());
+    }
+
+    #[test]
+    fn heavy_ties_keep_the_same_quartiles_and_outliers() {
+        let vals: Vec<f64> = (0..10_000)
+            .map(|i| (i % 3) as f64 + if i % 1000 == 0 { 50.0 } else { 0.0 })
+            .collect();
+        assert_same(&compute_box(&vals), &sorted_reference(&vals), vals.len());
+    }
+
+    #[test]
+    fn grouping_keeps_first_seen_order_with_runs_and_interleaving() {
+        let cats: Vec<String> = ["b", "b", "a", "b", "c", "c", "a"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let vals = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+        let (keys, groups) = group_values(&cats, &vals);
+        assert_eq!(keys, vec!["b", "a", "c"]);
+        assert_eq!(
+            groups,
+            vec![vec![1.0, 2.0, 4.0], vec![3.0, 7.0], vec![5.0, 6.0]]
+        );
+    }
 }
