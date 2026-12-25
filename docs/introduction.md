@@ -23,8 +23,8 @@ Plotly, scikit-learn, and pandas are each excellent at what they do — and each
 | Pillar | What it is | Where to go deeper |
 |---|---|---|
 | **SeraPlot** | The rendering engine — 47 2D chart families, 55 3D charts and 7 map types, most with several variants. Self-contained HTML/SVG output, no JS bundle. | [Intro SeraPlot](getting-started/intro-seraplot.md) · [Showcase](showcase.md) |
-| **SeraML** | A scikit-learn-shaped machine learning layer written in Rust — linear models, trees, ensembles (random forest, gradient boosting, AdaBoost), SVM, k-NN, Naive Bayes, PCA, clustering, anomaly detection, model selection, metrics, preprocessing. Plus a model registry, PowerBI/Tableau export, and GPU/distributed backends that scikit-learn itself doesn't ship. | [Machine Learning](ml/index.md) |
-| **SeraDFrame** | A native columnar dataframe, built for the same pipeline rather than adapted from one — no pandas dependency, no copy at the boundary when it feeds a chart or a model. | [SeraDFrame](canvas/dframe.md) |
+| **SeraML** | A scikit-learn-shaped machine learning layer written in Rust — linear models, trees, ensembles (random forest, gradient boosting, AdaBoost), SVM, k-NN, Naive Bayes, PCA, clustering, anomaly detection, model selection, metrics, preprocessing. Plus a model registry, PowerBI/Tableau export, and GPU/distributed backends that scikit-learn itself doesn't ship. | — |
+| **SeraDFrame** | A native columnar dataframe, built for the same pipeline rather than adapted from one — no pandas dependency, no copy at the boundary when it feeds a chart or a model. | — |
 
 ## How to develop well with Sera
 
@@ -79,8 +79,6 @@ Not a claim — verified this way: `axe-core` runs against real Chromium for eve
 - **[Benchmarks](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks)** — measurements against Plotly and Matplotlib, with their raw results
 - **[Intro SeraPlot](getting-started/intro-seraplot.md)** — the charting engine in depth, with head-to-head benchmarks
 - **[Showcase](showcase.md)** — every chart family and variant, with a preview image
-- **[Machine Learning](ml/index.md)** — SeraML's estimator catalog
-- **[SeraDFrame](canvas/dframe.md)** — the native dataframe
 
 </div>
 
@@ -95,8 +93,8 @@ Plotly, scikit-learn et pandas sont chacun excellents dans leur domaine — et c
 | Pilier | Ce que c'est | Pour aller plus loin |
 |---|---|---|
 | **SeraPlot** | Le moteur de rendu — 47 familles de graphiques 2D, 55 graphiques 3D et 7 types de cartes, la plupart avec plusieurs variantes. Sortie HTML/SVG autonome, sans bundle JS. | [Intro SeraPlot](getting-started/intro-seraplot.md) · [Vitrine](showcase.md) |
-| **SeraML** | Une couche de machine learning façon scikit-learn écrite en Rust — modèles linéaires, arbres, ensembles (random forest, gradient boosting, AdaBoost), SVM, k-NN, Naive Bayes, PCA, clustering, détection d'anomalies, sélection de modèle, métriques, preprocessing. Plus un registre de modèles, un export PowerBI/Tableau, et des backends GPU/distribués que scikit-learn lui-même n'a pas. | [Machine Learning](ml/index.md) |
-| **SeraDFrame** | Un dataframe colonnaire natif, conçu pour le même pipeline plutôt qu'adapté depuis un autre — pas de dépendance pandas, pas de copie à la frontière quand il alimente un graphique ou un modèle. | [SeraDFrame](canvas/dframe.md) |
+| **SeraML** | Une couche de machine learning façon scikit-learn écrite en Rust — modèles linéaires, arbres, ensembles (random forest, gradient boosting, AdaBoost), SVM, k-NN, Naive Bayes, PCA, clustering, détection d'anomalies, sélection de modèle, métriques, preprocessing. Plus un registre de modèles, un export PowerBI/Tableau, et des backends GPU/distribués que scikit-learn lui-même n'a pas. | — |
+| **SeraDFrame** | Un dataframe colonnaire natif, conçu pour le même pipeline plutôt qu'adapté depuis un autre — pas de dépendance pandas, pas de copie à la frontière quand il alimente un graphique ou un modèle. | — |
 
 ## Comment bien développer avec Sera
 
@@ -151,7 +149,5 @@ Pas une affirmation — vérifié ainsi : `axe-core` s'exécute contre un vrai C
 - **[Benchmarks](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks)** — mesures face à Plotly et Matplotlib, avec leurs résultats bruts
 - **[Intro SeraPlot](getting-started/intro-seraplot.md)** — le moteur de graphiques en détail, avec benchmarks face à face
 - **[Vitrine](showcase.md)** — toutes les familles de graphiques et variantes, avec un aperçu image
-- **[Machine Learning](ml/index.md)** — le catalogue d'estimateurs SeraML
-- **[SeraDFrame](canvas/dframe.md)** — le dataframe natif
 
 </div>
