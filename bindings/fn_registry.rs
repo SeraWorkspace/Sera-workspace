@@ -24,6 +24,27 @@ pub fn iter_entries() -> impl Iterator<Item = &'static FnEntry> {
     inventory::iter::<FnEntry>()
 }
 
+pub struct Columns {
+    pub labels: Vec<String>,
+    pub values: Vec<f64>,
+}
+
+pub struct ColumnarEntry {
+    pub name: &'static str,
+    pub threshold: usize,
+    pub build: fn(&str, Columns) -> String,
+}
+
+inventory::collect!(ColumnarEntry);
+
+pub fn find_columnar(name: &str) -> Option<&'static ColumnarEntry> {
+    inventory::iter::<ColumnarEntry>().find(|e| e.name == name)
+}
+
+pub fn invoke_columnar(entry: &ColumnarEntry, head: &str, columns: Columns) -> String {
+    apply_method_kwargs_from_json((entry.build)(head, columns), head)
+}
+
 static INDEX: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static FnEntry>> =
     std::sync::OnceLock::new();
 
