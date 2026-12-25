@@ -47,7 +47,7 @@ chain!("embed", on = ["svg|3d"],
 );
 chain!("focus", on = ["marks"],
     ("highlight", r#"{"index":1}"#),
-    ("dim_others", r#"{"keep":[1]}"#),
+    ("desaturate", r#"{"indices":[0]}"#),
     ("callout", r#"{"index":1,"text":"peak"}"#),
     ("no_legend", "{}"),
 );
