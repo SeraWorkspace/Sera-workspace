@@ -9,9 +9,15 @@
 .sp-sc-card:hover::before{opacity:1}
 .sp-sc-viewport{width:100%;height:172px;overflow:hidden;background:var(--sp-surface-2);position:relative;display:flex;align-items:center;justify-content:center}
 .sp-sc-viewport::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.05));pointer-events:none}
-.sp-sc-frame{border:none;flex-shrink:0;transform-origin:center center;background:transparent}
 .sp-sc-cardbody{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px}
 .sp-sc-title{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--sp-text)}
 .sp-sc-arrow{font-size:14px;color:var(--sp-text-muted);opacity:0;transform:translateX(-4px);transition:opacity .2s ease,transform .2s ease}
 .sp-sc-card:hover .sp-sc-title{color:var(--sp-accent)}
 .sp-sc-card:hover .sp-sc-arrow{opacity:1;transform:translateX(0)}
+
+.sp-sc-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
