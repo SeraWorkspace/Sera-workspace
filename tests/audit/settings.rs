@@ -1,7 +1,7 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-use seraplot::core::audit::suite::Depth;
+use seraplot::core::audit::suite::{Browser, Depth};
 
 const JOBS: usize = 2;
 
@@ -13,6 +13,7 @@ pub struct Settings {
     pub demos: bool,
     pub jobs: usize,
     pub gate_time: bool,
+    pub chrome: String,
     pub bless: Vec<String>,
     pub out: PathBuf,
 }
@@ -49,9 +50,23 @@ impl Settings {
             demos: enabled("SERA_AUDIT_DEMOS"),
             jobs: text("SERA_AUDIT_JOBS").parse().unwrap_or(JOBS),
             gate_time: text("SERA_AUDIT_GATE_TIME") == "1",
+            chrome: text("SERA_AUDIT_BROWSER"),
             bless: list("SERA_AUDIT_BLESS"),
             out,
         }
+    }
+
+    pub fn browser(&self) -> Option<Browser> {
+        let probe = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("audit")
+            .join("dom")
+            .join("probe.mjs");
+
+        (!self.chrome.is_empty()).then(|| Browser {
+            chrome: self.chrome.clone(),
+            probe,
+        })
     }
 
     pub fn blesses(&self, name: &str) -> bool {
@@ -62,6 +77,7 @@ impl Settings {
         self.only.is_empty()
             && self.suites.is_empty()
             && self.scaled
+            && !self.chrome.is_empty()
             && self.demos
             && self.depth == Depth::Full
     }
