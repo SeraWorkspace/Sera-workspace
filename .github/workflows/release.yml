@@ -583,6 +583,8 @@ jobs:
     environment:
       name: maven
       url: https://central.sonatype.com/artifact/io.github.feur25/seraplot
+    env:
+      MAVEN_GPG_KEY: CE9A2B93BAE48BFBCD9BF0FE287B00BE2D80D572
     steps:
       - uses: actions/checkout@v4
 
@@ -661,6 +663,10 @@ jobs:
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
+      - name: The signing key is imported
+        if: steps.maven-auth.outputs.ready == 'true'
+        run: gpg --batch --list-secret-keys "$MAVEN_GPG_KEY"
+
       - name: Test
         working-directory: v2/java
         run: mvn -B test
@@ -668,7 +674,7 @@ jobs:
       - name: Deploy to Maven Central
         if: steps.maven-version.outputs.published == 'false' && steps.maven-auth.outputs.ready == 'true'
         working-directory: v2/java
-        run: mvn -B -P release deploy
+        run: mvn -B -P release deploy "-Dgpg.keyname=$MAVEN_GPG_KEY"
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
