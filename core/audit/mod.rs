@@ -1,5 +1,7 @@
 pub mod alloc;
 pub mod baseline;
+#[cfg(feature = "ffi")]
+pub mod bindings;
 pub mod catalog;
 pub mod chains;
 pub mod contracts;
@@ -9,6 +11,7 @@ pub mod known;
 pub mod markup;
 pub mod methods;
 pub mod metric;
+pub mod params;
 pub mod probe;
 pub mod report;
 pub mod runner;
