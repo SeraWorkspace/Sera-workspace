@@ -166,3 +166,6 @@ claim!("variant.by_name", "bool", Gauge::Holds(Verdict::Warn),
 claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
     "chart-specific kwargs contracts registered in core/audit/contracts.rs",
     "core/audit/contracts.rs");
+claim!("theme.applied", "bool", Gauge::Holds(Verdict::Fail),
+    "every theme reaches the visible marks of every family and variant",
+    "services/plot/statistical/theme.rs");
