@@ -293,6 +293,9 @@ writes it on a chart by hand: the markers every chart already needs insert it fo
 | `#[crate::chart_demo(...)]` on a variant entry point | `#[cfg_attr(feature = "audit", crate::sera_audit(variant))]` | the variant, `render` phase, tagged with its source file |
 | `fn_registry::invoke` (the one dispatcher) | `sera_audit(call = entry.name)` | the whole call: output size, allocations, peak heap |
 | `try_native_fast_path`, `apply_method_kwargs`, `parse_all` | `sera_audit(phase = ...)` | the `native`, `methods` and `parse` phases |
+| the JSON helpers (`json_str`, `slots_to_json`, `hover_dedup_images`) | `sera_audit(phase = Serialize)` | the `serialize` phase |
+| the page writers (`html_prefix`, `html_suffix`, `build_chart_html`, `chart_input::apply`, the 3D `render_3d_html_impl`) | `sera_audit(phase = Emit)` | the `emit` phase: HTML and JS generation |
+| the binding entry points (`sera_call`, `sera_chart_call`, WASM `call`, Python `_sera_call`) | `sera_audit(binding = "...")` | the `binding` phase: the language boundary |
 
 A family without `#[sera_builder]` is not registered in `fn_registry`, and a variant without
 `#[chart_demo]` fails `demo.available`, so a chart cannot exist without its probe.
@@ -309,8 +312,9 @@ into the library.
 ### What a probe records
 
 With the feature on, each call through the dispatcher produces one `core::audit::probe::Record`:
-total time, time per phase (`parse`, `native`, `build`, `render`, `methods`), allocation count,
-bytes allocated, peak heap, input and output bytes, and the variant source files it went through.
+total time, time per phase (`parse`, `native`, `build`, `render`, `methods`, `serialize`, `emit`,
+`binding`), allocation count, bytes allocated, peak heap, heap retained after the call, input and
+output bytes, the allocations of every scope, and the variant source files it went through.
 `core::audit::signature::Signature` then checks the output:
 
 - well-formed SVG markup (balanced tags, quoted attributes, no stray `"`);
@@ -320,6 +324,28 @@ bytes allocated, peak heap, input and output bytes, and the variant source files
 - a light, `sp-bg`-classed background under the default theme;
 - no external script or stylesheet;
 - `role`/`aria-label` on the SVG.
+
+### Memory breakdown
+
+A time and a peak do not say where memory goes, so the counting allocator also attributes every
+allocation to a scope. Each phase probe sets the scope of its thread while it is open and restores
+the previous one when it closes, so the innermost probe owns the allocation and the scopes add up
+to the total. Allocations outside any phase (the dispatcher itself, worker threads) land in
+`dispatch`. The runner calls every builder through the FFI entry point `sera_call`, exactly as the
+C, C++, C# and Java bindings do, so the boundary is part of what is measured.
+
+| Category | Metric in the record | How it is computed |
+|---|---|---|
+| temporary memory | `temp_bytes`, `temp_peak_bytes` | bytes allocated minus bytes still live when the call returns; peak above that level |
+| retained by the chart | `chart_bytes` | capacity of the HTML buffer the call returns |
+| retained elsewhere | `residue_bytes` | heap still live after the call minus the chart buffer: registries, caches, leaks |
+| serialisation | `serde_bytes` | the `parse` and `serialize` scopes: JSON read from the input, JSON written into the page |
+| binding layer | `binding_bytes` | the `binding` scope: C strings in and out of `sera_call` |
+| HTML/JS generation | `emit_bytes`, `emit_ms` | the `emit` scope: page shell, hover runtime, post-processing passes |
+
+The report adds a memory table per family and the five worst families of every category. All of
+it is compiled out without the feature, like the rest of the audit: the scope is a thread-local
+cell read by the counting allocator, which only exists in audit builds.
 
 ### Metrics and budgets
 
@@ -338,6 +364,15 @@ Every budget comes from a published claim and is registered with `claim!` in
 | `decimation.ratio` | 1.5x | 3x | `max_points` keeps 100k-point output close to a 1k chart |
 | `native.switch` | must hold | | the canvas/WebGL path takes over above its threshold |
 | `peak_mb.1m` | 256 MB | 512 MB | memory at 1,000,000 points |
+| `temp_ratio.demo` | 16x | advisory | transient heap per byte of output |
+| `residue_kb.demo` | 4 KB | 64 KB | nothing kept after the call apart from the chart |
+| `serde_ratio.demo` | 2x | 16x | JSON in and out per byte of output |
+| `emit_ratio.demo` | 6x | 12x | page shell and post-processing per byte of output |
+| `binding_ratio.demo` | 1.1x | 2x | at most one copy of the output across the binding |
+
+The memory budgets are internal targets rather than published claims, and they point at
+`ARCHITECTURE.md#memory-breakdown`. `temp_ratio.demo` is advisory (it warns, never fails) until
+the few families that allocate hundreds of times their output are fixed.
 
 The correctness checks (`output.no_panic`, `xml.valid`, `values.finite`, `marks.present`,
 `backdrop.light`, `contract`, ...) are pass/fail. A few checks only warn: `a11y.role`,
