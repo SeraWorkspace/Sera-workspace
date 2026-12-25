@@ -105,7 +105,7 @@ fn main() {
     save_baselines(&report, &settings);
 
     let failures = gated(&report, &settings);
-    let blessed = load_known().blessed(&failures);
+    let blessed = load_known().blessed(&failures, &report.cases);
 
     write(&settings.out.join("known.json"), &blessed.json());
 
@@ -114,30 +114,32 @@ fn main() {
     }
 
     let known = load_known();
-    let keys = known.keys();
 
     let fresh: Vec<&str> = failures
         .iter()
         .map(String::as_str)
-        .filter(|key| !keys.contains(key))
+        .filter(|key| known.reason(key).is_none())
         .collect();
 
-    let fixed: Vec<&str> = keys
-        .iter()
-        .copied()
-        .filter(|key| settings.complete() && !failures.iter().any(|f| f == key))
+    let fixed: Vec<&str> = known
+        .keys()
+        .into_iter()
+        .filter(|key| settings.complete() && !key.contains("/*/"))
+        .filter(|key| !failures.iter().any(|f| f == key))
         .collect();
 
     let unexplained = known.unexplained();
+    let too_wide = known.too_wide(&failures, &report.cases);
 
     println!("audit report: {}", settings.out.join("report.md").display());
     println!("checks: {:?}", report.verdicts);
 
     listed("known failures now pass, remove them from tests/audit/known.json", &fixed);
     listed("known failures have no reason in tests/audit/known.json", &unexplained);
+    listed("wildcards of tests/audit/known.json now cover passing cases, narrow them", &too_wide);
     listed("new audit failures", &fresh);
 
-    if !fresh.is_empty() || !unexplained.is_empty() {
+    if [fresh, unexplained, too_wide].iter().any(|keys| !keys.is_empty()) {
         process::exit(1);
     }
 }
