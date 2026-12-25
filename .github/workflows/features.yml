@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         set: [minimal, ffi, js, python, wheel, native-release]
         include:
           - os: ubuntu-latest
@@ -33,8 +33,6 @@ jobs:
             set: gpu
           - os: ubuntu-latest
             set: desktop
-          - os: macos-latest
-            set: metal
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -57,6 +55,32 @@ jobs:
 
       - name: cargo check ${{ steps.flags.outputs.flags }}
         run: cargo check --lib ${{ steps.flags.outputs.flags }}
+
+  check-macos:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: check-macos
+
+      - name: cargo check every set macOS ships or can build
+        shell: bash
+        run: |
+          for set in minimal ffi js python wheel native-release metal; do
+            flags=$(python tools/features/sets.py "$set")
+            echo "::group::$set: $flags"
+            cargo check --lib $flags
+            echo "::endgroup::"
+          done
 
   registries:
     name: registries with ${{ matrix.set }} on ${{ matrix.os }}
