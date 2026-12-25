@@ -58,10 +58,10 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         } else if t > 0.33 {
             "#f59e0b".to_string()
         } else {
-            format!("rgb({r},{g},{b})")
+            format!("#{r:02x}{g:02x}{b:02x}")
         };
         svg.push_str(&format!(
-            "<circle cx=\"{px:.1}\" cy=\"{py:.1}\" r=\"{radius:.1}\" fill=\"{color}\" fill-opacity=\"0.85\" stroke=\"#0b0e18\" stroke-width=\"1.4\" data-index=\"{i}\"/>"
+            "<circle cx=\"{px:.1}\" cy=\"{py:.1}\" r=\"{radius:.1}\" fill=\"{color}\" fill-opacity=\"0.85\" stroke=\"#0b0e18\" stroke-width=\"1.4\" data-idx=\"{i}\"/>"
         ));
     }
 
