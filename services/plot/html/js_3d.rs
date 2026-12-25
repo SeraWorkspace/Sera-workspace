@@ -17,6 +17,7 @@ fn js_esc(buf: &mut Vec<u8>, s: &str) {
     }
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub(crate) fn render_3d_html_impl(
     mode: u8,
     title: &str,

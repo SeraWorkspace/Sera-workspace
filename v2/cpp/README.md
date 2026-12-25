@@ -6,7 +6,7 @@ A single generated header over the same Rust core that ships to PyPI and NuGet -
 
 ## Layout
 
-- `include/seraplot.g.h` -- generated on every `cargo build`/`cargo check` in `v2/src` (see `docs/gen/bindings.rs`, `gen_cpp_header`). `extern "C"` declarations for every `sera_*` FFI export, plus a `namespace seraplot { inline std::string <camelName>(const std::string& input); ... }` wrapper that owns the free/copy dance around the raw `char*` Rust hands back.
+- `include/seraplot.g.h` -- generated in place by `build.rs` on every `cargo build`/`cargo check` (see `bindings/codegen/cpp.rs`, `gen_cpp_header`), committed, and checked by the `Workspace` workflow. `extern "C"` declarations for every `sera_*` FFI export, plus a `namespace seraplot { inline std::string <camelName>(const std::string& input); ... }` wrapper that owns the free/copy dance around the raw `char*` Rust hands back.
 
 Alongside the per-chart wrappers, `seraplot::` also exposes the same introspection and alias
 layer Python gets: `list()`, `callByName(name, json)` (alias-resolving, dynamic dispatch --

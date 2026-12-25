@@ -1,7 +1,9 @@
 use super::annotate::apply_annotations;
+use super::layout::{AxisHide, ChartLayout};
 use super::parse::parse_all;
 use super::types::ChartOpts;
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn apply(html: String, o: &ChartOpts) -> String {
     let html = crate::apply_responsive(html);
     let bg_str = o.bg_str().or_else(crate::plot::get_global_bg);
@@ -18,6 +20,7 @@ pub fn apply(html: String, o: &ChartOpts) -> String {
     }
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn apply_h(html: String, o: &ChartOpts) -> String {
     let html = crate::apply_responsive(html);
     let bg_str = o.bg_str().or_else(crate::plot::get_global_bg);
@@ -48,7 +51,7 @@ const KWARG_STEPS: &[KwargStep] = &[
     },
     |html, o, _is3d| {
         if o.despine.unwrap_or_else(crate::plot::utils::get_global_despine) {
-            crate::apply_despine(html)
+            ChartLayout::new().hide_axes(AxisHide::Spines).render(html)
         } else {
             html
         }
@@ -61,14 +64,18 @@ const KWARG_STEPS: &[KwargStep] = &[
         }
     },
     |html, o, _is3d| match &o.watermark_text {
-        Some(t) => crate::apply_watermark(html, t, o.watermark_opacity.unwrap_or(0.08)),
+        Some(t) => {
+            let opacity = o.watermark_opacity.unwrap_or(0.08);
+
+            ChartLayout::new().watermark(t, opacity).render(html)
+        }
         None => match crate::plot::utils::get_global_watermark() {
-            Some((t, op)) => crate::apply_watermark(html, &t, op),
+            Some((t, op)) => ChartLayout::new().watermark(&t, op).render(html),
             None => html,
         },
     },
     |html, o, _is3d| match &o.caption {
-        Some(t) => crate::apply_caption(html, t),
+        Some(t) => ChartLayout::new().caption(t).render(html),
         None => html,
     },
     |html, o, _is3d| match &o.glow_color {
@@ -89,7 +96,7 @@ const KWARG_STEPS: &[KwargStep] = &[
         None => html,
     },
     |html, o, _is3d| match &o.subtitle {
-        Some(t) => crate::apply_subtitle(html, t),
+        Some(t) => ChartLayout::new().subtitle(t).render(html),
         None => html,
     },
     |html, o, _is3d| match o.shadow_blur {
