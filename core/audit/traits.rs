@@ -41,6 +41,9 @@ chart_trait!("y_ticks", |s| s.html.contains("class=\"sp-yt\""));
 chart_trait!("grid", |s| s.html.contains("class=\"sp-gl"));
 chart_trait!("title", |s| s.html.contains("class=\"sp-ttl"));
 chart_trait!("legend", |s| tagged(s.html, "<g", &["data-legend", "sp-leg-grp"]));
+chart_trait!("xy_marks", |s| {
+    s.html.contains("data-idx=\"") && s.html.contains("data-x=\"") && s.html.contains("data-y=\"")
+});
 chart_trait!("ring_gap", |s| s.html.contains("sp-ring-gap-ctrl"));
 
 pub fn find(name: &str) -> Option<&'static Trait> {
