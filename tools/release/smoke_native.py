@@ -1,0 +1,31 @@
+from __future__ import annotations
+
+import ctypes
+import json
+import sys
+from pathlib import Path
+
+
+def text(lib: ctypes.CDLL, symbol: str, *args: bytes) -> str:
+    fn = getattr(lib, symbol)
+    fn.restype = ctypes.c_void_p
+    pointer = fn(*args)
+
+    value = ctypes.string_at(pointer).decode("utf-8")
+    lib.seraplot_free(ctypes.c_void_p(pointer))
+    return value
+
+
+def main(argv: list[str]) -> int:
+    lib = ctypes.CDLL(str(Path(argv[1]).resolve()))
+
+    version = text(lib, "sera_version")
+    methods = json.loads(text(lib, "sera_chart_methods_json"))
+    html = text(lib, "sera_call", b"bar", b'{"title":"smoke","labels":["a","b"],"values":[1,2]}')
+
+    print(f"loaded {argv[1]}: version {version}, {len(methods)} chart methods, {len(html)} bytes")
+    return 0 if "<svg" in html and len(methods) > 100 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
