@@ -39,6 +39,66 @@ impl Parse for Probe {
     }
 }
 
+#[derive(Default)]
+struct MethodCase {
+    on: Vec<LitStr>,
+    shows: String,
+    args: String,
+}
+
+impl Parse for MethodCase {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let mut case = MethodCase::default();
+
+        while !input.is_empty() {
+            let key: Ident = input.parse()?;
+
+            input.parse::<Token![=]>()?;
+
+            let value: LitStr = input.parse()?;
+
+            match key.to_string().as_str() {
+                "on" => case.on.push(value),
+                "shows" => case.shows = value.value(),
+                "args" => case.args = value.value(),
+                _ => {
+                    return Err(syn::Error::new(
+                        key.span(),
+                        "expected `on = \"trait\"`, `shows = \"effect\"` or `args = \"json\"`",
+                    ))
+                }
+            }
+
+            if input.peek(Token![,]) {
+                input.parse::<Token![,]>()?;
+            }
+        }
+
+        Ok(case)
+    }
+}
+
+pub fn take_method_case(attrs: &mut Vec<syn::Attribute>, name: &str) -> TS2 {
+    let Some(at) = attrs.iter().position(|a| a.path().is_ident("sera_audit")) else {
+        return TS2::new();
+    };
+
+    match attrs.remove(at).parse_args::<MethodCase>() {
+        Err(e) => e.to_compile_error(),
+        Ok(MethodCase { on, shows, args }) => quote! {
+            #[cfg(feature = "audit")]
+            inventory::submit! {
+                crate::core::audit::methods::MethodCase {
+                    name: #name,
+                    on: &[#(#on),*],
+                    shows: #shows,
+                    args: #args,
+                }
+            }
+        },
+    }
+}
+
 fn str_params(func: &ItemFn) -> Vec<Ident> {
     func.sig
         .inputs
