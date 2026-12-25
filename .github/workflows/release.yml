@@ -10,6 +10,30 @@ permissions:
   contents: write
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Every package carries the tag's version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python tools/release/versions.py "${{ github.ref_name }}"
+
+      - name: maps.spak matches its source svg files
+        run: python tools/release/spak.py
+
+      - name: Release notes from the changelog
+        run: python tools/release/notes.py "${{ github.ref_name }}" > release-notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+
   wheels-linux:
     strategy:
       fail-fast: false
@@ -172,10 +196,15 @@ jobs:
           path: ${{ matrix.out }}
 
   release:
-    needs: [wheels-linux, wheels-windows-macos, sdist, native, native-windows]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
+    needs: [preflight, wheels-linux, wheels-windows-macos, sdist, native, native-windows]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: notes
+
       - uses: actions/download-artifact@v4
         with:
           pattern: wheels-*
@@ -208,6 +237,7 @@ jobs:
         with:
           files: out/*
           name: SeraPlot ${{ github.ref_name }}
+          body_path: notes/release-notes.md
           generate_release_notes: true
 
   smoke-wheels:
@@ -279,7 +309,7 @@ jobs:
           && /smoke/bin/python /w/tools/release/smoke.py"
 
   publish-pypi:
-    needs: [wheels-linux, wheels-windows-macos, sdist, smoke-wheels]
+    needs: [preflight, wheels-linux, wheels-windows-macos, sdist, smoke-wheels]
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     environment:
@@ -348,7 +378,8 @@ jobs:
         run: node -e "require('./index.js'); console.log('ok on node ${{ matrix.node-version }}')"
 
   publish-npm:
-    needs: [wasm-pkg, wasm-verify-node]
+    needs: [preflight, wasm-pkg, wasm-verify-node]
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     environment:
       name: npm
@@ -426,8 +457,8 @@ jobs:
           path: v2/csharp/SeraPlot/SeraPlot.g.cs
 
   publish-nuget:
-    needs: [native-windows, native]
-    if: ${{ !cancelled() && needs.native-windows.result == 'success' }}
+    needs: [preflight, native-windows, native]
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: windows-latest
     environment:
       name: nuget
@@ -498,8 +529,8 @@ jobs:
             --skip-duplicate
 
   publish-maven:
-    needs: [native, native-windows]
-    if: ${{ !cancelled() && needs.native-windows.result == 'success' }}
+    needs: [preflight, native, native-windows]
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     environment:
       name: maven
@@ -560,16 +591,9 @@ jobs:
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
-      # glibc only reserves a small surplus for TLS blocks requested by
-      # libraries loaded later via dlopen (which is how JNA loads native
-      # libraries), and the default is too small for this cdylib -- without
-      # this, loading it on Linux fails with "cannot allocate memory in
-      # static TLS block". See v2/java/README.md.
       - name: Test
         working-directory: v2/java
         run: mvn -B test
-        env:
-          GLIBC_TUNABLES: glibc.rtld.optional_static_tls=0x1000
 
       - name: Deploy to Maven Central
         if: steps.maven-version.outputs.published == 'false'
@@ -578,5 +602,4 @@ jobs:
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          GLIBC_TUNABLES: glibc.rtld.optional_static_tls=0x1000
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
