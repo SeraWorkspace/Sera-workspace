@@ -338,7 +338,9 @@ pub(crate) fn build_base(base: &Base) -> Option<String> {
 pub(crate) fn normalize(html: &str) -> String {
     static IDS: OnceLock<regex::Regex> = OnceLock::new();
 
-    let ids = IDS.get_or_init(|| regex::Regex::new(r"(spp|c3d|spmc)\d+").expect("id pattern"));
+    let ids = IDS.get_or_init(|| {
+        regex::Regex::new(r"(spp|c3d|spmc|sp-media-clip-|sp-media-|sp-csp-)\d+").expect("id pattern")
+    });
 
     ids.replace_all(&html.replace("\r\n", "\n"), "${1}#").into_owned()
 }
@@ -542,8 +544,8 @@ mod tests {
 
     #[test]
     fn ids_handed_out_by_global_counters_do_not_change_a_fingerprint() {
-        let a = "<div id=\"spp12\"><canvas id=\"c3d4c\"></canvas></div>";
-        let b = "<div id=\"spp7\"><canvas id=\"c3d91c\"></canvas></div>";
+        let a = "<div id=\"spp12\"><canvas id=\"c3d4c\"></canvas><i id=\"sp-media-3\"></i></div>";
+        let b = "<div id=\"spp7\"><canvas id=\"c3d91c\"></canvas><i id=\"sp-media-40\"></i></div>";
 
         assert_eq!(fingerprint(a), fingerprint(b));
     }
