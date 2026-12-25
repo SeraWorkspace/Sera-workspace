@@ -124,6 +124,7 @@ impl Chart {
         total = true,
         sort = "desc"
     )]
+    #[sera_audit(shows = "hover")]
     pub fn hover_unified(
         &self,
         x_labels: Vec<String>,
