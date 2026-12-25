@@ -36,6 +36,15 @@ fn boxplot(n: usize) -> Value {
     json!({ "title": "bench", "labels": ["a", "b", "c"], "series": [w.clone(), w.iter().map(|v| v * 0.5).collect::<Vec<_>>(), w.iter().map(|v| v + 9.0).collect::<Vec<_>>()] })
 }
 
+fn group_label(i: usize, n: usize) -> String {
+    format!("group_{}", i * 4 / n.max(1))
+}
+
+fn boxplot_flat(n: usize) -> Value {
+    let labels: Vec<String> = (0..n).map(|i| group_label(i, n)).collect();
+    json!({ "title": "bench", "labels": labels, "values": wave(n) })
+}
+
 fn heatmap(n: usize) -> Value {
     json!({ "title": "bench", "labels": labels(n), "col_labels": labels(n), "values": wave(n * n) })
 }
@@ -47,6 +56,7 @@ const CASES: &[Case] = &[
     Case("pie", "build_pie", pie, &[8, 100]),
     Case("histogram", "build_histogram", histogram, &[100, 10_000]),
     Case("boxplot", "build_boxplot", boxplot, &[100, 10_000]),
+    Case("boxplot_flat", "build_boxplot", boxplot_flat, &[10_000, 100_000]),
     Case("heatmap", "build_heatmap", heatmap, &[10, 60]),
 ];
 
