@@ -87,6 +87,7 @@ impl Chart {
         )
     )]
     #[sera_sig(css)]
+    #[sera_audit(args = r##"{"css":"body{background:#010203}"}"##)]
     pub fn inject_css(&self, css: &str) -> Chart {
         self.propagate(crate::html::hover::inject_before_head(
             &self.html,
@@ -108,6 +109,7 @@ impl Chart {
         )
     )]
     #[sera_sig(js)]
+    #[sera_audit(args = r##"{"js":"document.body.style.background='#010203'"}"##)]
     pub fn inject_js(&self, js: &str) -> Chart {
         self.propagate(crate::html::hover::inject_before_body(
             &self.html,
@@ -133,6 +135,7 @@ impl Chart {
         en = "Disables the hover tooltip and removes hover highlighting on data elements.",
         fr = "Désactive l'infobulle au survol et supprime le surlignage des éléments au survol."
     )]
+    #[sera_audit(shows = "hover")]
     pub fn no_hover(&self) -> Chart {
         let html = crate::html::hover::inject_before_head(&self.html, "<style>#sp-tip{display:none!important}div[id^=\"sptip\"]{display:none!important}[data-idx]{pointer-events:none!important}[data-idx]:hover{filter:none!important}.c3t.v{opacity:0!important;pointer-events:none!important}</style></head>");
         let html = crate::html::hover::inject_before_body(&html, "<script>window.__sp_no_select__=true;document.querySelectorAll('canvas[id^=\"spcv\"]').forEach(function(c){c.parentNode.replaceChild(c.cloneNode(true),c);});</script></body>");
@@ -430,6 +433,7 @@ impl Chart {
         en = "Adds an interactive crosshair that follows the mouse cursor across the SVG.",
         fr = "Ajoute un réticule interactif qui suit le curseur de la souris sur le SVG."
     )]
+    #[sera_audit(shows = "hover")]
     pub fn crosshair(&self) -> Chart {
         self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_CROSSHAIR_JS)))
     }
@@ -441,6 +445,7 @@ impl Chart {
         en = "Enables mouse-wheel zoom and click-drag panning on the chart. Double-click to reset.",
         fr = "Active le zoom à la molette et le déplacement par glisser-cliquer. Double-clic pour réinitialiser."
     )]
+    #[sera_audit(shows = "wheel")]
     pub fn zoom(&self) -> Chart {
         self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_ZOOM_JS)))
     }
@@ -459,6 +464,7 @@ impl Chart {
         )
     )]
     #[sera_sig(dim = 0.15)]
+    #[sera_audit(shows = "hover")]
     pub fn group_hover_opacity(&self, dim: f64) -> Chart {
         let js = format!(
             "window.__sp_group_dim__={:.2};{}",
@@ -625,6 +631,7 @@ impl Chart {
         en = "Disables the chart's drag-to-select overlay and browser text selection — combine with draw_tool() so dragging only draws, never activates the selection rectangle.",
         fr = "Désactive le rectangle de sélection par glisser du graphique et la sélection de texte — à combiner avec draw_tool() pour que le glisser ne dessine que, sans activer la sélection."
     )]
+    #[sera_audit(shows = "drag")]
     pub fn no_select(&self) -> Chart {
         const JS: &str = "(function(){var ov=document.querySelector('.sp-sel-ov');if(!ov)return;var obs=new MutationObserver(function(){if(ov.style.display!=='none'){obs.disconnect();ov.style.display='none';obs.observe(ov,{attributes:true,attributeFilter:['style']});}});obs.observe(ov,{attributes:true,attributeFilter:['style']});})()";
         let h = crate::html::hover::inject_before_head(&self.html, "<style>body,body *{user-select:none!important;-webkit-user-select:none!important}</style></head>");
@@ -640,7 +647,7 @@ impl Chart {
         param(name = "slots_json", ty = "str", en = "JSON array of slot objects, e.g. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].", fr = "Tableau JSON de slots, ex. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].")
     )]
     #[sera_sig(slots_json)]
-    #[sera_audit(args = r#"{"slots_json":"[{\"title\":\"AUDIT\"},{\"title\":\"AUDIT 2\"}]"}"#)]
+    #[sera_audit(shows = "hover", args = r#"{"slots_json":"[{\"title\":\"AUDIT\"},{\"title\":\"AUDIT 2\"}]"}"#)]
     pub fn hover_slots(&self, slots_json: &str) -> Chart {
         if self.html.contains("class=\"c3w\"") {
             return self.propagate(apply_3d_cfg(
@@ -1204,7 +1211,7 @@ impl Chart {
         param(name = "on", ty = "bool", en = "True to enable hover, False to disable it. Default: True.", fr = "True pour activer le survol, False pour le desactiver. Défaut : True.")
     )]
     #[sera_sig(on = true)]
-    #[sera_audit(args = r#"{"on":false}"#)]
+    #[sera_audit(shows = "hover", args = r#"{"on":false}"#)]
     pub fn hover(&self, on: bool) -> Chart {
         self.propagate(apply_hover_toggle(self.html.clone(), on))
     }
@@ -1501,6 +1508,7 @@ impl Chart {
         en = "Removes inline event handlers to make the chart compatible with strict Content-Security-Policy environments.",
         fr = "Supprime les gestionnaires d'événements inline pour rendre le graphique compatible avec les environnements à politique de sécurité de contenu stricte."
     )]
+    #[sera_audit(shows = "source")]
     pub fn csp_safe(&self) -> Chart {
         let mut out = String::with_capacity(self.html.len());
         let mut rest = self.html.as_str();
@@ -2752,6 +2760,7 @@ impl Chart {
         en = "Enables intra-chart shift-click element comparison. Shift-click any two or more bars or points to select them — unselected elements dim to 18% opacity, and a badge above the plot shows the selected values ranked with >, >>, >>> arrows. Shift-click a selected element again to deselect it.",
         fr = "Active la comparaison d'éléments dans le graphique par shift-clic. Shift-cliquez deux barres ou points ou plus — les éléments non sélectionnés s'estompent à 18% d'opacité, et un badge au-dessus affiche les valeurs sélectionnées classées avec >, >>, >>>. Shift-cliquez à nouveau pour désélectionner."
     )]
+    #[sera_audit(shows = "shift_click")]
     pub fn pick(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_PICK_JS)),
@@ -2765,6 +2774,7 @@ impl Chart {
         en = "On hover, dims all non-hovered plotly slices (sunburst, pie, treemap) to near-invisible and hides their text labels — only the hovered segment and its ancestors stay fully visible. Double-click resets. Ideal for exploring multi-level sunburst hierarchies.",
         fr = "Au survol, estompe toutes les tranches Plotly non survolées (sunburst, pie, treemap) et masque leurs labels — seul le segment survolé et ses ancêtres restent visibles. Double-clic pour réinitialiser. Idéal pour explorer les hiérarchies sunburst multi-niveaux."
     )]
+    #[sera_audit(shows = "hover")]
     pub fn focus_mode(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_FOCUS_MODE_JS)),
@@ -2778,6 +2788,7 @@ impl Chart {
         en = "On hover, highlights the hovered element plus every element structurally attached to it (its ancestors/descendants in a hierarchy like icicle/treemap, or its whole connected flow in a sankey) and fades everything else to near-transparent — reveals a single path/family/group at a time. Works natively on any chart exposing `data-path` (hierarchical) or `data-src`/`data-tgt` (flow) attributes, e.g. icicle, sankey.",
         fr = "Au survol, met en évidence l'élément survolé ainsi que tous les éléments qui lui sont structurellement rattachés (ses ancêtres/descendants dans une hiérarchie type icicle/treemap, ou tout son flux connecté dans un sankey) et estompe le reste en quasi-transparence — ne révèle qu'un seul chemin/famille/groupe à la fois. Fonctionne nativement sur tout graphique exposant des attributs `data-path` (hiérarchique) ou `data-src`/`data-tgt` (flux), ex. icicle, sankey."
     )]
+    #[sera_audit(shows = "hover")]
     pub fn hover_family(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_HOVER_FAMILY_JS)),
@@ -2850,6 +2861,7 @@ impl Chart {
         fr = "Active le mode ticker de comparaison par shift-clic. Shift-cliquez deux graphiques ou plus pour faire apparaître un ticker flottant. Shift-cliquez à nouveau pour désélectionner."
     )]
     #[sera_python_skip]
+    #[sera_audit(shows = "shift_click")]
     pub fn compare_ticker(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_COMPARE_JS)),
