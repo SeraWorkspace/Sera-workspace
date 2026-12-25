@@ -640,6 +640,7 @@ impl Chart {
         param(name = "slots_json", ty = "str", en = "JSON array of slot objects, e.g. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].", fr = "Tableau JSON de slots, ex. [{\"title\":\"A\",\"image\":\"data:...\",\"kv\":[[\"k\",\"v\"]]}].")
     )]
     #[sera_sig(slots_json)]
+    #[sera_audit(args = r#"{"slots_json":"[{\"title\":\"AUDIT\"},{\"title\":\"AUDIT 2\"}]"}"#)]
     pub fn hover_slots(&self, slots_json: &str) -> Chart {
         if self.html.contains("class=\"c3w\"") {
             return self.propagate(apply_3d_cfg(
@@ -1203,6 +1204,7 @@ impl Chart {
         param(name = "on", ty = "bool", en = "True to enable hover, False to disable it. Default: True.", fr = "True pour activer le survol, False pour le desactiver. Défaut : True.")
     )]
     #[sera_sig(on = true)]
+    #[sera_audit(args = r#"{"on":false}"#)]
     pub fn hover(&self, on: bool) -> Chart {
         self.propagate(apply_hover_toggle(self.html.clone(), on))
     }
@@ -1645,6 +1647,7 @@ impl Chart {
         )
     )]
     #[sera_sig(n = 2000, method = "lttb")]
+    #[sera_audit(on = "xy_marks", args = r#"{"n":2,"method":"lttb"}"#)]
     pub fn downsample(&self, n: usize, method: &str) -> Chart {
         let _ = method;
         fn tag_attr(tag: &str, name: &str) -> Option<String> {
@@ -1803,6 +1806,7 @@ impl Chart {
         )
     )]
     #[sera_sig(mode = "iso")]
+    #[sera_audit(on = "3d", args = r#"{"mode":"front"}"#)]
     pub fn orient3d(&self, mode: &str) -> Chart {
         self.propagate(apply_orient3d(self.html.clone(), mode))
     }
