@@ -21,8 +21,8 @@ class FeatureSet:
         return " ".join(self.args)
 
 
-WHEEL = ("python", "webapp", "sysmon", "telemetry-http", "resvg")
-NATIVE_RELEASE = ("ffi", "sysmon", "telemetry-http", "resvg")
+WHEEL = ("python", "webapp", "sysmon", "resvg")
+NATIVE_RELEASE = ("ffi", "sysmon", "resvg")
 
 SETS: dict[str, FeatureSet] = {
     item.name: item
