@@ -79,7 +79,7 @@ jobs:
           key: native-linux
 
       - name: Build the library the C, C#, C++ and Java packages ship
-        run: cargo build --lib --no-default-features --features ffi,sysmon,telemetry-http,resvg
+        run: cargo build --lib --no-default-features --features ffi,sysmon,resvg
 
       - name: No static TLS in the library
         run: python tools/release/elf_tls.py target/debug/libseraplot.so

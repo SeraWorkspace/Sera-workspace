@@ -262,7 +262,7 @@ byte for byte, so check it before and after you change a method.
 
 ```bash
 # Rust unit tests — MUST pass --features python, or every #[sera_impl] registry is empty
-# (default features = ["gui", "sysmon", "telemetry-http"], not "python")
+# (default features = ["gui", "sysmon"], not "python")
 cargo test --lib --features python
 
 # Python binding, installed into the surrounding workspace's .venv

@@ -41,7 +41,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  AUDIT_FEATURES: audit,ffi,sysmon,telemetry-http
+  AUDIT_FEATURES: audit,ffi,sysmon
 
 jobs:
   audit:
@@ -108,7 +108,7 @@ jobs:
           key: zero-cost
 
       - name: Release library without the audit feature
-        run: cargo build --release --lib --no-default-features --features ffi,sysmon,telemetry-http
+        run: cargo build --release --lib --no-default-features --features ffi,sysmon
 
       - name: The audit probes are compiled out
         shell: bash

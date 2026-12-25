@@ -8,6 +8,7 @@ use super::signature::{attr, Renderer};
 
 const KEPT_TEXTS: usize = 80;
 const KEPT_COLORS: usize = 32;
+const PLUMBING: [&str; 4] = ["script", "style", "meta", "link"];
 const PAINTS: [&str; 5] = ["fill", "stroke", "stop-color", "flood-color", "color"];
 const GEOMETRY: [&str; 16] = [
     "d", "points", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width",
@@ -88,7 +89,7 @@ fn pattern(cell: &'static OnceLock<regex::Regex>, source: &str) -> &'static rege
 pub fn without_ids(html: &str) -> String {
     static IDS: OnceLock<regex::Regex> = OnceLock::new();
 
-    pattern(&IDS, r"\b(sp[a-z_-]*|c3d|c3w|g|clip|grad)(\d+)")
+    pattern(&IDS, r"(c3d|c3w|\bsp[a-z_-]*|\bg|\bclip|\bgrad)\d+")
         .replace_all(html, "${1}#")
         .into_owned()
 }
@@ -120,7 +121,7 @@ struct Painter {
     texts: Digest,
     geometry: Digest,
     data: Digest,
-    css: Digest,
+    css: BTreeSet<String>,
     code: Digest,
 }
 
@@ -135,7 +136,7 @@ impl Painter {
             texts: Digest::new(),
             geometry: Digest::new(),
             data: Digest::new(),
-            css: Digest::new(),
+            css: BTreeSet::new(),
             code: Digest::new(),
         }
     }
@@ -184,7 +185,9 @@ impl Painter {
     }
 
     fn open(&mut self, name: &str, attrs: &[(&str, &str)]) {
-        *self.scene.tags.entry(name.to_string()).or_default() += 1;
+        if !PLUMBING.contains(&name) {
+            *self.scene.tags.entry(name.to_string()).or_default() += 1;
+        }
 
         if attr(attrs, "data-idx").is_some() || attr(attrs, "data-series").is_some() {
             self.scene.marks += 1;
@@ -202,7 +205,7 @@ impl Painter {
             }
 
             if *key == "style" {
-                self.css.feed(&without_ids(value));
+                self.css.insert(without_ids(value));
             }
 
             if *key == "srcdoc" {
@@ -229,12 +232,19 @@ impl Painter {
             Node::Open(name, attrs) => self.open(name, &attrs),
             Node::Text(text) => self.text(text),
             Node::Script(body) => self.script(body),
-            Node::Style(body) => self.css.feed(&without_ids(body)),
+            Node::Style(body) => {
+                self.css.insert(without_ids(body));
+            }
         });
     }
 
     fn finish(mut self) -> Scene {
         let mut colors = Digest::new();
+        let mut css = Digest::new();
+
+        for rules in &self.css {
+            css.feed(rules);
+        }
 
         for (color, count) in &self.scene.colors {
             colors.feed(&format!("{color}{count}"));
@@ -252,7 +262,7 @@ impl Painter {
         self.scene.bounds = self.bounds.rounded();
         self.scene.geometry = self.geometry.hex();
         self.scene.data = self.data.hex();
-        self.scene.css = self.css.hex();
+        self.scene.css = css.hex();
         self.scene.code = self.code.hex();
         self.scene
     }
@@ -413,6 +423,25 @@ mod tests {
     #[test]
     fn a_new_counter_id_is_not_a_change() {
         assert!(diff(&CHART.replace("spp12", "spp7")).is_empty());
+    }
+
+    #[test]
+    fn a_new_counter_id_inside_a_script_name_is_not_a_change() {
+        let hooked = CHART.replace("draw(d)", "window['__sp3dCfg_c3d12']=draw");
+
+        let old = Scene::of(&hooked);
+        let new = Scene::of(&hooked.replace("c3d12", "c3d9"));
+
+        assert!(old.changes(&new).is_empty());
+    }
+
+    #[test]
+    fn the_same_stylesheet_twice_is_not_a_change_but_a_new_one_is() {
+        let twice = CHART.replace("<svg", "<style>.a{color:red}</style><svg");
+        let other = CHART.replace("<svg", "<style>.b{color:red}</style><svg");
+
+        assert!(diff(&twice).is_empty());
+        assert_eq!(diff(&other), vec![Change::Code("stylesheet changed".to_string())]);
     }
 
     #[test]

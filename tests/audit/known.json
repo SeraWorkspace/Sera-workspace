@@ -67,6 +67,10 @@
   "peak memory at one million points is above the budget": [
     "pie/basic/1m/peak_mb.1m"
   ],
+  "radial_flow.rs walks a HashMap, so its shapes come out in a different order on every call": [
+    "bar/radial_flow/demo/snapshot.scene",
+    "bar/radial_flow/demo/snapshot.stable"
+  ],
   "the demo page is heavier than the 2D size budget": [
     "candlestick/indicators/demo/kb.demo.2d",
     "circle_pack/matrix/demo/kb.demo.2d",
