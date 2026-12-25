@@ -1,4 +1,4 @@
-use super::common::{finalize, prepare};
+use super::common::{finalize, open_series_path, prepare};
 use super::config::StackplotConfig;
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
@@ -99,9 +99,8 @@ pub fn render(cfg: &StackplotConfig) -> String {
 
     for si in 0..p.n_ser {
         let color = hex6(palette_color(cfg.palette, si));
-        push_b(&mut f.buf, b"<path data-idx=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" d=\"M");
+        open_series_path(&mut f.buf, cfg, si);
+        push_b(&mut f.buf, b" d=\"M");
         for i in 0..p.n_pts {
             let a = angle_at(i);
             let r = radius_of(p.tops[si][i]);
