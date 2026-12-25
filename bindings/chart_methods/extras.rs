@@ -27,6 +27,7 @@ impl Chart {
         en = "Enables box selection on scatter charts. Shift+drag to select points inside a rectangle; unselected points are dimmed. Shift+click an empty area clears the selection.",
         fr = "Active la selection rectangulaire sur les nuages de points. Shift+drag selectionne les points dans un rectangle ; les autres points sont attenues. Shift+clic dans une zone vide efface la selection."
     )]
+    #[sera_audit(shows = "shift_drag")]
     pub fn lasso(&self) -> Chart {
         self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_LASSO_JS)))
     }
