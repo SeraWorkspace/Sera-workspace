@@ -55,3 +55,13 @@ setting!(r##"{"title_color":"#22c55e"}"## => "title_color", r##"{"color":"#22c55
 setting!(r##"{"colorbar_position":"left"}"## => "colorbar", r##"{"position":"left"}"##);
 setting!(r##"{"legend_position":"top"}"## => "legend", r##"{"position":"top"}"##);
 setting!(r##"{"orientation3d":"front"}"## => "orient3d", r##"{"mode":"front"}"##, on = ["3d"]);
+
+setting!(visual r#"{"title":"Renamed"}"# => "title", r#"{"text":"Renamed"}"#);
+setting!(visual r#"{"x_label":"Month"}"# => "x_label", r#"{"text":"Month"}"#);
+setting!(visual r#"{"y_label":"Revenue"}"# => "y_label", r#"{"text":"Revenue"}"#);
+setting!(visual r#"{"no_x_axis":true}"# => "no_x_axis", "{}");
+setting!(visual r#"{"no_y_axis":true}"# => "no_y_axis", "{}");
+setting!(visual r#"{"gridlines":true}"# => "gridlines", r#"{"on":true}"#);
+setting!(visual r##"{"background":"#fef3c7"}"## => "set_bg", r##"{"color":"#fef3c7"}"##);
+setting!(visual r#"{"width":640,"height":420}"# => "size", r#"{"width":640,"height":420}"#);
+setting!(visual r#"{"palette":[15680580,2278750]}"# => "palette", r#"{"colors":[15680580,2278750]}"#);
