@@ -163,6 +163,24 @@ fn js_method_blocks(
                 });
                 call_args.push(quote! { #var });
             }
+            "Vec<Vec<f64>>" => {
+                decls.push(quote! {
+                    let #var: Vec<Vec<f64>> = __args
+                        .get(#name)
+                        .and_then(|v| v.as_array())
+                        .map(|rows| {
+                            rows.iter()
+                                .map(|row| {
+                                    row.as_array()
+                                        .map(|r| r.iter().filter_map(|x| x.as_f64()).collect())
+                                        .unwrap_or_default()
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                });
+                call_args.push(quote! { #var });
+            }
             "Vec<String>" => {
                 decls.push(quote! {
                     let #var: Vec<String> = __args.get(#name).and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
