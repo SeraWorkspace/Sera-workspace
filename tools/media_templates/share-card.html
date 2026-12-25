@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --paper: #f7f4ee;
+    --ink: #1e3a8a;
+    --gold: #a07d45;
+    --muted: #4b5563;
+    --tile: #ffffff;
+    --tile-shadow: 0 6px 18px -8px rgba(30, 41, 59, 0.28);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  body {
+    width: ${width}px;
+    height: ${height}px;
+    overflow: hidden;
+    background: var(--paper);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 34px;
+    padding: 48px 50px 48px 56px;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo {
+    width: 230px;
+    height: auto;
+  }
+
+  .kicker {
+    margin-top: 44px;
+    color: var(--gold);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .title {
+    margin-top: 12px;
+    color: var(--ink);
+    font-size: ${title_size}px;
+    font-weight: 800;
+    line-height: 1.08;
+  }
+
+  .variants {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 19px;
+    line-height: 1.45;
+  }
+
+  .url {
+    margin-top: auto;
+    color: var(--gold);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: ${columns};
+    grid-template-rows: ${rows};
+    gap: 14px;
+  }
+
+  .tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--tile);
+    box-shadow: var(--tile-shadow);
+  }
+
+  .tile iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    transform-origin: 0 0;
+  }
+</style>
+</head>
+<body>
+  <div class="side">
+    <img class="logo" src="${logo}" alt="">
+    <p class="kicker">${kicker}</p>
+    <p class="title">${title}</p>
+    <p class="variants">${variants}</p>
+    <p class="url">${url}</p>
+  </div>
+  <div class="grid">${tiles}</div>
+</body>
+</html>
