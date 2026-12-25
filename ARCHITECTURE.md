@@ -235,6 +235,26 @@ something (reposition the legend, move the colorbar), not just redundantly re-ap
 each time, has been the same: replace the existing injected element instead of skipping. If you
 add a chart_method with an "already applied?" guard, make sure it replaces rather than skips.
 
+**The layout model.** The title, subtitle, axis labels, size, margin, padding, frame, fonts,
+hidden axes, tick angles, background, caption and watermark methods do not branch on the output
+shape themselves any more. Each one fills a typed `ChartLayout`
+(`services/plot/chart_input/layout/`) and renders it with `Chart::configure`:
+
+| Piece | Role |
+|---|---|
+| `ChartLayout` | the typed configuration: `title`, `x_label`, `size: Size`, `title_style`, `font`, `axes`, `notes`, ... |
+| `Surface` | one renderer per output shape; its default methods are the CSS/JS every shape shares |
+| `SurfaceEntry(rank, &surface)` | `inventory::submit!` registration, so `detect(html)` picks the first surface that claims the page |
+| `Scene`, `Joint`, `Flat` | the 3D canvas (`.c3w`), the joint grid (`.sp-joint-grid`), every SVG chart, 2D maps included |
+| `LAYOUT_METHODS` | which chart method sets which field |
+
+The method registration is unchanged, so every binding reaches the model through the same
+dispatcher. The build-time kwargs `despine`, `watermark`, `caption` and `subtitle` render through
+it too. A new output shape is one `Surface` impl and one `inventory::submit!` line; a new layout
+field is one field, one builder method, one step in `STEPS` and one default `Surface` method.
+`layout/golden.json` records the edit every layout method makes on twelve sample charts, and the
+census below compares whole outputs, so a refactor of a surface proves it kept every byte.
+
 **Which methods edit the text.** [docs/architecture/chart-methods.md](docs/architecture/chart-methods.md)
 lists every chart method with the way it edits each output shape: injected CSS, injected JS, the
 3D runtime hook, or a search and rewrite of the markup. The census test in
