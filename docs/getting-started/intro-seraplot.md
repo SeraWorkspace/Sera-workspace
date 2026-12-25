@@ -297,7 +297,6 @@ SeraPlot returns about 35 KB of interactive HTML, built in memory.
 - **[Chart Methods](chart-methods.md)** — all universal Chart methods
 - **[2D Charts](../charts/2d/index.md)** — 47 chart families
 - **[3D Charts](../charts/3d/index.md)** — 55 interactive 3D charts
-- **[Machine Learning](../ml/dbscan.md)** — DBSCAN up to 600x faster than scikit-learn
 
 </div>
 
@@ -565,6 +564,5 @@ SeraPlot retourne environ 35 Ko de HTML interactif, construit en mémoire.
 - **[Méthodes des graphiques](chart-methods.md)** — toutes les méthodes universelles Chart
 - **[Graphiques 2D](../charts/2d/index.md)** — 47 familles
 - **[Graphiques 3D](../charts/3d/index.md)** — 55 graphiques 3D interactifs
-- **[Machine Learning](../ml/dbscan.md)** — DBSCAN jusqu'à 600× plus rapide que scikit-learn
 
 </div>
