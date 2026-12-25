@@ -41,8 +41,8 @@ SeraPlot ships as a compiled Rust extension (`.pyd` / `.so`) bundled in the whee
 </div>
 
 <div id="sp-inst-en-conda" class="sp-inst-pane">
-<p class="sp-inst-desc">Install from the conda-forge channel, or declare it in your environment file:</p>
-<pre><code class="language-bash">conda install -c conda-forge seraplot</code></pre>
+<p class="sp-inst-desc">SeraPlot is not on conda-forge yet. Inside an activated conda environment, install it with pip:</p>
+<pre><code class="language-bash">pip install seraplot</code></pre>
 <p class="sp-inst-desc" style="margin-top:12px">Or add to <code>environment.yml</code>:</p>
 <pre><code class="language-yaml">dependencies:
   - pip:
@@ -141,8 +141,8 @@ SeraPlot se distribue sous forme d'extension Rust compilée (`.pyd` / `.so`) inc
 </div>
 
 <div id="sp-inst-fr-conda" class="sp-inst-pane">
-<p class="sp-inst-desc">Installez depuis le canal conda-forge, ou déclarez-le dans votre fichier d'environnement :</p>
-<pre><code class="language-bash">conda install -c conda-forge seraplot</code></pre>
+<p class="sp-inst-desc">SeraPlot n'est pas encore sur conda-forge. Dans un environnement conda activé, installez-le avec pip :</p>
+<pre><code class="language-bash">pip install seraplot</code></pre>
 <p class="sp-inst-desc" style="margin-top:12px">Ou ajoutez dans <code>environment.yml</code> :</p>
 <pre><code class="language-yaml">dependencies:
   - pip:
