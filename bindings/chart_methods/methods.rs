@@ -182,7 +182,7 @@ impl Chart {
         fr = "Affiche les lignes de grille horizontales et verticales en arrière-plan du graphique."
     )]
     pub fn show_grid(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, "<style>.sp-gl{display:block!important;opacity:1!important}</style></head>"))
+        self.propagate(crate::html::hover::inject_before_head(&self.html, &shown_grid_css()))
     }
 
     #[sera_doc(
@@ -516,8 +516,9 @@ impl Chart {
         fr = "Affiche la grille en pointillés légers, réduisant le poids visuel (principe data-ink de Tufte)."
     )]
     pub fn sparse_grid(&self) -> Chart {
-        let style = "<style>line.sp-gl{display:block!important;opacity:1!important;stroke-dasharray:4 4!important;stroke-opacity:.4!important}</style></head>";
-        self.propagate(crate::html::hover::inject_before_head(&self.html, style))
+        let style = format!("<style>{SP_GRID_INK_CSS}{SPARSE_GRID_CSS}</style></head>");
+
+        self.propagate(crate::html::hover::inject_before_head(&self.html, &style))
     }
 
     #[sera_doc(
@@ -528,7 +529,7 @@ impl Chart {
         fr = "Affiche uniquement les lignes de grille verticales, masquant les horizontales."
     )]
     pub fn grid_y(&self) -> Chart {
-        let mut html = crate::html::hover::inject_before_head(&self.html, "<style>.sp-gl{display:block!important;opacity:1!important}</style></head>");
+        let mut html = crate::html::hover::inject_before_head(&self.html, &shown_grid_css());
         html = crate::html::hover::inject_before_body(&html, &format!("<script>{}</script></body>", SP_GRID_X_ONLY_JS));
         self.propagate(html)
     }
@@ -541,7 +542,7 @@ impl Chart {
         fr = "Affiche uniquement les lignes de grille horizontales, masquant les verticales."
     )]
     pub fn grid_x(&self) -> Chart {
-        let mut html = crate::html::hover::inject_before_head(&self.html, "<style>.sp-gl{display:block!important;opacity:1!important}</style></head>");
+        let mut html = crate::html::hover::inject_before_head(&self.html, &shown_grid_css());
         html = crate::html::hover::inject_before_body(&html, &format!("<script>{}</script></body>", SP_GRID_Y_ONLY_JS));
         self.propagate(html)
     }
@@ -793,7 +794,9 @@ impl Chart {
         fr = "Transforme un graphique à barres verticales en graphique à barres horizontales en recalculant les positions. Sur tout autre graphique composé de rectangles positionnés avec un data-idx (icicle, disposition type treemap...), transpose la géométrie x/y de chaque rectangle."
     )]
     pub fn flip(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_FLIP_JS)))
+        let flip = format!("<script>{SP_FLIP_JS};{SP_FLIP_ANY_JS}</script></body>");
+
+        self.propagate(crate::html::hover::inject_before_body(&self.html, &flip))
     }
 
     #[sera_doc(

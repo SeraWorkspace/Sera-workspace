@@ -61,7 +61,6 @@ RULES = PageRules()
 SITEMAP_PRIORITY = (
     ("index.html", "1.0"),
     ("introduction.html", "1.0"),
-    ("compare/", "0.9"),
     ("getting-started/", "0.9"),
     ("showcase.html", "0.9"),
     ("tooling/", "0.8"),
@@ -96,11 +95,6 @@ SHARE_IMAGES = (
         prefix="charts/",
         path="media/share/2d-charts.png",
         alt="2D charts made with SeraPlot",
-    ),
-    ShareImage(
-        prefix="compare/",
-        path="media/share/compare.png",
-        alt="SeraPlot compared with Plotly and Matplotlib",
     ),
     ShareImage(
         prefix="config/",
@@ -190,12 +184,6 @@ TITLE_OVERRIDES = {
     "tooling/desktop.html": "Sera Desktop: a data studio built on SeraPlot",
     "about/faq.html": "SeraPlot FAQ and troubleshooting",
     "about/support.html": "Support and contact — SeraPlot",
-    "compare/why-seraplot.html": (
-        "Why SeraPlot: speed, file size, offline and multi-language charts"
-    ),
-    "compare/plotly.html": "SeraPlot vs Plotly: benchmarks, file size and features",
-    "compare/matplotlib.html": "SeraPlot vs Matplotlib: interactive HTML vs static images",
-    "compare/altair-bokeh.html": "SeraPlot vs Altair and Bokeh: how they differ",
 }
 
 TEXTS = {
@@ -273,7 +261,6 @@ RELATED_LIMIT = 6
 
 RELATED_PAGES = {
     "getting-started/chart-methods.html": "methods",
-    "compare/why-seraplot.html": "why",
 }
 
 LABELS = {
@@ -282,7 +269,6 @@ LABELS = {
         "twin3d": "3D version",
         "twin2d": "2D version",
         "methods": "Chart methods",
-        "why": "Why SeraPlot",
         "caption": (
             "Static render of the default variant. "
             "Interactive previews of every variant are further down the page."
@@ -301,7 +287,6 @@ LABELS = {
         "twin3d": "Version 3D",
         "twin2d": "Version 2D",
         "methods": "Méthodes de graphique",
-        "why": "Pourquoi SeraPlot",
         "caption": (
             "Rendu statique de la variante par défaut. "
             "Les aperçus interactifs de chaque variante sont plus bas dans la page."
