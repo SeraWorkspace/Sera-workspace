@@ -22,6 +22,7 @@ impl Verdict {
 #[serde(rename_all = "snake_case")]
 pub enum Gauge {
     AtMost(f64, f64),
+    Advisory(f64),
     Holds(Verdict),
 }
 
@@ -31,6 +32,8 @@ impl Gauge {
             Gauge::AtMost(pass, _) if value <= pass => Verdict::Pass,
             Gauge::AtMost(_, warn) if value <= warn => Verdict::Warn,
             Gauge::AtMost(..) => Verdict::Fail,
+            Gauge::Advisory(pass) if value <= pass => Verdict::Pass,
+            Gauge::Advisory(_) => Verdict::Warn,
             Gauge::Holds(_) if value >= 1.0 => Verdict::Pass,
             Gauge::Holds(otherwise) => otherwise,
         }
@@ -39,6 +42,7 @@ impl Gauge {
     pub fn describe(self) -> String {
         match self {
             Gauge::AtMost(pass, warn) => format!("pass <= {pass}, warn <= {warn}, fail above"),
+            Gauge::Advisory(pass) => format!("pass <= {pass}, warn above, never fails"),
             Gauge::Holds(Verdict::Fail) => "must hold, fail otherwise".to_string(),
             Gauge::Holds(_) => "should hold, warn otherwise".to_string(),
         }
@@ -166,3 +170,43 @@ claim!("variant.by_name", "bool", Gauge::Holds(Verdict::Warn),
 claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
     "chart-specific kwargs contracts registered in core/audit/contracts.rs",
     "core/audit/contracts.rs");
+
+const MEMORY: &str = "ARCHITECTURE.md#memory-breakdown";
+
+claim!("temp_ratio.demo", "x", Gauge::Advisory(16.0),
+    "a demo chart allocates and releases at most a few times the size of its output",
+    MEMORY);
+claim!("residue_kb.demo", "KB", Gauge::AtMost(4.0, 64.0),
+    "a call keeps no heap beyond the chart it returns",
+    MEMORY);
+claim!("serde_ratio.demo", "x", Gauge::AtMost(2.0, 16.0),
+    "JSON in and out of a demo chart costs at most a couple of copies of its output",
+    MEMORY);
+claim!("emit_ratio.demo", "x", Gauge::AtMost(6.0, 12.0),
+    "the page shell and post-processing passes stay within a few copies of the output",
+    MEMORY);
+claim!("binding_ratio.demo", "x", Gauge::AtMost(1.1, 2.0),
+    "crossing the binding boundary costs at most one copy of the output",
+    MEMORY);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn advisory_budgets_warn_above_their_target_but_never_fail() {
+        let gauge = Gauge::Advisory(16.0);
+
+        assert_eq!(gauge.judge(3.0), Verdict::Pass);
+        assert_eq!(gauge.judge(1e9), Verdict::Warn);
+    }
+
+    #[test]
+    fn every_memory_category_has_a_registered_budget() {
+        let ids = ["temp_ratio.demo", "residue_kb.demo", "serde_ratio.demo", "emit_ratio.demo"];
+
+        for id in ids.into_iter().chain(["binding_ratio.demo"]) {
+            assert_eq!(metric(id).source, "ARCHITECTURE.md#memory-breakdown");
+        }
+    }
+}
