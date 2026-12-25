@@ -59,6 +59,7 @@ impl HoverSlot {
     }
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub fn slots_to_json(slots: &[HoverSlot]) -> String {
     let mut buf = Vec::with_capacity(slots.len() * 128 + 4);
     buf.push(b'[');
@@ -756,6 +757,7 @@ function spRescale(){
 var _dpe=svg.querySelectorAll('[data-idx]');var _dst=Math.min(18,650/Math.max(_dpe.length,1));_dpe.forEach(function(el,i){el.style.animationDelay=(i*_dst)+'ms';});
 })();</script>"#;
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     let id = html_id();
 
@@ -884,6 +886,7 @@ fn push_pid(buf: &mut Vec<u8>, id: u64) {
     push_u64(buf, id);
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
     const TPL: &[u8] =
         concat!("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>",).as_bytes();
@@ -964,6 +967,7 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
     buf.extend_from_slice(TPL3);
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     const SUFF1: &[u8] =
         b"<div class=\"sp-sel-ov\" style=\"display:none\"></div><div class=\"sp-cpanel\"></div>";
