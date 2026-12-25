@@ -235,6 +235,12 @@ something (reposition the legend, move the colorbar), not just redundantly re-ap
 each time, has been the same: replace the existing injected element instead of skipping. If you
 add a chart_method with an "already applied?" guard, make sure it replaces rather than skips.
 
+**Which methods edit the text.** [docs/architecture/chart-methods.md](docs/architecture/chart-methods.md)
+lists every chart method with the way it edits each output shape: injected CSS, injected JS, the
+3D runtime hook, or a search and rewrite of the markup. The census test in
+`bindings/chart_methods/census.rs` measures it on twelve sample charts and can compare two runs
+byte for byte, so check it before and after you change a method.
+
 ## 7. Build & test
 
 ```bash

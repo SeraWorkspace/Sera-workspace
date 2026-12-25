@@ -304,7 +304,7 @@ pub fn apply_opts(html: String, bg: Option<&str>, show_x: bool, show_y: bool) ->
 }
 
 #[inline]
-fn html_unescape_attr(s: &str) -> String {
+pub(crate) fn html_unescape_attr(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(amp) = rest.find('&') {
@@ -330,7 +330,7 @@ fn html_unescape_attr(s: &str) -> String {
     out
 }
 
-fn html_escape_attr(s: &str) -> String {
+pub(crate) fn html_escape_attr(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
