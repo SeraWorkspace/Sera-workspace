@@ -1105,7 +1105,7 @@ mod three_d_text_tests {
 
     #[test]
     fn palette_on_a_3d_chart_routes_through_the_sp3dcfg_hook() {
-        let out = apply_palette(fixture_3d_html(), &[0xFF0000, 0x00AA00]);
+        let out = super::apply_palette(fixture_3d_html(), &[0xFF0000, 0x00AA00]);
 
         assert!(out.contains("__sp3dCfg_c3d0"));
         assert!(out.contains("{\"palette\":[\"#ff0000\",\"#00aa00\"]}"));
