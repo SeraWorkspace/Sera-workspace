@@ -1,0 +1,81 @@
+#sp-tip {
+  visibility: hidden !important;
+}
+
+.sp-utip {
+  position: absolute;
+  z-index: 999999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  min-width: 190px;
+  max-width: 340px;
+  overflow: hidden;
+}
+
+:where(.sp-utip) {
+  background: #0b0e18;
+  color: #f1f5f9;
+  border-radius: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.sp-utip.sp-vis {
+  opacity: 1;
+}
+
+.sp-utip .sp-uhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px 6px;
+  font-size: 12px;
+}
+
+.sp-utip .sp-body {
+  padding: 6px 12px 8px;
+}
+
+.sp-utip .sp-row {
+  padding: 2px 0;
+}
+
+.sp-utip .sp-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-ukey {
+  flex: none;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.sp-utip .sp-val,
+.sp-utot {
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-utot {
+  font-weight: 600;
+}
+
+:where(.sp-utip .sp-note) {
+  padding: 0 0 4px 16px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #94a3b8;
+}
+
+:where(.sp-uline) {
+  stroke: #94a3b8;
+}
+
+.sp-uhit {
+  cursor: crosshair;
+  outline: none;
+}

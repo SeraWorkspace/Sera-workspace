@@ -259,6 +259,16 @@ fn request(json: &str) -> serde_json::Result<serde_json::Value> {
 
 #[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
 pub fn invoke(entry: &FnEntry, json: &str) -> String {
+    let html = invoke_entry(entry, json);
+
+    if entry.input == InputKind::Json && entry.output == OutputKind::Html {
+        return crate::plot::skin::apply_active(html);
+    }
+
+    html
+}
+
+fn invoke_entry(entry: &FnEntry, json: &str) -> String {
     let parsed: serde_json::Value = match request(json) {
         Ok(v) => v,
         Err(_) => return (entry.invoke)(json),

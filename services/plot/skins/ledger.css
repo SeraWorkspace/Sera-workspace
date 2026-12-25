@@ -1,0 +1,109 @@
+[id^="spp"],
+.chart-container,
+.c3w {
+  border-radius: 8px !important;
+  box-shadow: 0 0 0 1px rgba(11, 11, 11, 0.1) !important;
+}
+
+.sp-bg {
+  fill: #ffffff;
+}
+
+svg text {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.sp-ttl {
+  fill: #191919;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.sp-subtitle,
+.sp-xl,
+.sp-yl {
+  fill: #666666;
+}
+
+.sp-xt,
+.sp-yt {
+  fill: #666666;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-ax-x,
+.sp-ax-y {
+  stroke: #c2c2c2;
+  stroke-width: 1px;
+}
+
+:root .sp-gl.sp-gl.sp-gl {
+  stroke: #e7e7e7 !important;
+  stroke-width: 1px !important;
+  stroke-opacity: 1 !important;
+  stroke-dasharray: none !important;
+}
+
+g[data-legend] text {
+  fill: #3d3d3d;
+}
+
+#sp-tip,
+.sp-utip {
+  background: #ffffff;
+  color: #191919;
+  border-radius: 6px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(11, 11, 11, 0.12), 0 0 0 1px rgba(11, 11, 11, 0.1);
+}
+
+#sp-tip .sp-head,
+.sp-utip .sp-head {
+  color: #191919;
+  font-size: 12px;
+  border-bottom-color: #ececec;
+}
+
+#sp-tip .sp-subtitle,
+#sp-tip .sp-key,
+.sp-utip .sp-key,
+.sp-utip .sp-note {
+  color: #666666;
+}
+
+#sp-tip .sp-val,
+.sp-utip .sp-val {
+  color: #191919;
+}
+
+#sp-tip .sp-row,
+.sp-utip .sp-row {
+  border-bottom-color: #f2f2f2;
+}
+
+#sp-tip .sp-nav,
+#sp-tip .sp-html,
+#sp-tip img,
+#sp-tip video {
+  border-top-color: #ececec;
+}
+
+#sp-tip .sp-nav-btn {
+  background: #f2f2f2;
+  color: #191919;
+}
+
+#sp-tip .sp-nav-ctr {
+  color: #666666;
+}
+
+.sp-cpanel {
+  background: #ffffff;
+  color: #191919;
+  box-shadow: 0 2px 8px rgba(11, 11, 11, 0.12), 0 0 0 1px rgba(11, 11, 11, 0.1);
+}
+
+.sp-uline {
+  stroke: #9e9e9e;
+}
