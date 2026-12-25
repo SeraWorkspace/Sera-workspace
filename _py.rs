@@ -23,6 +23,8 @@ fn write_json_str(buf: &mut String, s: &str) {
 }
 
 fn write_f64_array(buf: &mut String, key: &str, nums: &[f64]) {
+    use std::fmt::Write;
+
     buf.push(',');
     write_json_str(buf, key);
     buf.push(':');
@@ -32,12 +34,143 @@ fn write_f64_array(buf: &mut String, key: &str, nums: &[f64]) {
             buf.push(',');
         }
         if f.is_finite() {
-            buf.push_str(&f.to_string());
+            let _ = write!(buf, "{f}");
         } else {
             buf.push('0');
         }
     }
     buf.push(']');
+}
+
+enum LabelColumn {
+    Text(Vec<String>),
+    Numeric(Vec<f64>),
+}
+
+impl LabelColumn {
+    fn extract(labels: &Bound<'_, PyAny>) -> Option<Self> {
+        if let Ok(text) = labels.extract::<Vec<String>>() {
+            return Some(LabelColumn::Text(text));
+        }
+
+        labels.extract::<Vec<f64>>().ok().map(LabelColumn::Numeric)
+    }
+
+    fn write(&self, buf: &mut String) {
+        use std::fmt::Write;
+
+        buf.push(',');
+        write_json_str(buf, "labels");
+        buf.push(':');
+        buf.push('[');
+
+        match self {
+            LabelColumn::Text(items) => {
+                for (i, s) in items.iter().enumerate() {
+                    if i > 0 {
+                        buf.push(',');
+                    }
+                    write_json_str(buf, s);
+                }
+            }
+            LabelColumn::Numeric(items) => {
+                for (i, f) in items.iter().enumerate() {
+                    if i > 0 {
+                        buf.push(',');
+                    }
+                    let _ = write!(buf, "\"{}\"", NumLabel(*f));
+                }
+            }
+        }
+
+        buf.push(']');
+    }
+}
+
+struct NumLabel(f64);
+
+impl std::fmt::Display for NumLabel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.0.fract() == 0.0 && self.0.abs() < 1e15 {
+            write!(f, "{}", self.0 as i64)
+        } else {
+            write!(f, "{}", self.0)
+        }
+    }
+}
+
+pub struct PyPayload {
+    title: String,
+    values: Option<Vec<f64>>,
+    labels: Option<LabelColumn>,
+    tail: String,
+}
+
+impl PyPayload {
+    pub fn capture(
+        title: &str,
+        labels: Option<&Bound<'_, PyAny>>,
+        values: Option<&Bound<'_, PyAny>>,
+        theme: Option<&str>,
+        kwargs: Option<&Bound<'_, PyDict>>,
+    ) -> Self {
+        let mut tail = String::with_capacity(128);
+
+        if let Some(t) = theme {
+            tail.push(',');
+            write_json_str(&mut tail, "theme");
+            tail.push(':');
+            write_json_str(&mut tail, t);
+        }
+
+        if let Some(kw) = kwargs {
+            for (k, v) in kw.iter() {
+                if let Ok(key) = k.extract::<String>() {
+                    tail.push(',');
+                    write_json_str(&mut tail, &key);
+                    tail.push(':');
+                    tail.push_str(&py_any_to_json(&v).to_string());
+                }
+            }
+        }
+
+        tail.push('}');
+
+        PyPayload {
+            title: title.to_string(),
+            values: values.and_then(|v| v.extract::<Vec<f64>>().ok()),
+            labels: labels.and_then(LabelColumn::extract),
+            tail,
+        }
+    }
+
+    pub fn head(&self) -> String {
+        self.render(false)
+    }
+
+    pub fn json(&self) -> String {
+        self.render(true)
+    }
+
+    fn render(&self, with_columns: bool) -> String {
+        let mut buf = String::with_capacity(256 + self.tail.len());
+        buf.push('{');
+        write_json_str(&mut buf, "title");
+        buf.push(':');
+        write_json_str(&mut buf, &self.title);
+
+        if with_columns {
+            if let Some(nums) = &self.values {
+                write_f64_array(&mut buf, "values", nums);
+            }
+            if let Some(labels) = &self.labels {
+                labels.write(&mut buf);
+            }
+        }
+
+        buf.push_str(&self.tail);
+        buf
+    }
 }
 
 pub fn python_py_args_to_json(
@@ -47,66 +180,7 @@ pub fn python_py_args_to_json(
     theme: Option<&str>,
     kwargs: Option<&Bound<'_, PyDict>>,
 ) -> String {
-    let mut buf = String::with_capacity(256);
-    buf.push('{');
-    write_json_str(&mut buf, "title");
-    buf.push(':');
-    write_json_str(&mut buf, title);
-
-    if let Some(v) = values {
-        if let Ok(nums) = v.extract::<Vec<f64>>() {
-            write_f64_array(&mut buf, "values", &nums);
-        }
-    }
-
-    if let Some(l) = labels {
-        if let Ok(v) = l.extract::<Vec<String>>() {
-            buf.push(',');
-            write_json_str(&mut buf, "labels");
-            buf.push(':');
-            buf.push('[');
-            for (i, s) in v.iter().enumerate() {
-                if i > 0 {
-                    buf.push(',');
-                }
-                write_json_str(&mut buf, s);
-            }
-            buf.push(']');
-        } else if let Ok(v) = l.extract::<Vec<f64>>() {
-            buf.push(',');
-            write_json_str(&mut buf, "labels");
-            buf.push(':');
-            buf.push('[');
-            for (i, f) in v.iter().enumerate() {
-                if i > 0 {
-                    buf.push(',');
-                }
-                write_json_str(&mut buf, &format_num_label(*f));
-            }
-            buf.push(']');
-        }
-    }
-
-    if let Some(t) = theme {
-        buf.push(',');
-        write_json_str(&mut buf, "theme");
-        buf.push(':');
-        write_json_str(&mut buf, t);
-    }
-
-    if let Some(kw) = kwargs {
-        for (k, v) in kw.iter() {
-            if let Ok(key) = k.extract::<String>() {
-                buf.push(',');
-                write_json_str(&mut buf, &key);
-                buf.push(':');
-                buf.push_str(&py_any_to_json(&v).to_string());
-            }
-        }
-    }
-
-    buf.push('}');
-    buf
+    PyPayload::capture(title, labels, values, theme, kwargs).json()
 }
 
 pub fn python_chart_from_html(html: String, doc: &'static str) -> crate::Chart {
@@ -114,15 +188,6 @@ pub fn python_chart_from_html(html: String, doc: &'static str) -> crate::Chart {
         crate::Chart::new(html)
     } else {
         crate::Chart::new_doc(html, doc)
-    }
-}
-
-#[inline]
-fn format_num_label(f: f64) -> String {
-    if f.fract() == 0.0 && f.abs() < 1e15 {
-        (f as i64).to_string()
-    } else {
-        f.to_string()
     }
 }
 
@@ -136,16 +201,26 @@ fn py_any_to_json(v: &Bound<'_, PyAny>) -> serde_json::Value {
         }
         return serde_json::Value::Object(map);
     }
-    let candidates = [
-        v.extract::<bool>().ok().map(serde_json::Value::Bool),
-        v.extract::<i64>().ok().map(|i| serde_json::json!(i)),
-        v.extract::<f64>().ok().map(|f| serde_json::json!(f)),
-        v.extract::<String>().ok().map(serde_json::Value::String),
-        v.extract::<Vec<Bound<'_, PyAny>>>()
-            .ok()
-            .map(|items| serde_json::Value::Array(items.iter().map(py_any_to_json).collect())),
-    ];
-    candidates.into_iter().flatten().next().unwrap_or(serde_json::Value::Null)
+    use pyo3::types::{PyFloat, PyString};
+
+    if v.is_exact_instance_of::<PyFloat>() {
+        return v.extract::<f64>().map(serde_json::Value::from).unwrap_or_default();
+    }
+
+    if v.is_exact_instance_of::<PyString>() {
+        return v.extract::<String>().map(serde_json::Value::String).unwrap_or_default();
+    }
+
+    v.extract::<bool>()
+        .map(serde_json::Value::Bool)
+        .or_else(|_| v.extract::<i64>().map(|i| serde_json::json!(i)))
+        .or_else(|_| v.extract::<f64>().map(|f| serde_json::json!(f)))
+        .or_else(|_| v.extract::<String>().map(serde_json::Value::String))
+        .or_else(|_| {
+            v.extract::<Vec<Bound<'_, PyAny>>>()
+                .map(|items| serde_json::Value::Array(items.iter().map(py_any_to_json).collect()))
+        })
+        .unwrap_or(serde_json::Value::Null)
 }
 
 #[pyfunction]
@@ -253,16 +328,21 @@ fn _sera_call_fast(
             variant: &variant,
         };
         let (html, hid) = (entry.render)(title, x.as_slice(), y.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = PyPayload::capture(title, labels, values, theme, kwargs);
+        let head = payload.head();
         #[cfg(feature = "sera-pulse")]
         {
             let meta = crate::plot::push_registry::PushMeta::from_xy(x.as_slice(), y.as_slice(), opts.width, opts.height);
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register_deferred(
+                hid,
+                entry.name,
+                move || payload.json(),
+            );
         }
         #[cfg(not(feature = "sera-pulse"))]
         let _ = hid;
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &head));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::LabeledChartEntry>() {
@@ -309,17 +389,22 @@ fn _sera_call_fast(
             variant: &variant,
         };
         let (html, hid) = (entry.render)(title, &lbls, v.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = PyPayload::capture(title, labels, values, theme, kwargs);
+        let head = payload.head();
         #[cfg(feature = "sera-pulse")]
         {
             let axis_px = if opts.cols > 0 { 1000 } else { crate::plot::default::bar::bar_plot_h(opts.height) };
             let meta = crate::plot::push_registry::PushMeta::from_values(v.as_slice(), axis_px);
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register_deferred(
+                hid,
+                entry.name,
+                move || payload.json(),
+            );
         }
         #[cfg(not(feature = "sera-pulse"))]
         let _ = hid;
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &head));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::OhlcChartEntry>() {
@@ -356,7 +441,8 @@ fn _sera_call_fast(
             variant: "",
         };
         let (html, hid) = (entry.render)(title, &lbls, open.as_slice(), high.as_slice(), low.as_slice(), close.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = PyPayload::capture(title, labels, values, theme, kwargs);
+        let head = payload.head();
         #[cfg(feature = "sera-pulse")]
         {
             let plot_h = (opts.height - 36 - 48).max(10);
@@ -365,11 +451,15 @@ fn _sera_call_fast(
                 plot_h,
             );
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register_deferred(
+                hid,
+                entry.name,
+                move || payload.json(),
+            );
         }
         #[cfg(not(feature = "sera-pulse"))]
         let _ = hid;
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &head));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::HierarchyChartEntry>() {
@@ -411,7 +501,8 @@ fn _sera_call_fast(
             variant: "",
         };
         let (html, hid, min_val, range_val) = (entry.render)(title, &lbls, &parents, v.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = PyPayload::capture(title, labels, values, theme, kwargs);
+        let head = payload.head();
         #[cfg(feature = "sera-pulse")]
         {
             let meta = crate::plot::push_registry::PushMeta::Scalar(crate::plot::push_registry::ScalarMeta {
@@ -420,7 +511,11 @@ fn _sera_call_fast(
                 axis_px: 1000,
             });
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register_deferred(
+                hid,
+                entry.name,
+                move || payload.json(),
+            );
         }
         #[cfg(not(feature = "sera-pulse"))]
         {
@@ -428,7 +523,7 @@ fn _sera_call_fast(
             let _ = min_val;
             let _ = range_val;
         }
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &head));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::SeriesChartEntry>() {
