@@ -68,7 +68,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
             let t = dist / max_ring;
             let opacity = 0.85 - t * 0.55;
             svg.push_str(&format!(
-                "<path d=\"{d}\" fill=\"rgb({red},{green},{blue})\" fill-opacity=\"{:.3}\" stroke=\"rgb({red},{green},{blue})\" stroke-width=\"1.1\" stroke-opacity=\"0.9\" data-index=\"{hub}\" data-ring=\"{ring_idx}\"/>",
+                "<path d=\"{d}\" fill=\"#{red:02x}{green:02x}{blue:02x}\" fill-opacity=\"{:.3}\" stroke=\"#{red:02x}{green:02x}{blue:02x}\" stroke-width=\"1.1\" stroke-opacity=\"0.9\" data-idx=\"{hub}\" data-ring=\"{ring_idx}\"/>",
                 (opacity * 0.14).max(0.02),
             ));
         }
@@ -79,7 +79,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         let px = nx as f64 * cfg.width as f64;
         let py = ny as f64 * cfg.height as f64;
         svg.push_str(&format!(
-            "<circle cx=\"{px:.1}\" cy=\"{py:.1}\" r=\"4\" fill=\"rgb({red},{green},{blue})\" stroke=\"#0b0e18\" stroke-width=\"1.4\"/>"
+            "<circle cx=\"{px:.1}\" cy=\"{py:.1}\" r=\"4\" fill=\"#{red:02x}{green:02x}{blue:02x}\" stroke=\"#0b0e18\" stroke-width=\"1.4\"/>"
         ));
         if let Some(label) = cfg.labels.get(hub) {
             svg.push_str(&format!(
