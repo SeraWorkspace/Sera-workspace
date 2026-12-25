@@ -2,6 +2,8 @@ mod annotate;
 mod html;
 mod layout;
 mod parse;
+#[cfg(feature = "audit")]
+mod settings;
 mod types;
 
 pub use annotate::apply_annotations;
