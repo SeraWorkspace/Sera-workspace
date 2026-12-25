@@ -1256,9 +1256,22 @@ fn collect_series_colors(html: &str) -> Vec<(usize, String)> {
     collect_untagged_fill_colors(html)
 }
 
+pub(crate) fn palette_3d_cfg(colors: &[u32]) -> String {
+    let hex: Vec<String> = colors
+        .iter()
+        .map(|c| format!("\"#{:06x}\"", c & 0xFFFFFF))
+        .collect();
+
+    format!("{{\"palette\":[{}]}}", hex.join(","))
+}
+
 pub(crate) fn apply_palette(html: String, colors: &[u32]) -> String {
     if colors.is_empty() || html.contains("data-sp-scale=\"seq\"") {
         return html;
+    }
+
+    if html.contains("class=\"c3w\"") {
+        return apply_3d_cfg(html, &palette_3d_cfg(colors));
     }
     let pairs = collect_series_colors(&html);
     let mut out = html;
@@ -1386,6 +1399,14 @@ mod three_d_text_tests {
 
     fn fixture_3d_html() -> String {
         "<!DOCTYPE html><html><head></head><body><div id=\"c3d0\" class=\"c3w\"><canvas id=\"c3d0c\"></canvas></div><script>(function(){var ttl='Basic demo';window['__sp3dCfg_c3d0']=function(opts){};})();</script></body></html>".to_string()
+    }
+
+    #[test]
+    fn palette_on_a_3d_chart_routes_through_the_sp3dcfg_hook() {
+        let out = apply_palette(fixture_3d_html(), &[0xFF0000, 0x00AA00]);
+
+        assert!(out.contains("__sp3dCfg_c3d0"));
+        assert!(out.contains("{\"palette\":[\"#ff0000\",\"#00aa00\"]}"));
     }
 
     #[test]
