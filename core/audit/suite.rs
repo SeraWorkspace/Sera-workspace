@@ -133,6 +133,7 @@ pub enum Run {
     Family(fn(&Bench, &mut Tally)),
     Catalog(fn(&[Family], Depth, &mut Tally)),
     Pages(fn(&Bench, Emit)),
+    Outcomes(fn(&Family, &[&Outcome], &mut Tally)),
 }
 
 pub struct Browser {
@@ -164,7 +165,8 @@ fn jobs<'a>(plan: &Plan, families: &'a [Family]) -> Vec<Job<'a>> {
         .flat_map(|s| -> Vec<Job<'a>> {
             match s.run {
                 Run::Pages(_) if plan.browser.is_none() => Vec::new(),
-                Run::Family(_) | Run::Pages(_) => {
+                Run::Outcomes(_) if !plan.demos => Vec::new(),
+                Run::Family(_) | Run::Pages(_) | Run::Outcomes(_) => {
                     families.iter().map(|f| Job(s, &f.name, Some(f))).collect()
                 }
                 Run::Catalog(_) if plan.only.is_empty() => vec![Job(s, CATALOG, None)],
@@ -196,8 +198,24 @@ fn browse(plan: &Plan, exe: &Path, family: &str, browser: &Browser) -> Result<Ta
     ])
 }
 
-fn execute(plan: &Plan, job: &Job) -> Result<Tally, String> {
+fn reviewed(
+    review: fn(&Family, &[&Outcome], &mut Tally),
+    family: &Family,
+    outcomes: &[Outcome],
+) -> Tally {
+    let own: Vec<&Outcome> = outcomes.iter().filter(|o| o.family == family.name).collect();
+    let mut tally = Tally::default();
+
+    review(family, &own, &mut tally);
+    tally
+}
+
+fn execute(plan: &Plan, job: &Job, outcomes: &[Outcome]) -> Result<Tally, String> {
     let Job(suite, name, family) = job;
+
+    if let (Run::Outcomes(review), Some(family)) = (&suite.run, family) {
+        return Ok(reviewed(*review, family, outcomes));
+    }
 
     super::trace(name, "*", suite.id);
 
@@ -330,7 +348,7 @@ impl Results {
     }
 }
 
-pub fn run(plan: &Plan, families: &[Family]) -> Results {
+pub fn run(plan: &Plan, families: &[Family], outcomes: &[Outcome]) -> Results {
     let jobs = jobs(plan, families);
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, Result<Tally, String>)>> = Mutex::new(Vec::new());
@@ -344,7 +362,7 @@ pub fn run(plan: &Plan, families: &[Family]) -> Results {
                     break;
                 };
 
-                let result = execute(plan, job);
+                let result = execute(plan, job, outcomes);
 
                 if let Ok(mut done) = done.lock() {
                     done.push((at, result));
