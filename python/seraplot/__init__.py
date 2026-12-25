@@ -18,6 +18,7 @@ from .seraplot import (
     _sera_call_fast,
     _sera_list,
     _sera_aliases,
+    _plain_sequence,
     _alias_add,
     _alias_remove,
     _alias_reset,
@@ -192,6 +193,8 @@ def _json_ready(value):
     if isinstance(value, Chart):
         return value.html
     if isinstance(value, (list, tuple)):
+        if _plain_sequence(value):
+            return value if type(value) is list else list(value)
         return [_json_ready(v) for v in value]
     if isinstance(value, dict):
         return {k: _json_ready(v) for k, v in value.items()}
