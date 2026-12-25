@@ -462,6 +462,13 @@ fn _sera_call_fast(
         return Ok(html);
     }
 
+    if let Some(entry) = crate::bindings::fn_registry::find_columnar(&target) {
+        if let Some(columns) = py_columns(labels, values, entry.threshold) {
+            let head = python_py_args_to_json(title, None, None, theme, kwargs);
+            return Ok(crate::bindings::fn_registry::invoke_columnar(entry, &head, columns));
+        }
+    }
+
     match crate::bindings::fn_registry::find(&target) {
         Some(entry) => {
             let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
@@ -486,6 +493,25 @@ fn native_x_values<'py>(
     kwarg_num_source(kwargs, "x")
         .or_else(|| labels.and_then(extract_num_source))
         .unwrap_or_else(|| NumSource::Owned((0..len).map(|i| i as f64).collect()))
+}
+
+fn py_columns(
+    labels: Option<&Bound<'_, PyAny>>,
+    values: Option<&Bound<'_, PyAny>>,
+    threshold: usize,
+) -> Option<crate::bindings::fn_registry::Columns> {
+    let values = values?.extract::<Vec<f64>>().ok()?;
+    if values.len() <= threshold {
+        return None;
+    }
+
+    let labels = labels?.extract::<Vec<String>>().ok()?;
+    let values = values
+        .into_iter()
+        .map(|v| if v.is_finite() { v } else { 0.0 })
+        .collect();
+
+    Some(crate::bindings::fn_registry::Columns { labels, values })
 }
 
 #[pyfunction]
