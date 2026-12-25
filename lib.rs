@@ -860,6 +860,7 @@ impl Chart {
         } else {
             html
         };
+        let html = crate::plot::skin::apply_active(html);
         let html = inject_global_cfg(html);
         let chart = Self { html, doc_str: "" };
         #[cfg(feature = "python")]
@@ -1083,6 +1084,7 @@ pub fn reset_theme() {
     crate::plot::set_global_bg(None);
     crate::plot::set_global_pal(Vec::new());
     crate::plot::set_global_grid(false);
+    crate::plot::skin::deactivate();
 }
 
 #[sera_doc(
@@ -1101,6 +1103,7 @@ pub fn themes() -> Vec<String> {
         "notion",
         "minimal",
         "neon",
+        "ledger",
     ]
     .into_iter()
     .map(String::from)
@@ -1733,6 +1736,7 @@ pub fn reset_config() {
     crate::plot::utils::set_global_despine(false);
     crate::plot::utils::set_global_watermark(None);
     crate::plot::utils::set_global_shadow(None);
+    crate::plot::skin::deactivate();
 }
 
 #[cfg(test)]
@@ -2035,6 +2039,15 @@ const THEME_NEON: ThemePreset = ThemePreset {
 };
 
 #[cfg(any(feature = "python", feature = "ffi"))]
+const THEME_LEDGER: ThemePreset = ThemePreset {
+    bg: Some("#ffffff"),
+    palette: &[
+        0x257DE0, 0xF47230, 0x00B894, 0xF2A600, 0xEE7FAC, 0x008A17, 0x6A4CE2, 0xEC4647,
+    ],
+    gridlines: true,
+};
+
+#[cfg(any(feature = "python", feature = "ffi"))]
 fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
     match name {
         "dark" => Some(&THEME_DARK),
@@ -2044,6 +2057,7 @@ fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
         "notion" => Some(&THEME_NOTION),
         "minimal" => Some(&THEME_MINIMAL),
         "neon" => Some(&THEME_NEON),
+        "ledger" => Some(&THEME_LEDGER),
         _ => None,
     }
 }
@@ -2067,8 +2081,9 @@ fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
 pub fn theme(name: &str) -> PyResult<()> {
     let preset = resolve_theme(name).ok_or_else(|| {
         pyo3::exceptions::PyValueError::new_err(format!(
-            "Unknown theme '{}'. Available: dark, light, scientific, apple, notion, minimal, neon",
-            name
+            "Unknown theme '{}'. Available: {}",
+            name,
+            themes().join(", ")
         ))
     })?;
     if let Ok(mut bg) = GLOBAL_BACKGROUND.lock() {
@@ -2084,6 +2099,7 @@ pub fn theme(name: &str) -> PyResult<()> {
     crate::plot::set_global_bg(preset.bg.map(|value| value.to_string()));
     crate::plot::set_global_pal(preset.palette.to_vec());
     crate::plot::set_global_grid(preset.gridlines);
+    crate::plot::skin::activate(name);
     Ok(())
 }
 
