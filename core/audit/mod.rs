@@ -125,7 +125,6 @@ pub fn audit(plan: &Plan) -> report::Report {
     outcomes.extend(runner::contract_outcomes().into_iter().filter(|o| plan.only.is_empty() || plan.only.contains(&o.family)));
 
     let results = suite::run(plan, &families);
-    outcomes.extend(results.outcomes);
 
-    report::Report::new(families, outcomes, results.coverage, results.records)
+    report::Report::new(families, outcomes, results)
 }
