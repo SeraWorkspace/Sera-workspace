@@ -14,21 +14,29 @@ pub struct Setting {
     pub method: &'static str,
     pub args: &'static str,
     pub on: &'static [&'static str],
+    pub visual: bool,
 }
 
 inventory::collect!(Setting);
 
 macro_rules! setting {
     ($kwargs:literal => $method:literal, $args:literal) => {
-        $crate::core::audit::equivalence::setting!($kwargs => $method, $args, on = []);
+        $crate::core::audit::equivalence::setting!(@ $kwargs, $method, $args, [], false);
+    };
+    (visual $kwargs:literal => $method:literal, $args:literal) => {
+        $crate::core::audit::equivalence::setting!(@ $kwargs, $method, $args, [], true);
     };
     ($kwargs:literal => $method:literal, $args:literal, on = [$($on:literal),*]) => {
+        $crate::core::audit::equivalence::setting!(@ $kwargs, $method, $args, [$($on),*], false);
+    };
+    (@ $kwargs:literal, $method:literal, $args:literal, [$($on:literal),*], $visual:literal) => {
         inventory::submit! {
             $crate::core::audit::equivalence::Setting {
                 kwargs: $kwargs,
                 method: $method,
                 args: $args,
                 on: &[$($on),*],
+                visual: $visual,
             }
         }
     };
@@ -76,7 +84,7 @@ fn same(expected: &str, actual: &str) -> Result<(), String> {
     }
 }
 
-fn merged(demo: &str, extra: &str) -> Option<String> {
+pub(super) fn merged(demo: &str, extra: &str) -> Option<String> {
     let mut base: Map<String, Value> = serde_json::from_str(demo).ok()?;
     let extra: Map<String, Value> = serde_json::from_str(extra).ok()?;
 
@@ -165,7 +173,7 @@ fn equivalent(bench: &Bench, tally: &mut Tally) {
             trial.method(&variant.key, method, tally);
         }
 
-        for setting in inventory::iter::<Setting>().filter(|s| subject.fits(s.on)) {
+        for setting in inventory::iter::<Setting>().filter(|s| !s.visual && subject.fits(s.on)) {
             trial.setting(&variant.key, setting, tally);
         }
     }
