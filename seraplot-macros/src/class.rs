@@ -421,9 +421,11 @@ pub fn sera_impl_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
     let mut doc_submits: Vec<TS2> = Vec::new();
     let mut py_blocks: Vec<TS2> = Vec::new();
     let mut js_blocks: Vec<TS2> = Vec::new();
+    let mut audit_blocks: Vec<TS2> = Vec::new();
     for impl_item in &mut impl_block.items {
         if let syn::ImplItem::Fn(ref mut method) = impl_item {
             let method_name = method.sig.ident.to_string();
+            audit_blocks.push(crate::audit::take_method_case(&mut method.attrs, &method_name));
             if let Some(idx) = method
                 .attrs
                 .iter()
@@ -527,5 +529,6 @@ pub fn sera_impl_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
         #(#doc_submits)*
         #py_impl
         #js_impl
+        #(#audit_blocks)*
     })
 }
