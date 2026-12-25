@@ -781,6 +781,38 @@ pub fn push_f2(buf: &mut Vec<u8>, v: f64) {
     buf.push((frac % 10) as u8 + b'0');
 }
 
+pub fn push_f2_trim(buf: &mut Vec<u8>, v: f64) {
+    let start = buf.len();
+
+    push_f2(buf, v);
+
+    while buf.len() > start && buf.last() == Some(&b'0') {
+        buf.pop();
+    }
+
+    if buf.last() == Some(&b'.') {
+        buf.pop();
+    }
+
+    if &buf[start..] == b"-0" {
+        buf.remove(start);
+    }
+}
+
+pub fn push_value_label(buf: &mut Vec<u8>, v: f64) {
+    let thousands = v / 1000.0;
+
+    if v < 1000.0 {
+        push_f2_trim(buf, v);
+    } else if thousands >= 10.0 {
+        push_i(buf, thousands as i32);
+        push_b(buf, b"k");
+    } else {
+        push_f2_trim(buf, thousands);
+        push_b(buf, b"k");
+    }
+}
+
 fn itoa_i32(mut n: i32) -> String {
     if n == 0 {
         return "0".to_string();
@@ -1119,5 +1151,45 @@ mod truncate_tests {
     #[test]
     fn truncate_cuts_ascii_at_exact_byte_offset() {
         assert_eq!(truncate("abcdefgh", 3), "abc");
+    }
+}
+
+#[cfg(test)]
+mod value_label_tests {
+    use super::{push_f2_trim, push_value_label};
+
+    fn render(write: fn(&mut Vec<u8>, f64), v: f64) -> String {
+        let mut buf = Vec::new();
+
+        write(&mut buf, v);
+
+        String::from_utf8(buf).unwrap()
+    }
+
+    #[test]
+    fn whole_numbers_have_no_decimals() {
+        let cases = [(12.0, "12"), (0.0, "0"), (-4.0, "-4"), (-0.001, "0")];
+
+        for (value, expected) in cases {
+            assert_eq!(render(push_f2_trim, value), expected);
+        }
+    }
+
+    #[test]
+    fn fractions_keep_only_the_digits_they_need() {
+        let cases = [(7.5, "7.5"), (3.14159, "3.14"), (0.05, "0.05"), (2.999, "3")];
+
+        for (value, expected) in cases {
+            assert_eq!(render(push_f2_trim, value), expected);
+        }
+    }
+
+    #[test]
+    fn value_labels_shorten_thousands() {
+        let cases = [(950.0, "950"), (1500.0, "1.5k"), (2000.0, "2k"), (42_000.0, "42k")];
+
+        for (value, expected) in cases {
+            assert_eq!(render(push_value_label, value), expected);
+        }
     }
 }
