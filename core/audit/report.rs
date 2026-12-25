@@ -219,6 +219,14 @@ impl Report {
         md.push('\n');
     }
 
+    fn skipped_suites(&self, md: &mut String) {
+        for suite in super::suite::suites() {
+            if !self.coverage.iter().any(|c| c.suite == suite.id) {
+                let _ = writeln!(md, "| `{}` | {} | not run | - |", suite.id, suite.covers);
+            }
+        }
+    }
+
     fn coverage_table(&self, md: &mut String) {
         let _ = writeln!(md, "## Suites\n");
         let _ = writeln!(md, "| Suite | Covers | Runs | Checks |");
@@ -241,6 +249,7 @@ impl Report {
             );
         }
 
+        self.skipped_suites(md);
         md.push('\n');
     }
 
