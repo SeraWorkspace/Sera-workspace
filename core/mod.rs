@@ -5,7 +5,6 @@ pub mod audit;
 pub mod dispatch;
 pub mod hw_profile;
 pub mod math;
-pub mod telemetry;
 
 pub use adaptive_exec::{
     adaptive_retry_enabled, degrade_level, degrade_once, effective_chunk, effective_par_threshold,

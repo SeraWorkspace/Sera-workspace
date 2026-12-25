@@ -143,7 +143,7 @@ Every chart family and variant must pass the chart audit before its pull request
 audit is compiled out of normal builds, so you have to turn it on:
 
 ```bash
-cargo test --release --no-default-features --features audit,ffi,sysmon,telemetry-http --test audit
+cargo test --release --no-default-features --features audit,ffi,sysmon --test audit
 ```
 
 The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` if you set it.
@@ -169,6 +169,13 @@ Rules:
   `core/audit/contracts.rs`, so the audit catches it if it regresses.
 - Budgets live in `core/audit/metric.rs` next to the claim they enforce. Change one only together
   with the documentation that publishes that claim.
+- Memory is broken down by scope, so every allocation lands in the category that caused it. A new
+  helper that writes page markup or the hover runtime gets
+  `#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]`, one that writes JSON into the
+  page gets `phase = Serialize`, and a new binding entry point gets `binding = "<language>"`.
+  Without the tag its allocations are counted against whatever encloses it.
+- Watch `residue_kb.demo`: a call should keep nothing after it returns apart from the chart
+  itself. Anything else is a cache or a registry that grows with every chart.
 
 The `Chart audit` workflow runs this on Linux and Windows for every pull request, uploads the
 report as an artifact, and fails on any new failure. Timing budgets (`gen_ms.*`) are always
