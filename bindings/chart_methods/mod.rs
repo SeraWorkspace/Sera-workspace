@@ -4,6 +4,7 @@ pub(crate) mod methods;
 pub(crate) mod extras;
 pub(crate) mod interactive;
 pub(crate) mod layout;
+pub(crate) mod nice_y_axis;
 #[allow(dead_code)]
 pub(crate) mod js;
 pub(crate) mod pages;
