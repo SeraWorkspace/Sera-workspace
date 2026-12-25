@@ -86,8 +86,25 @@ mod tests {
                 r#"{{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0],"palette":["#ff0000","#00aa00"],"variant":"{variant}"}}"#
             ));
 
-            assert!(out.contains("rgb(255,0,0)"), "{variant}");
-            assert!(out.contains("rgb(0,170,0)"), "{variant}");
+            assert!(out.contains("#ff0000"), "{variant}");
+            assert!(out.contains("#00aa00"), "{variant}");
+        }
+    }
+
+    #[test]
+    fn the_palette_method_recolors_the_flows_and_leaves_the_land_alone() {
+        const LAND: &str = "fill=\"#e2e8f0\"";
+
+        for variant in ["arc", "straight", "animated", "ribbon"] {
+            let html = build_flow_map(&format!(
+                r#"{{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0],"variant":"{variant}"}}"#
+            ));
+
+            let land = html.matches(LAND).count();
+            let out = crate::apply_palette(html, &[0xFF0000, 0x00AA00]);
+
+            assert!(out.contains("#ff0000") && out.contains("#00aa00"), "{variant}");
+            assert_eq!(out.matches(LAND).count(), land, "{variant}");
         }
     }
 
