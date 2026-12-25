@@ -10,6 +10,7 @@
 <a href="https://pypi.org/project/seraplot/"><img src="https://img.shields.io/pypi/v/seraplot" alt="PyPI"></a>
 <a href="https://www.npmjs.com/package/seraplot"><img src="https://img.shields.io/npm/v/seraplot" alt="npm"></a>
 <a href="https://www.nuget.org/packages/SeraPlot"><img src="https://img.shields.io/nuget/v/SeraPlot" alt="NuGet"></a>
+<a href="https://seraworkspace.github.io/downloads.html"><img src="https://img.shields.io/endpoint?url=https://seraworkspace.github.io/badges/downloads.json" alt="Downloads"></a>
 <a href="https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 <a href="https://github.com/SeraWorkspace/Sera-workspace/discussions"><img src="https://img.shields.io/github/discussions/SeraWorkspace/Sera-workspace" alt="GitHub Discussions"></a>
 </p>
