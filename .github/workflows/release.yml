@@ -540,35 +540,36 @@ jobs:
         working-directory: v2/csharp/SeraPlot
         run: dotnet pack -c Release -o out
 
-      - name: NuGet credentials
+      - name: NuGet API key
         id: nuget-auth
         shell: bash
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-          NUGET_TRUSTED_PUBLISHING: ${{ vars.NUGET_TRUSTED_PUBLISHING }}
         run: |
           if [ -n "$NUGET_API_KEY" ]; then
             echo "mode=key" >> "$GITHUB_OUTPUT"
-          elif [ "$NUGET_TRUSTED_PUBLISHING" = "true" ]; then
-            echo "mode=trusted" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "::warning::no NUGET_API_KEY secret and NUGET_TRUSTED_PUBLISHING is not true, NuGet publish skipped"
+            echo "mode=trusted" >> "$GITHUB_OUTPUT"
           fi
 
       - name: NuGet login via trusted publishing
         id: nuget-login
         if: steps.nuget-auth.outputs.mode == 'trusted'
+        continue-on-error: true
         uses: NuGet/login@v1
         with:
           user: ${{ vars.NUGET_USER || 'feur25' }}
 
+      - name: NuGet credentials missing
+        if: steps.nuget-auth.outputs.mode == 'trusted' && steps.nuget-login.outcome != 'success'
+        run: echo "::warning::no NUGET_API_KEY secret and no NuGet trusted publishing policy, NuGet publish skipped"
+
       - name: Publish to NuGet
-        if: steps.nuget-auth.outputs.mode != 'none'
+        if: steps.nuget-auth.outputs.mode == 'key' || steps.nuget-login.outcome == 'success'
         working-directory: v2/csharp/SeraPlot
         shell: bash
         env:
-          NUGET_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
+          NUGET_KEY: ${{ secrets.NUGET_API_KEY || steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           dotnet nuget push out/*.nupkg \
             --api-key "$NUGET_KEY" \
