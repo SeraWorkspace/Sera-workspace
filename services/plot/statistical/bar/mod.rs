@@ -98,13 +98,31 @@ pub fn height_ratio_3d(variant: BarVariant) -> f64 {
     }
 }
 
-pub fn render_bar_html(cfg: &BarConfig) -> String {
-    use crate::plot::statistical::theme::ChartTheme;
-    match cfg.theme {
-        ChartTheme::Deluxe => return deluxe::render(cfg, cfg.orientation),
-        ChartTheme::Prism => return prism::render(cfg),
-        _ => {}
+fn single_series_orientation(cfg: &BarConfig) -> Option<u8> {
+    match cfg.variant {
+        BarVariant::Basic => Some(cfg.orientation),
+        BarVariant::Horizontal => Some(b'h'),
+        _ => None,
     }
+}
+
+fn themed_render(cfg: &BarConfig) -> Option<String> {
+    use crate::plot::statistical::theme::ChartTheme;
+
+    let orientation = single_series_orientation(cfg)?;
+
+    match cfg.theme {
+        ChartTheme::Deluxe => Some(deluxe::render(cfg, orientation)),
+        ChartTheme::Prism => Some(prism::render(cfg)),
+        _ => None,
+    }
+}
+
+pub fn render_bar_html(cfg: &BarConfig) -> String {
+    if let Some(html) = themed_render(cfg) {
+        return html;
+    }
+
     use BarVariant::*;
     match cfg.variant {
         Basic => basic::render(cfg, cfg.orientation),
@@ -248,5 +266,78 @@ pub fn build(input: &str) -> String {
         apply_h(html, &o)
     } else {
         apply(html, &o)
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::*;
+    use crate::plot::statistical::theme::ChartTheme;
+
+    const THEMES: [ChartTheme; 2] = [ChartTheme::Deluxe, ChartTheme::Prism];
+
+    fn categories() -> Vec<String> {
+        ["Q1", "Q2", "Q3"].map(String::from).to_vec()
+    }
+
+    fn series() -> Vec<(String, Vec<f64>)> {
+        vec![
+            ("North".to_string(), vec![12.0, 18.0, 9.0]),
+            ("South".to_string(), vec![7.0, 21.0, 15.0]),
+        ]
+    }
+
+    #[test]
+    fn themed_grouped_bars_draw_every_series() {
+        let categories = categories();
+        let series = series();
+
+        for theme in THEMES {
+            let cfg = BarConfig {
+                variant: BarVariant::Grouped,
+                theme,
+                category_labels: &categories,
+                series: &series,
+                ..BarConfig::default()
+            };
+
+            let themed = render_bar_html(&cfg);
+
+            let plain = render_bar_html(&BarConfig {
+                theme: ChartTheme::None,
+                ..cfg.clone()
+            });
+
+            assert_eq!(themed, plain);
+            assert!(themed.contains("North") && themed.contains("South"));
+        }
+    }
+
+    #[test]
+    fn themed_single_series_bars_keep_their_theme_renderer() {
+        let labels = categories();
+        let values = [4.0, 9.0, 6.0];
+
+        let cfg = BarConfig {
+            labels: &labels,
+            values: &values,
+            ..BarConfig::default()
+        };
+
+        let deluxe_cfg = BarConfig {
+            theme: ChartTheme::Deluxe,
+            ..cfg.clone()
+        };
+
+        let prism_cfg = BarConfig {
+            theme: ChartTheme::Prism,
+            ..cfg.clone()
+        };
+
+        assert_eq!(
+            render_bar_html(&deluxe_cfg),
+            deluxe::render(&deluxe_cfg, b'v')
+        );
+        assert_eq!(render_bar_html(&prism_cfg), prism::render(&prism_cfg));
     }
 }
