@@ -335,6 +335,8 @@ pub fn render_with_style(
             push_i(&mut f.buf, idx);
             push_b(&mut f.buf, b"\" data-y=\"");
             push_f2(&mut f.buf, svals.get(i).copied().unwrap_or(0.0));
+            push_b(&mut f.buf, b"\" data-xl=\"");
+            escape_xml(&mut f.buf, &cfg.x_labels[i]);
             push_b(&mut f.buf, b"\" data-lbl=\"");
             f.buf.extend_from_slice(&sname_esc);
             push_b(&mut f.buf, b"\" cx=\"");
