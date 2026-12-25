@@ -239,7 +239,7 @@ add a chart_method with an "already applied?" guard, make sure it replaces rathe
 
 ```bash
 # Rust unit tests — MUST pass --features python, or every #[sera_impl] registry is empty
-# (default features = ["gui", "sysmon", "telemetry-http"], not "python")
+# (default features = ["gui", "sysmon"], not "python")
 cargo test --lib --features python
 
 # Python binding, installed into the surrounding workspace's .venv
