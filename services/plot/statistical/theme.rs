@@ -13,6 +13,8 @@ crate::plot_family! {
     }
 }
 
+use super::theme_reach::{self, Filters};
+
 fn extract_sp_id(html: &str) -> &str {
     html.find("id=\"sp")
         .and_then(|p| {
@@ -120,21 +122,23 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
     let ThemeStyle { extra_2d: extra, .. } = theme_style(t);
 
     let fid_f = format!("{fid}-f");
-    let defs = format!("{}{}", build_filter(&fid, t), build_flat_filter(&fid_f, t));
+    let fid_s = format!("{fid}-s");
 
-    let sel_r = format!(
-        ".{cls} svg circle[data-idx],.{cls} svg ellipse[data-idx],\
-         .{cls} svg path[data-idx],.{cls} svg polygon[data-idx],.{cls} svg polyline[data-idx],\
-         .{cls} svg circle[data-series],.{cls} svg path[data-series],\
-         .{cls} svg g[data-series] polygon,.{cls} svg g[data-series] path,\
-         .{cls} svg g[data-series] circle"
+    let defs = format!(
+        "{}{}{}",
+        build_filter(&fid, t),
+        build_flat_filter(&fid_f, t),
+        build_stroke_filter(&fid_s, t)
     );
-    let sel_f = format!(".{cls} svg rect[data-idx]");
 
-    let css = format!(
-        "{sel_r}{{filter:url(#{fid}) {extra}!important}}\
-         {sel_f}{{filter:url(#{fid_f}) {extra}!important}}"
-    );
+    let filters = Filters {
+        round: &fid,
+        flat: &fid_f,
+        stroke: &fid_s,
+        extra,
+    };
+
+    let css = theme_reach::css(&cls, &html, &filters);
 
     let mut h = html.replace(
         &format!("id=\"{id}\""),
@@ -543,4 +547,9 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::None => String::new(),
     }
+}
+
+
+fn build_stroke_filter(fid: &str, t: ChartTheme) -> String {
+    build_flat_filter(fid, t).replacen("<filter ", "<filter filterUnits='userSpaceOnUse' ", 1)
 }
