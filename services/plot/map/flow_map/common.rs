@@ -41,7 +41,7 @@ pub(super) fn resolve_edges(cfg: &FlowMapConfig) -> Vec<Edge> {
             x2: p2[0] * cfg.width as f32,
             y2: p2[1] * cfg.height as f32,
             weight: cfg.weights[i],
-            color: PALETTE[i % PALETTE.len()],
+            color: cfg.color(i),
         });
     }
     out
