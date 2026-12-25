@@ -5,7 +5,50 @@ use serde::Serialize;
 
 use super::catalog::{self, Family, Totals};
 use super::metric::{self, Metric, Verdict};
-use super::runner::Outcome;
+use super::runner::{Memory, Outcome};
+
+type Measure = fn(&Memory) -> f64;
+
+pub struct Category(pub &'static str, pub &'static str, pub Measure);
+
+fn kb(bytes: u64) -> f64 {
+    bytes as f64 / 1024.0
+}
+
+pub const MEMORY_CATEGORIES: [Category; 6] = [
+    Category(
+        "temporary",
+        "heap allocated and released inside the call",
+        |m| kb(m.temp_bytes),
+    ),
+    Category(
+        "chart",
+        "the chart buffer the call returns",
+        |m| kb(m.chart_bytes),
+    ),
+    Category(
+        "residue",
+        "heap still held after the call, outside the chart",
+        |m| kb(m.residue_bytes),
+    ),
+    Category(
+        "serialisation",
+        "JSON read from the input and JSON written into the page",
+        |m| kb(m.serde_bytes),
+    ),
+    Category(
+        "binding",
+        "the binding boundary: strings in and out",
+        |m| kb(m.binding_bytes),
+    ),
+    Category(
+        "HTML/JS",
+        "page shell, hover runtime and post-processing passes",
+        |m| kb(m.emit_bytes),
+    ),
+];
+
+const OFFENDERS: usize = 5;
 
 #[derive(Serialize)]
 pub struct Report {
@@ -64,8 +107,102 @@ impl Report {
         self.verdict_table(&mut md, Verdict::Fail, "Failures");
         self.warn_summary(&mut md);
         self.perf_table(&mut md);
+        self.memory_table(&mut md);
+        self.offenders(&mut md);
         self.inventory_table(&mut md);
         md
+    }
+
+    fn demo_memory(&self) -> impl Iterator<Item = (&Outcome, &Memory)> {
+        self.outcomes
+            .iter()
+            .filter(|o| o.tier == "demo")
+            .filter_map(|o| o.record.as_ref().map(|r| (o, &r.memory)))
+    }
+
+    fn default_memory(&self) -> Vec<(&Outcome, &Memory)> {
+        let is_default = |o: &Outcome| {
+            self.families
+                .iter()
+                .find(|f| f.name == o.family)
+                .and_then(|f| f.default_variant())
+                .is_some_and(|v| v.key == o.variant)
+        };
+
+        self.demo_memory().filter(|(o, _)| is_default(o)).collect()
+    }
+
+    fn binding(&self) -> &str {
+        self.outcomes
+            .iter()
+            .filter_map(|o| o.record.as_ref())
+            .map(|r| r.binding.as_str())
+            .find(|b| !b.is_empty())
+            .unwrap_or("direct")
+    }
+
+    fn memory_table(&self, md: &mut String) {
+        let names: Vec<&str> = MEMORY_CATEGORIES.iter().map(|Category(name, _, _)| *name).collect();
+
+        let _ = writeln!(md, "## Memory per family (default variant, demo data)\n");
+        let _ = writeln!(md, "Measured through the `{}` binding, in KB.\n", self.binding());
+        let header = names.join(" | ");
+
+        let _ = writeln!(md, "| Family | Variant | output | {header} | temp peak | emit ms |");
+        let _ = writeln!(md, "|---|---|{}|", vec!["---:"; names.len() + 3].join("|"));
+
+        for (o, m) in self.default_memory() {
+            let cells: Vec<String> = MEMORY_CATEGORIES
+                .iter()
+                .map(|Category(_, _, measure)| format!("{:.1}", measure(m)))
+                .collect();
+            let output = o.bytes.unwrap_or(0) as f64 / 1024.0;
+
+            let _ = writeln!(
+                md,
+                "| {} | {} | {output:.1} | {} | {:.1} | {:.3} |",
+                o.family,
+                o.variant,
+                cells.join(" | "),
+                kb(m.temp_peak_bytes),
+                m.emit_ms,
+            );
+        }
+
+        md.push('\n');
+    }
+
+    fn worst(&self, measure: Measure) -> String {
+        let mut ranked: Vec<(f64, String)> = self
+            .demo_memory()
+            .map(|(o, m)| (measure(m), format!("{}~{}", o.family, o.variant)))
+            .filter(|(value, _)| *value > 0.0)
+            .collect();
+
+        ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+
+        let top: Vec<String> = ranked
+            .iter()
+            .take(OFFENDERS)
+            .map(|(value, key)| format!("{key} {value:.1}"))
+            .collect();
+
+        match top.is_empty() {
+            true => "-".to_string(),
+            false => top.join(", "),
+        }
+    }
+
+    fn offenders(&self, md: &mut String) {
+        let _ = writeln!(md, "## Top memory offenders per category (demo data, every variant)\n");
+        let _ = writeln!(md, "| Category | What it counts | Top {OFFENDERS} (KB) |");
+        let _ = writeln!(md, "|---|---|---|");
+
+        for Category(name, what, measure) in &MEMORY_CATEGORIES {
+            let _ = writeln!(md, "| {name} | {what} | {} |", self.worst(*measure));
+        }
+
+        md.push('\n');
     }
 
     fn metrics_table(&self, md: &mut String) {
