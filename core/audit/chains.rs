@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use crate::bindings::chart_methods::census;
+
 use super::markup::{visit, Node};
 use super::methods::{self, Method};
 use super::metric::{claim, Gauge, Metric, Verdict};
@@ -30,6 +32,8 @@ macro_rules! chain {
 
 pub(crate) use chain;
 
+const SCRIPT: &str = "script ";
+const EMPTY_SCRIPT: &str = "<script >";
 const FAST_NEIGHBOURS: usize = 4;
 const FULL_BYTES: usize = 3 << 30;
 
@@ -48,7 +52,9 @@ inventory::submit! {
     }
 }
 
-type Pieces = BTreeMap<u64, (usize, String)>;
+struct Piece(usize, String);
+
+type Pieces = BTreeMap<u64, Piece>;
 
 fn key(text: &str) -> u64 {
     text.bytes()
@@ -56,22 +62,21 @@ fn key(text: &str) -> u64 {
 }
 
 fn pieces(html: &str) -> Pieces {
+    let html = census::normalize(html);
     let mut out = Pieces::new();
 
     let mut put = |text: String| {
-        let short = text.chars().take(90).collect();
-
-        out.entry(key(&text)).or_insert((0, short)).0 += 1;
+        out.entry(key(&text)).or_insert_with(|| Piece(0, text)).0 += 1;
     };
 
-    visit(html, |node| match node {
+    visit(&html, |node| match node {
         Node::Open(name, attrs) => {
             let attrs: Vec<String> = attrs.iter().map(|(k, v)| format!("{k}={v}")).collect();
 
             put(format!("<{name} {}>", attrs.join(" ")));
         }
         Node::Text(text) => put(text.to_string()),
-        Node::Script(body) => put(format!("script {body}")),
+        Node::Script(body) => put(format!("{SCRIPT}{body}")),
         Node::Style(body) => put(format!("style {body}")),
     });
 
@@ -80,10 +85,10 @@ fn pieces(html: &str) -> Pieces {
 
 fn more(a: &Pieces, b: &Pieces) -> Pieces {
     a.iter()
-        .filter_map(|(k, (count, text))| {
-            let extra = count.saturating_sub(b.get(k).map_or(0, |(n, _)| *n));
+        .filter_map(|(k, Piece(count, text))| {
+            let extra = count.saturating_sub(b.get(k).map_or(0, |piece| piece.0));
 
-            (extra > 0).then(|| (*k, (extra, text.clone())))
+            (extra > 0).then(|| (*k, Piece(extra, text.clone())))
         })
         .collect()
 }
@@ -107,16 +112,47 @@ impl Effect {
         self.removed.keys().any(|k| other.removed.contains_key(k))
     }
 
-    fn lost_in(&self, html: &Pieces) -> Option<&str> {
+    fn lost_in(&self, out: &Outcome) -> Option<String> {
         self.added
             .iter()
-            .find(|(k, _)| !html.contains_key(k))
-            .map(|(_, (_, text))| text.as_str())
+            .filter(|(k, _)| !out.pieces.contains_key(k))
+            .find(|(_, Piece(_, text))| !out.embeds(text))
+            .map(|(_, Piece(_, text))| text.chars().take(90).collect())
     }
 }
 
+struct Outcome {
+    pieces: Pieces,
+    scripts: String,
+}
+
+impl Outcome {
+    fn new(html: &str) -> Outcome {
+        let pieces = pieces(html);
+
+        let scripts = pieces
+            .values()
+            .filter(|Piece(_, text)| text.starts_with(SCRIPT))
+            .map(|Piece(_, text)| unescaped(text))
+            .collect();
+
+        Outcome { pieces, scripts }
+    }
+
+    fn embeds(&self, text: &str) -> bool {
+        match text.strip_prefix(SCRIPT) {
+            Some(body) => self.scripts.contains(&unescaped(body)),
+            None => text == EMPTY_SCRIPT,
+        }
+    }
+}
+
+fn unescaped(text: &str) -> String {
+    text.replace("\\n", "\n").replace('\\', "")
+}
+
 fn survives(steps: &[(&str, &Effect)], html: &str) -> Result<(), String> {
-    let out = pieces(html);
+    let out = Outcome::new(html);
 
     for (at, (name, effect)) in steps.iter().enumerate() {
         let shared = steps
@@ -245,6 +281,22 @@ mod tests {
 
         assert!(survives(&steps, &both).is_ok());
         assert!(survives(&steps, &second).unwrap_err().contains("`a` lost"));
+    }
+
+    #[test]
+    fn a_script_moved_into_a_json_blob_still_counts_as_present() {
+        let alone = PAGE.replace("</svg>", "</svg><script>paint(\"a\")</script>");
+        let step = effect(&alone);
+
+        let blob = |body: &str| {
+            PAGE.replace(
+                "</svg>",
+                &format!("</svg><script type=\"application/json\">\"x;{body};\"</script>"),
+            )
+        };
+
+        assert!(survives(&[("a", &step)], &blob("paint(\\\"a\\\")")).is_ok());
+        assert!(survives(&[("a", &step)], &blob("other()")).is_err());
     }
 
     #[test]
