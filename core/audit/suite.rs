@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -7,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::catalog::{self, Family, Variant};
+use super::effects::{self, Emit};
 use super::metric::{self, Verdict};
 use super::runner::{self, Isolate, Outcome};
 use super::Plan;
@@ -14,6 +16,7 @@ use super::Plan;
 pub const CATALOG: &str = "*";
 
 const TIMEOUT: Duration = Duration::from_secs(1500);
+const BROWSER_TIMEOUT: Duration = Duration::from_secs(5400);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -129,6 +132,12 @@ impl<'a> Bench<'a> {
 pub enum Run {
     Family(fn(&Bench, &mut Tally)),
     Catalog(fn(&[Family], Depth, &mut Tally)),
+    Pages(fn(&Bench, Emit)),
+}
+
+pub struct Browser {
+    pub chrome: String,
+    pub probe: PathBuf,
 }
 
 pub struct Suite {
@@ -154,7 +163,10 @@ fn jobs<'a>(plan: &Plan, families: &'a [Family]) -> Vec<Job<'a>> {
         .filter(|s| plan.suites.is_empty() || plan.suites.iter().any(|id| id == s.id))
         .flat_map(|s| -> Vec<Job<'a>> {
             match s.run {
-                Run::Family(_) => families.iter().map(|f| Job(s, &f.name, Some(f))).collect(),
+                Run::Pages(_) if plan.browser.is_none() => Vec::new(),
+                Run::Family(_) | Run::Pages(_) => {
+                    families.iter().map(|f| Job(s, &f.name, Some(f))).collect()
+                }
                 Run::Catalog(_) if plan.only.is_empty() => vec![Job(s, CATALOG, None)],
                 Run::Catalog(_) => Vec::new(),
             }
@@ -174,10 +186,24 @@ fn inline(suite: &Suite, family: Option<&Family>, depth: Depth) -> Tally {
     tally
 }
 
+fn browse(plan: &Plan, exe: &Path, family: &str, browser: &Browser) -> Result<Tally, String> {
+    Isolate(Path::new("node"), BROWSER_TIMEOUT, runner::mem_cap_mb()).run(&[
+        browser.probe.display().to_string(),
+        exe.display().to_string(),
+        family.to_string(),
+        plan.depth.key().to_string(),
+        browser.chrome.clone(),
+    ])
+}
+
 fn execute(plan: &Plan, job: &Job) -> Result<Tally, String> {
     let Job(suite, name, family) = job;
 
     super::trace(name, "*", suite.id);
+
+    if let (Run::Pages(_), Some(exe), Some(browser)) = (&suite.run, plan.isolate, &plan.browser) {
+        return browse(plan, exe, name, browser);
+    }
 
     match plan.isolate {
         Some(exe) => Isolate(exe, TIMEOUT, runner::mem_cap_mb()).run(&[
@@ -205,6 +231,25 @@ pub fn child(args: &[String]) -> Option<String> {
         Ok(tally) => serde_json::to_string(&tally).ok(),
         Err(e) => Some(format!("!{}", e.replace('\n', " "))),
     }
+}
+
+pub fn feed(args: &[String]) -> Option<()> {
+    let at = args.iter().position(|a| a == "--pages")?;
+    let name = args.get(at + 1)?;
+    let depth = Depth::parse(args.get(at + 2)?);
+
+    runner::quiet_panics();
+
+    let family = catalog::families().into_iter().find(|f| &f.name == name)?;
+    let bench = Bench { family: &family, depth };
+
+    for suite in suites() {
+        if let Run::Pages(run) = suite.run {
+            run(&bench, &mut effects::print);
+        }
+    }
+
+    Some(())
 }
 
 #[derive(Debug, Default, Serialize)]
