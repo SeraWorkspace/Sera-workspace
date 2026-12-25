@@ -834,6 +834,22 @@ fn scan_let_kwarg_bindings(src: &str) -> std::collections::HashMap<String, Strin
     map
 }
 
+fn config_body<'a>(src: &'a str, body: &'a str) -> &'a str {
+    if body.contains("Config {") {
+        return body;
+    }
+
+    body.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|name| !name.is_empty())
+        .find_map(|name| {
+            let pos = src.find(&format!("fn {name}("))?;
+            let (start, end) = braced_block_after(src, pos)?;
+            let callee = &src[start..end];
+            callee.contains("Config {").then_some(callee)
+        })
+        .unwrap_or(body)
+}
+
 pub(crate) fn field_to_kwarg_map(dir: &Path) -> std::collections::HashMap<String, String> {
     let mut result = std::collections::HashMap::new();
     let Ok(src) = fs::read_to_string(dir.join("mod.rs")) else {
@@ -845,7 +861,7 @@ pub(crate) fn field_to_kwarg_map(dir: &Path) -> std::collections::HashMap<String
     let Some((body_start, body_end)) = braced_block_after(&src, fn_pos) else {
         return result;
     };
-    let body = &src[body_start..body_end];
+    let body = config_body(&src, &src[body_start..body_end]);
     let local_to_kwarg = scan_let_kwarg_bindings(body);
 
     let mut search_from = 0usize;
