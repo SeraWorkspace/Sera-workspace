@@ -98,6 +98,20 @@ pub fn x_labels_row(f: &mut Frame, cfg: &StackplotConfig, p: &Prepared, step: f6
     }
 }
 
+pub fn open_series_path(buf: &mut Vec<u8>, cfg: &StackplotConfig, si: usize) {
+    let name = cfg
+        .series
+        .get(si)
+        .map(|(name, _)| name.as_str())
+        .unwrap_or("");
+
+    push_b(buf, b"<path data-idx=\"");
+    push_i(buf, si as i32);
+    push_b(buf, b"\" data-lbl=\"");
+    escape_xml(buf, name);
+    push_b(buf, b"\"");
+}
+
 pub fn y_px(pt: i32, ph: i32, ymin: f64, ymax: f64, v: f64) -> f64 {
     pt as f64 + (1.0 - (v - ymin) / (ymax - ymin).max(1e-12)) * ph as f64
 }
@@ -134,4 +148,36 @@ pub fn finalize(f: Frame, cfg: &StackplotConfig) -> String {
         &slots_json
     };
     f.html(json)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{render_stackplot_html, StackplotConfig, StackplotVariant};
+
+    const VARIANTS: [&str; 5] = ["basic", "streamgraph", "normalized", "radial", "ribbon"];
+
+    #[test]
+    fn every_variant_names_its_series_for_the_tooltip() {
+        let x_labels = ["Jan", "Feb", "Mar"].map(String::from).to_vec();
+
+        let series = vec![
+            ("Coal".to_string(), vec![4.0, 5.0, 3.0]),
+            ("Solar & wind".to_string(), vec![1.0, 2.0, 4.0]),
+        ];
+
+        for name in VARIANTS {
+            let html = render_stackplot_html(&StackplotConfig {
+                variant: StackplotVariant::from_str(name),
+                x_labels: &x_labels,
+                series: &series,
+                ..StackplotConfig::default()
+            });
+
+            assert!(html.contains("data-idx=\"0\" data-lbl=\"Coal\""), "{name}");
+            assert!(
+                html.contains("data-idx=\"1\" data-lbl=\"Solar &amp; wind\""),
+                "{name}"
+            );
+        }
+    }
 }
