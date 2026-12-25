@@ -52,7 +52,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
     for (i, &(px, py)) in points.iter().enumerate() {
         let t = if values.is_empty() { 0.5 } else { values[i] / max_val };
         let radius = 4.0 + t * 10.0;
-        let (r, g, b) = super::common::PALETTE[0];
+        let (r, g, b) = cfg.color(0);
         let color = if t > 0.66 {
             "#ef4444".to_string()
         } else if t > 0.33 {
