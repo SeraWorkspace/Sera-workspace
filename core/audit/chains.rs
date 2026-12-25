@@ -1,0 +1,266 @@
+use std::collections::BTreeMap;
+
+use serde_json::Value;
+
+use super::markup::{visit, Node};
+use super::methods::{self, Method};
+use super::metric::{claim, Gauge, Metric, Verdict};
+use super::suite::{Bench, Depth, Run, Suite, Tally};
+use super::traits::Subject;
+
+pub struct Chain {
+    pub id: &'static str,
+    pub on: &'static [&'static str],
+    pub steps: &'static [(&'static str, &'static str)],
+}
+
+inventory::collect!(Chain);
+
+macro_rules! chain {
+    ($id:literal, on = [$($on:literal),*], $(($name:literal, $args:literal)),+ $(,)?) => {
+        inventory::submit! {
+            $crate::core::audit::chains::Chain {
+                id: $id,
+                on: &[$($on),*],
+                steps: &[$(($name, $args)),+],
+            }
+        }
+    };
+}
+
+pub(crate) use chain;
+
+const FAST_NEIGHBOURS: usize = 4;
+const FULL_BYTES: usize = 3 << 30;
+
+claim!("chain.pair", "bool", Gauge::Holds(Verdict::Fail),
+    "two chart methods called one after the other both keep what they add",
+    "core/audit/chains.rs");
+claim!("chain.registered", "bool", Gauge::Holds(Verdict::Fail),
+    "every step of a registered realistic chain keeps what it adds, in both directions",
+    "bindings/chart_methods/chains.rs");
+
+inventory::submit! {
+    Suite {
+        id: "chains",
+        covers: "generated method pairs and registered chains: every step survives the next ones",
+        run: Run::Family(chained),
+    }
+}
+
+type Pieces = BTreeMap<u64, (usize, String)>;
+
+fn key(text: &str) -> u64 {
+    text.bytes()
+        .fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
+}
+
+fn pieces(html: &str) -> Pieces {
+    let mut out = Pieces::new();
+
+    let mut put = |text: String| {
+        let short = text.chars().take(90).collect();
+
+        out.entry(key(&text)).or_insert((0, short)).0 += 1;
+    };
+
+    visit(html, |node| match node {
+        Node::Open(name, attrs) => {
+            let attrs: Vec<String> = attrs.iter().map(|(k, v)| format!("{k}={v}")).collect();
+
+            put(format!("<{name} {}>", attrs.join(" ")));
+        }
+        Node::Text(text) => put(text.to_string()),
+        Node::Script(body) => put(format!("script {body}")),
+        Node::Style(body) => put(format!("style {body}")),
+    });
+
+    out
+}
+
+fn more(a: &Pieces, b: &Pieces) -> Pieces {
+    a.iter()
+        .filter_map(|(k, (count, text))| {
+            let extra = count.saturating_sub(b.get(k).map_or(0, |(n, _)| *n));
+
+            (extra > 0).then(|| (*k, (extra, text.clone())))
+        })
+        .collect()
+}
+
+pub struct Effect {
+    added: Pieces,
+    removed: Pieces,
+}
+
+impl Effect {
+    fn new(base: &Pieces, html: &str) -> Effect {
+        let after = pieces(html);
+
+        Effect {
+            added: more(&after, base),
+            removed: more(base, &after),
+        }
+    }
+
+    fn shares_target_with(&self, other: &Effect) -> bool {
+        self.removed.keys().any(|k| other.removed.contains_key(k))
+    }
+
+    fn lost_in(&self, html: &Pieces) -> Option<&str> {
+        self.added
+            .iter()
+            .find(|(k, _)| !html.contains_key(k))
+            .map(|(_, (_, text))| text.as_str())
+    }
+}
+
+fn survives(steps: &[(&str, &Effect)], html: &str) -> Result<(), String> {
+    let out = pieces(html);
+
+    for (at, (name, effect)) in steps.iter().enumerate() {
+        let shared = steps
+            .iter()
+            .enumerate()
+            .any(|(other, (_, e))| other != at && effect.shares_target_with(e));
+
+        if shared {
+            continue;
+        }
+
+        if let Some(lost) = effect.lost_in(&out) {
+            return Err(format!("`{name}` lost `{lost}`"));
+        }
+    }
+
+    Ok(())
+}
+
+fn neighbours(count: usize, depth: Depth, bytes: usize) -> usize {
+    match depth {
+        Depth::Fast => FAST_NEIGHBOURS,
+        Depth::Full => (FULL_BYTES / (bytes.max(1) * count.max(1))).max(FAST_NEIGHBOURS),
+    }
+    .min(count.saturating_sub(1))
+}
+
+fn stride(count: usize) -> usize {
+    [7, 11, 13, 17]
+        .into_iter()
+        .find(|s| count % s != 0)
+        .unwrap_or(1)
+}
+
+fn pairs(count: usize, near: usize) -> impl Iterator<Item = (usize, usize)> {
+    let stride = stride(count);
+
+    (0..count).flat_map(move |a| (1..=near).map(move |step| (a, (a + step * stride) % count)))
+}
+
+fn generated(at: &str, base: &str, usable: &[(&Method, Effect, String)], depth: Depth, tally: &mut Tally) {
+    let near = neighbours(usable.len(), depth, base.len());
+
+    for (a, b) in pairs(usable.len(), near) {
+        let (first, first_effect, html) = &usable[a];
+        let (second, second_effect, _) = &usable[b];
+
+        let result = methods::apply(html, second.name, &second.args).and_then(|out| {
+            survives(&[(first.name, first_effect), (second.name, second_effect)], &out)
+        });
+
+        tally.holds((at, &format!("{}+{}", first.name, second.name)), "chain.pair", result);
+    }
+}
+
+fn play(html: &str, steps: &[(&str, &str)], base: &Pieces) -> Result<(), String> {
+    let mut effects = Vec::new();
+    let mut out = html.to_string();
+
+    for (name, args) in steps {
+        if serde_json::from_str::<Value>(args).is_err() {
+            return Err(format!("the arguments of `{name}` are not JSON"));
+        }
+
+        effects.push((*name, Effect::new(base, &methods::apply(html, name, args)?)));
+        out = methods::apply(&out, name, args)?;
+    }
+
+    let steps: Vec<(&str, &Effect)> = effects.iter().map(|(name, e)| (*name, e)).collect();
+
+    survives(&steps, &out)
+}
+
+fn chained(bench: &Bench, tally: &mut Tally) {
+    let methods = methods::methods();
+
+    for (variant, demo) in bench.sampled() {
+        let Ok(html) = bench.render(demo) else {
+            continue;
+        };
+
+        let base = pieces(&html);
+        let subject = Subject { family: bench.family, html: &html };
+
+        let usable: Vec<(&Method, Effect, String)> = methods
+            .iter()
+            .filter(|m| subject.fits(m.on))
+            .filter_map(|m| methods::apply(&html, m.name, &m.args).ok().map(|out| (m, out)))
+            .filter(|(_, out)| *out != html)
+            .map(|(m, out)| (m, Effect::new(&base, &out), out))
+            .collect();
+
+        generated(&variant.key, &html, &usable, bench.depth, tally);
+
+        for chain in inventory::iter::<Chain>().filter(|c| subject.fits(c.on)) {
+            let backwards: Vec<(&str, &str)> = chain.steps.iter().rev().copied().collect();
+
+            tally.holds((&variant.key, chain.id), "chain.registered", play(&html, chain.steps, &base));
+            tally.holds(
+                (&variant.key, &format!("{}.reversed", chain.id)),
+                "chain.registered",
+                play(&html, &backwards, &base),
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAGE: &str = "<svg><text>a</text><rect fill=\"red\"/></svg>";
+
+    fn effect(html: &str) -> Effect {
+        Effect::new(&pieces(PAGE), html)
+    }
+
+    #[test]
+    fn a_step_whose_addition_disappears_is_reported() {
+        let first = PAGE.replace("</svg>", "<circle r=\"1\"/></svg>");
+        let second = PAGE.replace("</svg>", "<line x1=\"1\"/></svg>");
+        let both = PAGE.replace("</svg>", "<circle r=\"1\"/><line x1=\"1\"/></svg>");
+
+        let (a, b) = (effect(&first), effect(&second));
+        let steps = [("a", &a), ("b", &b)];
+
+        assert!(survives(&steps, &both).is_ok());
+        assert!(survives(&steps, &second).unwrap_err().contains("`a` lost"));
+    }
+
+    #[test]
+    fn two_steps_that_rewrite_the_same_element_are_not_compared() {
+        let a = effect(&PAGE.replace("red", "blue"));
+        let b = effect(&PAGE.replace("red", "green"));
+
+        assert!(survives(&[("a", &a), ("b", &b)], &PAGE.replace("red", "green")).is_ok());
+    }
+
+    #[test]
+    fn neighbour_pairs_are_distinct_and_never_pair_a_method_with_itself() {
+        let all: Vec<(usize, usize)> = pairs(170, 169).collect();
+        let distinct: std::collections::BTreeSet<_> = all.iter().collect();
+
+        assert_eq!(distinct.len(), 170 * 169);
+        assert!(all.iter().all(|(a, b)| a != b));
+    }
+}
