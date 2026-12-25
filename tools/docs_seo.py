@@ -214,65 +214,11 @@ TEXTS = {
     "chart_plain_tail": (
         "interactive, self-contained HTML rendered by a Rust engine, free and MIT-licensed."
     ),
-    "hero_alt": Template("$name rendered by SeraPlot$call, default variant"),
     "card_alt": Template("$name made with SeraPlot"),
-}
-
-RELATED_GROUPS = (
-    (
-        "bar",
-        "lollipop",
-        "dumbbell",
-        "slope",
-        "bullet",
-        "radar",
-        "parallel",
-        "waterfall",
-        "funnel",
-    ),
-    ("line", "area", "stackplot", "candlestick", "pulse", "gantt", "eventplot"),
-    ("histogram", "kde", "violin", "boxplot", "ridgeline", "hexbin", "joint", "facet"),
-    ("scatter", "bubble", "heatmap", "correlogram", "splom", "scatterternary", "hexbin"),
-    ("pie", "sunburst", "treemap", "icicle", "circle-pack", "venn", "gauge", "parcats"),
-    (
-        "sankey",
-        "chord",
-        "arc-diagram",
-        "hive",
-        "circos",
-        "dendrogram",
-        "plot-web",
-        "orbita",
-        "wordcloud",
-    ),
-    (
-        "bubble-map",
-        "choropleth",
-        "flow-map",
-        "contour-map",
-        "vector-field-map",
-        "cartogram",
-        "graticule-map",
-        "globe",
-    ),
-)
-
-RELATED_LIMIT = 6
-
-RELATED_PAGES = {
-    "getting-started/chart-methods.html": "methods",
 }
 
 LABELS = {
     "en": {
-        "related": "Related charts",
-        "twin3d": "3D version",
-        "twin2d": "2D version",
-        "methods": "Chart methods",
-        "caption": (
-            "Static render of the default variant. "
-            "Interactive previews of every variant are further down the page."
-        ),
         "variant": "Variant",
         "aliases": "Aliases",
         "params": "Params",
@@ -283,14 +229,6 @@ LABELS = {
         "gallery": {"2D": "2D charts", "3D": "3D charts", "Map": "Map charts"},
     },
     "fr": {
-        "related": "Graphiques associés",
-        "twin3d": "Version 3D",
-        "twin2d": "Version 2D",
-        "methods": "Méthodes de graphique",
-        "caption": (
-            "Rendu statique de la variante par défaut. "
-            "Les aperçus interactifs de chaque variante sont plus bas dans la page."
-        ),
         "variant": "Variante",
         "aliases": "Alias",
         "params": "Params",
@@ -324,7 +262,6 @@ PATTERNS = {
         re.I,
     ),
     "title": re.compile(r"(<title>)(.*?)(</title>)", re.S | re.I),
-    "h1_end": re.compile(r"</h1>", re.I),
     "h2_block": re.compile(
         r'<h2 id="([^"]+)"[^>]*>(.*?)</h2>(.*?)(?=<h2\b|<div class="lang-fr"|\Z)',
         re.S | re.I,
@@ -335,7 +272,6 @@ PATTERNS = {
         r'data-sp-registry-table="variants" data-family="([^"]+)"',
         re.I,
     ),
-    "signature_fn": re.compile(r"\bsp\.([A-Za-z_][A-Za-z0-9_]*)\("),
     "empty_table": re.compile(
         r'<div data-sp-registry-table="(variants|options|themes)"'
         r'(?: data-family="([^"]*)")?></div>',
@@ -400,11 +336,6 @@ def first(candidates: Iterable[T | None]) -> T | None:
     return next((candidate for candidate in candidates if candidate is not None), None)
 
 
-def first_in(candidates: Iterable[str], *, pool: Mapping[str, object], exclude: str) -> str | None:
-    found = (candidate for candidate in candidates if candidate in pool and candidate != exclude)
-    return next(found, None)
-
-
 @cache
 def template(name: str) -> Template:
     text = (TEMPLATE_DIR / name).read_text(encoding="utf-8")
@@ -446,9 +377,6 @@ def page_url(rel: str) -> str:
 def depth_prefix(rel: str) -> str:
     return "../" * rel.count("/")
 
-
-def page_stem(rel: str) -> str:
-    return rel.rsplit("/", 1)[1][: -len(".html")]
 
 
 def lang_blocks(main: str) -> tuple[str, str | None]:
@@ -510,14 +438,6 @@ def chart_name(label: str) -> str:
         return "3D " + base
 
     return "3D " + base[0].lower() + base[1:]
-
-
-def bilingual(key: str) -> str:
-    return render(
-        "bilingual.html",
-        en=esc(LABELS["en"][key]),
-        fr=esc(LABELS["fr"][key]),
-    )
 
 
 def json_ld(data: Mapping[str, object]) -> str:
@@ -1025,11 +945,6 @@ class MainEnhancer(Enhancer):
         return view.has_main
 
 
-class ChartEnhancer(MainEnhancer):
-    def applies(self, view: PageView) -> bool:
-        return view.has_main and view.is_chart
-
-
 class HeadEnhancer(Enhancer):
     stage: ClassVar[str] = "head"
 
@@ -1122,121 +1037,6 @@ class Showcase(MainEnhancer):
             height=height,
             label=esc(page.label),
         )
-
-
-@register("chart_render")
-class ChartRender(ChartEnhancer):
-    def apply(self, view: PageView) -> None:
-        figure = self.figure(view)
-
-        view.main = PATTERNS["h1_end"].sub(
-            lambda match: match.group(0) + figure,
-            view.main,
-            count=1,
-        )
-
-    @staticmethod
-    def figure(view: PageView) -> str:
-        if not has_gallery(view.rel, out_dir=view.book.out_dir):
-            return ""
-
-        function = PATTERNS["signature_fn"].search(clean_text(view.main))
-        call = f" with sp.{function.group(1)}()" if function else ""
-        alt = TEXTS["hero_alt"].substitute(name=chart_name(view.page.label), call=call)
-        width, height = SITE.gallery_size
-
-        return render(
-            "hero.html",
-            src=depth_prefix(view.rel) + gallery_path(view.rel),
-            alt=esc(alt),
-            width=width,
-            height=height,
-            caption=bilingual("caption"),
-        )
-
-
-@register("related_links")
-class RelatedLinks(ChartEnhancer):
-    def apply(self, view: PageView) -> None:
-        prefix = depth_prefix(view.rel)
-        items = "".join(
-            render("related-item.html", href=prefix + target, text=text)
-            for target, text in self.links(view)
-        )
-
-        if not items:
-            return
-
-        view.main += render(
-            "related.html",
-            label=esc(LABELS["en"]["related"]),
-            title=bilingual("related"),
-            items=items,
-        )
-
-    def links(self, view: PageView) -> list[tuple[str, str]]:
-        pages = view.book.pages
-        links: list[tuple[str, str]] = []
-        twin = first_in(self.twins(view.rel), pool=pages, exclude=view.rel)
-
-        if twin:
-            key = "twin2d" if view.rel.startswith("charts/3d/") else "twin3d"
-            links.append((twin, bilingual(key) + f" · {esc(pages[twin].label)}"))
-
-        peers = self.peers(view.rel, pages=pages)
-        links += [(target, esc(pages[target].label)) for target in peers]
-        links += [(rel, bilingual(key)) for rel, key in RELATED_PAGES.items() if rel in pages]
-
-        return links
-
-    @staticmethod
-    def twins(rel: str) -> tuple[str, ...]:
-        stem = page_stem(rel)
-
-        if not rel.startswith("charts/3d/"):
-            return (
-                f"charts/3d/{stem.replace('-', '_')}3d.html",
-                f"charts/3d/{stem}3d.html",
-            )
-
-        base = PATTERNS["trailing_3d"].sub("", stem)
-
-        return (
-            f"charts/2d/{base.replace('_', '-')}.html",
-            f"charts/map/{base.replace('_', '-')}.html",
-            f"charts/2d/{base}.html",
-        )
-
-    @staticmethod
-    def group_peers(key: str) -> list[str]:
-        names: list[str] = []
-
-        for group in RELATED_GROUPS:
-            names += [
-                name for name in group if key in group and name != key and name not in names
-            ]
-
-        return names
-
-    @classmethod
-    def peers(cls, rel: str, *, pages: Mapping[str, Page]) -> list[str]:
-        key = PATTERNS["trailing_3d"].sub("", page_stem(rel)).replace("_", "-")
-        section = rel.rsplit("/", 1)[0] + "/"
-        targets: list[str] = []
-
-        for name in cls.group_peers(key):
-            candidates = (
-                f"{section}{name}.html",
-                f"{section}{name.replace('-', '_')}3d.html",
-                f"charts/2d/{name}.html",
-                f"charts/map/{name}.html",
-            )
-            found = first_in(candidates, pool=pages, exclude=rel)
-
-            if found and found not in targets:
-                targets.append(found)
-
-        return targets[:RELATED_LIMIT]
 
 
 @register("title")
