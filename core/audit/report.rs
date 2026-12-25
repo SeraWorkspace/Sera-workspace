@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::catalog::{self, Family, Totals};
 use super::metric::{self, Metric, Verdict};
 use super::runner::{Memory, Outcome};
-use super::suite::{Coverage, Records};
+use super::suite::{Cases, Coverage, Results};
 
 type Measure = fn(&Memory) -> f64;
 
@@ -64,16 +64,15 @@ pub struct Report {
     pub outcomes: Vec<Outcome>,
     pub coverage: Vec<Coverage>,
     #[serde(skip)]
-    pub records: Records,
+    pub cases: Cases,
+    #[serde(skip)]
+    pub records: super::suite::Records,
 }
 
 impl Report {
-    pub fn new(
-        families: Vec<Family>,
-        outcomes: Vec<Outcome>,
-        coverage: Vec<Coverage>,
-        records: Records,
-    ) -> Report {
+    pub fn new(families: Vec<Family>, mut outcomes: Vec<Outcome>, results: Results) -> Report {
+        outcomes.extend(results.outcomes);
+
         let mut verdicts = BTreeMap::new();
         for c in outcomes.iter().flat_map(|o| &o.checks) {
             *verdicts.entry(c.verdict.key()).or_default() += 1;
@@ -86,8 +85,9 @@ impl Report {
             metrics: metric::metrics(),
             families,
             outcomes,
-            coverage,
-            records,
+            coverage: results.coverage,
+            cases: results.cases,
+            records: results.records,
         }
     }
 
