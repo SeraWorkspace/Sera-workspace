@@ -12,7 +12,13 @@ pub struct Prepared {
 }
 
 pub fn prepare(cfg: &StackplotConfig, streamgraph: bool) -> Option<Prepared> {
-    let n_pts = cfg.x_labels.len();
+    let longest = cfg
+        .series
+        .iter()
+        .map(|(_, vals)| vals.len())
+        .max()
+        .unwrap_or(0);
+    let n_pts = cfg.x_labels.len().min(longest);
     let n_ser = cfg.series.len();
     if n_pts < 2 || n_ser == 0 {
         return None;
@@ -155,6 +161,27 @@ mod tests {
     use super::super::{render_stackplot_html, StackplotConfig, StackplotVariant};
 
     const VARIANTS: [&str; 5] = ["basic", "streamgraph", "normalized", "radial", "ribbon"];
+
+    #[test]
+    fn the_area_spans_the_data_not_the_trailing_labels_without_values() {
+        let x_labels: Vec<String> = (2015..2025).map(|year| year.to_string()).collect();
+
+        let series = vec![
+            ("A".to_string(), vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
+            ("B".to_string(), vec![2.0; 6]),
+        ];
+
+        let cfg = StackplotConfig {
+            x_labels: &x_labels,
+            series: &series,
+            ..StackplotConfig::default()
+        };
+
+        let prepared = super::prepare(&cfg, false).expect("two series with six points");
+
+        assert_eq!(prepared.n_pts, 6);
+        assert!(prepared.tops[0].iter().all(|&top| top > 0.0));
+    }
 
     #[test]
     fn every_variant_names_its_series_for_the_tooltip() {
