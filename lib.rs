@@ -639,6 +639,54 @@ mod global_card_tests {
 }
 
 #[cfg(feature = "python")]
+const TOOLTIP_MODES: [(&str, &str); 4] = [
+    ("none", "#sp-tip{display:none!important}"),
+    ("off", "#sp-tip{display:none!important}"),
+    ("hidden", "#sp-tip{display:none!important}"),
+    ("compact", "#sp-tip{font-size:11px!important;padding:4px 8px!important;max-width:220px}"),
+];
+
+#[cfg(feature = "python")]
+fn tooltip_css(mode: &str) -> Option<&'static str> {
+    TOOLTIP_MODES
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(mode.trim()))
+        .map(|(_, rule)| *rule)
+}
+
+#[cfg(feature = "python")]
+fn number_format_js(locale: Option<&str>, thousands_sep: Option<&str>) -> Option<String> {
+    if locale.is_none() && thousands_sep.is_none() {
+        return None;
+    }
+
+    let cfg = format!(
+        "{{\"locale\":{},\"sep\":{}}}",
+        locale.map(json_str).unwrap_or_else(|| "null".to_string()),
+        thousands_sep.map(json_str).unwrap_or_else(|| "null".to_string()),
+    );
+    let script = crate::bindings::chart_methods::js::SP_NUMBER_FORMAT_JS;
+
+    Some(format!("window.__sp_number_format__={cfg};{script};"))
+}
+
+#[cfg(all(test, feature = "python"))]
+mod number_format_tests {
+    #[test]
+    fn tooltip_locale_and_thousands_sep_reach_the_chart() {
+        assert_eq!(super::tooltip_css("none"), Some("#sp-tip{display:none!important}"));
+        assert!(super::tooltip_css("Compact").unwrap().contains("font-size:11px"));
+        assert_eq!(super::tooltip_css("default"), None);
+
+        let script = super::number_format_js(Some("fr-FR"), Some(" ")).unwrap();
+
+        assert!(script.starts_with(r#"window.__sp_number_format__={"locale":"fr-FR","sep":" "};"#));
+        assert!(script.contains("useGrouping:Math.abs(v)>=1e4"));
+        assert_eq!(super::number_format_js(None, None), None);
+    }
+}
+
+#[cfg(feature = "python")]
 fn inject_global_cfg(html: String) -> String {
     use std::sync::atomic::Ordering::Relaxed;
     let mut css = String::new();
@@ -751,6 +799,16 @@ fn inject_global_cfg(html: String) -> String {
         ));
         js.push_str(SP_BAR_RADIUS_JS);
         js.push(';');
+    }
+    let tooltip = GLOBAL_TOOLTIP.lock().ok().and_then(|g| g.clone());
+    let locale = GLOBAL_LOCALE.lock().ok().and_then(|g| g.clone());
+    let thousands_sep = GLOBAL_THOUSANDS_SEP.lock().ok().and_then(|g| g.clone());
+
+    if let Some(rule) = tooltip.as_deref().and_then(tooltip_css) {
+        css.push_str(rule);
+    }
+    if let Some(script) = number_format_js(locale.as_deref(), thousands_sep.as_deref()) {
+        js.push_str(&script);
     }
     js.push_str(SP_AUTOCLASS_JS);
     js.push(';');
@@ -2044,9 +2102,27 @@ pub fn theme(name: &str) -> PyResult<()> {
     param(name = "animation_duration", ty = "int", en = "Animation duration in ms. Default: 300.", fr = "Durée de l'animation en ms. Défaut : 300."),
     param(name = "crosshair", ty = "bool", en = "Crosshair lines follow mouse hover. Default: False.", fr = "Lignes de visée suivant la souris. Défaut : False."),
     param(name = "zoom", ty = "bool", en = "Mouse wheel zoom + pan, double-click resets. Default: False.", fr = "Zoom à la molette + pan, double-clic réinitialise. Défaut : False."),
-    param(name = "tooltip", ty = "str", en = "Tooltip mode. Default: unset.", fr = "Mode d'infobulle. Défaut : non défini."),
-    param(name = "locale", ty = "str", en = "Number formatting locale. Default: unset.", fr = "Locale de formatage des nombres. Défaut : non défini."),
-    param(name = "thousands_sep", ty = "str", en = "Thousands separator character. Default: unset.", fr = "Caractère séparateur de milliers. Défaut : non défini."),
+    param(
+        name = "tooltip",
+        ty = "str",
+        en = "Tooltip mode: 'compact' for smaller tooltips, 'none' to hide them. Default: unset.",
+        fr = "Mode d'infobulle : 'compact' pour des infobulles plus petites, 'none' pour les \
+              masquer. Défaut : non défini."
+    ),
+    param(
+        name = "locale",
+        ty = "str",
+        en = "Locale of the numbers on ticks, value labels and tooltips, such as 'fr-FR'. \
+              Default: unset.",
+        fr = "Locale des nombres des graduations, étiquettes et infobulles, par exemple \
+              'fr-FR'. Défaut : non défini."
+    ),
+    param(
+        name = "thousands_sep",
+        ty = "str",
+        en = "Thousands separator for numbers of 10 000 and more. Default: unset.",
+        fr = "Séparateur de milliers pour les nombres à partir de 10 000. Défaut : non défini."
+    ),
     param(name = "margin", ty = "int", en = "Container padding in px. Default: 0.", fr = "Marge interne du conteneur en px. Défaut : 0."),
     param(name = "export_button", ty = "bool", en = "Show a download button on every chart. Default: False.", fr = "Affiche un bouton de téléchargement sur chaque chart. Défaut : False."),
     param(name = "palette", ty = "list[int]", en = "Color palette as hex ints, e.g. [0x6366F1, 0xFB7185]. Default: unset.", fr = "Palette de couleurs en hex, ex. [0x6366F1, 0xFB7185]. Défaut : non défini."),

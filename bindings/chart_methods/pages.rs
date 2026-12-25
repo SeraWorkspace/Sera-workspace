@@ -94,7 +94,8 @@ fn frame_dims(html: &str) -> (u32, u32) {
 
 pub(crate) fn chart_iframe(html: &str) -> String {
     let (w, h) = frame_dims(html);
-    let clean = cleaned_html(html);
+    let fit = format!("<script>{}</script></body>", super::js::SP_FRAME_FIT_JS);
+    let clean = crate::html::hover::inject_before_body(&cleaned_html(html), &fit);
     let esc = escaped_attr(&clean);
     let radius = sniff_meta_radius(html).unwrap_or(8);
     let shadow = sniff_meta_shadow(html).map(|v| format!(";box-shadow:{v};margin:12px 0")).unwrap_or_default();

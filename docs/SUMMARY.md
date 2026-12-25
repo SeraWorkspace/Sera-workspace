@@ -212,15 +212,6 @@
 
 ---
 
-# Compare
-
-- [Why SeraPlot](compare/why-seraplot.md)
-  - [SeraPlot vs Plotly](compare/plotly.md)
-  - [SeraPlot vs Matplotlib](compare/matplotlib.md)
-  - [SeraPlot vs Altair and Bokeh](compare/altair-bokeh.md)
-
----
-
 # About
 
 - [FAQ](about/faq.md)
