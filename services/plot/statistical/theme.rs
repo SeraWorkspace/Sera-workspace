@@ -148,15 +148,36 @@ fn apply_3d_theme(html: String, t: ChartTheme) -> String {
     }
 }
 
+fn legend_tint(cls: &str, fid: &str, tint: &str) -> (String, String) {
+    if tint.is_empty() {
+        return (String::new(), String::new());
+    }
+
+    let css = format!(
+        ".{cls} svg g[data-legend] rect,.{cls} svg g[data-legend] circle,\
+         .{cls} svg g[data-legend] path,.{cls} svg .sp-cbar rect\
+         {{filter:url(#{fid})!important}}"
+    );
+
+    let defs = format!(
+        "<filter id='{fid}' color-interpolation-filters='sRGB'>\
+         <feColorMatrix type='matrix' values='{tint}'/>\
+         </filter>"
+    );
+
+    (css, defs)
+}
+
 fn inject_theme(html: String, t: ChartTheme) -> String {
     let id = extract_sp_id(&html).to_owned();
     let fid = format!("{}-{}", t.name(), id.trim_start_matches("sp"));
     let cls = format!("sp-t-{}", t.name());
 
-    let ThemeStyle { extra_2d: extra, .. } = theme_style(t);
+    let ThemeStyle { extra_2d: extra, tint, .. } = theme_style(t);
 
     let fid_f = format!("{fid}-f");
-    let defs = format!("{}{}", build_filter(&fid, t), build_flat_filter(&fid_f, t));
+    let (key_css, key_defs) = legend_tint(&cls, &format!("{fid}-k"), tint);
+    let defs = format!("{}{}{key_defs}", build_filter(&fid, t), build_flat_filter(&fid_f, t));
 
     let sel_r = format!(
         ".{cls} svg circle[data-idx],.{cls} svg ellipse[data-idx],\
@@ -169,7 +190,8 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
 
     let css = format!(
         "{sel_r}{{filter:url(#{fid}) {extra}!important}}\
-         {sel_f}{{filter:url(#{fid_f}) {extra}!important}}"
+         {sel_f}{{filter:url(#{fid_f}) {extra}!important}}\
+         {key_css}"
     );
 
     let mut h = html.replace(
@@ -316,7 +338,7 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
              <feBlend in='colored' in2='glint' mode='screen' result='lit'/>\
              <feMorphology in='SourceAlpha' operator='erode' radius='1' result='eroded'/>\
              <feComposite in='SourceAlpha' in2='eroded' operator='out' result='rim-a'/>\
-             <feFlood flood-color='#f4fbff' flood-opacity='0.5' result='rim-col'/>\
+             <feFlood flood-color='#f4fbff' flood-opacity='0.3' result='rim-col'/>\
              <feComposite in='rim-col' in2='rim-a' operator='in' result='rim'/>\
              <feOffset in='SourceAlpha' dx='0' dy='2' result='s-off'/>\
              <feGaussianBlur in='s-off' stdDeviation='2.5' result='s-blur'/>\
@@ -597,6 +619,23 @@ mod tests {
         assert_ne!(frost.tint, aurora.tint);
         assert_ne!(frost.glow, aurora.glow);
         assert_ne!(themed(SCENE, "frost"), themed(SCENE, "aurora"));
+    }
+
+    #[test]
+    fn a_tinted_theme_recolours_legend_keys_like_the_marks() {
+        let legend = SVG.replace(
+            "</svg>",
+            "<g data-legend=\"1\" data-series=\"0\"><rect width=\"9\" height=\"9\"/></g></svg>",
+        );
+
+        for theme in ["frost", "aurora"] {
+            let html = apply_chart_theme(legend.clone(), theme);
+
+            assert!(html.contains("g[data-legend] rect"));
+            assert!(html.contains(&format!("<filter id='{theme}-7-k'")));
+        }
+
+        assert!(!apply_chart_theme(legend, "cosmic").contains("g[data-legend] rect"));
     }
 
     #[test]
