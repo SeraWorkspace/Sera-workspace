@@ -18,7 +18,7 @@ Published on [Maven Central](https://central.sonatype.com/artifact/io.github.feu
 
 ## Layout
 
-- `src/main/java/io/github/feur25/seraplot/SeraPlotNative.java` -- generated on every `cargo build`/`cargo check` in `v2/src` (see `bindings/codegen/java.rs`, `gen_java_native`). The raw JNA interface over the native `cdylib`.
+- `src/main/java/io/github/feur25/seraplot/SeraPlotNative.java` -- generated in place by `build.rs` on every `cargo build`/`cargo check` (see `bindings/codegen/java.rs`, `gen_java_native`), committed, and checked by the `Workspace` workflow. The raw JNA interface over the native `cdylib`.
 - `src/main/java/io/github/feur25/seraplot/Api.java` -- also generated (`gen_java_api`). Static wrapper over the native interface, one camelCase method per registered function, JSON in, JSON or HTML string out, matching the Python API's own kwargs shape.
 - `src/main/java/io/github/feur25/seraplot/Chart.java` -- hand-written fluent wrapper (`.call(name, json)`, `.toSvg()`, `.save(path)`, Pulse recording/export methods).
 - `src/main/java/io/github/feur25/seraplot/Json.java` -- a small hand-rolled JSON parser/serializer, the only JSON support this module needs.

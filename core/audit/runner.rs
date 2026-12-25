@@ -90,6 +90,44 @@ pub struct Sample {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Memory {
+    pub temp_bytes: u64,
+    pub temp_peak_bytes: u64,
+    pub retained_bytes: u64,
+    pub chart_bytes: u64,
+    pub residue_bytes: u64,
+    pub serde_bytes: u64,
+    pub binding_bytes: u64,
+    pub emit_bytes: u64,
+    pub emit_ms: f64,
+    pub scopes: Vec<(String, u64, u64)>,
+}
+
+impl From<&Record> for Memory {
+    fn from(r: &Record) -> Self {
+        let dispatch = std::iter::once(("dispatch".to_string(), r.tally(None)));
+        let phases = probe::Phase::ALL.iter().map(|p| (p.key().to_string(), r.tally(Some(*p))));
+
+        Memory {
+            temp_bytes: r.temp_bytes(),
+            temp_peak_bytes: r.temp_peak_bytes(),
+            retained_bytes: r.retained_bytes,
+            chart_bytes: r.chart_bytes,
+            residue_bytes: r.residue_bytes(),
+            serde_bytes: r.serde_bytes(),
+            binding_bytes: r.binding_bytes(),
+            emit_bytes: r.emit_bytes(),
+            emit_ms: r.phase_ms(probe::Phase::Emit),
+            scopes: dispatch
+                .chain(phases)
+                .filter(|(_, tally)| tally.0 > 0)
+                .map(|(key, tally)| (key, tally.0, tally.1))
+                .collect(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct RecordLite {
     pub total_ms: f64,
     pub phases_ms: Vec<(String, f64)>,
@@ -97,6 +135,8 @@ pub struct RecordLite {
     pub alloc_bytes: u64,
     pub peak_bytes: u64,
     pub output_bytes: usize,
+    pub binding: String,
+    pub memory: Memory,
     pub sources: Vec<String>,
 }
 
@@ -113,6 +153,8 @@ impl From<&Record> for RecordLite {
             alloc_bytes: r.alloc_bytes,
             peak_bytes: r.peak_bytes,
             output_bytes: r.output_bytes,
+            binding: r.binding.clone(),
+            memory: Memory::from(r),
             sources: r.sources.clone(),
         }
     }
@@ -148,11 +190,35 @@ fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
     format!("{PANIC}{text}")
 }
 
-fn guarded(entry: &'static crate::bindings::fn_registry::FnEntry, json: &str) -> Result<(String, Record), String> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json))
-    }))
-    .map_err(panic_text)
+type Entry = &'static crate::bindings::fn_registry::FnEntry;
+
+#[cfg(feature = "ffi")]
+fn through_binding(entry: Entry, json: &str) -> (String, Record) {
+    use std::ffi::CString;
+
+    let name = CString::new(entry.name).unwrap_or_default();
+    let payload = CString::new(json).unwrap_or_default();
+
+    probe::observe(entry.name, json, || {
+        let raw = unsafe { crate::bindings::chart_ffi::sera_call(name.as_ptr(), payload.as_ptr()) };
+
+        if raw.is_null() {
+            return crate::bindings::fn_registry::invoke(entry, json);
+        }
+
+        unsafe { CString::from_raw(raw) }.into_string().unwrap_or_default()
+    })
+}
+
+#[cfg(not(feature = "ffi"))]
+fn through_binding(entry: Entry, json: &str) -> (String, Record) {
+    probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json))
+}
+
+fn guarded(entry: Entry, json: &str) -> Result<(String, Record), String> {
+    let call = std::panic::AssertUnwindSafe(|| through_binding(entry, json));
+
+    std::panic::catch_unwind(call).map_err(panic_text)
 }
 
 pub fn quiet_panics() {
@@ -215,6 +281,24 @@ fn judge_markup(o: &mut Outcome, s: &Signature, strict: bool) {
     }
 }
 
+fn judge_memory(o: &mut Outcome, r: &RecordLite) {
+    let m = &r.memory;
+    let output = r.output_bytes.max(1) as f64;
+
+    let transient = format!("{} B transient for {} B out", m.temp_bytes, r.output_bytes);
+
+    o.check("temp_ratio.demo", m.temp_bytes as f64 / output, transient);
+    o.check("residue_kb.demo", m.residue_bytes as f64 / 1024.0, "");
+    o.check("serde_ratio.demo", m.serde_bytes as f64 / output, "");
+    o.check("emit_ratio.demo", m.emit_bytes as f64 / output, "");
+
+    if !r.binding.is_empty() {
+        let boundary = format!("{} binding", r.binding);
+
+        o.check("binding_ratio.demo", m.binding_bytes as f64 / output, boundary);
+    }
+}
+
 pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
     let mut out = Vec::new();
     for v in &family.variants {
@@ -242,6 +326,7 @@ pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
         o.check("gen_ms.demo", s.ms, "");
         o.check(kb_metric(&family.kind), s.signature.bytes as f64 / 1024.0, "");
         o.check("allocs.demo", s.record.allocs as f64, "");
+        judge_memory(&mut o, &s.record);
         judge_markup(&mut o, &s.signature, true);
         out.push((o, s.fingerprint));
     }

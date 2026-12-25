@@ -11,6 +11,7 @@ pub enum Probe {
     Builder(Option<LitStr>),
     Variant,
     Phase(Ident),
+    Binding(LitStr),
 }
 
 impl Parse for Probe {
@@ -26,29 +27,45 @@ impl Parse for Probe {
             ("builder", false) => Ok(Probe::Builder(None)),
             ("variant", false) => Ok(Probe::Variant),
             ("phase", true) => Ok(Probe::Phase(input.parse()?)),
+            ("binding", true) => Ok(Probe::Binding(input.parse()?)),
             _ => Err(syn::Error::new(
                 kind.span(),
-                "expected `call = <expr>`, `builder`, `builder = \"name\"`, `variant` or `phase = <Phase>`",
+                concat!(
+                    "expected `call = <expr>`, `builder`, `builder = \"name\"`, `variant`, ",
+                    "`phase = <Phase>` or `binding = \"ffi\"`"
+                ),
             )),
         }
     }
 }
 
-fn str_input(func: &ItemFn) -> TS2 {
+fn str_params(func: &ItemFn) -> Vec<Ident> {
     func.sig
         .inputs
         .iter()
-        .find_map(|arg| match arg {
+        .filter_map(|arg| match arg {
             FnArg::Typed(pt) => match (&*pt.pat, &*pt.ty) {
                 (Pat::Ident(pi), Type::Reference(r)) if r.elem.to_token_stream().to_string() == "str" => {
-                    let ident = &pi.ident;
-                    Some(quote!(#ident))
+                    Some(pi.ident.clone())
                 }
                 _ => None,
             },
             FnArg::Receiver(_) => None,
         })
-        .unwrap_or_else(|| quote!(""))
+        .collect()
+}
+
+fn str_input(func: &ItemFn) -> TS2 {
+    let params = str_params(func);
+    let payload = params
+        .iter()
+        .find(|ident| *ident == "json" || *ident == "input")
+        .or(params.first());
+
+    match payload {
+        Some(ident) => quote!(#ident),
+        None => quote!(""),
+    }
 }
 
 fn returns_string(func: &ItemFn) -> bool {
@@ -67,6 +84,7 @@ fn opener(probe: &Probe, func: &ItemFn) -> TS2 {
         Probe::Builder(None) => quote!(crate::core::audit::Probe::builder(#fn_name, #input)),
         Probe::Variant => quote!(crate::core::audit::Probe::variant(file!(), #fn_name)),
         Probe::Phase(phase) => quote!(crate::core::audit::Probe::phase(crate::core::audit::Phase::#phase)),
+        Probe::Binding(kind) => quote!(crate::core::audit::Probe::binding(#kind, #input)),
     }
 }
 

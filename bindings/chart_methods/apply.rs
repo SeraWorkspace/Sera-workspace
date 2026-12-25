@@ -1,5 +1,4 @@
 ﻿use crate::{json_str, apply_3d_cfg, extract_c3d_id};
-use crate::plot::statistical::common::escape_xml_s;
 use super::js::*;
 
 pub(crate) fn apply_3d_wrapper_css(html: &str, css_body: &str) -> Option<String> {
@@ -14,31 +13,6 @@ pub(crate) fn apply_joint_wrapper_css(html: &str, css_body: &str) -> Option<Stri
     }
     let css = format!("<style>.sp-joint-grid{{{css_body}}}</style></head>");
     Some(crate::html::hover::inject_before_head(html, &css))
-}
-
-fn unescape_xml(s: &str) -> String {
-    s.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&amp;", "&")
-}
-
-pub(crate) fn apply_to_joint_panel(html: &str, transform: impl FnOnce(String) -> String) -> Option<String> {
-    let marker = "class=\"sp-joint-panel\"";
-    let panel_pos = html.find(marker)?;
-    let needle = "srcdoc=\"";
-    let rel = html[panel_pos..].find(needle)?;
-    let start = panel_pos + rel + needle.len();
-    let end = start + html[start..].find('"')?;
-    let inner = unescape_xml(&html[start..end]);
-    let transformed = transform(inner);
-    let reescaped = escape_xml_s(&transformed);
-    let mut out = String::with_capacity(html.len() + reescaped.len());
-    out.push_str(&html[..start]);
-    out.push_str(&reescaped);
-    out.push_str(&html[end..]);
-    Some(out)
 }
 
 pub(crate) fn apply_3d_overlay(html: &str, inner: &str) -> Option<String> {
@@ -57,36 +31,8 @@ pub(crate) fn apply_3d_overlay(html: &str, inner: &str) -> Option<String> {
     Some(out)
 }
 
-pub(crate) fn apply_despine(html: String) -> String {
-    crate::html::hover::inject_before_head(&html, "<style>.sp-ax-x,.sp-ax-y{display:none!important}</style></head>")
-}
-
 pub(crate) fn apply_no_value(html: String) -> String {
     crate::html::hover::inject_before_head(&html, "<style>.sp-val{display:none!important}</style></head>")
-}
-
-pub(crate) fn apply_watermark(html: String, text: &str, opacity: f64) -> String {
-    let o = opacity.clamp(0.0, 1.0);
-    let css = format!(
-        "<style>.sp-watermark{{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:42px;font-weight:800;letter-spacing:.08em;color:rgba(148,163,184,{o});pointer-events:none;z-index:1;white-space:nowrap;user-select:none;font-family:-apple-system,Arial,sans-serif}}</style></head>",
-    );
-    let html = crate::html::hover::inject_before_head(&html, &css);
-    let snippet = format!(
-        "<div class=\"sp-watermark\">{}</div></body>",
-        text.replace('&', "&amp;").replace('<', "&lt;")
-    );
-    crate::html::hover::inject_before_body(&html, &snippet)
-}
-
-pub(crate) fn apply_caption(html: String, text: &str) -> String {
-    let css = "<style>.sp-caption{text-align:center;font-size:11px;color:#94a3b8;margin:6px 0 0;font-family:-apple-system,Arial,sans-serif}</style></head>";
-    let html = crate::html::hover::inject_before_head(&html, css);
-    let snippet = format!(
-        "<script>window.__sp_caption__={};{}</script></body>",
-        json_str(text),
-        SP_CAPTION_JS
-    );
-    crate::html::hover::inject_before_body(&html, &snippet)
 }
 
 pub(crate) fn apply_glow(html: String, color: &str) -> String {
@@ -734,16 +680,6 @@ pub(crate) fn apply_rotate_labels(html: String, angle: i32) -> String {
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
-pub(crate) fn apply_subtitle(html: String, text: &str) -> String {
-    let snippet = format!(
-        "<script>{}window.__sp_subtitle__={};{}</script></body>",
-        SP_HEADROOM_JS,
-        json_str(text),
-        SP_SUBTITLE_JS
-    );
-    crate::html::hover::inject_before_body(&html, &snippet)
-}
-
 pub(crate) fn apply_shadow(html: String, blur: i32, color: &str) -> String {
     let css = format!(
         "<meta name=\"sp-shadow\" content=\"0 {0}px {1}px -8px {2}\"><style>[id^='spp'],.c3w{{box-shadow:0 {0}px {1}px -8px {2} !important}}</style></head>",
@@ -920,242 +856,6 @@ fn texture_pattern_body(pattern: &str) -> (&'static str, u32, u32, &'static str)
             "",
         ),
     }
-}
-
-fn escape_text(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-}
-
-fn parse_plot_rect(html: &str) -> Option<(f64, f64, f64, f64)> {
-    let pos = html.find("data-sp=\"")?;
-    let start = pos + "data-sp=\"".len();
-    let end = html[start..].find('"')? + start;
-    let mut parts = html[start..end].split(',');
-    let l: f64 = parts.next()?.trim().parse().ok()?;
-    let t: f64 = parts.next()?.trim().parse().ok()?;
-    let w: f64 = parts.next()?.trim().parse().ok()?;
-    let h: f64 = parts.next()?.trim().parse().ok()?;
-    Some((l, t, w, h))
-}
-
-fn replace_text_class(html: &str, class: &str, new_text: &str) -> Option<String> {
-    let marker = format!("class=\"{}\">", class);
-    let pos = html.find(&marker)?;
-    let start = pos + marker.len();
-    let end_rel = html[start..].find("</text>")?;
-    let mut out = String::with_capacity(html.len());
-    out.push_str(&html[..start]);
-    out.push_str(&escape_text(new_text));
-    out.push_str(&html[start + end_rel..]);
-    Some(out)
-}
-
-fn replace_joint_title(html: &str, new_text: &str) -> Option<String> {
-    let marker = "class=\"sp-joint-title\">";
-    let pos = html.find(marker)?;
-    let start = pos + marker.len();
-    let end_rel = html[start..].find("</p>")?;
-    let mut out = String::with_capacity(html.len());
-    out.push_str(&html[..start]);
-    out.push_str(&escape_text(new_text));
-    out.push_str(&html[start + end_rel..]);
-    Some(out)
-}
-
-fn promote_first_svg_text(html: &str, new_text: &str) -> Option<String> {
-    let svg_pos = html.find("<svg")?;
-    let rel = html[svg_pos..].find("<text")?;
-    let text_pos = svg_pos + rel;
-    let tag_close_rel = html[text_pos..].find('>')?;
-    let tag_end = text_pos + tag_close_rel;
-    let content_start = tag_end + 1;
-    let content_end_rel = html[content_start..].find("</text>")?;
-    let content_end = content_start + content_end_rel;
-    let mut out = String::with_capacity(html.len() + new_text.len() + 20);
-    out.push_str(&html[..tag_end]);
-    out.push_str(" class=\"sp-ttl\"");
-    out.push_str(&html[tag_end..content_start]);
-    out.push_str(&escape_text(new_text));
-    out.push_str(&html[content_end..]);
-    Some(out)
-}
-
-fn joint_content_size(html: &str) -> Option<(f64, f64)> {
-    let marker = "name=\"sp-content-size\" content=\"";
-    let start = html.find(marker)? + marker.len();
-    let end = start + html[start..].find('"')?;
-    let (w_s, h_s) = html[start..end].split_once('x')?;
-    Some((w_s.parse().ok()?, h_s.parse().ok()?))
-}
-
-fn plot_rect_or_svg_bounds(html: &str) -> Option<(f64, f64, f64, f64)> {
-    if let Some(rect) = parse_plot_rect(html) {
-        return Some(rect);
-    }
-    let (w, h) = crate::html::hover::extract_svg_dims(html);
-    if w > 0 && h > 0 {
-        return Some((0.0, 0.0, w as f64, h as f64));
-    }
-    None
-}
-
-fn replace_attr(tag: &str, attr: &str, value: &str) -> String {
-    let marker = format!("{}=\"", attr);
-    if let Some(pos) = tag.find(&marker) {
-        let start = pos + marker.len();
-        if let Some(end_rel) = tag[start..].find('"') {
-            let mut out = String::with_capacity(tag.len());
-            out.push_str(&tag[..start]);
-            out.push_str(value);
-            out.push_str(&tag[start + end_rel..]);
-            return out;
-        }
-    }
-    tag.to_string()
-}
-
-pub(crate) fn apply_set_title(html: String, text: &str) -> String {
-    if html.contains("class=\"c3w\"") {
-        return apply_3d_cfg(html, &format!("{{\"title\":{}}}", json_str(text)));
-    }
-    if let Some(out) = replace_text_class(&html, "sp-ttl", text) {
-        return out;
-    }
-    if let Some(out) = replace_joint_title(&html, text) {
-        return out;
-    }
-    if let Some((l, _t, w, _h)) = parse_plot_rect(&html) {
-        let cx = l + w / 2.0;
-        let snippet = format!(
-            "<text x=\"{cx}\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#1a202c\" class=\"sp-ttl\">{}</text>",
-            escape_text(text)
-        );
-        if let Some(pos) = html.find("</svg>") {
-            let mut out = html.clone();
-            out.insert_str(pos, &snippet);
-            return out;
-        }
-    }
-    if let Some(out) = promote_first_svg_text(&html, text) {
-        return out;
-    }
-    let (w, _h) = crate::html::hover::extract_svg_dims(&html);
-    if w > 0 {
-        let snippet = format!(
-            "<text x=\"{}\" y=\"22\" text-anchor=\"middle\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#1a202c\" class=\"sp-ttl\">{}</text>",
-            w / 2,
-            escape_text(text)
-        );
-        if let Some(pos) = html.find("</svg>") {
-            let mut out = html.clone();
-            out.insert_str(pos, &snippet);
-            return out;
-        }
-    }
-    html
-}
-
-pub(crate) fn apply_set_x_label(html: String, text: &str) -> String {
-    if html.contains("class=\"c3w\"") {
-        return apply_3d_cfg(html, &format!("{{\"xLabel\":{}}}", json_str(text)));
-    }
-    if let Some(out) = apply_to_joint_panel(&html, |panel| apply_set_x_label(panel, text)) {
-        return out;
-    }
-    if let Some(out) = replace_text_class(&html, "sp-xl", text) {
-        return out;
-    }
-    let Some((l, t, w, h)) = plot_rect_or_svg_bounds(&html) else {
-        return html;
-    };
-    let (_sw, sh) = crate::html::hover::extract_svg_dims(&html);
-    let cx = l + w / 2.0;
-    let y = (t + h + 42.0).min(sh as f64 - 4.0);
-    let snippet = format!(
-        "<text x=\"{cx}\" y=\"{y}\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#6b7280\" class=\"sp-xl\">{}</text>",
-        escape_text(text)
-    );
-    let Some(pos) = html.find("</svg>") else {
-        return html;
-    };
-    let mut out = html.clone();
-    out.insert_str(pos, &snippet);
-    out
-}
-
-pub(crate) fn apply_set_y_label(html: String, text: &str) -> String {
-    if html.contains("class=\"c3w\"") {
-        return apply_3d_cfg(html, &format!("{{\"yLabel\":{}}}", json_str(text)));
-    }
-    if let Some(out) = apply_to_joint_panel(&html, |panel| apply_set_y_label(panel, text)) {
-        return out;
-    }
-    if let Some(out) = replace_text_class(&html, "sp-yl", text) {
-        return out;
-    }
-    let Some((l, t, _w, h)) = plot_rect_or_svg_bounds(&html) else {
-        return html;
-    };
-    let cy = t + h / 2.0;
-    let x: f64 = (l - 54.0).max(14.0);
-    let snippet = format!(
-        "<text x=\"{x}\" y=\"{cy}\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#6b7280\" transform=\"rotate(-90,{x},{cy})\" class=\"sp-yl\">{}</text>",
-        escape_text(text)
-    );
-    let Some(pos) = html.find("</svg>") else {
-        return html;
-    };
-    let mut out = html.clone();
-    out.insert_str(pos, &snippet);
-    out
-}
-
-pub(crate) fn apply_set_size(html: String, w: Option<i32>, h: Option<i32>) -> String {
-    if html.contains("class=\"c3w\"") {
-        let mut opts = String::from("{");
-        if let Some(neww) = w {
-            opts.push_str(&format!("\"width\":{neww}"));
-        }
-        if let Some(newh) = h {
-            if opts.len() > 1 {
-                opts.push(',');
-            }
-            opts.push_str(&format!("\"height\":{newh}"));
-        }
-        opts.push('}');
-        return apply_3d_cfg(html, &opts);
-    }
-    if html.contains("class=\"sp-joint-grid\"") {
-        if let Some((orig_w, orig_h)) = joint_content_size(&html) {
-            let new_w = w.map(|v| v as f64).unwrap_or(orig_w);
-            let new_h = h.map(|v| v as f64).unwrap_or(orig_h);
-            let sx = new_w / orig_w;
-            let sy = new_h / orig_h;
-            let css = format!(
-                "<style>body{{width:{new_w}px;height:{new_h}px;overflow:hidden}}.sp-joint-grid{{transform:scale({sx:.4},{sy:.4});transform-origin:top left}}</style></head>"
-            );
-            return crate::html::hover::inject_before_head(&html, &css);
-        }
-    }
-    let Some(svg_pos) = html.find("<svg") else {
-        return html;
-    };
-    let Some(rel_end) = html[svg_pos..].find('>') else {
-        return html;
-    };
-    let tag_end = svg_pos + rel_end;
-    let mut tag = html[svg_pos..tag_end].to_string();
-    if let Some(neww) = w {
-        tag = replace_attr(&tag, "width", &neww.to_string());
-    }
-    if let Some(newh) = h {
-        tag = replace_attr(&tag, "height", &newh.to_string());
-    }
-    let mut out = String::with_capacity(html.len());
-    out.push_str(&html[..svg_pos]);
-    out.push_str(&tag);
-    out.push_str(&html[tag_end..]);
-    out
 }
 
 fn collect_tagged_colors(html: &str, needle: &str) -> Vec<(usize, String)> {
@@ -1345,7 +1045,9 @@ pub(crate) fn apply_texture(html: String, pattern: &str, opacity: f64) -> String
 
 #[cfg(test)]
 mod three_d_text_tests {
-    use super::{apply_glow, apply_neon_bloom, apply_set_title, apply_set_x_label, apply_set_y_label, escape_xml_s};
+    use super::{apply_glow, apply_neon_bloom};
+    use crate::plot::chart_input::ChartLayout;
+    use crate::plot::statistical::common::escape_xml_s;
 
     fn fixture_joint_with_panel_svg() -> String {
         let panel = "<html><body><svg width=\"400\" height=\"200\"><path d=\"M0,0\"/></svg></body></html>";
@@ -1357,7 +1059,7 @@ mod three_d_text_tests {
 
     #[test]
     fn x_label_on_a_joint_chart_forwards_into_the_main_panels_own_svg_instead_of_no_opping() {
-        let out = apply_set_x_label(fixture_joint_with_panel_svg(), "Joint X");
+        let out = ChartLayout::new().x_label("Joint X").render(fixture_joint_with_panel_svg());
         assert!(out.contains("Joint X"));
         assert!(out.contains("sp-xl"));
         assert!(out.contains("srcdoc=\"ignored\""));
@@ -1365,7 +1067,7 @@ mod three_d_text_tests {
 
     #[test]
     fn y_label_on_a_joint_chart_forwards_into_the_main_panels_own_svg_instead_of_no_opping() {
-        let out = apply_set_y_label(fixture_joint_with_panel_svg(), "Joint Y");
+        let out = ChartLayout::new().y_label("Joint Y").render(fixture_joint_with_panel_svg());
         assert!(out.contains("Joint Y"));
         assert!(out.contains("sp-yl"));
     }
@@ -1390,34 +1092,34 @@ mod three_d_text_tests {
 
     #[test]
     fn setting_the_title_on_a_3d_chart_routes_through_the_sp3dcfg_hook_instead_of_no_opping() {
-        let out = apply_set_title(fixture_3d_html(), "New Title Here");
+        let out = ChartLayout::new().title("New Title Here").render(fixture_3d_html());
         assert!(out.contains("__sp3dCfg_c3d0"));
         assert!(out.contains("\"title\":\"New Title Here\""));
     }
 
     #[test]
     fn setting_the_x_label_on_a_3d_chart_routes_through_the_sp3dcfg_hook_instead_of_no_opping() {
-        let out = apply_set_x_label(fixture_3d_html(), "My X");
+        let out = ChartLayout::new().x_label("My X").render(fixture_3d_html());
         assert!(out.contains("\"xLabel\":\"My X\""));
     }
 
     #[test]
     fn setting_the_y_label_on_a_3d_chart_routes_through_the_sp3dcfg_hook_instead_of_no_opping() {
-        let out = apply_set_y_label(fixture_3d_html(), "My Y");
+        let out = ChartLayout::new().y_label("My Y").render(fixture_3d_html());
         assert!(out.contains("\"yLabel\":\"My Y\""));
     }
 
     #[test]
     fn a_2d_svg_chart_still_uses_the_plain_text_element_injection_for_its_title() {
         let svg_html = "<html><body><svg width=\"100\" height=\"100\" data-sp=\"10,10,80,80\"></svg></body></html>".to_string();
-        let out = apply_set_title(svg_html, "A Title");
+        let out = ChartLayout::new().title("A Title").render(svg_html);
         assert!(out.contains("class=\"sp-ttl\""));
         assert!(!out.contains("__sp3dCfg_"));
     }
 
     #[test]
     fn resizing_a_3d_chart_routes_through_the_sp3dcfg_hook_instead_of_no_opping() {
-        let out = super::apply_set_size(fixture_3d_html(), Some(640), Some(480));
+        let out = ChartLayout::new().size(Some(640), Some(480)).render(fixture_3d_html());
         assert!(out.contains("\"width\":640"));
         assert!(out.contains("\"height\":480"));
         assert!(out.contains("__sp3dCfg_c3d0"));
@@ -1425,7 +1127,7 @@ mod three_d_text_tests {
 
     #[test]
     fn resizing_only_the_width_of_a_3d_chart_omits_height_from_the_opts() {
-        let out = super::apply_set_size(fixture_3d_html(), Some(640), None);
+        let out = ChartLayout::new().size(Some(640), None).render(fixture_3d_html());
         assert!(out.contains("\"width\":640"));
         assert!(!out.contains("\"height\""));
     }
@@ -1510,7 +1212,7 @@ mod three_d_text_tests {
     #[test]
     fn resizing_a_joint_chart_scales_the_grid_wrapper_via_css_transform_instead_of_no_opping() {
         let html = "<html><head><meta name=\"sp-content-size\" content=\"800x600\"></head><body><div class=\"sp-joint-grid\"></div></body></html>".to_string();
-        let out = super::apply_set_size(html, Some(400), Some(300));
+        let out = ChartLayout::new().size(Some(400), Some(300)).render(html);
         assert!(out.contains("transform:scale(0.5000,0.5000)"));
         assert!(out.contains("width:400px;height:300px"));
     }
@@ -1518,7 +1220,7 @@ mod three_d_text_tests {
     #[test]
     fn setting_the_title_on_a_renderer_with_no_sp_ttl_class_and_no_data_sp_promotes_the_first_svg_text_instead_of_no_opping() {
         let html = "<html><body><svg width=\"400\" height=\"200\"><text x=\"200\" y=\"22\" text-anchor=\"middle\" font-weight=\"700\">Old Title</text><path d=\"M0,0\"/></svg></body></html>".to_string();
-        let out = super::apply_set_title(html, "New Title");
+        let out = ChartLayout::new().title("New Title").render(html);
         assert!(out.contains("class=\"sp-ttl\""));
         assert!(out.contains(">New Title<"));
         assert!(!out.contains("Old Title"));
@@ -1527,7 +1229,7 @@ mod three_d_text_tests {
     #[test]
     fn setting_the_title_on_a_renderer_with_no_text_at_all_inserts_a_fresh_title_from_svg_width() {
         let html = "<html><body><svg width=\"400\" height=\"200\"><path d=\"M0,0\"/></svg></body></html>".to_string();
-        let out = super::apply_set_title(html, "Fresh Title");
+        let out = ChartLayout::new().title("Fresh Title").render(html);
         assert!(out.contains("class=\"sp-ttl\""));
         assert!(out.contains("x=\"200\""));
         assert!(out.contains(">Fresh Title<"));
@@ -1551,14 +1253,14 @@ mod three_d_text_tests {
     #[test]
     fn setting_the_title_on_a_joint_chart_replaces_the_sp_joint_title_paragraph() {
         let html = "<html><body><p class=\"sp-joint-title\">Old</p><div class=\"sp-joint-grid\"></div></body></html>".to_string();
-        let out = super::apply_set_title(html, "New Joint Title");
+        let out = ChartLayout::new().title("New Joint Title").render(html);
         assert!(out.contains("class=\"sp-joint-title\">New Joint Title</p>"));
     }
 
     #[test]
     fn setting_the_x_label_on_a_renderer_with_no_placeholder_and_no_data_sp_falls_back_to_svg_bounds() {
         let html = "<html><body><svg width=\"400\" height=\"200\"><path d=\"M0,0\"/></svg></body></html>".to_string();
-        let out = super::apply_set_x_label(html, "X Axis");
+        let out = ChartLayout::new().x_label("X Axis").render(html);
         assert!(out.contains("class=\"sp-xl\""));
         assert!(out.contains(">X Axis<"));
         assert!(out.contains("y=\"196\""));
@@ -1567,7 +1269,7 @@ mod three_d_text_tests {
     #[test]
     fn setting_the_y_label_on_a_renderer_with_no_placeholder_and_no_data_sp_falls_back_to_svg_bounds() {
         let html = "<html><body><svg width=\"400\" height=\"200\"><path d=\"M0,0\"/></svg></body></html>".to_string();
-        let out = super::apply_set_y_label(html, "Y Axis");
+        let out = ChartLayout::new().y_label("Y Axis").render(html);
         assert!(out.contains("class=\"sp-yl\""));
         assert!(out.contains(">Y Axis<"));
     }
@@ -1576,6 +1278,7 @@ mod three_d_text_tests {
 #[cfg(test)]
 mod model_method_timing_tests {
     use super::*;
+    use crate::plot::chart_input::ChartLayout;
 
     const PAGE: &str = "<html><head></head><body><svg data-sp=\"40,30,400,300\"><rect data-idx=\"0\" data-v=\"1\" x=\"50\" y=\"100\" width=\"20\" height=\"230\"/></svg></body></html>";
 
@@ -1642,7 +1345,7 @@ mod model_method_timing_tests {
 
     #[test]
     fn subtitle_grows_the_viewbox_upwards_so_it_never_overlaps_the_tallest_mark() {
-        let html = apply_subtitle(PAGE.to_string(), "Monthly revenue");
+        let html = ChartLayout::new().subtitle("Monthly revenue").render(PAGE.to_string());
         assert!(html.contains("window.__sp_subtitle__=\"Monthly revenue\";"));
         assert!(html.contains(SP_HEADROOM_JS));
         assert!(SP_HEADROOM_JS.contains("svg.setAttribute('viewBox',vx+' '+(vy-dy)"));
