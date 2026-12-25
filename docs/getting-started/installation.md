@@ -66,7 +66,7 @@ SeraPlot ships as a compiled Rust extension (`.pyd` / `.so`) bundled in the whee
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.feur25&lt;/groupId&gt;
   &lt;artifactId&gt;seraplot&lt;/artifactId&gt;
-  &lt;version&gt;2.8.9&lt;/version&gt;
+  &lt;version&gt;2.9.0&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
 <div class="sp-inst-note"><span>💡</span><span>Supports Java 8 and newer.</span></div>
 </div>
@@ -166,7 +166,7 @@ SeraPlot se distribue sous forme d'extension Rust compilée (`.pyd` / `.so`) inc
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.feur25&lt;/groupId&gt;
   &lt;artifactId&gt;seraplot&lt;/artifactId&gt;
-  &lt;version&gt;2.8.9&lt;/version&gt;
+  &lt;version&gt;2.9.0&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
 <div class="sp-inst-note"><span>💡</span><span>Compatible Java 8 et plus récent.</span></div>
 </div>
