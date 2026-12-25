@@ -3,6 +3,7 @@ use super::layout::{AxisHide, ChartLayout};
 use super::parse::parse_all;
 use super::types::ChartOpts;
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn apply(html: String, o: &ChartOpts) -> String {
     let html = crate::apply_responsive(html);
     let bg_str = o.bg_str().or_else(crate::plot::get_global_bg);
@@ -19,6 +20,7 @@ pub fn apply(html: String, o: &ChartOpts) -> String {
     }
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn apply_h(html: String, o: &ChartOpts) -> String {
     let html = crate::apply_responsive(html);
     let bg_str = o.bg_str().or_else(crate::plot::get_global_bg);

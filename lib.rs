@@ -577,6 +577,7 @@ const SP_BAR_RADIUS_JS: &str = crate::bindings::chart_methods::js::SP_BAR_RADIUS
 
 const SP_EXPORT_JS: &str = crate::bindings::chart_methods::js::SP_EXPORT_JS;
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub(crate) fn json_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -820,6 +821,7 @@ fn inject_global_cfg(html: String) -> String {
     out
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub(crate) fn hover_dedup_images(slots_json: &str) -> (String, String) {
     use serde_json::Value;
     let Ok(Value::Array(mut slots)) = serde_json::from_str::<Value>(slots_json) else {
