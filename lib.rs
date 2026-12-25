@@ -10,7 +10,6 @@ pub mod doc_registry;
 pub mod model_registry;
 pub mod services;
 pub use services::{data, ml, plot};
-pub use crate::core::telemetry;
 
 pub use crate::core::hw_profile::HwProfile;
 pub use data::{DataPoint, Dataset, DatasetStats};
@@ -1808,45 +1807,6 @@ pub fn adaptive_degrade_level() -> usize {
 }
 
 #[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Enables or disables usage telemetry collection. Disabled by default.",
-    fr = "Active ou désactive la collecte de télémétrie d'utilisation. Désactivé par défaut.",
-    param(
-        name = "enabled",
-        ty = "bool",
-        en = "True to enable telemetry, False to disable.",
-        fr = "True pour activer la télémétrie, False pour désactiver."
-    )
-)]
-#[sera_bind]
-pub fn telemetry_consent(enabled: bool) {
-    crate::telemetry::set_consent(enabled);
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Returns the filesystem path where telemetry data is stored.",
-    fr = "Retourne le chemin du système de fichiers où les données de télémétrie sont stockées."
-)]
-#[sera_bind]
-pub fn telemetry_path() -> String {
-    crate::telemetry::telemetry_file_path()
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Returns a JSON string with aggregated usage metrics summary.",
-    fr = "Retourne une chaîne JSON avec un résumé des métriques d'utilisation agrégées."
-)]
-#[sera_bind]
-pub fn get_metrics() -> String {
-    serde_json::to_string(&crate::telemetry::get_metrics_summary()).unwrap_or_default()
-}
-
-#[sera_doc(
     category = "utility",
     file = "api/reference.md",
     en = "Returns all documented functions with their signatures, parameters, and bilingual descriptions.",
@@ -2315,16 +2275,5 @@ pub use bindings::live_stream::LiveStream;
 #[cfg(feature = "python")]
 #[pymodule]
 fn seraplot(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    if let Ok(sys) = py.import_bound("sys") {
-        if let Ok(vi) = sys.getattr("version_info") {
-            if let (Ok(maj), Ok(min), Ok(mic)) = (
-                vi.getattr("major").and_then(|v| v.extract::<u32>()),
-                vi.getattr("minor").and_then(|v| v.extract::<u32>()),
-                vi.getattr("micro").and_then(|v| v.extract::<u32>()),
-            ) {
-                crate::telemetry::set_python_version(&format!("{}.{}.{}", maj, min, mic));
-            }
-        }
-    }
     _py::__init(py, m)
 }
