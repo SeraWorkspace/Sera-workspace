@@ -503,6 +503,37 @@ fn _sera_aliases() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
+fn plain_scalar(item: &Bound<'_, PyAny>) -> bool {
+    use pyo3::types::{PyBool, PyFloat, PyLong, PyString};
+
+    item.is_none()
+        || item.is_exact_instance_of::<PyFloat>()
+        || item.is_exact_instance_of::<PyLong>()
+        || item.is_exact_instance_of::<PyString>()
+        || item.is_exact_instance_of::<PyBool>()
+}
+
+#[pyfunction]
+fn _plain_sequence(value: &Bound<'_, PyAny>) -> bool {
+    use pyo3::types::{PyList, PyTuple};
+
+    if let Ok(list) = value.downcast::<PyList>() {
+        return list.iter().all(|item| plain_scalar(&item));
+    }
+
+    if let Ok(tuple) = value.downcast::<PyTuple>() {
+        return tuple.iter().all(|item| plain_scalar(&item));
+    }
+
+    false
+}
+
+inventory::submit! {
+    PyFnEntry {
+        register: |m| m.add_function(wrap_pyfunction!(_plain_sequence, m)?),
+    }
+}
+
 #[pyfunction]
 fn _themes() -> Vec<String> {
     crate::themes()
