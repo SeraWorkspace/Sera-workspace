@@ -94,8 +94,35 @@ try:
 except ImportError:
     SeraDFrameGroupBy = None
 
-import json as _json
-from functools import lru_cache, singledispatch, singledispatchmethod
+from functools import lru_cache
+
+
+class _LazyModule:
+    def __init__(self, name):
+        self._name = name
+
+    def __getattr__(self, attr):
+        return getattr(__import__(self._name), attr)
+
+
+_json = _LazyModule("json")
+
+
+def _by_type(registry, value):
+    return next((registry[kind] for kind in type(value).__mro__ if kind in registry), None)
+
+
+def _registers(registry, *kinds):
+    def register(handler):
+        for kind in kinds:
+            registry[kind] = handler
+        return handler
+
+    return register
+
+
+_CALL_ARG_COERCERS = {}
+_CONFIG_ADDERS = {}
 
 
 @lru_cache(maxsize=None)
@@ -200,25 +227,28 @@ def _json_ready(value):
     return value
 
 
-@singledispatch
-def _coerce_call_args(first, kwargs):
+def _title_arg(first, kwargs):
     kwargs.setdefault("title", first)
     return kwargs
 
 
-@_coerce_call_args.register(list)
-@_coerce_call_args.register(tuple)
-def _(first, kwargs):
+@_registers(_CALL_ARG_COERCERS, list, tuple)
+def _charts_arg(first, kwargs):
     if "charts" not in kwargs:
         kwargs["charts"] = list(first)
     return kwargs
 
 
-@_coerce_call_args.register(dict)
-def _(first, kwargs):
+@_registers(_CALL_ARG_COERCERS, dict)
+def _merged_arg(first, kwargs):
     merged = dict(first)
     merged.update(kwargs)
     return merged
+
+
+def _coerce_call_args(first, kwargs):
+    coerce = _by_type(_CALL_ARG_COERCERS, first) or _title_arg
+    return coerce(first, kwargs)
 
 
 def _make_fn(name):
@@ -290,16 +320,18 @@ class _ConfigProxy:
     def aliases(self):
         return _json.loads(_alias_list_json_cached())
 
-    @singledispatchmethod
     def add(self, spec, alias=None):
-        raise TypeError(f"config.add() does not support {type(spec).__name__!r}")
+        adder = _by_type(_CONFIG_ADDERS, spec)
+        if adder is None:
+            raise TypeError(f"config.add() does not support {type(spec).__name__!r}")
+        return adder(self, spec, alias)
 
-    @add.register
-    def _(self, spec: str, alias=None):
+    @_registers(_CONFIG_ADDERS, str)
+    def _add_named(self, spec, alias=None):
         return self.add_alias(spec, alias)
 
-    @add.register
-    def _(self, spec: dict, alias=None):
+    @_registers(_CONFIG_ADDERS, dict)
+    def _add_mapping(self, spec, alias=None):
         return self.add_aliases(spec)
 
     def add_alias(self, method_name, alias):
