@@ -3,6 +3,7 @@ pub mod baseline;
 pub mod catalog;
 pub mod chains;
 pub mod contracts;
+pub mod effects;
 pub mod equivalence;
 pub mod known;
 pub mod markup;
@@ -25,7 +26,7 @@ use std::time::Duration;
 
 use catalog::Family;
 use runner::{Isolate, Outcome, Sample, Tier, TIERS};
-use suite::Depth;
+use suite::{Browser, Depth};
 
 pub struct Plan<'a> {
     pub isolate: Option<&'a Path>,
@@ -35,6 +36,7 @@ pub struct Plan<'a> {
     pub suites: Vec<String>,
     pub depth: Depth,
     pub jobs: usize,
+    pub browser: Option<Browser>,
 }
 
 pub fn case_args(family: &str, variant: &str, n: usize, max_points: usize) -> Vec<String> {
