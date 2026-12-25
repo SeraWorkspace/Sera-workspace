@@ -1,4 +1,4 @@
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{black_box, criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
 use serde_json::{json, Value};
 
 struct Case(&'static str, &'static str, fn(usize) -> Value, &'static [usize]);
@@ -64,5 +64,31 @@ fn chart_build(c: &mut Criterion) {
     }
 }
 
-criterion_group!(benches, chart_build);
+fn columnar_build(c: &mut Criterion) {
+    use seraplot::bindings::fn_registry::{find_columnar, invoke_columnar, Columns};
+
+    let entry = find_columnar("build_boxplot").expect("boxplot has a columnar entry");
+    let mut group = c.benchmark_group("boxplot_columnar");
+    group.sample_size(20);
+
+    for n in [100_000, 1_000_000] {
+        let labels: Vec<String> = (0..n).map(|i| format!("group_{}", i * 4 / n)).collect();
+        let values = wave(n);
+
+        group.bench_with_input(BenchmarkId::from_parameter(n), &n, |b, _| {
+            b.iter_batched(
+                || Columns {
+                    labels: labels.clone(),
+                    values: values.clone(),
+                },
+                |columns| invoke_columnar(entry, black_box("{\"title\":\"bench\"}"), columns),
+                BatchSize::LargeInput,
+            )
+        });
+    }
+
+    group.finish();
+}
+
+criterion_group!(benches, chart_build, columnar_build);
 criterion_main!(benches);
