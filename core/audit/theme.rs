@@ -1,0 +1,171 @@
+use crate::plot::statistical::theme::ChartTheme;
+use crate::plot::statistical::theme_reach::{is_themed_mark, WHOLE};
+
+use super::runner::fingerprint;
+use super::signature::{Renderer, Signature};
+
+pub struct Reach<'a> {
+    pub theme: ChartTheme,
+    pub plain: &'a str,
+    pub themed: &'a str,
+}
+
+type Rule = fn(&Reach, &Signature) -> Result<(), String>;
+
+const RULES: &[(Renderer, Rule)] = &[
+    (Renderer::Svg, root_classed),
+    (Renderer::Svg, styled),
+    (Renderer::Svg, marks_tagged),
+    (Renderer::Svg, marks_selected),
+    (Renderer::Scene3d, canvas_filtered),
+];
+
+pub fn themes() -> impl Iterator<Item = ChartTheme> {
+    ChartTheme::all().iter().copied().filter(|t| *t != ChartTheme::default())
+}
+
+impl Reach<'_> {
+    pub fn verdict(&self) -> Result<(), String> {
+        self.changed()?;
+
+        let signature = Signature::of(self.themed);
+
+        RULES
+            .iter()
+            .filter(|(renderer, _)| *renderer == signature.renderer)
+            .try_for_each(|(_, rule)| rule(self, &signature))
+    }
+
+    fn changed(&self) -> Result<(), String> {
+        match fingerprint(self.plain) == fingerprint(self.themed) {
+            true => Err(format!("theme=\"{}\" leaves the output unchanged", self.theme.name())),
+            false => Ok(()),
+        }
+    }
+
+    fn class(&self) -> String {
+        format!("sp-t-{}", self.theme.name())
+    }
+}
+
+fn open_tag_around<'a>(html: &'a str, needle: &str) -> Option<&'a str> {
+    let at = html.find(needle)?;
+    let start = html[..at].rfind('<')?;
+    let end = at + html[at..].find('>')?;
+
+    Some(&html[start..=end])
+}
+
+fn root_classed(reach: &Reach, _: &Signature) -> Result<(), String> {
+    let needle = format!("class=\"{}\"", reach.class());
+
+    let tag = open_tag_around(reach.themed, &needle)
+        .ok_or_else(|| format!("no element carries the `{}` class", reach.class()))?;
+
+    let name = tag[1..].split(|c: char| c.is_whitespace()).next().unwrap_or("");
+
+    if name == "svg" {
+        return Err(format!("`{}` sits on the <svg> itself, the theme selectors need an ancestor", reach.class()));
+    }
+
+    match tag.matches(" class=").count() {
+        1 => Ok(()),
+        _ => Err(format!("the chart root already has a class, so `{}` is dropped", reach.class())),
+    }
+}
+
+fn styled(reach: &Reach, _: &Signature) -> Result<(), String> {
+    match reach.themed.contains(&format!(".{} svg ", reach.class())) {
+        true => Ok(()),
+        false => Err(format!("no `{}` stylesheet reaches the chart", reach.class())),
+    }
+}
+
+fn marks_tagged(reach: &Reach, signature: &Signature) -> Result<(), String> {
+    let whole = format!(".{} svg {WHOLE}", reach.class());
+
+    match (signature.marks, reach.themed.contains(&whole)) {
+        (0, false) => Err("no data-idx/data-series marks and no whole-chart theme rule".to_string()),
+        _ => Ok(()),
+    }
+}
+
+fn marks_selected(_: &Reach, signature: &Signature) -> Result<(), String> {
+    let missed: Vec<&str> = signature
+        .mark_tags
+        .iter()
+        .map(String::as_str)
+        .filter(|tag| !is_themed_mark(tag))
+        .collect();
+
+    match missed.is_empty() {
+        true => Ok(()),
+        false => Err(format!("<{}> marks are outside the theme selectors", missed.join(">, <"))),
+    }
+}
+
+fn canvas_filtered(reach: &Reach, _: &Signature) -> Result<(), String> {
+    match reach.themed.contains(".c3w canvas{filter:") {
+        true => Ok(()),
+        false => Err(format!("theme=\"{}\" adds no canvas filter to the 3D scene", reach.theme.name())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plot::statistical::apply_chart_theme;
+
+    const PLAIN: &str = "<title>t</title><div id=\"sp1\"><svg viewBox=\"0 0 9 9\">\
+                         <rect data-idx=\"0\" width=\"4\" height=\"4\"/></svg></div>";
+
+    fn verdict(plain: &str) -> Result<(), String> {
+        let themed = apply_chart_theme(plain.to_string(), "frost");
+
+        Reach { theme: ChartTheme::Frost, plain, themed: &themed }.verdict()
+    }
+
+    #[test]
+    fn a_themed_svg_with_selected_marks_passes() {
+        assert_eq!(verdict(PLAIN), Ok(()));
+    }
+
+    #[test]
+    fn an_unchanged_output_fails() {
+        let reach = Reach { theme: ChartTheme::Frost, plain: PLAIN, themed: PLAIN };
+
+        assert!(reach.verdict().unwrap_err().contains("unchanged"));
+    }
+
+    #[test]
+    fn a_root_with_a_second_class_attribute_fails() {
+        let plain = PLAIN.replace("id=\"sp1\"", "class=\"x\" id=\"sp1\"");
+
+        assert!(verdict(&plain).unwrap_err().contains("dropped"));
+    }
+
+    #[test]
+    fn a_chart_without_a_title_slot_gets_no_stylesheet() {
+        let plain = PLAIN.replace("<title>t</title>", "");
+
+        assert!(verdict(&plain).unwrap_err().contains("stylesheet"));
+    }
+
+    #[test]
+    fn marks_outside_the_selectors_fail() {
+        let plain = PLAIN
+            .replace("<rect", "<foreignObject")
+            .replace("/></svg>", "></foreignObject></svg>");
+
+        assert!(verdict(&plain).unwrap_err().contains("<foreignObject>"));
+    }
+
+    #[test]
+    fn line_marks_and_untagged_charts_are_reached() {
+        let lines = PLAIN.replace("<rect", "<line");
+        let untagged = PLAIN.replace(" data-idx=\"0\"", "");
+
+        assert_eq!(verdict(&lines), Ok(()));
+        assert_eq!(verdict(&untagged), Ok(()));
+    }
+}
