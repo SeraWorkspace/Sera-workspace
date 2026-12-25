@@ -51,6 +51,8 @@ pub struct Finding {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Tally {
     pub checked: BTreeMap<String, usize>,
+    #[serde(default)]
+    pub cases: BTreeMap<String, usize>,
     pub findings: Vec<Finding>,
     pub records: BTreeMap<String, Value>,
 }
@@ -60,6 +62,7 @@ impl Tally {
         let (variant, case) = at;
 
         *self.checked.entry(metric.to_string()).or_default() += 1;
+        *self.cases.entry(format!("{case}/{metric}")).or_default() += 1;
 
         if metric::judge(metric, value) != Verdict::Pass {
             self.findings.push(Finding {
@@ -212,12 +215,15 @@ pub struct Coverage {
     pub checked: BTreeMap<String, usize>,
 }
 
+pub type Cases = BTreeMap<String, BTreeMap<String, usize>>;
+
 pub type Records = BTreeMap<&'static str, BTreeMap<String, Value>>;
 
 #[derive(Default)]
 pub struct Results {
     pub outcomes: Vec<Outcome>,
     pub coverage: Vec<Coverage>,
+    pub cases: Cases,
     pub records: Records,
 }
 
@@ -256,6 +262,13 @@ impl Results {
         }
 
         self.outcomes.extend(tally.outcomes(name));
+
+        let cases = self.cases.entry(name.to_string()).or_default();
+
+        for (case, count) in tally.cases {
+            *cases.entry(case).or_default() += count;
+        }
+
         self.records.entry(suite.id).or_default().extend(tally.records);
     }
 
