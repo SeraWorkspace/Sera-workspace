@@ -239,6 +239,10 @@ pub unsafe extern "C" fn sera_set_theme(name: *const c_char) {
         if let Ok(mut tn) = crate::GLOBAL_THEME_NAME.lock() {
             *tn = Some(name.to_string());
         }
+        crate::plot::set_global_bg(preset.bg.map(|v| v.to_string()));
+        crate::plot::set_global_pal(preset.palette.to_vec());
+        crate::plot::set_global_grid(preset.gridlines);
+        crate::plot::skin::activate(name);
     }
 }
 
