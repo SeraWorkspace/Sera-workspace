@@ -1,9 +1,12 @@
 pub mod alloc;
 pub mod baseline;
 pub mod catalog;
+pub mod chains;
 pub mod contracts;
+pub mod equivalence;
 pub mod known;
 pub mod markup;
+pub mod methods;
 pub mod metric;
 pub mod probe;
 pub mod report;
@@ -13,6 +16,7 @@ pub mod scene;
 pub mod signature;
 pub mod snapshot;
 pub mod suite;
+pub mod traits;
 
 pub use probe::{Phase, Probe};
 
