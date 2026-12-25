@@ -23,6 +23,8 @@ class Site:
     languages_long: str = "Python, JavaScript, C# and C++"
     gallery_size: tuple[int, int] = (960, 540)
     share_size: tuple[int, int] = (1200, 630)
+    gallery_manifest: str = "media/gallery/manifest.json"
+    chart_share_dir: str = "media/share/charts/"
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,6 +217,7 @@ TEXTS = {
         "interactive, self-contained HTML rendered by a Rust engine, free and MIT-licensed."
     ),
     "card_alt": Template("$name made with SeraPlot"),
+    "chart_share_alt": Template("Four $name variants made with SeraPlot"),
 }
 
 LABELS = {
@@ -399,12 +402,34 @@ def is_chart_page(rel: str) -> bool:
     return chart_section(rel) is not None and not rel.endswith("index.html")
 
 
-def gallery_path(rel: str) -> str:
-    return "media/gallery/" + rel[len("charts/") : -len(".html")] + ".webp"
+def chart_stem(rel: str) -> str:
+    return rel[len("charts/") : -len(".html")]
+
+
+@cache
+def gallery_sources(out_dir: Path) -> Mapping[str, str]:
+    manifest = out_dir / SITE.gallery_manifest
+
+    if not manifest.exists():
+        return {}
+
+    entries = json.loads(manifest.read_text(encoding="utf-8")).get("entries", [])
+
+    return {entry["href"]: entry["src"] for entry in entries}
+
+
+def gallery_path(rel: str, *, out_dir: Path) -> str:
+    found = gallery_sources(out_dir).get(rel)
+
+    return found or "media/gallery/" + chart_stem(rel) + ".webp"
 
 
 def has_gallery(rel: str, *, out_dir: Path) -> bool:
-    return is_chart_page(rel) and (out_dir / gallery_path(rel)).exists()
+    return is_chart_page(rel) and (out_dir / gallery_path(rel, out_dir=out_dir)).exists()
+
+
+def chart_share_path(rel: str) -> str:
+    return SITE.chart_share_dir + chart_stem(rel) + ".png"
 
 
 def keeps_case(word: str) -> bool:
@@ -1010,7 +1035,7 @@ class Showcase(MainEnhancer):
 
     def section(self, *, section: ChartSection, lang: str, book: Book) -> str:
         cards = "".join(
-            self.card(rel=rel, page=page)
+            self.card(rel=rel, page=page, out_dir=book.out_dir)
             for rel, page in book.pages.items()
             if rel.startswith(section.prefix) and has_gallery(rel, out_dir=book.out_dir)
         )
@@ -1025,13 +1050,13 @@ class Showcase(MainEnhancer):
         )
 
     @staticmethod
-    def card(*, rel: str, page: Page) -> str:
+    def card(*, rel: str, page: Page, out_dir: Path) -> str:
         width, height = SITE.gallery_size
 
         return render(
             "showcase-card.html",
             href=rel,
-            src=gallery_path(rel),
+            src=gallery_path(rel, out_dir=out_dir),
             alt=TEXTS["card_alt"].substitute(name=esc(chart_name(page.label))),
             width=width,
             height=height,
@@ -1062,8 +1087,22 @@ class DescriptionTags(Enhancer):
 
 @register("share_image")
 class ShareImageTags(Enhancer):
+    @staticmethod
+    def chart_image(view: PageView) -> ShareImage | None:
+        path = chart_share_path(view.rel)
+
+        if not view.is_chart or not (view.book.out_dir / path).exists():
+            return None
+
+        return ShareImage(
+            prefix=view.rel,
+            path=path,
+            alt=TEXTS["chart_share_alt"].substitute(name=chart_name(view.page.label)),
+        )
+
     def apply(self, view: PageView) -> None:
-        image = first(image for image in SHARE_IMAGES if view.rel.startswith(image.prefix))
+        fallback = (image for image in SHARE_IMAGES if view.rel.startswith(image.prefix))
+        image = first((self.chart_image(view), *fallback))
         width, height = SITE.share_size
 
         view.meta.update(
@@ -1204,7 +1243,7 @@ class ImageSitemap(SitemapEnhancer):
         return has_gallery(view.rel, out_dir=view.book.out_dir)
 
     def apply(self, view: PageView) -> None:
-        image = SITE.url + gallery_path(view.rel)
+        image = SITE.url + gallery_path(view.rel, out_dir=view.book.out_dir)
         view.sitemap = replace(view.sitemap, images=(*view.sitemap.images, image))
 
 
