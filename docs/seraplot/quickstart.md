@@ -42,7 +42,7 @@ npm install --save-dev @types/seraplot</code></pre></div>
 <div id="qs-install-java" class="sp-tc"><pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.feur25&lt;/groupId&gt;
   &lt;artifactId&gt;seraplot&lt;/artifactId&gt;
-  &lt;version&gt;2.8.9&lt;/version&gt;
+  &lt;version&gt;2.9.0&lt;/version&gt;
 &lt;/dependency&gt;</code></pre></div>
 </div>
 
@@ -194,7 +194,7 @@ npm install --save-dev @types/seraplot</code></pre></div>
 <div id="qs-install-fr-java" class="sp-tc"><pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.feur25&lt;/groupId&gt;
   &lt;artifactId&gt;seraplot&lt;/artifactId&gt;
-  &lt;version&gt;2.8.9&lt;/version&gt;
+  &lt;version&gt;2.9.0&lt;/version&gt;
 &lt;/dependency&gt;</code></pre></div>
 </div>
 
