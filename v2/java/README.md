@@ -10,7 +10,7 @@ JNA bindings over the same Rust core that ships to PyPI, npm and NuGet, generate
 <dependency>
     <groupId>io.github.feur25</groupId>
     <artifactId>seraplot</artifactId>
-    <version>2.8.9</version>
+    <version>2.9.0</version>
 </dependency>
 ```
 
