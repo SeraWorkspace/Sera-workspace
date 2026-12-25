@@ -241,6 +241,7 @@ fn generate_adapters(chart_fns: &[String], ml_fns: &[String], util_fns: &[String
     wasm_body.push_str("    let names: Vec<&str> = crate::bindings::fn_registry::iter_entries().map(|e| e.name).collect();\n");
     wasm_body.push_str("    serde_json::to_string(&names).unwrap_or_default()\n");
     wasm_body.push_str("}\n");
+    wasm_body.push_str("#[cfg_attr(feature = \"audit\", crate::sera_audit(binding = \"wasm\"))]\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"call\")]\n");
     wasm_body.push_str("pub fn wasm_call(name: &str, json: &str) -> String {\n");
     wasm_body.push_str("    let target = crate::bindings::alias_registry::resolve_call_target(name);\n");
