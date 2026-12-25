@@ -21,8 +21,8 @@ bindings use, and compares the output with the input:
 | `-` | the output is unchanged on that sample |
 
 Edits inside an `iframe srcdoc` page (joint plots, facets) are classified by what they do inside
-the nested page. Ids handed out by global counters (`spp`, `c3d`, `spmc`) are normalised before
-any comparison, so two runs of the census give the same result.
+the nested page. Ids handed out by global counters (`spp`, `c3d`, `spmc`, `sp-media-`, `sp-csp-`)
+are normalised before any comparison, so two runs of the census give the same result.
 
 The sample charts, grouped as the columns of the table:
 
@@ -95,7 +95,7 @@ method edits the text.
 | `change_points` | 2 | injected JS/CSS | css+js | css+js | css+js | css+js |
 | `cluster` | 1 | injected JS/CSS | js | js | js | js |
 | `color_density` | 2 | injected JS/CSS | js | js | js | js |
-| `color_hex` | 0 | string search/replace on the output | surgery | js+3d-cfg | js+3d-cfg | - |
+| `color_hex` | 0 | string search/replace on the output | js+surgery | js+3d-cfg | js+3d-cfg | - |
 | `colorbar` | 3 | string search/replace on the output | js | surgery | js+surgery | js |
 | `compare_ticker` | 1 | injected JS/CSS | js | js | js | js |
 | `corner_radius_bars` | 1 | injected JS/CSS | js | js | js | js |
