@@ -1,0 +1,55 @@
+name: Perf bench
+
+on:
+  push:
+    branches:
+      - scratch/perf-bench
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref:
+          - main
+          - perf/import-time
+          - perf/native-payload-deferred
+          - perf/python-flat-lists
+          - perf/boxplot-linear-quartiles
+          - perf/boxplot-columnar-input
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scripts
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          path: lib
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build and install
+        working-directory: lib
+        run: |
+          python -m venv ../venv
+          ../venv/bin/pip install -q maturin numpy
+          ../venv/bin/maturin build --release -o ../dist
+          ../venv/bin/pip install -q ../dist/*.whl
+
+      - name: Bench
+        run: venv/bin/python scripts/bench/run.py | tee bench.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ strategy.job-index }}
+          path: bench.json
