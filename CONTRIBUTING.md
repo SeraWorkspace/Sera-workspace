@@ -118,7 +118,7 @@ cargo test --lib --features python
 ```
 
 The `--features python` flag is **not optional** for meaningful test results: the crate's default
-features (`gui`, `sysmon`, `telemetry-http`) do not include `python`, and without it every
+features (`gui`, `sysmon`) do not include `python`, and without it every
 `inventory::submit!` registration from `#[sera_impl]` is compiled out — registry-based tests then
 fail with empty lookups that look like real bugs but are just a missing feature flag.
 
@@ -144,7 +144,7 @@ Every chart family and variant must pass the chart audit before its pull request
 audit is compiled out of normal builds, so you have to turn it on:
 
 ```bash
-cargo test --release --no-default-features --features audit,ffi,sysmon,telemetry-http --test audit
+cargo test --release --no-default-features --features audit,ffi,sysmon --test audit
 ```
 
 The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` if you set it.

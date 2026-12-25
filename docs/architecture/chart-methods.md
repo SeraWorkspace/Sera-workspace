@@ -37,7 +37,7 @@ Run it again with:
 
 ```bash
 SERA_CENSUS_OUT=target/census cargo test --lib --no-default-features \
-  --features ffi,sysmon,telemetry-http chart_methods::census -- --include-ignored
+  --features ffi,sysmon chart_methods::census -- --include-ignored
 ```
 
 It writes `census.json` (mechanism and output fingerprint for every method on every sample),

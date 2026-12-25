@@ -51,7 +51,7 @@ chart.export_png("plot.png")
 ## `sp.chart_info(chart) -> str`
 
 Returns a JSON string with structural metadata about the rendered chart. Handy
-for logging, telemetry, or asserting chart complexity in unit tests.
+for logging or asserting chart complexity in unit tests.
 
 ```python
 import json
