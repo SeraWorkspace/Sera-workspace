@@ -28,6 +28,7 @@ WORDS = {
     "stage": {"en": "Stage", "fr": "Étape"},
     "drawn": {"en": "marks on the page", "fr": "éléments affichés"},
     "settled": {"en": "entry animation finished", "fr": "animation d'entrée terminée"},
+    "html": {"en": "HTML text in memory", "fr": "texte HTML en mémoire"},
     "png": {"en": "as PNG", "fr": "en PNG"},
     "decode": {"en": "Reading the input", "fr": "Lecture des données"},
     "engine": {"en": "Whole engine call", "fr": "Appel complet du moteur"},
@@ -175,6 +176,11 @@ class Report:
     def settled(self, *where) -> dict | None:
         return self.on_screen("settled", *where)
 
+    def written(self, library: str, chart: str, size: int) -> dict | None:
+        row = self.find("html", library, chart, size)
+
+        return row and row["total"]
+
     def image(self, library: str, chart: str, size: int) -> dict | None:
         row = self.find("png", library, chart, size)
 
@@ -307,6 +313,7 @@ def languages(report: Report) -> str:
 
 
 COMPARISONS = (
+    ("html", "html", Report.written),
     ("drawn", "html", Report.drawn),
     ("settled", "html", Report.settled),
     ("png", "png", Report.image),
