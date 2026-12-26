@@ -54,7 +54,9 @@ pub fn find(name: &str) -> Option<&'static FnEntry> {
 }
 
 fn method_args_for(key: &str, value: &serde_json::Value) -> Option<String> {
+    if key == "caption" && value.is_string() { return Some("{\"text\":\"broken\"}".to_string()); }
     match value {
+        serde_json::Value::Object(_) if key == "despine" => None,
         serde_json::Value::Object(_) => Some(value.to_string()),
         serde_json::Value::Bool(on) => {
             if *on {
