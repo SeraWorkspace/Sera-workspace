@@ -40,6 +40,7 @@ impl Chart {
     )]
     #[sera_sig(path)]
     #[sera_wasm_skip]
+    #[sera_audit(shows = "value")]
     pub fn save(&self, path: &str) -> Result<(), std::io::Error> {
         std::fs::write(path, &self.html)
     }
@@ -315,6 +316,7 @@ impl Chart {
         fr = "Extrait et retourne la chaîne SVG brute depuis le HTML du graphique, ou None si absente.",
         aliases("svg", "as_svg", "get_svg")
     )]
+    #[sera_audit(shows = "value")]
     pub fn to_svg(&self) -> Option<String> {
         let h = &self.html;
         let start = h.find("<svg")?;
@@ -357,6 +359,7 @@ impl Chart {
     )]
     #[sera_sig(path)]
     #[sera_wasm_skip]
+    #[sera_audit(shows = "value")]
     pub fn export_svg(&self, path: &str) -> Result<(), std::io::Error> {
         let svg = self
             .to_svg()
@@ -385,6 +388,7 @@ impl Chart {
     )]
     #[sera_sig(path, scale = 2.0)]
     #[sera_wasm_skip]
+    #[sera_audit(shows = "value")]
     pub fn export_png(&self, path: &str, scale: f64) -> Result<(), String> {
         let svg = self.to_svg().ok_or_else(|| "No SVG in chart (3D/WebGL charts have no SVG to rasterize)".to_string())?;
         super::png_raster::rasterize_svg_to_png_file(&svg, path, scale)
@@ -748,6 +752,7 @@ impl Chart {
         en = "Applies the globally registered label→color bindings (set via sp.bind_colors()) to this chart.",
         fr = "Applique les correspondances label→couleur globales (définies via sp.bind_colors()) à ce graphique."
     )]
+    #[sera_audit(on = "bound_colors")]
     pub fn apply_color_bindings(&self) -> Chart {
         let bindings = match GLOBAL_COLOR_BINDINGS.lock() {
             Ok(g) => g.clone(),
@@ -1629,6 +1634,7 @@ impl Chart {
             fr = "L'autre instance Chart à comparer."
         )
     )]
+    #[sera_audit(shows = "value")]
     pub fn diff(&self, other: &Chart) -> String {
         crate::bindings::commands::charts::chart_diff(
             &serde_json::json!({"a": self.html, "b": other.html}).to_string(),
