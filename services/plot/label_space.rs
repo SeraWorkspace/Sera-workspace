@@ -222,6 +222,21 @@ impl<'a> Label<'a> {
     }
 }
 
+impl Label<'_> {
+    fn replaced(&self, short: String) -> Vec<Edit> {
+        let start = self.node.span().end;
+        let mut edits = vec![Edit(start..start + self.text.len(), short)];
+
+        if self.node.attr("data-full").is_none() {
+            let full = self.text.replace('"', "&quot;");
+
+            edits.push(Edit(start - 1..start - 1, format!(" data-full=\"{full}\"")));
+        }
+
+        edits
+    }
+}
+
 fn reach((x, y): Point, (dx, dy): Point, (width, height): Point) -> f64 {
     let limit = |from: f64, step: f64, end: f64| match step {
         _ if step > 1e-6 => (end - from) / step,
@@ -302,13 +317,8 @@ fn shorten(html: &str) -> Option<String> {
     let edits: Vec<Edit> = labels(html, &nodes)
         .iter()
         .filter(|label| label.rank != 0)
-        .filter_map(|label| {
-            let start = label.node.span().end;
-            let short = label.shortened(canvas)?;
-            let full = label.text;
-
-            Some(Edit(start..start + full.len(), format!("{short}<title>{full}</title>")))
-        })
+        .filter_map(|label| label.shortened(canvas).map(|short| label.replaced(short)))
+        .flatten()
         .collect();
 
     (!edits.is_empty()).then(|| apply(html, edits))
@@ -433,8 +443,8 @@ mod tests {
         let long = "Supercalifragilistic expialidocious category";
         let html = tidy(chart(&text(120, 50, "", long)));
 
-        assert!(html.contains("\u{2026}<title>"));
-        assert!(html.contains(&format!("<title>{long}</title>")));
+        assert!(html.contains("\u{2026}</text>"));
+        assert!(html.contains(&format!(" data-full=\"{long}\"")));
     }
 
     #[test]
