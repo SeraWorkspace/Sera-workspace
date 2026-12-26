@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+import shutil
 import struct
+import subprocess
 import tempfile
 from collections.abc import Callable
 from functools import partial
@@ -13,6 +15,7 @@ import seraplot as sp
 Check = Callable[[Path], None]
 CHECKS: list[Check] = []
 
+GIF_FRAME = b"\x21\xf9\x04"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 ROOM = "sortie été 東京"
 
@@ -131,9 +134,47 @@ def a_recording_is_exported_to_a_path(room: Path) -> None:
     chart.gif_preview_frame(recording, 0, room / "séance.png")
     chart.export_standalone(room / "séance.html", recording)
 
-    assert (room / "séance.gif").read_bytes().startswith(b"GIF89a")
+    gif = (room / "séance.gif").read_bytes()
+
+    assert gif.startswith(b"GIF89a"), gif[:6]
+    assert gif.count(GIF_FRAME) > 1, "the GIF holds one frame"
     assert (room / "séance.png").read_bytes().startswith(PNG_SIGNATURE)
     assert (room / "séance.html").is_file()
+
+
+def frames(video: Path) -> int:
+    done = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-count_frames",
+            "-show_entries",
+            "stream=nb_read_frames",
+            "-of",
+            "csv=p=0",
+            str(video),
+        ],
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+
+    return int(done.stdout.strip().rstrip(","))
+
+
+@check
+def a_video_holds_several_frames_where_ffmpeg_is_installed(room: Path) -> None:
+    if not all(map(shutil.which, ("ffmpeg", "ffprobe"))):
+        return
+
+    chart, recording = recorded(room)
+
+    for kind in ("mp4", "webm"):
+        video = room / f"séance été.{kind}"
+        chart.export_video(video, recording, format=kind)
+
+        assert frames(video) > 1, f"the {kind} holds one frame"
 
 
 @check
