@@ -5,6 +5,10 @@ description = "SeraPlot official documentation: a Rust-native charting engine fo
 src = "docs"
 language = "en"
 
+[preprocessor.raw-html]
+command = "python tools/mdbook/raw_html.py"
+optional = true
+
 [output.html]
 default-theme = "rust"
 site-url = "/Sera-workspace/"
