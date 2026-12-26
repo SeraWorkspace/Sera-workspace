@@ -1,6 +1,7 @@
 use super::config::LineConfig;
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
+    escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, push_lone_point, truncate,
+    Frame, PointScale,
 };
 
 #[crate::chart_demo(
@@ -9,7 +10,7 @@ use crate::plot::statistical::common::{
 
 pub fn render(cfg: &LineConfig) -> String {
     let n = cfg.values.len().min(cfg.labels.len());
-    if n < 2 {
+    if n == 0 {
         return String::new();
     }
     let max_val = cfg
@@ -42,7 +43,7 @@ pub fn render(cfg: &LineConfig) -> String {
     f.y_grid(6, min_val, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
 
-    let step_x = f.pw as f64 / (n - 1).max(1) as f64;
+    let scale = PointScale::new(f.pl, f.pw, n);
     let color = cfg.solo_color();
     let hx = hex6(color);
     let shape = match cfg.step_shape {
@@ -52,85 +53,93 @@ pub fn render(cfg: &LineConfig) -> String {
         _ => 0u8,
     };
 
-    push_b(&mut f.buf, b"<polyline data-idx=\"0\" fill=\"none\" stroke=\"#");
-    f.buf.extend_from_slice(&hx);
-    push_b(&mut f.buf, b"\" stroke-width=\"");
-    push_f2(&mut f.buf, cfg.stroke_width);
-    push_b(
-        &mut f.buf,
-        b"\" stroke-linecap=\"round\" stroke-linejoin=\"miter\" points=\"",
-    );
-    let mut first = true;
-    for i in 0..n {
-        let v = cfg.values[i];
-        let xi = f.pl + (i as f64 * step_x) as i32;
-        let yi = f.pt + ((1.0 - (v - min_val) / range) * f.ph as f64) as i32;
-        if first {
-            push_i(&mut f.buf, xi);
-            f.buf.push(b',');
-            push_i(&mut f.buf, yi);
-            first = false;
-        } else {
-            let prev_v = cfg.values[i - 1];
-            let xp = f.pl + ((i - 1) as f64 * step_x) as i32;
-            let yp = f.pt + ((1.0 - (prev_v - min_val) / range) * f.ph as f64) as i32;
-            f.buf.push(b' ');
-            match shape {
-                0 => {
-                    push_i(&mut f.buf, xi);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yp);
-                    f.buf.push(b' ');
-                    push_i(&mut f.buf, xi);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yi);
-                }
-                1 => {
-                    push_i(&mut f.buf, xp);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yi);
-                    f.buf.push(b' ');
-                    push_i(&mut f.buf, xi);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yi);
-                }
-                2 => {
-                    let xm = (xp + xi) / 2;
-                    push_i(&mut f.buf, xm);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yp);
-                    f.buf.push(b' ');
-                    push_i(&mut f.buf, xm);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yi);
-                    f.buf.push(b' ');
-                    push_i(&mut f.buf, xi);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yi);
-                }
-                _ => {
-                    let ym = (yp + yi) / 2;
-                    push_i(&mut f.buf, xp);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, ym);
-                    f.buf.push(b' ');
-                    push_i(&mut f.buf, xi);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, ym);
-                    f.buf.push(b' ');
-                    push_i(&mut f.buf, xi);
-                    f.buf.push(b',');
-                    push_i(&mut f.buf, yi);
+    for run in finite_runs(cfg.values, n) {
+        if run.len() == 1 {
+            let i = run.start;
+            let yi = f.pt + ((1.0 - (cfg.values[i] - min_val) / range) * f.ph as f64) as i32;
+
+            push_lone_point(&mut f.buf, 0, scale.at(i), yi, &hx);
+            continue;
+        }
+
+        push_b(&mut f.buf, b"<polyline data-idx=\"0\" fill=\"none\" stroke=\"#");
+        f.buf.extend_from_slice(&hx);
+        push_b(&mut f.buf, b"\" stroke-width=\"");
+        push_f2(&mut f.buf, cfg.stroke_width);
+        push_b(
+            &mut f.buf,
+            b"\" stroke-linecap=\"round\" stroke-linejoin=\"miter\" points=\"",
+        );
+        for i in run.clone() {
+            let v = cfg.values[i];
+            let xi = scale.at(i);
+            let yi = f.pt + ((1.0 - (v - min_val) / range) * f.ph as f64) as i32;
+            if i == run.start {
+                push_i(&mut f.buf, xi);
+                f.buf.push(b',');
+                push_i(&mut f.buf, yi);
+            } else {
+                let prev_v = cfg.values[i - 1];
+                let xp = scale.at(i - 1);
+                let yp = f.pt + ((1.0 - (prev_v - min_val) / range) * f.ph as f64) as i32;
+                f.buf.push(b' ');
+                match shape {
+                    0 => {
+                        push_i(&mut f.buf, xi);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yp);
+                        f.buf.push(b' ');
+                        push_i(&mut f.buf, xi);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yi);
+                    }
+                    1 => {
+                        push_i(&mut f.buf, xp);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yi);
+                        f.buf.push(b' ');
+                        push_i(&mut f.buf, xi);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yi);
+                    }
+                    2 => {
+                        let xm = (xp + xi) / 2;
+                        push_i(&mut f.buf, xm);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yp);
+                        f.buf.push(b' ');
+                        push_i(&mut f.buf, xm);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yi);
+                        f.buf.push(b' ');
+                        push_i(&mut f.buf, xi);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yi);
+                    }
+                    _ => {
+                        let ym = (yp + yi) / 2;
+                        push_i(&mut f.buf, xp);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, ym);
+                        f.buf.push(b' ');
+                        push_i(&mut f.buf, xi);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, ym);
+                        f.buf.push(b' ');
+                        push_i(&mut f.buf, xi);
+                        f.buf.push(b',');
+                        push_i(&mut f.buf, yi);
+                    }
                 }
             }
         }
+        push_b(&mut f.buf, b"\"/>");
     }
-    push_b(&mut f.buf, b"\"/>");
 
     if cfg.show_points {
-        for i in 0..n {
+        for i in finite_runs(cfg.values, n).into_iter().flatten() {
             let v = cfg.values[i];
-            let xi = f.pl + (i as f64 * step_x) as i32;
+            let xi = scale.at(i);
             let yi = f.pt + ((1.0 - (v - min_val) / range) * f.ph as f64) as i32;
             push_b(&mut f.buf, b"<circle cx=\"");
             push_i(&mut f.buf, xi);
@@ -146,7 +155,7 @@ pub fn render(cfg: &LineConfig) -> String {
 
     let tick_step = ((n as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n).step_by(tick_step) {
-        let xi = f.pl + (i as f64 * step_x) as i32;
+        let xi = scale.at(i);
         push_b(&mut f.buf, b"<text x=\"");
         push_i(&mut f.buf, xi);
         push_b(&mut f.buf, b"\" y=\"");
