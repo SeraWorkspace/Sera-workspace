@@ -108,7 +108,7 @@ impl SeraDFrame_ {
             }
         }
         let counts: HashMap<String, f64> = counts.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
-        order_keys.sort_by(|a, b| counts[b].partial_cmp(&counts[a]).unwrap());
+        order_keys.sort_by(|a, b| counts[b].total_cmp(&counts[a]));
         let mut columns = HashMap::new();
         columns.insert(name.to_string(), super::super::str_series(order_keys.clone()));
         columns.insert(
