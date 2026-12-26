@@ -44,6 +44,9 @@ chart_trait!("legend", |s| tagged(s.html, "<g", &["data-legend", "sp-leg-grp"]))
 chart_trait!("xy_marks", |s| {
     s.html.contains("data-idx=\"") && s.html.contains("data-x=\"") && s.html.contains("data-y=\"")
 });
+chart_trait!("bound_colors", |_| {
+    crate::GLOBAL_COLOR_BINDINGS.lock().is_ok_and(|bindings| !bindings.is_empty())
+});
 chart_trait!("ring_gap", |s| s.html.contains("sp-ring-gap-ctrl"));
 
 pub fn find(name: &str) -> Option<&'static Trait> {
