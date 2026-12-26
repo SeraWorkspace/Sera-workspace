@@ -7,12 +7,13 @@ import os
 import sys
 from collections import Counter
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 
 from PIL import Image, ImageChops
-from playwright.async_api import Browser, Page, async_playwright
+from playwright.async_api import Browser, Page, Playwright, async_playwright
 
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +23,8 @@ PROBE = (HERE / "hover_probe.js").read_text(encoding="utf-8")
 SETTINGS = {
     "viewport": {"width": 1300, "height": 900},
     "workers": int(os.environ.get("SERA_AUDIT_WORKERS", "4")),
+    "batch": 60,
+    "attempts": 3,
     "marks": 3,
     "contrast": 12,
 }
@@ -133,7 +136,10 @@ class Inspector:
         self.browser = browser
 
     async def inspect(self, path: Path) -> Outcome:
-        page = await self.browser.new_page(viewport=SETTINGS["viewport"])
+        try:
+            page = await self.browser.new_page(viewport=SETTINGS["viewport"])
+        except Exception as error:
+            return Outcome(path.stem, Verdict.ERROR, repr(error)[:200])
 
         try:
             await page.goto(path.resolve().as_uri())
@@ -145,7 +151,8 @@ class Inspector:
         except Exception as error:
             return Outcome(path.stem, Verdict.ERROR, repr(error)[:200])
         finally:
-            await page.close()
+            with suppress(Exception):
+                await page.close()
 
     async def judge(self, page: Page, name: str) -> Outcome:
         for surface in SURFACES:
@@ -197,21 +204,41 @@ class Inspector:
         return Image.open(io.BytesIO(await page.screenshot())).convert("RGB")
 
 
-async def survey(paths: list[Path]) -> list[Outcome]:
+async def sweep(playwright: Playwright, paths: list[Path]) -> list[Outcome]:
     gate = asyncio.Semaphore(SETTINGS["workers"])
+    browser = await playwright.chromium.launch()
+    inspector = Inspector(browser)
+
+    async def guarded(path: Path) -> Outcome:
+        async with gate:
+            return await inspector.inspect(path)
+
+    try:
+        return await asyncio.gather(*map(guarded, paths))
+    finally:
+        with suppress(Exception):
+            await browser.close()
+
+
+async def survey(paths: list[Path]) -> list[Outcome]:
+    found: dict[str, Outcome] = {}
+    size = SETTINGS["batch"]
 
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
-        inspector = Inspector(browser)
+        for start in range(0, len(paths), size):
+            pending = paths[start : start + size]
 
-        async def guarded(path: Path) -> Outcome:
-            async with gate:
-                return await inspector.inspect(path)
+            for _ in range(SETTINGS["attempts"]):
+                outcomes = await sweep(playwright, pending)
+                found.update((o.page, o) for o in outcomes)
+                pending = [p for p in pending if found[p.stem].verdict is Verdict.ERROR]
 
-        try:
-            return await asyncio.gather(*map(guarded, paths))
-        finally:
-            await browser.close()
+                if not pending:
+                    break
+
+            print(f"hover: {len(found)}/{len(paths)}", file=sys.stderr, flush=True)
+
+    return list(found.values())
 
 
 def main(folder: Path) -> int:
