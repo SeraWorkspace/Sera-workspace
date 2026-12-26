@@ -1,6 +1,9 @@
 use super::config::AreaConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame};
+
+const BADGE: f64 = 5.0 * std::f64::consts::SQRT_2;
 
 #[crate::chart_demo(
     "x_labels=[\"Q1\",\"Q2\",\"Q3\",\"Q4\",\"Q5\",\"Q6\",\"Q7\",\"Q8\",\"Q9\",\"Q10\"], series=[[40,46,52,58,66,70,74,80,88,96],[38,44,55,63,68,72,90,94,92,90],[30,36,42,49,58,86,84,82,80,78]], series_names=[\"Atlas\",\"Nova\",\"Vertex\"], title=\"Leader\""
@@ -65,6 +68,11 @@ pub fn render(cfg: &AreaConfig) -> String {
     let y_at = |v: f64| pt as f64 + (1.0 - (v - y_min) / y_range) * ph as f64;
     let base_y = y_at(0.0_f64.max(y_min).min(y_max));
 
+    Drawn::scaled(Scale::Up)
+        .based(base_y)
+        .within(&f)
+        .declare(&mut f.buf);
+
     for (si, (_, vals)) in cfg.series.iter().enumerate() {
         let color = palette_color(cfg.palette, si);
         let hx = hex6(color);
@@ -102,7 +110,9 @@ pub fn render(cfg: &AreaConfig) -> String {
         let v1 = cfg.series[leaders[i]].1.get(i).copied().unwrap_or(0.0);
         let v2 = cfg.series[leaders[i]].1.get(i + 1).copied().unwrap_or(0.0);
         let (y1, y2) = (y_at(v1), y_at(v2));
-        push_b(&mut f.buf, b"<line x1=\"");
+        push_b(&mut f.buf, b"<line");
+        drawn::item(&mut f.buf, leaders[i]);
+        push_b(&mut f.buf, b" x1=\"");
         push_f2(&mut f.buf, x1);
         push_b(&mut f.buf, b"\" y1=\"");
         push_f2(&mut f.buf, y1);
@@ -111,7 +121,9 @@ pub fn render(cfg: &AreaConfig) -> String {
         push_b(&mut f.buf, b"\" y2=\"");
         push_f2(&mut f.buf, y2);
         push_b(&mut f.buf, b"\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\"/>");
-        push_b(&mut f.buf, b"<line x1=\"");
+        push_b(&mut f.buf, b"<line");
+        drawn::item(&mut f.buf, leaders[i]);
+        push_b(&mut f.buf, b" x1=\"");
         push_f2(&mut f.buf, x1);
         push_b(&mut f.buf, b"\" y1=\"");
         push_f2(&mut f.buf, y1);
@@ -133,16 +145,19 @@ pub fn render(cfg: &AreaConfig) -> String {
         let cy = y_at(v);
         let up = bi % 2 == 0;
         let ly = if up { cy - 20.0 } else { cy + 20.0 };
-        push_b(&mut f.buf, b"<g class=\"sp-val\">");
-        push_b(&mut f.buf, b"<rect x=\"");
-        push_f2(&mut f.buf, cx - 5.0);
-        push_b(&mut f.buf, b"\" y=\"");
-        push_f2(&mut f.buf, cy - 5.0);
-        push_b(&mut f.buf, b"\" width=\"10\" height=\"10\" transform=\"rotate(45 ");
-        push_f2(&mut f.buf, cx);
-        f.buf.push(b' ');
-        push_f2(&mut f.buf, cy);
-        push_b(&mut f.buf, b")\" fill=\"#");
+        push_b(&mut f.buf, b"<g class=\"sp-val\" data-rigid=\"1\"");
+        drawn::item(&mut f.buf, new_leader);
+        push_b(&mut f.buf, b">");
+        push_b(&mut f.buf, b"<polygon points=\"");
+
+        for (dx, dy) in [(0.0, -BADGE), (BADGE, 0.0), (0.0, BADGE), (-BADGE, 0.0)] {
+            push_f2(&mut f.buf, cx + dx);
+            f.buf.push(b',');
+            push_f2(&mut f.buf, cy + dy);
+            f.buf.push(b' ');
+        }
+
+        push_b(&mut f.buf, b"\" fill=\"#");
         f.buf.extend_from_slice(&hx);
         push_b(&mut f.buf, b"\" stroke=\"#fff\" stroke-width=\"1.4\"/>");
         let at_edge = i >= n_pts - 2;
