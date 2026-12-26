@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const sp = require('./pkg/seraplot.js');
+const { SeraPlotError, guard } = require('./errors.js');
 
 class Chart {
   constructor(html) {
@@ -9,7 +10,9 @@ class Chart {
   }
 
   call(name, argsJson) {
-    this.html = sp.applyChartMethod(this.html, name, argsJson === undefined ? '{}' : argsJson);
+    const args = argsJson === undefined ? '{}' : argsJson;
+
+    this.html = guard(sp, `chart.${name}`, () => sp.applyChartMethod(this.html, name, args));
     return this;
   }
 
@@ -30,7 +33,7 @@ class Chart {
 }
 
 function call(name, json) {
-  return new Chart(sp.call(name, json));
+  return new Chart(guard(sp, name, () => sp.call(name, json)));
 }
 
-module.exports = Object.assign({}, sp, { Chart, call });
+module.exports = Object.assign({}, sp, { Chart, SeraPlotError, call });
