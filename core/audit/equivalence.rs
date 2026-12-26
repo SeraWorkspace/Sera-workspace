@@ -126,6 +126,11 @@ impl Trial<'_> {
             );
         }
 
+    }
+
+    fn aliases(&self, at: &str, method: &Method, tally: &mut Tally) {
+        let at = (at, method.name);
+
         let Ok(canonical) = self.called(method.name, &method.args) else {
             return;
         };
@@ -163,6 +168,10 @@ fn equivalent(bench: &Bench, tally: &mut Tally) {
 
         for method in methods.iter().filter(|m| subject.fits(m.on)) {
             trial.method(&variant.key, method, tally);
+
+            if variant.default {
+                trial.aliases(&variant.key, method, tally);
+            }
         }
 
         for setting in inventory::iter::<Setting>().filter(|s| subject.fits(s.on)) {
