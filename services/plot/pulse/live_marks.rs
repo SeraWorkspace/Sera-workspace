@@ -92,11 +92,23 @@ fn evict_room(reg: &mut Registry, hid: u64) {
     }
 }
 
+fn layout_entries(room: &Room) -> Vec<LayoutEntry> {
+    let mut entries: Vec<LayoutEntry> = room
+        .layout
+        .iter()
+        .map(|(&index, &(x, y))| LayoutEntry { index, x, y })
+        .collect();
+
+    entries.sort_unstable_by_key(|entry| entry.index);
+
+    entries
+}
+
 fn persist(room: &Room) {
     let Some(path) = &room.persist_path else { return };
     let file = SessionFile {
         marks: room.items.iter().cloned().collect(),
-        layout: room.layout.iter().map(|(&index, &(x, y))| LayoutEntry { index, x, y }).collect(),
+        layout: layout_entries(room),
     };
     let Ok(json) = serde_json::to_string_pretty(&file) else { return };
     let _ = super::frame_codec::atomic_write(path, &json);
@@ -188,7 +200,7 @@ pub fn list_layout(hid: u64) -> Vec<LayoutEntry> {
     guard
         .as_ref()
         .and_then(|r| r.map.get(&hid))
-        .map(|room| room.layout.iter().map(|(&index, &(x, y))| LayoutEntry { index, x, y }).collect())
+        .map(layout_entries)
         .unwrap_or_default()
 }
 
