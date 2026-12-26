@@ -258,6 +258,25 @@ pub fn render_bars_html(
     svg_open_rescalable(&mut buf, width, height, pad_l, pad_t, plot_w, plot_h);
     svg_title(&mut buf, title, pad_l + plot_w / 2, 24);
 
+    if flowing {
+        let (scale, slots, zero) = if horizontal {
+            let zero = pad_l + ((-min_val / span) * plot_w as f64) as i32;
+
+            (Scale::Across, Slots::Down, zero)
+        } else {
+            let zero = pad_t + ((max_val / span) * plot_h as f64) as i32;
+
+            (Scale::Up, Slots::Across, zero)
+        };
+
+        Drawn::scaled(scale)
+            .slots(slots)
+            .based(zero)
+            .framed([pad_l, pad_t, plot_w, plot_h])
+            .live(has_legend)
+            .declare(&mut buf);
+    }
+
     if horizontal {
         let n_xticks = 5i32;
         for ti in 0..=n_xticks {
@@ -310,15 +329,6 @@ pub fn render_bars_html(
     if horizontal {
         let pitch = plot_h as f64 / n as f64;
         let bar_h = (pitch * 0.62) as i32;
-
-        if flowing {
-            Drawn::scaled(Scale::Across)
-                .slots(Slots::Down)
-                .based(pad_l + ((-min_val / span) * plot_w as f64) as i32)
-                .framed([pad_l, pad_t, plot_w, plot_h])
-                .live(has_legend)
-                .declare(&mut buf);
-        }
 
         for i in 0..n {
             let bar_y = pad_t + (i as f64 * pitch + (pitch - bar_h as f64) / 2.0) as i32;
@@ -400,15 +410,6 @@ pub fn render_bars_html(
         }
     } else {
         let bar_w_f = plot_w as f64 / n as f64;
-
-        if flowing {
-            Drawn::scaled(Scale::Up)
-                .slots(Slots::Across)
-                .based(pad_t + ((max_val / span) * plot_h as f64) as i32)
-                .framed([pad_l, pad_t, plot_w, plot_h])
-                .live(has_legend)
-                .declare(&mut buf);
-        }
 
         for i in 0..n {
             let zero_y = pad_t + ((max_val / span) * plot_h as f64) as i32;
