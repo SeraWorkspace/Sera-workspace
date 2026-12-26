@@ -35,7 +35,7 @@ FLAT_PICKS: Mapping[str, tuple[str, ...]] = {
     "scatter": ("sized", "regression", "wide_form", "dual_style"),
     "scatterternary": ("contour", "bubble", "filled", "lines"),
     "slope": ("bumps", "curved", "diverging", "highlighted"),
-    "splom": ("correlation", "regression", "basic", "density"),
+    "splom": ("correlation", "regression", "basic"),
     "stackplot": ("streamgraph", "ribbon", "radial", "normalized"),
     "sunburst": ("gapped", "outlined", "donut", "zoomable"),
     "treemap": ("nested", "heat", "voronoi", "trend"),
@@ -46,6 +46,7 @@ FLAT_PICKS: Mapping[str, tuple[str, ...]] = {
 }
 
 SCENE_PICKS: Mapping[str, tuple[str, ...]] = {
+    "arc_diagram3d": ("weighted", "bilateral", "directed", "minimal"),
     "area3d": ("stacked", "gradient", "basic", "leader"),
     "bar3d": ("grouped", "marimekko", "circular", "spiral"),
     "boxplot3d": ("basic", "grouped", "violin", "letter_value"),
@@ -69,12 +70,17 @@ SCENE_PICKS: Mapping[str, tuple[str, ...]] = {
     "lollipop3d": ("basic", "diverging", "circular", "trend"),
     "orbita3d": ("bubble", "trail", "classic", "delta"),
     "parallel3d": ("ribbon", "smooth", "density", "lineage"),
+    "parcats3d": ("basic", "highlight"),
     "pie3d": ("donut", "nightingale", "nested", "waffle"),
+    "plot_web3d": ("scatter", "radial"),
+    "pulse3d": ("radial", "wave", "dot", "outlined"),
     "radar3d": ("polar_bar", "petal", "filled", "stacked"),
     "ridgeline3d": ("basic", "heatmap", "quartiles", "lines"),
     "sankey3d": ("hourglass", "matrix", "beacon", "ribbon"),
     "scatter3d": ("sized", "dual_style", "wide_form", "categorical"),
+    "scatterternary3d": ("basic", "bubble", "contour", "lines"),
     "slope3d": ("bumps", "diverging", "monochrome", "stepped"),
+    "splom3d": ("basic", "correlation", "density", "regression"),
     "stackplot3d": ("basic", "radial", "normalized", "ribbon"),
     "sunburst3d": ("donut", "gapped", "depth_fade", "mono"),
     "treemap3d": ("heat", "nested", "trend", "mono"),
@@ -87,14 +93,23 @@ SCENE_PICKS: Mapping[str, tuple[str, ...]] = {
 MAP_PICKS: Mapping[str, tuple[str, ...]] = {
     "bubble_map": ("filled", "globe", "pulse", "pie_markers"),
     "bubble_map3d": ("globe", "proportional", "pulse", "pie_markers"),
+    "cartogram": ("dorling", "demers"),
+    "cartogram3d": ("dorling", "demers"),
     "choropleth": ("sequential", "diverging", "orthographic", "daynight"),
     "choropleth3d": ("orthographic", "sequential", "diverging", "polar"),
     "flow_map": ("ribbon", "straight", "range_rings", "track"),
     "flow_map3d": ("ribbon", "straight", "range_rings", "track"),
+    "vector_field_map": ("arrows", "streamlines", "wind_barbs"),
+    "vector_field_map3d": ("arrows", "streamlines", "wind_barbs"),
 }
 
 PICKS: Mapping[str, tuple[str, ...]] = {
     **FLAT_PICKS,
     **SCENE_PICKS,
     **MAP_PICKS,
+}
+
+SKIPPED: Mapping[str, tuple[str, ...]] = {
+    "graticule_map3d": ("lines", "tissot"),
+    "splom": ("density",),
 }
