@@ -3,6 +3,7 @@ mod flat;
 mod golden;
 mod joint;
 mod markup;
+mod relayout;
 mod scene;
 mod surface;
 
