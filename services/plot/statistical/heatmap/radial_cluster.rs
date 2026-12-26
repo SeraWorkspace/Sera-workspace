@@ -100,6 +100,12 @@ pub fn render(cfg: &HeatmapConfig) -> String {
         let r1 = inner_r + (ri + 1) as f64 * ring_h - 0.8;
         for ci in 0..nc {
             let val = new_mat[ri * nc + ci];
+
+            if !val.is_finite() {
+                slots.push(HoverSlot::default());
+                continue;
+            }
+
             let t = norm_v(val);
             let col = cell_color(t, cfg);
             let hx = hex6(col);
