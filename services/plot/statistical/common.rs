@@ -713,6 +713,126 @@ pub fn draw_point_callout(buf: &mut Vec<u8>, x: i32, y: i32, label: &str, color:
     push_b(buf, b"</g>");
 }
 
+pub fn share_weights(values: &[f64]) -> Vec<f64> {
+    if values.iter().any(|v| *v > 0.0) {
+        return values.to_vec();
+    }
+
+    vec![1.0; values.len()]
+}
+
+pub fn widen_lone_point(x_labels: &mut Vec<String>, series: &mut [(String, Vec<f64>)]) {
+    if x_labels.len() != 1 {
+        return;
+    }
+
+    x_labels.push(String::new());
+
+    for (_, values) in series.iter_mut() {
+        values.truncate(1);
+        values.extend_from_within(..);
+    }
+}
+
+pub fn finite_runs(values: &[f64], n: usize) -> Vec<std::ops::Range<usize>> {
+    let shown = &values[..n.min(values.len())];
+    let mut runs = Vec::new();
+    let mut start = None;
+
+    for (i, v) in shown.iter().enumerate() {
+        match (v.is_finite(), start) {
+            (true, None) => start = Some(i),
+            (false, Some(first)) => {
+                runs.push(first..i);
+                start = None;
+            }
+            _ => {}
+        }
+    }
+
+    if let Some(first) = start {
+        runs.push(first..shown.len());
+    }
+
+    runs
+}
+
+#[derive(Clone, Copy)]
+pub struct PointScale {
+    left: i32,
+    step: f64,
+}
+
+impl PointScale {
+    pub fn new(left: i32, width: i32, n: usize) -> Self {
+        let inset = if n == 1 { width / 2 } else { 0 };
+
+        Self {
+            left: left + inset,
+            step: width as f64 / n.saturating_sub(1).max(1) as f64,
+        }
+    }
+
+    pub fn at(&self, i: usize) -> i32 {
+        self.left + (i as f64 * self.step) as i32
+    }
+}
+
+const LONE_POINT_RADIUS: i32 = 4;
+
+pub fn push_lone_point(buf: &mut Vec<u8>, series: usize, x: i32, y: i32, color: &[u8; 6]) {
+    push_b(buf, b"<circle data-series=\"");
+    push_i(buf, series as i32);
+    push_b(buf, b"\" cx=\"");
+    push_i(buf, x);
+    push_b(buf, b"\" cy=\"");
+    push_i(buf, y);
+    push_b(buf, b"\" r=\"");
+    push_i(buf, LONE_POINT_RADIUS);
+    push_b(buf, b"\" fill=\"#");
+    buf.extend_from_slice(color);
+    push_b(buf, b"\"/>");
+}
+
+pub struct LineStroke<'a> {
+    pub series: usize,
+    pub color: &'a [u8; 6],
+    pub open: &'a [u8],
+}
+
+pub fn push_line_runs(
+    buf: &mut Vec<u8>,
+    stroke: &LineStroke,
+    values: &[f64],
+    n: usize,
+    at: impl Fn(usize, f64) -> (i32, i32),
+) {
+    for run in finite_runs(values, n) {
+        if run.len() == 1 {
+            let (x, y) = at(run.start, values[run.start]);
+
+            push_lone_point(buf, stroke.series, x, y, stroke.color);
+            continue;
+        }
+
+        buf.extend_from_slice(stroke.open);
+
+        for i in run.clone() {
+            let (x, y) = at(i, values[i]);
+
+            if i > run.start {
+                buf.push(b' ');
+            }
+
+            push_i(buf, x);
+            buf.push(b',');
+            push_i(buf, y);
+        }
+
+        push_b(buf, b"\"/>");
+    }
+}
+
 pub fn write_f2(buf: &mut Vec<u8>, v: f64) {
     let s = format!("{:.2}", v);
     buf.extend_from_slice(s.as_bytes());
