@@ -1,8 +1,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub(crate) fn unix_lines(source: String) -> String {
+    source.replace("\r\n", "\n")
+}
+
 pub(crate) fn read_source(path: &Path) -> String {
-    fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+    fs::read_to_string(path)
+        .map(unix_lines)
+        .unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 
 pub(crate) fn source_files(root: &Path) -> Vec<PathBuf> {
