@@ -197,7 +197,7 @@ budgets from `report.json` and writes `browser.json` and `browser.md` next to it
 |---|---|
 | `ready_ms.10k` | navigation start to the first frame painted after `load` |
 | `tbt_ms.10k` | total blocking time of the long tasks before that frame |
-| `hover_fps.10k`, `hover_ms.10k` | frame rate during a hover sweep, and 95th-percentile input-to-paint latency |
+| `hover_fps.10k`, `hover_ms.10k` | frame rate during a hover sweep, and 95th-percentile latency from a pointer move to the painted tooltip update |
 | `drag_fps.10k` | frame rate during a drag (zoom box, pan or rotation) and the double-click reset |
 | `legend_fps.10k` | frame rate while legend entries are toggled |
 | `heap_mb.10k`, `dom_nodes.10k` | JavaScript heap and element count once the chart is ready |
