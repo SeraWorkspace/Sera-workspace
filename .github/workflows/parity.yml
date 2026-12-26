@@ -17,7 +17,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  FFI_FEATURES: ffi,sysmon,telemetry-http
+  FFI_FEATURES: ffi,sysmon
 
 jobs:
   core:
