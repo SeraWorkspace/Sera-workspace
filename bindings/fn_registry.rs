@@ -286,7 +286,7 @@ fn invoke_entry(entry: &FnEntry, json: &str) -> String {
     if entry.input != InputKind::Json || entry.output != OutputKind::Html {
         return html;
     }
-    apply_method_kwargs(html, obj)
+    apply_method_kwargs(crate::plot::label_space::tidy(html), obj)
 }
 
 #[cfg(test)]
