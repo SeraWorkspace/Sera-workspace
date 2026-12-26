@@ -11,7 +11,7 @@ up, not written from a template.
   existing family of similar complexity.
 - Each variant's render function takes a `&<Family>Config` and returns the rendered `String`
   (SVG for 2D, the `js_3d.rs`-driven HTML for 3D — see
-  [ARCHITECTURE.md §6](ARCHITECTURE.md#6-three-different-rendering-architectures-know-which-one-youre-editing)
+  [ARCHITECTURE.md §6](ARCHITECTURE.md#6-three-different-rendering-architectures--know-which-one-youre-editing)
   for which one applies and what conventions its output needs to follow).
 - **Tag every colored data element with `data-series="N"` or `data-idx="N"`** as you write the
   renderer, not after the fact. This is what lets `color_hex`/`palette`/the legend overlay work on
