@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -562,12 +563,40 @@ fn inherit_dispatch_params(
     required_entries.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
 }
 
+const READ_BY_EVERY_CHART: [&str; 2] = ["title", "theme"];
+
+fn readable_keywords(plot_root: &Path) -> HashSet<String> {
+    let path = plot_root.join("chart_input").join("types.rs");
+    let source = crate::build_common::read_source(&path);
+
+    source
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("pub ")?.split_once(':'))
+        .map(|(name, _)| name)
+        .chain(READ_BY_EVERY_CHART)
+        .map(str::to_string)
+        .collect()
+}
+
+fn without_repeats(names: impl Iterator<Item = String>) -> Vec<String> {
+    let mut kept = Vec::new();
+
+    for name in names {
+        if !kept.contains(&name) {
+            kept.push(name);
+        }
+    }
+
+    kept
+}
+
 pub fn collect(plot_root: &Path) -> PlotDocData {
     let files = crate::build_common::source_files(plot_root);
     let mut demo_entries = Vec::new();
     let mut param_entries = Vec::new();
     let mut required_entries = Vec::new();
     let mut alias_entries = Vec::new();
+    let readable = readable_keywords(plot_root);
     for f in &files {
         let src = crate::build_common::read_source(f);
         let Some((family, variant)) = crate::build_common::family_variant(f, plot_root) else {
@@ -597,8 +626,10 @@ pub fn collect(plot_root: &Path) -> PlotDocData {
         if let Some(kw) = crate::build_common::extract_kwargs(&src) {
             demo_entries.push((family.clone(), variant.clone(), kw));
         }
-        let params = if let Some(explicit) = crate::build_common::extract_params_required(&src) {
-            explicit
+        let declared = crate::build_common::extract_params_required(&src);
+        let explicit = declared.is_some();
+        let params = if let Some(declared) = declared {
+            declared
         } else {
             let dir = f.parent();
             let allowed = dir.map(crate::build_common::config_field_names).unwrap_or_default();
@@ -636,16 +667,24 @@ pub fn collect(plot_root: &Path) -> PlotDocData {
             let dir = f.parent();
             let true_required = dir.map(crate::build_common::required_data_fields).unwrap_or_default();
             let alias_map = dir.map(crate::build_common::field_to_kwarg_map).unwrap_or_default();
-            let to_kwarg = |field: &String| alias_map.get(field).cloned().unwrap_or_else(|| field.clone());
+            let to_kwarg = |field: &String| {
+                let name = alias_map.get(field).unwrap_or(field);
+
+                crate::build_aliases::canonical(name)
+                    .map(str::to_string)
+                    .unwrap_or_else(|| name.clone())
+            };
+            let is_read = |name: &String| explicit || readable.contains(name);
             let required: Vec<String> = params
                 .iter()
                 .filter(|p| true_required.contains(p))
                 .map(&to_kwarg)
+                .filter(&is_read)
                 .collect();
             if !required.is_empty() {
                 required_entries.push((family.clone(), variant.clone(), required));
             }
-            let display_params: Vec<String> = params.iter().map(&to_kwarg).collect();
+            let display_params = without_repeats(params.iter().map(&to_kwarg).filter(&is_read));
             param_entries.push((family.clone(), variant.clone(), display_params));
         }
         let aliases = crate::build_common::extract_sera_aliases(&src);
