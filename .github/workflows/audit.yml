@@ -40,7 +40,7 @@ jobs:
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit
 
       - name: Chart method unit tests
-        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input::layout
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input
 
       - name: Run the chart audit
         shell: bash
