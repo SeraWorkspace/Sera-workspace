@@ -8,6 +8,7 @@ mod class;
 mod doc;
 mod model;
 mod register;
+mod sig;
 mod util;
 
 struct ChartDemoArgs {
