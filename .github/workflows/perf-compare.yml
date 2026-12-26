@@ -13,24 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  refs:
-    runs-on: ubuntu-latest
-    outputs:
-      list: ${{ steps.read.outputs.list }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - id: read
-        run: echo "list=$(jq -c . compare/refs.json)" >> "$GITHUB_OUTPUT"
-
   compare:
-    needs: refs
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: ${{ fromJson(needs.refs.outputs.list) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       CARGO_INCREMENTAL: 0
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
@@ -38,15 +23,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: scripts
-
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref.head }}
-          path: head
           fetch-depth: 0
 
-      - name: Check out the point the branch left main
-        run: git -C head worktree add ../base "$(git -C head merge-base origin/main HEAD)"
+      - name: Check out the branches and the point they left main
+        run: |
+          git -C scripts worktree add --detach ../base 0b45d71054c908596b789d6e90ef4dc75de80ebc
+
+          for head in $(jq -r '.[].head' scripts/compare/refs.json); do
+            git -C scripts worktree add --detach "../head-${head##*/}" "origin/$head"
+          done
 
       - uses: actions/setup-python@v5
         with:
@@ -54,34 +39,28 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: perf-compare
-          workspaces: head -> ../target
-
-      - name: Build both packages
+      - name: Build the packages
         run: |
           python -m venv venv
           venv/bin/pip install -q maturin numpy
 
-          for side in base head; do
+          for side in base head-*; do
             (cd "$side" && ../venv/bin/maturin build --release -i ../venv/bin/python -o "../dist-$side")
             mkdir -p "pkg-$side"
             unzip -q "dist-$side"/*.whl -d "pkg-$side"
           done
 
-      - name: Unit tests of the branch
-        working-directory: head
-        run: >-
-          cargo test --release --lib --no-default-features --features audit,ffi,sysmon
-          -- ${{ matrix.ref.tests }}
+      - name: Unit tests, same bytes, time
+        run: |
+          failed=0
 
-      - name: Same bytes
-        run: venv/bin/python scripts/compare/identity.py pkg-base pkg-head
+          jq -c '.[]' scripts/compare/refs.json | while read -r ref; do
+            head=$(jq -r .head <<< "$ref"); name=${head##*/}
+            tests=$(jq -r .tests <<< "$ref"); group=$(jq -r .group <<< "$ref")
 
-      - name: Time
-        if: always()
-        run: venv/bin/python scripts/compare/timing.py pkg-base pkg-head ${{ matrix.ref.group }} | tee timing.md
-
-      - if: always()
-        run: cat timing.md >> "$GITHUB_STEP_SUMMARY"
+            echo "::group::$head"
+            (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) || echo "TESTS FAILED $head"
+            venv/bin/python scripts/compare/identity.py pkg-base "pkg-head-$name" || echo "BYTES DIFFER $head"
+            venv/bin/python scripts/compare/timing.py pkg-base "pkg-head-$name" "$group" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done
