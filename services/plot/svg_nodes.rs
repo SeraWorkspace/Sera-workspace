@@ -21,8 +21,13 @@ impl<'a> Node<'a> {
     }
 
     fn value_range(&self, name: &str) -> Option<Range<usize>> {
-        let marker = format!(" {name}=\"");
-        let start = self.tag.find(&marker)? + marker.len();
+        let start = self
+            .tag
+            .match_indices(name)
+            .filter(|(at, _)| self.tag[..*at].ends_with(' '))
+            .map(|(at, _)| at + name.len())
+            .find(|end| self.tag[*end..].starts_with("=\""))?
+            + 2;
         let len = self.tag[start..].find('"')?;
 
         Some(start..start + len)
