@@ -1,3 +1,4 @@
+use crate::bindings::fn_registry::OutputKind;
 use crate::bindings::{fn_registry, method_registry};
 use crate::plot::family_macro::chart_families;
 
@@ -9,6 +10,25 @@ const FLOORS: &[(&str, Counter, usize)] = &[
     ("chart_families", count_families, 50),
     ("chart_method docs", count_method_docs, 150),
     ("chart_variants", count_variant_families, 60),
+];
+
+const DATA_UTILITIES: [&str; 16] = [
+    "bench_chart_value",
+    "bench_pure_rust",
+    "build_hover_json",
+    "chart_append",
+    "chart_diff",
+    "chart_info",
+    "csv_chunk_read",
+    "csv_count_rows",
+    "downsample_lttb",
+    "drift_ks",
+    "export_data_url",
+    "export_html_file",
+    "export_svg",
+    "scale_plan",
+    "system_profile",
+    "validate_input",
 ];
 
 fn count_functions() -> usize {
@@ -60,6 +80,36 @@ fn every_method_entry_applies_by_name() {
 
     assert!(unreachable.is_empty(), "entries the index cannot find: {unreachable:?}");
     assert!(method_registry::apply_by_name(html, "title", r#"{"text":"t"}"#).is_some());
+}
+
+#[test]
+fn utilities_are_callable_by_name_whatever_the_line_endings_of_the_sources() {
+    let missing: Vec<&str> = DATA_UTILITIES
+        .iter()
+        .copied()
+        .filter(|name| {
+            fn_registry::find(name).map(|entry| entry.output) != Some(OutputKind::Json)
+        })
+        .collect();
+
+    assert!(missing.is_empty(), "utilities the registry does not hold as data: {missing:?}");
+}
+
+#[test]
+fn exports_by_name_match_the_methods_of_a_chart() {
+    let html = "<html><head><style>a{}</style></head><body><svg></svg></body></html>";
+    let request = serde_json::json!({ "html": html }).to_string();
+
+    let call = |name: &str| {
+        let entry = fn_registry::find(name).expect(name);
+
+        fn_registry::invoke(entry, &request)
+    };
+
+    let chart = crate::Chart { html: html.to_string(), doc_str: "" };
+
+    assert_eq!(Some(call("export_svg")), chart.to_svg());
+    assert_eq!(call("chart_info"), crate::plot::utils::chart_info(&request));
 }
 
 #[test]
