@@ -35,12 +35,17 @@ pub fn apply_chart_theme(html: String, theme_str: &str) -> String {
     inject_theme(html, t)
 }
 
+const VIEWPORT: &str =
+    " filterUnits='userSpaceOnUse' x='-20%' y='-20%' width='140%' height='140%'";
+
 #[derive(Clone, Copy)]
 struct ThemeStyle {
     canvas_filter: &'static str,
     glow: &'static str,
     extra_2d: &'static str,
     tint: &'static str,
+    paper_filter: &'static str,
+    paper_tint: &'static str,
 }
 
 const NONE_STYLE: ThemeStyle = ThemeStyle {
@@ -48,11 +53,19 @@ const NONE_STYLE: ThemeStyle = ThemeStyle {
     glow: "",
     extra_2d: "",
     tint: "",
+    paper_filter: "",
+    paper_tint: "",
 };
 
 const AURORA_TINT: &str = "0.77 0.03 0.11 0 0  0.07 0.88 0.24 0 0.02  0.45 0.15 0.79 0 0.03  0 0 0 1 0";
 
 const FROST_TINT: &str = "0.48 0.11 0.01 0 0.3  0.03 0.56 0.01 0 0.34  0.03 0.11 0.46 0 0.38  0 0 0 1 0";
+
+const AURORA_PAPER: &str = "0.84 0.04 0.12 0 0  0.06 0.72 0.2 0 0.02  0.32 0.1 0.56 0 0.02  0 0 0 1 0";
+
+const FROST_PAPER: &str = "0.53 0.12 0.02 0 0.33  0.03 0.6 0.01 0 0.36  0.03 0.11 0.47 0 0.39  0 0 0 1 0";
+
+const INFERNO_PAPER: &str = "0.4 0.25 0.05 0 0.3  0.35 0.45 0.2 0 0  0.2 0.55 0.35 0 -0.1  0 0 0 1 0";
 
 const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
     (ChartTheme::Deluxe, ThemeStyle {
@@ -60,54 +73,72 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         glow: "0 0 0 1px rgba(0,200,255,0.18),0 0 60px rgba(0,180,255,0.5),0 0 120px rgba(0,80,200,0.25)",
         extra_2d: "saturate(1.3) brightness(1.05) drop-shadow(0 0 8px rgba(0,200,255,0.5))",
         tint: "",
+        paper_filter: "saturate(1.9) hue-rotate(-20deg)",
+        paper_tint: "",
     }),
     (ChartTheme::Prism, ThemeStyle {
         canvas_filter: "saturate(2.2) contrast(1.08) hue-rotate(30deg) brightness(0.9)",
         glow: "0 0 0 1px rgba(200,80,255,0.18),0 0 55px rgba(180,60,255,0.55)",
         extra_2d: "saturate(2) brightness(1.05) drop-shadow(0 0 6px rgba(200,80,255,0.45))",
         tint: "",
+        paper_filter: "saturate(2.2) hue-rotate(30deg)",
+        paper_tint: "",
     }),
     (ChartTheme::Aurora, ThemeStyle {
         canvas_filter: "url(#sp-tint-aurora) saturate(1.15) brightness(1.04)",
         glow: "0 0 0 1px rgba(110,255,190,0.18),0 0 48px rgba(60,230,160,0.42),0 0 110px rgba(150,90,255,0.3)",
         extra_2d: "brightness(1.03) drop-shadow(0 0 6px rgba(80,240,170,0.38))",
         tint: AURORA_TINT,
+        paper_filter: "saturate(1.25)",
+        paper_tint: AURORA_PAPER,
     }),
     (ChartTheme::Inferno, ThemeStyle {
         canvas_filter: "sepia(0.85) saturate(3.5) hue-rotate(-15deg) brightness(0.82)",
         glow: "0 0 0 1px rgba(200,50,0,0.22),0 0 55px rgba(180,40,0,0.6),0 0 110px rgba(100,15,0,0.3)",
         extra_2d: "brightness(1.04) drop-shadow(0 0 5px rgba(160,40,0,0.45))",
         tint: "",
+        paper_filter: "saturate(2.2)",
+        paper_tint: INFERNO_PAPER,
     }),
     (ChartTheme::Frost, ThemeStyle {
         canvas_filter: "url(#sp-tint-frost) contrast(1.3) brightness(0.94)",
         glow: "0 0 0 1px rgba(235,248,255,0.65),0 0 18px rgba(200,235,255,0.5),0 0 50px rgba(170,215,245,0.25)",
         extra_2d: "contrast(1.05) drop-shadow(0 1px 2px rgba(120,160,190,0.35))",
         tint: FROST_TINT,
+        paper_filter: "contrast(1.3)",
+        paper_tint: FROST_PAPER,
     }),
     (ChartTheme::Glow, ThemeStyle {
         canvas_filter: "saturate(1.2) brightness(1.05)",
         glow: "0 0 0 1px rgba(255,255,255,0.1),0 0 40px rgba(255,255,255,0.35)",
         extra_2d: "brightness(1.08) drop-shadow(0 0 6px currentColor)",
         tint: "",
+        paper_filter: "saturate(1.4)",
+        paper_tint: "",
     }),
     (ChartTheme::Glass, ThemeStyle {
         canvas_filter: "saturate(1.05) brightness(1.03) contrast(1.02)",
         glow: "0 0 0 1px rgba(255,255,255,0.25),0 8px 32px rgba(0,0,0,0.12)",
         extra_2d: "brightness(1.05) saturate(1.05) drop-shadow(0 2px 6px rgba(0,0,0,0.15))",
         tint: "",
+        paper_filter: "saturate(1.25)",
+        paper_tint: "",
     }),
     (ChartTheme::Neon, ThemeStyle {
         canvas_filter: "saturate(2.8) contrast(1.15) brightness(1.1)",
         glow: "0 0 0 1px rgba(255,255,255,0.3),0 0 20px currentColor,0 0 60px rgba(255,0,180,0.4)",
         extra_2d: "saturate(2.6) brightness(1.15) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px currentColor)",
         tint: "",
+        paper_filter: "saturate(2.8) contrast(1.08)",
+        paper_tint: "",
     }),
     (ChartTheme::Cosmic, ThemeStyle {
         canvas_filter: "saturate(1.9) hue-rotate(-8deg) brightness(0.96) contrast(1.12)",
         glow: "0 0 0 1px rgba(255,255,255,0.28),0 0 30px rgba(180,120,255,0.55),0 0 70px rgba(120,60,220,0.5),0 0 140px rgba(60,20,140,0.3)",
         extra_2d: "saturate(1.6) brightness(1.04) drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px rgba(170,110,255,0.55))",
         tint: "",
+        paper_filter: "saturate(1.9) hue-rotate(-8deg) contrast(1.08)",
+        paper_tint: "",
     }),
 ];
 
@@ -119,25 +150,30 @@ fn theme_style(t: ChartTheme) -> ThemeStyle {
         .unwrap_or(NONE_STYLE)
 }
 
-fn tint_filter(t: ChartTheme, tint: &str) -> String {
+fn tint_filter(id: &str, tint: &str, region: &str) -> String {
     match tint.is_empty() {
         true => String::new(),
         false => format!(
-            "<filter id='sp-tint-{}' color-interpolation-filters='sRGB'>\
+            "<filter id='{id}' color-interpolation-filters='sRGB'{region}>\
              <feColorMatrix type='matrix' values='{tint}'/>\
-             </filter>",
-            t.name()
+             </filter>"
         ),
     }
 }
 
-fn tint_defs(t: ChartTheme, tint: &str) -> String {
-    match tint.is_empty() {
-        true => String::new(),
+fn floating_defs(filter: String) -> String {
+    match filter.is_empty() {
+        true => filter,
         false => format!(
-            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>{}</svg>",
-            tint_filter(t, tint)
+            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>{filter}</svg>"
         ),
+    }
+}
+
+fn before_body_end(html: String, defs: &str) -> String {
+    match html.rfind("</body>") {
+        Some(at) => format!("{}{defs}{}", &html[..at], &html[at..]),
+        None => html + defs,
     }
 }
 
@@ -150,13 +186,10 @@ fn apply_3d_theme(html: String, t: ChartTheme) -> String {
          .c3w canvas{{filter:{canvas_f}!important}}"
     );
 
-    let defs = tint_defs(t, tint);
+    let defs = floating_defs(tint_filter(&format!("sp-tint-{}", t.name()), tint, ""));
     let html = html.replacen("</style>", &format!("{extra_css}</style>"), 1);
 
-    match html.rfind("</body>") {
-        Some(at) => format!("{}{defs}{}", &html[..at], &html[at..]),
-        None => html + &defs,
-    }
+    before_body_end(html, &defs)
 }
 
 fn legend_tint(cls: &str, fid: &str, tint: &str) -> (String, String) {
@@ -170,13 +203,27 @@ fn legend_tint(cls: &str, fid: &str, tint: &str) -> (String, String) {
          {{filter:url(#{fid})!important}}"
     );
 
-    let defs = format!(
-        "<filter id='{fid}' color-interpolation-filters='sRGB'>\
-         <feColorMatrix type='matrix' values='{tint}'/>\
-         </filter>"
-    );
+    (css, tint_filter(fid, tint, ""))
+}
 
-    (css, defs)
+fn paper_filter(fid: &str, style: ThemeStyle) -> String {
+    let ThemeStyle { paper_filter, paper_tint, .. } = style;
+
+    match paper_tint.is_empty() {
+        true => paper_filter.to_string(),
+        false => format!("url(#{fid}) {paper_filter}"),
+    }
+}
+
+fn halo(extra: &str) -> &str {
+    extra
+        .find("drop-shadow")
+        .map_or("", |at| &extra[at..])
+}
+
+fn draws_svg(html: &str) -> bool {
+    html.find("</svg>")
+        .is_some_and(|end| !html[..end].contains("<canvas"))
 }
 
 fn inject_theme(html: String, t: ChartTheme) -> String {
@@ -184,41 +231,44 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
     let fid = format!("{}-{}", t.name(), id.trim_start_matches("sp"));
     let cls = format!("sp-t-{}", t.name());
 
-    let ThemeStyle {
-        canvas_filter,
-        glow,
-        extra_2d: extra,
-        tint,
-    } = theme_style(t);
+    let style = theme_style(t);
+    let ThemeStyle { glow, extra_2d: extra, tint, paper_tint, .. } = style;
 
     let fid_f = format!("{fid}-f");
-    let fid_s = format!("{fid}-s");
+    let fid_t = format!("{fid}-t");
     let (key_css, key_defs) = legend_tint(&cls, &format!("{fid}-k"), tint);
 
-    let defs = format!(
-        "{}{}{}{key_defs}",
-        build_filter(&fid, t),
-        build_flat_filter(&fid_f, t),
-        build_stroke_filter(&fid_s, t)
-    );
+    let svg = draws_svg(&html);
+    let region = if svg { VIEWPORT } else { "" };
+    let paper_defs = tint_filter(&fid_t, paper_tint, region);
+
+    let paper = paper_filter(&fid_t, style);
+    let stroke = format!("{paper} {}", halo(extra));
 
     let filters = Filters {
         round: &fid,
         flat: &fid_f,
-        stroke: &fid_s,
+        stroke: &stroke,
         extra,
     };
 
     let scene = Scene {
-        filter: canvas_filter,
+        filter: &paper,
         shadow: glow,
     };
 
     let census = Census::of(&html);
 
     let (css, defs) = match census.needs_scene() {
-        true => (String::new(), format!("<defs>{}</defs>", tint_filter(t, tint))),
-        false => (key_css, format!("<defs>{defs}</defs>")),
+        true => (String::new(), paper_defs),
+        false => (
+            key_css,
+            format!(
+                "{}{}{paper_defs}{key_defs}",
+                build_filter(&fid, t),
+                build_flat_filter(&fid_f, t)
+            ),
+        ),
     };
 
     let css = format!("{}{css}", theme_reach::css(&cls, census, &filters, &scene));
@@ -228,7 +278,13 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
         &format!("id=\"{id}\" class=\"{cls}\""),
     );
     h = h.replacen("</title>", &format!("</title><style>{css}</style>"), 1);
-    h = h.replacen("</svg>", &format!("{defs}</svg>"), 1);
+
+    h = match (defs.is_empty(), svg) {
+        (true, _) => h,
+        (false, true) => h.replacen("</svg>", &format!("<defs>{defs}</defs></svg>"), 1),
+        (false, false) => before_body_end(h, &floating_defs(defs)),
+    };
+
     h = h.replace("filter=\"url(#dlxgf)\"", &format!("filter=\"url(#{fid})\""));
     h = h.replace("filter=\"url(#prsf)\"", &format!("filter=\"url(#{fid})\""));
     h
@@ -611,11 +667,6 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
 }
 
 
-fn build_stroke_filter(fid: &str, t: ChartTheme) -> String {
-    build_flat_filter(fid, t).replacen(" x='", " filterUnits='userSpaceOnUse' x='", 1)
-}
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -680,5 +731,42 @@ mod tests {
         assert!(html.contains("url(#sp-tint-aurora)"));
         assert!(html.contains("<filter id='sp-tint-aurora'"));
         assert!(html.find("sp-tint-aurora'").unwrap() < html.find("</body>").unwrap());
+    }
+
+    #[test]
+    fn a_paper_theme_keeps_white_white() {
+        for (theme, style) in THEME_STYLES {
+            for darkening in ["brightness(", "sepia("] {
+                assert!(!style.paper_filter.contains(darkening), "{}", theme.name());
+            }
+
+            let cells: Vec<f64> = style
+                .paper_tint
+                .split_whitespace()
+                .map(|cell| cell.parse().unwrap())
+                .collect();
+
+            for row in cells.chunks(5) {
+                assert!((row.iter().sum::<f64>() - 1.0).abs() < 1e-9, "{}", theme.name());
+            }
+        }
+    }
+
+    #[test]
+    fn a_canvas_chart_is_themed_with_its_filter_outside_the_canvas() {
+        let canvas = "<title>t</title><body><div id=\"sp3\"><canvas></canvas></div>\
+                      <script>q('</svg>')</script></body>";
+
+        for theme in ChartTheme::all().iter().filter(|t| **t != ChartTheme::None) {
+            let html = apply_chart_theme(canvas.to_string(), theme.name());
+
+            assert!(html.contains(&format!("class=\"sp-t-{}\"", theme.name())));
+            assert!(html.contains("q('</svg>')"));
+        }
+
+        let frost = apply_chart_theme(canvas.to_string(), "frost");
+
+        assert!(frost.contains("<filter id='frost-3-t'"));
+        assert!(frost.find("<filter").unwrap() > frost.find("</script>").unwrap());
     }
 }
