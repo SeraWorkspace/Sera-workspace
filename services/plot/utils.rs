@@ -135,11 +135,19 @@ pub fn set_theme(input: &str) -> String {
             ],
             false,
         ),
+        "ledger" => (
+            Some("#ffffff"),
+            &[
+                0x257DE0, 0xF47230, 0x00B894, 0xF2A600, 0xEE7FAC, 0x008A17, 0x6A4CE2, 0xEC4647,
+            ],
+            true,
+        ),
         _ => return String::new(),
     };
     set_global_bg(bg.map(str::to_string));
     set_global_pal(pal.to_vec());
     set_global_grid(grid);
+    crate::plot::skin::activate(name);
     String::new()
 }
 
@@ -148,12 +156,14 @@ pub fn reset_theme(_: &str) -> String {
     set_global_bg(None);
     set_global_pal(Vec::new());
     set_global_grid(false);
+    crate::plot::skin::deactivate();
     String::new()
 }
 
 #[crate::sera_register]
 pub fn themes(_: &str) -> String {
-    "[\"dark\",\"light\",\"scientific\",\"apple\",\"notion\",\"minimal\",\"neon\"]".to_string()
+    "[\"dark\",\"light\",\"scientific\",\"apple\",\"notion\",\"minimal\",\"neon\",\"ledger\"]"
+        .to_string()
 }
 
 #[crate::sera_alias("accessible_palette", "wcag_palette", "colorblind_palette")]
