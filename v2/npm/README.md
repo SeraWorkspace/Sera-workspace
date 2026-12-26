@@ -2,7 +2,7 @@
 
 **[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [GitHub](https://github.com/SeraWorkspace/Sera-workspace) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
 
-[![Downloads](https://img.shields.io/endpoint?url=https://seraworkspace.github.io/badges/downloads.json)](https://seraworkspace.github.io/downloads.html)
+[![Downloads](https://img.shields.io/endpoint?url=https://seraworkspace.github.io/badges/downloads.json)](https://seraworkspace.github.io/#downloads)
 
 Rust-native data visualization, compiled to WebAssembly and called directly --
 no server, no interpreter, no bridge beyond the WASM boundary itself.
