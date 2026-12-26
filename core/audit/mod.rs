@@ -15,7 +15,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use catalog::Family;
-use runner::{Isolate, Outcome, Sample, Tier, TIERS};
+use runner::{Isolate, Outcome, Sample, Tier};
 
 pub struct Plan<'a> {
     pub isolate: Option<&'a Path>,
@@ -57,7 +57,7 @@ fn measure(plan: &Plan, f: &Family, variant: &str, n: usize, max_points: usize, 
 
 fn scaled(plan: &Plan, families: &[Family], outcomes: &mut Vec<Outcome>) {
     let mut exhausted: Vec<String> = Vec::new();
-    for tier in TIERS {
+    for tier in runner::tiers() {
         let Tier(_, n, scope, secs) = tier;
         for f in families {
             for v in f.variants.iter().filter(|v| v.demo.is_some()) {
