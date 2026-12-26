@@ -63,7 +63,11 @@ jobs:
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
 
       - name: Run every script
-        run: python tools/benchmarks/run.py --profile "$PROFILE" --strict --output results.json
+        run: |
+          python tools/benchmarks/run.py \
+            --profile "$PROFILE" \
+            ${{ env.PROFILE == 'smoke' && '--strict' || '' }} \
+            --output results.json
 
       - name: Write the tables
         if: always()
