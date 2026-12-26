@@ -1,5 +1,6 @@
-use super::common::{finalize, open_frame, prepare, x_labels_row, y_px};
+use super::common::{finalize, open_frame, open_series, prepare, x_labels_row, y_px};
 use super::config::StackplotConfig;
+use crate::plot::interaction::{Curve, Flow, Pile};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo(
@@ -10,7 +11,7 @@ pub fn render(cfg: &StackplotConfig) -> String {
         Some(v) => v,
         None => return String::new(),
     };
-    let mut f = open_frame(cfg, &p);
+    let mut f = open_frame(cfg, &p, Flow::new(Pile::Stack).curve(Curve::Smooth));
     let step = f.pw as f64 / (p.n_pts - 1).max(1) as f64;
     x_labels_row(&mut f, cfg, &p, step);
     let (pl, pt, ph) = (f.pl, f.pt, f.ph);
@@ -40,9 +41,8 @@ pub fn render(cfg: &StackplotConfig) -> String {
 
     for si in 0..p.n_ser {
         let color = hex6(palette_color(cfg.palette, si));
-        push_b(&mut f.buf, b"<path data-idx=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" filter=\"url(#spRibShadow");
+        open_series(&mut f, cfg, si);
+        push_b(&mut f.buf, b" filter=\"url(#spRibShadow");
         push_i(&mut f.buf, si as i32);
         push_b(&mut f.buf, b")\" d=\"");
         smooth_area_path(&mut f.buf, &p, si, pl, pt, ph, step);
