@@ -20,9 +20,10 @@ up, not written from a template.
 
 ## 2. Wire it into construction
 
-- Register the builder function in `services/plot/statistical/chart_registry.rs::dispatch()`'s
-  match statement — this one is **hand-maintained, not inventory-based**; a new family needs its
-  own match arm.
+- Mark the builder function `#[crate::sera_builder("build_<family>")]` and
+  `#[crate::sera_alias("<family>", ...)]`, and re-export it in
+  `services/plot/statistical/mod.rs`. `build.rs` finds it and registers it for every language;
+  there is no central list to edit.
 - Register the family name + variant keys/aliases so `sp.chart_variants()` lists it. Most 2D
   families use the `plot_family!` macro (`services/plot/family_macro.rs`), which registers a
   `ChartFamilyEntry` via `inventory` for you — follow an existing family's `plot_family!` call for
@@ -36,8 +37,8 @@ up, not written from a template.
 - Add `#[crate::chart_demo("kwargs=... as a literal arg string")]` above each variant's render
   entry point. The attribute reads the file's own path (`file!()`) to derive the family/variant
   name, so the file needs to already be in the right place from step 1.
-- Confirm it actually works: `cargo test --lib --features python
-  chart_variants_demo_coverage_tests` fails the build if a family registered in
+- Confirm it actually works: `cargo test --release --lib --no-default-features --features
+  audit,ffi,sysmon chart_variants_demo_coverage_tests` fails the build if a family registered in
   `chart_variants()` has no working demo for its default variant — this exact gap (a family,
   `plot_3d_types`, registered with zero demo data for any of its 5 variants) is what this checklist
   and that test exist to catch going forward.
@@ -77,7 +78,7 @@ up, not written from a template.
 
 ## Adding a new variant of an *existing* family
 
-Smaller version of the same checklist: one new file under the family's own
+[FIRST_VARIANT.md](FIRST_VARIANT.md) walks through it step by step. In short: one new file under the family's own
 `services/plot/statistical/<family>/` directory with its own `#[chart_demo(...)]`-annotated render
 function, a new entry in that family's `plot_family!`/registration call, and the same end-to-end
 verification in step 5 and the audit in step 6 — steps 2 (new dispatch arm) and 4 (new docs page)
