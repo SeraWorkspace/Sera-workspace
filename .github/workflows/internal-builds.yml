@@ -39,7 +39,6 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
-  RETENTION: ${{ github.event_name == 'pull_request' && 5 || 90 }}
 
 jobs:
   plan:
@@ -91,7 +90,7 @@ jobs:
           name: package-python-${{ matrix.platform }}
           path: dist/*.whl
           if-no-files-found: error
-          retention-days: ${{ env.RETENTION }}
+          retention-days: 1
 
   npm:
     needs: [plan]
@@ -121,7 +120,7 @@ jobs:
           name: package-npm
           path: v2/npm/*.tgz
           if-no-files-found: error
-          retention-days: ${{ env.RETENTION }}
+          retention-days: 1
 
   native:
     needs: [plan]
@@ -188,7 +187,7 @@ jobs:
           name: package-nuget
           path: v2/csharp/SeraPlot/out/*.nupkg
           if-no-files-found: error
-          retention-days: ${{ env.RETENTION }}
+          retention-days: 1
 
   java:
     needs: [plan, native]
@@ -228,7 +227,7 @@ jobs:
           name: package-java
           path: v2/java/target/seraplot-*.jar
           if-no-files-found: error
-          retention-days: ${{ env.RETENTION }}
+          retention-days: 1
 
   cpp:
     needs: [plan, native]
@@ -254,7 +253,7 @@ jobs:
           name: package-cpp
           path: out/*.zip
           if-no-files-found: error
-          retention-days: ${{ env.RETENTION }}
+          retention-days: 1
 
   smoke:
     needs: [plan, python, npm, nuget, java, cpp]
@@ -340,7 +339,7 @@ jobs:
         with:
           name: internal-manifest
           path: manifest.json
-          retention-days: ${{ env.RETENTION }}
+          retention-days: 90
 
       - uses: actions/setup-python@v5
         if: github.event_name == 'pull_request'

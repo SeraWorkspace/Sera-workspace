@@ -63,6 +63,7 @@ pub fn build_flow_map(input: &str) -> String {
         lats: &lats,
         lons: &lons,
         track_values: &track_values,
+        palette: o.palette.as_deref().unwrap_or(&[]),
     };
     apply(render_flow_map_html(&cfg), &o)
 }
@@ -76,6 +77,35 @@ mod tests {
         let out = build_flow_map(r#"{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0]}"#);
         assert!(out.contains("<svg"), "expected a real svg: {out}");
         assert!(out.contains("<path d=\"M"), "arc variant must draw at least one flow path: {out}");
+    }
+
+    #[test]
+    fn the_palette_kwarg_colors_every_flow_variant() {
+        for variant in ["arc", "straight", "animated", "ribbon"] {
+            let out = build_flow_map(&format!(
+                r##"{{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0],"palette":["#ff0000","#00aa00"],"variant":"{variant}"}}"##
+            ));
+
+            assert!(out.contains("#ff0000"), "{variant}");
+            assert!(out.contains("#00aa00"), "{variant}");
+        }
+    }
+
+    #[test]
+    fn the_palette_method_recolors_the_flows_and_leaves_the_land_alone() {
+        const LAND: &str = "fill=\"#e2e8f0\"";
+
+        for variant in ["arc", "straight", "animated", "ribbon"] {
+            let html = build_flow_map(&format!(
+                r#"{{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0],"variant":"{variant}"}}"#
+            ));
+
+            let land = html.matches(LAND).count();
+            let out = crate::apply_palette(html, &[0xFF0000, 0x00AA00]);
+
+            assert!(out.contains("#ff0000") && out.contains("#00aa00"), "{variant}");
+            assert_eq!(out.matches(LAND).count(), land, "{variant}");
+        }
     }
 
     #[test]

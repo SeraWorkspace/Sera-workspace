@@ -5,12 +5,6 @@ inputs:
   read-key:
     description: read deploy key of SeraWorkspace/seraplot-builds
     default: ""
-  github-token:
-    description: token that reads the public workflow artifacts
-    default: ${{ github.token }}
-  branch:
-    description: Sera-workspace branch whose workflow artifacts are read
-    default: main
   python:
     description: interpreter to install into
     default: python
@@ -34,8 +28,6 @@ runs:
       shell: bash
       env:
         SERAPLOT_BUILDS_READ_KEY: ${{ inputs.read-key }}
-        SERAPLOT_ARTIFACTS_TOKEN: ${{ inputs.github-token }}
-        SERAPLOT_BRANCH: ${{ inputs.branch }}
         SERAPLOT_PYTHON: ${{ inputs.python }}
       run: |
         "$SERAPLOT_PYTHON" "$GITHUB_ACTION_PATH/../../../tools/internal_builds/install.py"
