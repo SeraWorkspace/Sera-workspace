@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 
+import exports
 import seraplot as sp
 
 Check = Callable[[], str]
@@ -79,6 +80,11 @@ def registries() -> str:
 
     assert not starved, f"registries below their floor: {starved}"
     return ", ".join(f"{count} {name}" for name, count in found.items())
+
+
+@check("exports")
+def files() -> str:
+    return exports.run_all()
 
 
 def main() -> int:

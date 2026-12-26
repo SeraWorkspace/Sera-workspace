@@ -54,7 +54,7 @@ pub fn build_grid_impl(
     )
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "sysmon"))]
 pub fn build_sysmon_html(bg_color: &str, update_interval_ms: u32) -> String {
     use sysinfo::{Disks, System};
     let mut sys = System::new_all();
@@ -156,12 +156,12 @@ setInterval(function(){T=Object.assign({},T,{cpu_pct:Math.min(100,Math.max(0,T.c
 
 #[crate::sera_register(custom)]
 pub fn build_sysmon(input: &str) -> String {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", not(feature = "sysmon")))]
     {
         let _ = input;
-        return "<!DOCTYPE html><html><body style=\"margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0a0f1c;color:#e2e8f0;font-family:system-ui\">System monitor is unavailable on wasm targets.</body></html>".to_string();
+        return "<!DOCTYPE html><html><body style=\"margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0a0f1c;color:#e2e8f0;font-family:system-ui\">System monitor is unavailable in this build.</body></html>".to_string();
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "sysmon"))]
     {
         #[derive(serde::Deserialize, Default)]
         struct In {

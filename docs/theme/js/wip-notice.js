@@ -97,8 +97,7 @@
     // Apply the correct language immediately, then keep in sync with the
     // lang-switcher toggle (which stores the choice in localStorage).
     function applyWipLang() {
-      var lang = "en";
-      try { lang = localStorage.getItem("seraplot_lang") || "en"; } catch (_e) {}
+      var lang = window.SeraPlotLang.get();
       el.querySelectorAll(".sp-wip-lang, .sp-wip-title").forEach(function (node) {
         node.classList.toggle("sp-wip-on", node.getAttribute("data-lang") === lang);
       });
