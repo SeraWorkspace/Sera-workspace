@@ -1,6 +1,6 @@
 (function () {
   function isEnglish() {
-    return (localStorage.getItem("seraplot_lang") || "en").toLowerCase() !== "fr";
+    return window.SeraPlotLang.get() !== "fr";
   }
 
   var EXT_TO_HLJS_CLASS = {
