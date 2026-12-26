@@ -1,0 +1,41 @@
+name: Compare a package with the Rust reference
+description: Install a package, draw every case of the corpus and compare the files
+
+inputs:
+  package:
+    description: name in tools/internal_builds/catalog.py
+    required: true
+  platform:
+    description: linux-x64, win-x64 or macos-arm64
+    required: true
+  packages:
+    description: folder holding the built packages
+    default: packages
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: corpus
+
+    - name: Draw and compare
+      shell: bash
+      env:
+        PYTHONUTF8: "1"
+        PACKAGE: ${{ inputs.package }}
+        PLATFORM: ${{ inputs.platform }}
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        tar xzf corpus.tgz
+
+        python tools/compatibility/check.py \
+          "$PACKAGE" "$PLATFORM" "$PACKAGES" corpus "results/$PACKAGE"
+
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: compatibility-${{ inputs.package }}-${{ inputs.platform }}
+        path: results/${{ inputs.package }}
+        if-no-files-found: ignore
+        retention-days: 14
