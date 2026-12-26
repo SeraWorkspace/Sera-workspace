@@ -1449,8 +1449,8 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
     let mut raw: Vec<Vec<(i16, i16)>> = vec![Vec::new(); k];
     for i in 0..n {
         let gi = (labels[i] as usize).min(k.saturating_sub(1));
-        let px = ((cfg.x_values[i] - min_x) * irx).clamp(0.0, (pw - 1) as f64) as i16;
-        let py = (ph as f64 - (cfg.y_values[i] - min_y) * iry).clamp(0.0, (ph - 1) as f64) as i16;
+        let px = ((cfg.x_values[i] - min_x) * irx).clamp(0.0, (pw - 1).max(0) as f64) as i16;
+        let py = (ph as f64 - (cfg.y_values[i] - min_y) * iry).clamp(0.0, (ph - 1).max(0) as f64) as i16;
         if dedup {
             let key = ((gi as u64) << 40) | ((px as u64 & 0xFFFFF) << 20) | (py as u64 & 0xFFFFF);
             if !seen.insert(key) {
@@ -1472,11 +1472,11 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
         .collect();
     let cpx: Vec<i32> = cx
         .iter()
-        .map(|&v| pad_l + ((v - min_x) * irx).clamp(0.0, (pw - 1) as f64) as i32)
+        .map(|&v| pad_l + ((v - min_x) * irx).clamp(0.0, (pw - 1).max(0) as f64) as i32)
         .collect();
     let cpy: Vec<i32> = cy
         .iter()
-        .map(|&v| pad_t + (ph as f64 - (v - min_y) * iry).clamp(0.0, (ph - 1) as f64) as i32)
+        .map(|&v| pad_t + (ph as f64 - (v - min_y) * iry).clamp(0.0, (ph - 1).max(0) as f64) as i32)
         .collect();
 
     let hid = html_id();
