@@ -64,11 +64,9 @@ pub extern "C" fn sera_chart_to_svg(chart: *const Chart) -> *mut c_char {
     if chart.is_null() {
         return std::ptr::null_mut();
     }
-    let h = &unsafe { &*chart }.html;
-    let result = h
-        .find("<svg")
-        .and_then(|start| h.rfind("</svg>").map(|end| h[start..end + 6].to_string()));
-    result
+
+    unsafe { &*chart }
+        .to_svg()
         .and_then(|s| CString::new(s).ok())
         .map(|s| s.into_raw())
         .unwrap_or(std::ptr::null_mut())
