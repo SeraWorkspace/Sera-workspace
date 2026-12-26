@@ -428,6 +428,21 @@ field by field, so a failure reads `colours: #22c55e 0 -> 3` and not "hash diffe
 change fails (`snapshot.scene`). A change of the shared script or stylesheet alone only warns
 (`snapshot.code`), because it touches every chart at once.
 
+| `effects` | in a real browser: every method changes what is drawn, registered chains keep every visible effect, a setting draws the same picture as a parameter and as a method, and no method raises a script error |
+
+#### What a browser sees
+
+`effects` runs when `SERA_AUDIT_BROWSER` is the path of a Chrome. `tests/audit/dom/probe.mjs` loads
+each page with a frozen clock and a seeded random, lets the animations finish, and records the box,
+paint, text and canvas pixels of every visible element. A method passes when that record differs
+from the plain chart's. An interactive method names the gesture that shows it, as in
+`#[sera_audit(shows = "hover")]`; the gestures are `hover`, `wheel`, `drag`, `shift_drag` and
+`shift_click`. `shows = "source"` is for a method that must not change the picture, and
+`shows = "value"` for one that returns something other than a chart.
+
+Every chart has two controls: the same page loaded twice must not differ, and a script that does
+nothing must not count as an effect.
+
 #### Declaring a chart method
 
 A method is covered as soon as it has `#[sera_doc]`. Its arguments are taken from the method census.
