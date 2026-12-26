@@ -264,6 +264,7 @@ pub use services::plot::html;
 pub mod viewer;
 #[cfg(feature = "webapp")]
 pub mod webapp;
+#[path = "viewer/wiki/mod.rs"]
 pub mod wiki;
 include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
 

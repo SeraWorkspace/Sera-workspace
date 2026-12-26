@@ -342,14 +342,10 @@ fn inferred_ml_file(source: &Path, name: &str, fallback: &str) -> String {
 
 fn extract_ml_docs(ml_root: &Path) -> Vec<MlDocEntry> {
     let bindings_root = ml_root.join("bindings");
-    let mut files = Vec::new();
-    crate::build_common::walk(&bindings_root, &mut files);
-    files.sort();
+    let files = crate::build_common::source_files(&bindings_root);
     let mut out = Vec::new();
     for f in files {
-        let Ok(src) = fs::read_to_string(&f) else {
-            continue;
-        };
+        let src = crate::build_common::read_source(&f);
         let mut cur = 0;
         while let Some(pos_rel) = src[cur..].find("pub fn ml_") {
             let pos = cur + pos_rel;
@@ -463,14 +459,10 @@ fn extract_fn_params(src: &str, sig_start: usize) -> Vec<String> {
 }
 
 fn extract_data_docs(data_root: &Path) -> Vec<MlDocEntry> {
-    let mut files = Vec::new();
-    crate::build_common::walk(data_root, &mut files);
-    files.sort();
+    let files = crate::build_common::source_files(data_root);
     let mut out = Vec::new();
     for f in files {
-        let Ok(src) = fs::read_to_string(&f) else {
-            continue;
-        };
+        let src = crate::build_common::read_source(&f);
         let mut cur = 0;
         while let Some(pos_rel) = src[cur..].find("sera_doc(") {
             let pos = cur + pos_rel;
@@ -519,17 +511,13 @@ fn extract_data_docs(data_root: &Path) -> Vec<MlDocEntry> {
 }
 
 fn extract_ml_models(ml_root: &Path) -> Vec<MlModelEntry> {
-    let mut files = Vec::new();
-    crate::build_common::walk(ml_root, &mut files);
-    files.sort();
+    let files = crate::build_common::source_files(ml_root);
     let mut out = Vec::new();
     for f in files {
         if f.components().any(|c| c.as_os_str() == "bindings") {
             continue;
         }
-        let Ok(src) = fs::read_to_string(&f) else {
-            continue;
-        };
+        let src = crate::build_common::read_source(&f);
         let mut cur = 0;
         while let Some(pos_rel) = src[cur..].find("#[crate::model(") {
             let pos = cur + pos_rel;

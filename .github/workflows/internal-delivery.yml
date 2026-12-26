@@ -1,0 +1,53 @@
+name: Internal delivery
+
+on:
+  workflow_run:
+    workflows:
+      - Internal builds
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: internal-delivery
+
+jobs:
+  deliver:
+    if: >-
+      github.repository == 'SeraWorkspace/Sera-workspace'
+      && github.ref == 'refs/heads/main'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event)
+      && contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: internal-manifest
+          path: described
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Push the packages to seraplot-builds
+        env:
+          SERAPLOT_BUILDS_WRITE_KEY: ${{ secrets.SERAPLOT_BUILDS_WRITE_KEY }}
+        run: python3 tools/internal_builds/deliver.py packages described/manifest.json

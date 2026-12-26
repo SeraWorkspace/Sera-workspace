@@ -282,29 +282,15 @@ declare namespace wasm_bindgen {
 
     export function chartAliases(): string;
 
-    export function chartAppend(input: string): string;
-
-    export function chartDiff(input: string): string;
-
     export function chartMethods(): string;
 
     export function chartThemes(): string;
 
     export function chartVariants(): string;
 
-    export function csvChunkRead(input: string): string;
-
-    export function csvCountRows(input: string): string;
-
     export function demo(input: string): string;
 
     export function docs(): string;
-
-    export function downsampleLttb(input: string): string;
-
-    export function driftKs(input: string): string;
-
-    export function exportHtmlFile(input: string): string;
 
     export function list(): string;
 
@@ -396,9 +382,9 @@ declare namespace wasm_bindgen {
 
     export function regionLabels(input: string): string;
 
-    export function render_line_wasm(title: string, x: Float64Array, y: Float64Array, width: number, height: number, color_hex: number, gridlines: boolean, x_label: string, y_label: string): string;
+    export function render_line_wasm(title: string, x: Float64Array | number[], y: Float64Array | number[], width: number, height: number, color_hex: number, gridlines: boolean, x_label: string, y_label: string): string;
 
-    export function render_scatter_wasm(title: string, x: Float64Array, y: Float64Array, width: number, height: number, color_hex: number, gridlines: boolean, x_label: string, y_label: string): string;
+    export function render_scatter_wasm(title: string, x: Float64Array | number[], y: Float64Array | number[], width: number, height: number, color_hex: number, gridlines: boolean, x_label: string, y_label: string): string;
 
     export function requiredParams(input: string): string;
 
@@ -406,21 +392,15 @@ declare namespace wasm_bindgen {
 
     export function resetTheme(input: string): string;
 
-    export function scalePlan(input: string): string;
-
     export function scenes3d(): string;
 
     export function setGlobalBackground(input: string): string;
 
     export function setTheme(input: string): string;
 
-    export function systemProfile(input: string): string;
-
     export function themes(input: string): string;
 
     export function trueRequiredParams(input: string): string;
-
-    export function validateInput(input: string): string;
 
     export function version(): string;
 
@@ -442,7 +422,7 @@ declare namespace wasm_bindgen {
 
     export function wasm_demos(): any;
 
-    export function wasm_desaturate_html(html: string, indices: Uint32Array | null | undefined, factor: number): any;
+    export function wasm_desaturate_html(html: string, indices: Uint32Array | number[] | null | undefined, factor: number): any;
 
     export function wasm_doc(name: string): any;
 
@@ -453,8 +433,6 @@ declare namespace wasm_bindgen {
     export function wasm_export_button_html(html: string): any;
 
     export function wasm_flip_html(html: string): any;
-
-    export function wasm_get_metrics(): any;
 
     export function wasm_grid_at_html(html: string, value: number, color: string, label?: string | null): any;
 
@@ -520,10 +498,6 @@ declare namespace wasm_bindgen {
 
     export function wasm_sparse_grid_html(html: string): any;
 
-    export function wasm_telemetry_consent(enabled: boolean): any;
-
-    export function wasm_telemetry_path(): any;
-
     export function wasm_themes(): any;
 
     export function wasm_true_required_params(chart?: string | null, variant?: string | null): any;
@@ -541,6 +515,7 @@ declare interface InitOutput {
     readonly aliasList: () => [number, number];
     readonly aliasLoadJson: (a: number, b: number) => number;
     readonly aliasRemove: (a: number, b: number, c: number, d: number) => number;
+    readonly aliasReset: () => void;
     readonly aliasResolve: (a: number, b: number) => [number, number];
     readonly applyChartMethod: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly buildArcDiagram: (a: number, b: number) => [number, number];
@@ -672,18 +647,11 @@ declare interface InitOutput {
     readonly buildWordcloud3dChart: (a: number, b: number) => [number, number];
     readonly call: (a: number, b: number, c: number, d: number) => [number, number];
     readonly chartAliases: () => [number, number];
-    readonly chartAppend: (a: number, b: number) => [number, number];
-    readonly chartDiff: (a: number, b: number) => [number, number];
     readonly chartMethods: () => [number, number];
     readonly chartThemes: () => [number, number];
     readonly chartVariants: () => [number, number];
-    readonly csvChunkRead: (a: number, b: number) => [number, number];
-    readonly csvCountRows: (a: number, b: number) => [number, number];
     readonly demo: (a: number, b: number) => [number, number];
     readonly docs: () => [number, number];
-    readonly downsampleLttb: (a: number, b: number) => [number, number];
-    readonly driftKs: (a: number, b: number) => [number, number];
-    readonly exportHtmlFile: (a: number, b: number) => [number, number];
     readonly list: () => [number, number];
     readonly mapRegions: () => [number, number];
     readonly mlAdaboostClassifier: (a: number, b: number) => [number, number];
@@ -734,8 +702,6 @@ declare interface InitOutput {
     readonly requiredParams: (a: number, b: number) => [number, number];
     readonly resetGlobalBackground: (a: number, b: number) => [number, number];
     readonly resetTheme: (a: number, b: number) => [number, number];
-    readonly scalePlan: (a: number, b: number) => [number, number];
-    readonly scenes3d: () => [number, number];
     readonly sera_create_fast_chart: (a: number, b: number, c: number, d: number, e: number) => number;
     readonly sera_fast_build_html: (a: number, b: number, c: number, d: number) => number;
     readonly sera_fast_chart_free: (a: number) => void;
@@ -771,16 +737,16 @@ declare interface InitOutput {
     readonly sera_state_storage_free: (a: number) => void;
     readonly sera_state_storage_load: (a: number, b: number) => number;
     readonly sera_state_storage_save: (a: number, b: number, c: number) => number;
+    readonly scenes3d: () => [number, number];
     readonly setGlobalBackground: (a: number, b: number) => [number, number];
     readonly setTheme: (a: number, b: number) => [number, number];
-    readonly systemProfile: (a: number, b: number) => [number, number];
     readonly themes: (a: number, b: number) => [number, number];
     readonly trueRequiredParams: (a: number, b: number) => [number, number];
-    readonly validateInput: (a: number, b: number) => [number, number];
     readonly version: () => [number, number];
     readonly wasm_adaptive_degrade_level: () => any;
     readonly wasm_apply_color_bindings_html: (a: number, b: number) => any;
     readonly wasm_chart_variants: () => any;
+    readonly wasm_clear_color_bindings: () => any;
     readonly wasm_color_density_html: (a: number, b: number) => any;
     readonly wasm_crosshair_html: (a: number, b: number) => any;
     readonly wasm_cut_bars_html: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => any;
@@ -792,7 +758,6 @@ declare interface InitOutput {
     readonly wasm_draw_tool_html: (a: number, b: number, c: number, d: number) => any;
     readonly wasm_export_button_html: (a: number, b: number) => any;
     readonly wasm_flip_html: (a: number, b: number) => any;
-    readonly wasm_get_metrics: () => any;
     readonly wasm_grid_at_html: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => any;
     readonly wasm_grid_x_html: (a: number, b: number) => any;
     readonly wasm_grid_y_html: (a: number, b: number) => any;
@@ -815,32 +780,43 @@ declare interface InitOutput {
     readonly wasm_no_y_axis_html: (a: number, b: number) => any;
     readonly wasm_params: (a: number, b: number, c: number, d: number) => any;
     readonly wasm_required_params: (a: number, b: number, c: number, d: number) => any;
+    readonly wasm_reset_config: () => any;
+    readonly wasm_reset_global_background: () => any;
+    readonly wasm_reset_perf_state: () => any;
+    readonly wasm_reset_theme: () => any;
     readonly wasm_responsive_html: (a: number, b: number) => any;
     readonly wasm_set_adaptive_retry: (a: number) => any;
     readonly wasm_set_auto_display: (a: number) => any;
     readonly wasm_set_global_background: (a: number, b: number) => any;
-    readonly wasm_show_grid_html: (a: number, b: number) => any;
-    readonly wasm_sparse_grid_html: (a: number, b: number) => any;
-    readonly wasm_telemetry_consent: (a: number) => any;
-    readonly wasm_telemetry_path: () => any;
-    readonly wasm_themes: () => any;
-    readonly wasm_true_required_params: (a: number, b: number, c: number, d: number) => any;
-    readonly wasm_zoom_html: (a: number, b: number) => any;
     readonly sera_free_html: (a: number) => void;
     readonly sera_string_free_html: (a: number) => void;
     readonly sera_html_export_build_fast: (a: number) => number;
-    readonly aliasReset: () => void;
-    readonly wasm_reset_config: () => any;
-    readonly wasm_reset_global_background: () => any;
-    readonly wasm_reset_theme: () => any;
-    readonly wasm_clear_color_bindings: () => any;
-    readonly wasm_reset_perf_state: () => any;
+    readonly wasm_show_grid_html: (a: number, b: number) => any;
+    readonly wasm_sparse_grid_html: (a: number, b: number) => any;
+    readonly wasm_themes: () => any;
+    readonly wasm_true_required_params: (a: number, b: number, c: number, d: number) => any;
+    readonly wasm_zoom_html: (a: number, b: number) => any;
     readonly __wbindgen_malloc_command_export: (a: number, b: number) => number;
     readonly __wbindgen_realloc_command_export: (a: number, b: number, c: number, d: number) => number;
-    readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free_command_export: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __externref_table_alloc_command_export: () => number;
+    readonly __externref_drop_slice_command_export: (a: number, b: number) => void;
     readonly __wbindgen_start: () => void;
+}
+
+declare type SyncInitInput = BufferSource | WebAssembly.Module;
+
+declare namespace wasm_bindgen {
+    /**
+     * Instantiates the given `module`, which can either be bytes or
+     * a precompiled `WebAssembly.Module`.
+     *
+     * @param {{ module: SyncInitInput }} module - Passing `SyncInitInput` directly is deprecated.
+     *
+     * @returns {InitOutput}
+     */
+    export function initSync(module: { module: SyncInitInput } | SyncInitInput): InitOutput;
 }
 
 /**
