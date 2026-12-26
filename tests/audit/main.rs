@@ -6,6 +6,7 @@ use std::{env, fs, process};
 use seraplot::core::audit::baseline::{self, Baseline};
 use seraplot::core::audit::known::Known;
 use seraplot::core::audit::report::Report;
+use seraplot::core::audit::suite::Depth;
 use seraplot::core::audit::{audit, child, Plan};
 
 use settings::Settings;
@@ -129,7 +130,10 @@ fn main() {
         .collect();
 
     let unexplained = known.unexplained();
-    let too_wide = known.too_wide(&failures, &report.cases);
+    let too_wide = match settings.depth {
+        Depth::Full => known.too_wide(&failures, &report.cases),
+        Depth::Fast => Vec::new(),
+    };
 
     println!("audit report: {}", settings.out.join("report.md").display());
     println!("checks: {:?}", report.verdicts);
