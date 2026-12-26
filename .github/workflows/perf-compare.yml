@@ -59,8 +59,8 @@ jobs:
             tests=$(jq -r .tests <<< "$ref"); group=$(jq -r .group <<< "$ref")
 
             echo "::group::$head"
-            (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) || echo "TESTS FAILED $head"
+            [ -z "$tests" ] || (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) || echo "TESTS FAILED $head"
             venv/bin/python scripts/compare/identity.py pkg-base "pkg-head-$name" || echo "BYTES DIFFER $head"
-            venv/bin/python scripts/compare/timing.py pkg-base "pkg-head-$name" "$group" | tee -a "$GITHUB_STEP_SUMMARY"
+            PYTHONPATH=pkg-base venv/bin/python scripts/compare/timing.py pkg-base "pkg-head-$name" "$group" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "::endgroup::"
           done
