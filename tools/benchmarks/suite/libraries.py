@@ -49,7 +49,7 @@ class Library(ABC):
 class SeraPlot(Library):
     name = "seraplot"
     packages = ("seraplot",)
-    ready = "document.querySelector('svg [data-idx], svg path, canvas') !== null"
+    ready = "document.querySelector('svg [data-idx], svg .bar, svg path, canvas') !== null"
 
     def load(self) -> None:
         import seraplot
