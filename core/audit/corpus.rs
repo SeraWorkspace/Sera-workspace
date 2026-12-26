@@ -10,7 +10,13 @@ use crate::bindings::{fn_registry, method_registry};
 
 pub const CASES: &str = "cases.tsv";
 pub const OUTPUTS: &str = "outputs";
-pub const SVG: &str = "@svg";
+
+struct Export(&'static str, &'static str, fn(String) -> String);
+
+const EXPORTS: [Export; 2] = [
+    Export("svg", "@svg", svg),
+    Export("info", "@info", info),
+];
 
 const CHAIN: [(&str, &str); 8] = [
     ("title", r#"{"text":"Été — 東京"}"#),
@@ -66,12 +72,27 @@ impl Case {
 
         let html = fn_registry::invoke(entry, &self.args);
 
-        self.steps.iter().try_fold(html, |html, Step(method, args)| match method.as_str() {
-            SVG => Ok(crate::Chart { html, doc_str: "" }.to_svg().unwrap_or_default()),
-            name => method_registry::apply_by_name(&html, name, args)
-                .ok_or_else(|| format!("{name} is not a chart method")),
+        self.steps.iter().try_fold(html, |html, Step(method, args)| {
+            let export = EXPORTS.iter().find(|Export(_, step, _)| step == method);
+
+            if let Some(Export(_, _, write)) = export {
+                return Ok(write(html));
+            }
+
+            method_registry::apply_by_name(&html, method, args)
+                .ok_or_else(|| format!("{method} is not a chart method"))
         })
     }
+}
+
+fn svg(html: String) -> String {
+    crate::Chart { html, doc_str: "" }.to_svg().unwrap_or_default()
+}
+
+fn info(html: String) -> String {
+    let request = serde_json::json!({ "html": html }).to_string();
+
+    crate::plot::utils::chart_info(&request)
 }
 
 fn compact(json: &str) -> String {
@@ -95,11 +116,21 @@ fn chained(family: &Family) -> Option<Case> {
     Some(CHAIN.iter().fold(chart, |case, (method, args)| case.then(method, args)))
 }
 
-fn exported(family: &Family) -> Option<Case> {
-    let args = compact(family.default_variant()?.demo.as_deref()?);
-    let chart = Case::new(format!("svg.{}", family.name), &family.builder, &args);
+fn exported(family: &Family) -> Vec<Case> {
+    let demo = family.default_variant().and_then(|variant| variant.demo.as_deref());
 
-    Some(chart.then("set_bg", r##"{"color":"#f8fafc"}"##).then(SVG, "{}"))
+    let Some(args) = demo.map(compact) else {
+        return Vec::new();
+    };
+
+    EXPORTS
+        .iter()
+        .map(|Export(name, step, _)| {
+            Case::new(format!("{name}.{}", family.name), &family.builder, &args)
+                .then("set_bg", r##"{"color":"#f8fafc"}"##)
+                .then(step, "{}")
+        })
+        .collect()
 }
 
 fn methods(families: &[Family]) -> Vec<Case> {
@@ -136,7 +167,7 @@ pub fn cases() -> Vec<Case> {
     let mut cases: Vec<Case> = families.iter().flat_map(charts).collect();
 
     cases.extend(families.iter().filter_map(chained));
-    cases.extend(families.iter().filter_map(exported));
+    cases.extend(families.iter().flat_map(exported));
     cases.extend(methods(&families));
     cases
 }
