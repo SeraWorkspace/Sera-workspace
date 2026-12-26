@@ -5,6 +5,7 @@
     recording: false,
     latencies: [],
     timingInput: false,
+    pending: null,
     ready: null,
   };
 
@@ -37,16 +38,29 @@
   window.addEventListener(
     "mousemove",
     (event) => {
-      if (!probe.timingInput) {
-        return;
+      if (probe.timingInput) {
+        probe.pending = event.timeStamp;
       }
-
-      const start = event.timeStamp;
-
-      afterNextPaint(() => probe.latencies.push(performance.now() - start));
     },
     true
   );
+
+  new MutationObserver(() => {
+    if (probe.pending === null) {
+      return;
+    }
+
+    const start = probe.pending;
+
+    probe.pending = null;
+
+    afterNextPaint(() => probe.latencies.push(performance.now() - start));
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true,
+  });
 
   window.addEventListener("load", () => {
     afterNextPaint(() => {
