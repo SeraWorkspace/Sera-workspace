@@ -170,11 +170,11 @@ pub fn render_lines_html(
 ) -> String {
     use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
     use crate::plot::statistical::common::{
-        apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open_rescalable,
-        truncate,
+        apply_sort, escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i,
+        push_lone_point, svg_open_rescalable, truncate, PointScale,
     };
     let n = values.len().min(labels.len());
-    if n < 2 {
+    if n == 0 {
         return String::new();
     }
     let (labels, values) = apply_sort(&labels[..n], &values[..n], sort_order);
@@ -188,7 +188,7 @@ pub fn render_lines_html(
     let pad_r = 20i32;
     let plot_w = width - pad_l - pad_r;
     let plot_h = height - pad_t - pad_b;
-    let step_x = plot_w as f64 / (n - 1).max(1) as f64;
+    let scale = PointScale::new(pad_l, plot_w, n);
     let line_color = if color_hex != 0 { color_hex } else { 0x636EFA };
     let auto = hover.is_empty();
     let hid = html_id();
@@ -283,33 +283,63 @@ pub fn render_lines_html(
         push_b(&mut b, b"</text>");
     }
     let hx = hex6(line_color);
-    push_b(&mut b, b"<polyline data-idx=\"0\" data-pts=\"");
-    let mut points_buf = Vec::<u8>::with_capacity(n * 12);
-    for i in 0..n {
-        if i > 0 {
-            b.push(b',');
-            points_buf.push(b' ');
+    let runs = finite_runs(values, n);
+    let whole = runs.len() == 1 && runs[0].len() == n;
+    let y_at = |v: f64| pad_t + plot_h - ((v / max_val) * plot_h as f64) as i32;
+
+    for run in runs {
+        if run.len() == 1 {
+            let i = run.start;
+
+            push_lone_point(&mut b, 0, scale.at(i), y_at(values[i]), &hx);
+            continue;
         }
-        push_f2(&mut b, values[i]);
-        let x = pad_l + (i as f64 * step_x) as i32;
-        let y = pad_t + plot_h - ((values[i] / max_val) * plot_h as f64) as i32;
-        push_i(&mut points_buf, x);
-        points_buf.push(b',');
-        push_i(&mut points_buf, y);
+
+        push_b(&mut b, b"<polyline data-idx=\"0\"");
+
+        if whole {
+            push_b(&mut b, b" data-pts=\"");
+
+            for i in run.clone() {
+                if i > 0 {
+                    b.push(b',');
+                }
+
+                push_f2(&mut b, values[i]);
+            }
+
+            push_b(&mut b, b"\"");
+        }
+
+        push_b(&mut b, b" fill=\"none\" stroke=\"#");
+        b.extend_from_slice(&hx);
+        push_b(
+            &mut b,
+            b"\" stroke-width=\"2\" stroke-linecap=\"round\" points=\"",
+        );
+
+        for i in run.clone() {
+            if i > run.start {
+                b.push(b' ');
+            }
+
+            push_i(&mut b, scale.at(i));
+            b.push(b',');
+            push_i(&mut b, y_at(values[i]));
+        }
+
+        push_b(&mut b, b"\"/>");
     }
-    push_b(&mut b, b"\" fill=\"none\" stroke=\"#");
-    b.extend_from_slice(&hx);
-    push_b(
-        &mut b,
-        b"\" stroke-width=\"2\" stroke-linecap=\"round\" points=\"",
-    );
-    b.extend_from_slice(&points_buf);
-    push_b(&mut b, b"\"/>");
+
     if show_points {
         let circ_step = ((n as f64 / 30.0).ceil() as usize).max(1);
         for i in (0..n).step_by(circ_step) {
-            let x = pad_l + (i as f64 * step_x) as i32;
-            let y = pad_t + plot_h - ((values[i] / max_val) * plot_h as f64) as i32;
+            if !values[i].is_finite() {
+                continue;
+            }
+
+            let x = scale.at(i);
+            let y = y_at(values[i]);
             let color = palette_color(&[], i);
             let chx = hex6(color);
             push_b(&mut b, b"<circle data-idx=\"");
@@ -329,7 +359,7 @@ pub fn render_lines_html(
     }
     let tick_step = ((n as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n).step_by(tick_step) {
-        let x = pad_l + (i as f64 * step_x) as i32;
+        let x = scale.at(i);
         push_b(&mut b, b"<text x=\"");
         push_i(&mut b, x);
         push_b(&mut b, b"\" y=\"");
@@ -379,7 +409,7 @@ pub fn build_line_chart(input: &str) -> String {
     let labels = a.labels.unwrap_or_default();
     let values = a.values.unwrap_or_default();
 
-    if values.len() > LINE_CANVAS_FALLBACK_THRESHOLD {
+    if values.len() > LINE_CANVAS_FALLBACK_THRESHOLD && values.iter().all(|v| v.is_finite()) {
         let x_values: Vec<f64> = (0..values.len()).map(|i| i as f64).collect();
         let spec = crate::plot::canvas_points::CanvasPlotSpec {
             title,
