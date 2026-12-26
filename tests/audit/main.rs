@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs, process};
 
-use seraplot::core::audit::{audit, case, Plan};
+use seraplot::core::audit::{audit, case, corpus, Plan};
 
 fn list(var: &str) -> Vec<String> {
     env::var(var)
@@ -21,6 +21,15 @@ fn main() {
         }
         return;
     }
+
+    if let Some(at) = args.iter().position(|a| a == "--corpus") {
+        let folder = PathBuf::from(args.get(at + 1).expect("--corpus <folder>"));
+        let count = corpus::write(&folder).expect("write the compatibility corpus");
+
+        println!("{count} reference charts in {}", folder.display());
+        return;
+    }
+
     let exe = env::current_exe().ok();
     let only = list("SERA_AUDIT_ONLY");
     let plan = Plan {
