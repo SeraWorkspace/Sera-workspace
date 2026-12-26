@@ -1,5 +1,6 @@
 use super::config::StackplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::Flow;
 use crate::plot::statistical::common::{escape_xml, push_b, push_f2, push_i, truncate, Frame};
 
 pub struct Prepared {
@@ -66,7 +67,7 @@ pub fn prepare(cfg: &StackplotConfig, streamgraph: bool) -> Option<Prepared> {
     })
 }
 
-pub fn open_frame(cfg: &StackplotConfig, p: &Prepared) -> Frame {
+pub fn open_frame(cfg: &StackplotConfig, p: &Prepared, flow: Flow) -> Frame {
     let legend_w: i32 = 160;
     let mut f = Frame::new_html(
         cfg.title,
@@ -81,7 +82,22 @@ pub fn open_frame(cfg: &StackplotConfig, p: &Prepared) -> Frame {
     f.open(cfg.title, true);
     f.y_grid_rc(6, p.ymin, p.ymax, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    flow.declare(&mut f.buf);
     f
+}
+
+pub fn open_series(f: &mut Frame, cfg: &StackplotConfig, si: usize) {
+    let values = &cfg.series[si].1;
+
+    push_b(&mut f.buf, b"<path data-idx=\"");
+    push_i(&mut f.buf, si as i32);
+    push_b(&mut f.buf, b"\" data-series=\"");
+    push_i(&mut f.buf, si as i32);
+    push_b(&mut f.buf, b"\"");
+    Flow::values(
+        &mut f.buf,
+        (0..cfg.x_labels.len()).map(|i| values.get(i).copied().unwrap_or(0.0).max(0.0)),
+    );
 }
 
 pub fn x_labels_row(f: &mut Frame, cfg: &StackplotConfig, p: &Prepared, step: f64) {
