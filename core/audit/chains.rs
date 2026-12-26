@@ -38,7 +38,7 @@ const FAST_NEIGHBOURS: usize = 4;
 const FULL_BYTES: usize = 128 << 20;
 
 claim!("chain.pair", "bool", Gauge::Holds(Verdict::Fail),
-    "two chart methods called one after the other both keep what they add",
+    "a chart method called last keeps what every earlier method added, and its own effect",
     "core/audit/chains.rs");
 claim!("chain.registered", "bool", Gauge::Holds(Verdict::Fail),
     "every step of a registered realistic chain keeps what it adds, in both directions",
@@ -195,6 +195,7 @@ fn pairs(count: usize, near: usize) -> impl Iterator<Item = (usize, usize)> {
 
 fn generated(at: &str, base: &str, usable: &[(&Method, Effect, String)], depth: Depth, tally: &mut Tally) {
     let near = neighbours(usable.len(), depth, base.len());
+    let mut last: BTreeMap<&str, Vec<String>> = BTreeMap::new();
 
     for (a, b) in pairs(usable.len(), near) {
         let (first, first_effect, html) = &usable[a];
@@ -204,7 +205,20 @@ fn generated(at: &str, base: &str, usable: &[(&Method, Effect, String)], depth: 
             survives(&[(first.name, first_effect), (second.name, second_effect)], &out)
         });
 
-        tally.holds((at, &format!("{}+{}", first.name, second.name)), "chain.pair", result);
+        last.entry(second.name)
+            .or_default()
+            .extend(result.err().map(|e| format!("after `{}`: {e}", first.name)));
+    }
+
+    tally.count("pairs", usable.len() * near);
+
+    for (name, lost) in last {
+        let result = match lost.first() {
+            Some(first) => Err(format!("{} earlier steps damaged, {first}", lost.len())),
+            None => Ok(()),
+        };
+
+        tally.holds((at, &format!("then_{name}")), "chain.pair", result);
     }
 }
 
