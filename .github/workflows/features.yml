@@ -22,21 +22,17 @@ env:
 
 jobs:
   check:
-    name: check ${{ matrix.set }} on ${{ matrix.os }}
+    name: check every set on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        set: [minimal, ffi, js, python, wheel, native-release]
         include:
           - os: ubuntu-latest
-            set: audit
-          - os: ubuntu-latest
-            set: gpu
-          - os: ubuntu-latest
-            set: desktop
+            sets: minimal ffi js python wheel native-release audit gpu desktop
+          - os: windows-latest
+            sets: minimal ffi js python wheel native-release
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -48,15 +44,19 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: check-${{ matrix.set }}
+          key: check
 
-      - name: Resolve the feature flags
-        id: flags
+      - name: cargo check each set alone
         shell: bash
-        run: echo "flags=$(python tools/features/sets.py ${{ matrix.set }})" >> "$GITHUB_OUTPUT"
-
-      - name: cargo check ${{ steps.flags.outputs.flags }}
-        run: cargo check --lib ${{ steps.flags.outputs.flags }}
+        env:
+          SETS: ${{ matrix.sets }}
+        run: |
+          for set in $SETS; do
+            flags=$(python tools/features/sets.py "$set")
+            echo "::group::$set: $flags"
+            cargo check --lib $flags
+            echo "::endgroup::"
+          done
 
   check-macos-target:
     name: check the macOS target from Linux
@@ -119,17 +119,17 @@ jobs:
           done
 
   registries:
-    name: registries with ${{ matrix.set }} on ${{ matrix.os }}
+    name: registries on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        set: [minimal, ffi, js]
         include:
+          - os: ubuntu-latest
+            sets: minimal ffi js
           - os: windows-latest
-            set: python
+            sets: minimal ffi js python
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -141,15 +141,19 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: registries-${{ matrix.set }}
+          key: registries
 
-      - name: Resolve the feature flags
-        id: flags
+      - name: The registries are populated in each set
         shell: bash
-        run: echo "flags=$(python tools/features/sets.py ${{ matrix.set }})" >> "$GITHUB_OUTPUT"
-
-      - name: The registries are populated
-        run: cargo test --lib ${{ steps.flags.outputs.flags }} bindings::registry_population_tests
+        env:
+          SETS: ${{ matrix.sets }}
+        run: |
+          for set in $SETS; do
+            flags=$(python tools/features/sets.py "$set")
+            echo "::group::$set: $flags"
+            cargo test --lib $flags bindings::registry_population_tests
+            echo "::endgroup::"
+          done
 
   wasm:
     runs-on: ubuntu-latest
