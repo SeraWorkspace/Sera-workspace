@@ -2049,13 +2049,8 @@ fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
 #[pyfunction]
 #[pyo3(signature = (name))]
 pub fn theme(name: &str) -> PyResult<()> {
-    let preset = resolve_theme(name).ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "Unknown theme '{}'. Available: {}",
-            name,
-            themes().join(", ")
-        ))
-    })?;
+    let preset = resolve_theme(name)
+        .ok_or_else(|| _py::raised(bindings::guard::unknown_theme(name)))?;
     if let Ok(mut bg) = GLOBAL_BACKGROUND.lock() {
         *bg = preset.bg.map(|value| value.to_string());
     }
