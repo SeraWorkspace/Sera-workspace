@@ -1,36 +1,27 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
-import urllib.request
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple, Optional
-from zipfile import ZipFile
 
 from pip._vendor.packaging.tags import sys_tags
 from pip._vendor.packaging.utils import parse_wheel_filename
 
 from deploy_key import ssh_environment
 
-API = "https://api.github.com/repos/SeraWorkspace/Sera-workspace"
-REPOSITORY = "SeraWorkspace/Sera-workspace"
-WORKFLOW = "internal-builds.yml"
 BUILDS = "git@github.com:SeraWorkspace/seraplot-builds.git"
-TIMEOUT = 120
+TIMEOUT = 600
 
 
 class Options(NamedTuple):
     key: str
     remote: str
-    token: str
-    branch: str
 
 
 class Wheel(NamedTuple):
@@ -96,7 +87,7 @@ class BuildsRepository(Source):
         return bool(self.options.key) or self.options.remote != BUILDS
 
     def git(self, environment: dict, *arguments: str) -> None:
-        subprocess.run(("git", *arguments), env=environment, check=True, timeout=600)
+        subprocess.run(("git", *arguments), env=environment, check=True, timeout=TIMEOUT)
 
     def fetch(self) -> Wheel:
         clone = self.room / "seraplot-builds"
@@ -124,74 +115,7 @@ class BuildsRepository(Source):
         return verified(clone / file, item, manifest)
 
 
-class WorkflowArtifacts(Source):
-    name = "workflow artifacts"
-
-    @property
-    def configured(self) -> bool:
-        return bool(self.options.token)
-
-    def get(self, url: str) -> bytes:
-        request = urllib.request.Request(
-            url,
-            headers={"Accept": "application/vnd.github+json"},
-        )
-        request.add_unredirected_header("Authorization", f"Bearer {self.options.token}")
-
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-            return response.read()
-
-    def unpack(self, artifact: dict) -> Path:
-        folder = self.room / str(artifact["id"])
-
-        with ZipFile(io.BytesIO(self.get(artifact["archive_download_url"]))) as bundle:
-            bundle.extractall(folder)
-
-        return folder
-
-    def runs(self) -> Iterator[dict]:
-        query = f"branch={self.options.branch}&status=completed&per_page=30"
-        url = f"{API}/actions/workflows/{WORKFLOW}/runs?{query}"
-
-        for run in json.loads(self.get(url))["workflow_runs"]:
-            origin = run.get("head_repository") or {}
-
-            if origin.get("full_name") == REPOSITORY:
-                yield run
-
-    def artifacts(self, run: dict) -> dict:
-        listing = json.loads(self.get(f"{run['artifacts_url']}?per_page=100"))
-
-        return {
-            artifact["name"]: artifact
-            for artifact in listing["artifacts"]
-            if not artifact["expired"]
-        }
-
-    def fetch(self) -> Wheel:
-        reason = f"no usable build on {self.options.branch}"
-
-        for run in self.runs():
-            artifacts = self.artifacts(run)
-
-            if "internal-manifest" not in artifacts:
-                continue
-
-            folder = self.unpack(artifacts["internal-manifest"])
-            manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-
-            try:
-                item = compatible(manifest)
-                wheel = self.unpack(artifacts[item["artifact"]]) / item["file"]
-
-                return verified(wheel, item, manifest)
-            except (Unavailable, KeyError) as error:
-                reason = str(error)
-
-        raise Unavailable(reason)
-
-
-SOURCES = (BuildsRepository, WorkflowArtifacts)
+SOURCES = (BuildsRepository,)
 
 
 def pip(*arguments: str) -> None:
@@ -232,8 +156,6 @@ def main() -> int:
     options = Options(
         key=os.environ.pop("SERAPLOT_BUILDS_READ_KEY", ""),
         remote=os.environ.get("SERAPLOT_BUILDS_REMOTE") or BUILDS,
-        token=os.environ.pop("SERAPLOT_ARTIFACTS_TOKEN", ""),
-        branch=os.environ.get("SERAPLOT_BRANCH") or "main",
     )
 
     with tempfile.TemporaryDirectory() as folder:
