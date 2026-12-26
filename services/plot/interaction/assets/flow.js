@@ -1,30 +1,30 @@
 (function (win, doc) {
-  var svg = doc.querySelector('svg [data-flow]');
-  svg = svg && svg.ownerSVGElement;
-  if (!svg || svg.__spFlow) return;
+  var note = doc.querySelector('svg [data-flow]');
+  var svg = note && note.ownerSVGElement;
+  if (!svg || svg.__spFlow || note.dataset.flow === 'drawn') return;
 
-  var FADE = 200;
-  var MOVE = 320;
-
-  var spec = svg.querySelector('[data-flow]').dataset;
+  var spec = note.dataset;
   var whole = +spec.whole || 100;
-  var frame = svg.getAttribute('data-sp').split(',').map(Number);
+  var frame = (spec.frame || svg.getAttribute('data-sp')).split(',').map(Number);
   var left = frame[0];
   var top = frame[1];
   var width = frame[2];
   var height = frame[3];
+  var lying = spec.lying === '1';
+  var reach = lying ? width : height;
+  var ring = spec.ring && spec.ring.split(',').map(Number);
 
-  var still = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)');
-  var hidden = {};
-  var home = null;
-  var frameId = 0;
+  var ruler = null;
+  var rings = [];
+  var count = 0;
+  var columns = [];
 
   function list(selector) {
     return Array.prototype.slice.call(svg.querySelectorAll(selector));
   }
 
   function zeros() {
-    return home.series[0].values.map(function () { return 0; });
+    return columns.map(function () { return 0; });
   }
 
   function extent(rows) {
@@ -87,13 +87,22 @@
     return [range[0], high - range[0] < 1e-9 ? range[0] + 1 : high];
   }
 
-  function xs() {
-    var count = home.series[0].values.length;
-
-    return home.series[0].values.map(function (_, i) {
+  function across(count) {
+    return columns.map(function (_, i) {
       var x = left + i * width / Math.max(count - 1, 1);
       return spec.snap ? Math.trunc(x) : x;
     });
+  }
+
+  function slot(rank, count) {
+    if (!spec.cells) return { from: 0, size: 0 };
+
+    var room = (lying ? height : width) / spec.cells;
+    var piled = spec.flow !== 'overlay';
+    var fill = +spec.fill || (piled ? 0.62 : 0.88);
+    var size = piled ? room * fill : room / (count + 0.8) * fill;
+
+    return { from: (room - size * (piled ? 1 : count)) / 2 + (piled ? 0 : rank * size), size: size };
   }
 
   function at(x, y) {
@@ -101,26 +110,26 @@
   }
 
   var CURVES = {
-    linear: function (points) {
-      return points.map(function (p) { return ' L' + at(p[0], p[1]); }).join('');
+    linear: function (path) {
+      return path.map(function (p) { return ' L' + at(p[0], p[1]); }).join('');
     },
 
-    step: function (points) {
-      return points.map(function (p, i) {
-        var before = points[i - 1];
+    step: function (path) {
+      return path.map(function (p, i) {
+        var before = path[i - 1];
         var middle = before && (before[0] + p[0]) / 2;
         var bend = before ? ' L' + at(middle, before[1]) + ' L' + at(middle, p[1]) : '';
         return bend + ' L' + at(p[0], p[1]);
       }).join('');
     },
 
-    spline: function (points) {
-      if (points.length < 3) return CURVES.linear(points.slice(1));
+    spline: function (path) {
+      if (path.length < 3) return CURVES.linear(path.slice(1));
 
-      return points.slice(1).map(function (next, i) {
-        var from = points[i];
-        var before = points[i - 1] || from;
-        var after = points[i + 2] || next;
+      return path.slice(1).map(function (next, i) {
+        var from = path[i];
+        var before = path[i - 1] || from;
+        var after = path[i + 2] || next;
         return ' C' + at(from[0] + (next[0] - before[0]) / 6, from[1] + (next[1] - before[1]) / 6)
           + ' ' + at(next[0] - (after[0] - from[0]) / 6, next[1] - (after[1] - from[1]) / 6)
           + ' ' + at(next[0], next[1]);
@@ -128,24 +137,36 @@
     }
   };
 
-  CURVES.smooth = function (points) {
-    if (points.length < 3) return CURVES.linear(points.slice(1));
+  CURVES.smooth = function (path) {
+    if (path.length < 3) return CURVES.linear(path.slice(1));
 
-    var end = points[points.length - 1];
-    return points.slice(1, -1).map(function (p, i) {
-      var next = points[i + 2];
+    var end = path[path.length - 1];
+    return path.slice(1, -1).map(function (p, i) {
+      var next = path[i + 2];
       return ' Q' + at(p[0], p[1]) + ' ' + at((p[0] + next[0]) / 2, (p[1] + next[1]) / 2);
     }).join('') + ' L' + at(end[0], end[1]);
   };
 
-  function points(ys) {
-    return home.xs.map(function (x, i) { return [x, ys[i]]; });
+  function spoke(value, i) {
+    var turn = -Math.PI / 2 + 2 * Math.PI * i / count;
+
+    return [ring[0] + value * Math.cos(turn), ring[1] + value * Math.sin(turn)];
   }
 
-  function outline(band) {
+  function points(values) {
+    return ring ? values.map(spoke) : across(count).map(function (x, i) { return [x, values[i]]; });
+  }
+
+  function loop(values) {
+    return 'M' + points(values).map(function (p) { return at(p[0], p[1]); }).join(' L') + ' Z';
+  }
+
+  function outline(goal) {
+    if (ring) return loop(goal.high) + ' ' + loop(goal.low);
+
     var curve = CURVES[spec.curve] || CURVES.linear;
-    var high = points(band.high);
-    var low = points(band.low).reverse();
+    var high = points(goal.high);
+    var low = points(goal.low).reverse();
     var flat = spec.flow === 'overlay';
 
     return 'M' + at(high[0][0], high[0][1]) + curve(high)
@@ -153,222 +174,143 @@
       + (flat ? ' L' + at(low[low.length - 1][0], low[low.length - 1][1]) : curve(low)) + ' Z';
   }
 
-  function draw(item, band) {
-    if (item.shape.tagName === 'polyline') {
-      item.shape.setAttribute('points', points(band.high).map(function (p) {
-        return at(p[0], p[1]);
-      }).join(' '));
-    } else {
-      item.shape.setAttribute('d', outline(band));
-    }
-
-    item.dots.forEach(function (dot) { dot.el.setAttribute('cy', band.high[dot.at].toFixed(2)); });
-    item.band = band;
+  function set(el, attrs) {
+    Object.keys(attrs).forEach(function (name) { el.setAttribute(name, attrs[name].toFixed(2)); });
   }
 
-  function remember(el, names) {
-    return { el: el, attrs: names.map(function (name) { return [name, el.getAttribute(name)]; }) };
-  }
+  function drawCells(item, goal) {
+    var room = (lying ? height : width) / spec.cells;
 
-  function recall(saved) {
-    saved.attrs.forEach(function (pair) {
-      if (pair[1] === null) saved.el.removeAttribute(pair[0]);
-      else saved.el.setAttribute(pair[0], pair[1]);
+    item.parts.forEach(function (part) {
+      var from = (lying ? top : left) + part.at * room + goal.from;
+      var low = goal.low[part.at];
+      var high = goal.high[part.at];
+      var long = Math.abs(high - low);
+
+      if (part.label) {
+        part.small = long < part.label;
+        set(part.el, lying
+          ? { x: high + 3, y: from + goal.size / 2 + 4 }
+          : { x: from + goal.size / 2, y: high - 2 });
+      } else {
+        set(part.el, lying
+          ? { x: low, width: long, y: from, height: goal.size }
+          : { x: from, width: goal.size, y: high, height: long });
+      }
     });
   }
 
-  function capture() {
-    var shapes = list('[data-vals]').sort(function (a, b) {
-      return a.getAttribute('data-series') - b.getAttribute('data-series');
+  function drawCurve(item, goal) {
+    item.parts.forEach(function (part) {
+      if (part.el.tagName === 'circle') {
+        set(part.el, { cy: goal.high[part.at] });
+      } else if (part.el.tagName === 'path') {
+        part.el.setAttribute('d', outline(goal));
+      } else {
+        part.el.setAttribute('points', points(goal.high).map(function (p) { return at(p[0], p[1]); }).join(' '));
+      }
     });
+  }
 
-    home = { saved: [], ticks: axis().map(function (el) {
-      return { el: el, parent: el.parentNode, next: el.nextSibling };
-    }) };
-    home.series = shapes.map(function (shape) {
-      var id = shape.getAttribute('data-series');
+  function identity(el) {
+    return el.closest('[data-item]')
+      ? el.closest('[data-item]').getAttribute('data-item')
+      : el.closest('[data-series]').getAttribute('data-series');
+  }
+
+  function curves() {
+    return list('[data-vals]').map(function (shape) {
+      var id = identity(shape);
       var values = shape.getAttribute('data-vals').split(',').map(function (v) {
         return v === '' ? NaN : +v;
       });
       var dots = list('circle[data-series="' + id + '"]').map(function (el) {
-        home.saved.push(remember(el, ['cy']));
         return { el: el, at: +el.getAttribute('data-idx') - id * values.length };
       });
 
-      home.saved.push(remember(shape, ['d', 'points']));
-      return { id: id, values: values, shape: shape, dots: dots };
-    });
+      var tops = list('polyline[data-item="' + id + '"]').filter(function (el) {
+        return el !== shape;
+      }).map(function (el) { return { el: el }; });
 
-    home.xs = xs();
-    settle(home.series.map(function () { return 1; }));
-    home.series.forEach(function (item) { item.band = home.goal[item.id]; });
-  }
-
-  function axis() {
-    return list('.sp-yt,.sp-gl').filter(function (el) {
-      return el.tagName === 'text' || el.getAttribute('y1') === el.getAttribute('y2');
+      return { id: id, values: values, parts: [{ el: shape }].concat(tops, dots) };
     });
   }
 
-  function clearAxis() {
-    axis().forEach(function (el) { el.remove(); });
-  }
+  function cells() {
+    var found = {};
 
-  function homeAxis() {
-    clearAxis();
-    home.ticks.slice().reverse().forEach(function (tick) {
-      var next = tick.next && tick.next.parentNode === tick.parent ? tick.next : null;
-      tick.parent.insertBefore(tick.el, next);
-    });
-  }
+    list('rect[data-idx][data-series]').forEach(function (el) {
+      var id = identity(el);
+      var index = +el.getAttribute('data-idx');
+      var place = Math.floor(index / spec.per);
+      var item = found[id] = found[id] || { id: id, values: [], parts: [] };
 
-  function plainAxis(range) {
-    var tick = home.ticks.filter(function (t) { return t.el.tagName === 'text'; })[0];
-    var line = home.ticks.filter(function (t) { return t.el.tagName === 'line'; })[0];
-    var anchor = svg.querySelector('.sp-ax-y') || home.series[0].shape;
-    var rows = +spec.rows || 6;
-
-    clearAxis();
-    if (!tick) return;
-
-    for (var i = 0; i <= rows; i++) {
-      var part = i / rows;
-      var y = top + Math.trunc((1 - part) * height);
-      var text = tick.el.cloneNode(true);
-
-      if (i && line) {
-        var rule = line.el.cloneNode(true);
-        rule.setAttribute('y1', y);
-        rule.setAttribute('y2', y);
-        anchor.parentNode.insertBefore(rule, anchor);
-      }
-
-      text.setAttribute('y', y + 3);
-      text.textContent = (range[0] + part * (range[1] - range[0])).toFixed(2);
-      anchor.parentNode.insertBefore(text, anchor);
-    }
-
-    (win.__spAxis || []).forEach(function (restyle) { restyle(svg); });
-  }
-
-  function settle() {
-    var shown = home.series.filter(function (item) { return !hidden[item.id]; });
-    var bands = PILES[spec.flow](shown);
-    var range = domain(bands);
-    var place = function (v) {
-      var part = ((isFinite(v) ? v : range[0]) - range[0]) / (range[1] - range[0]);
-      var y = top + (1 - Math.max(0, Math.min(1, part))) * height;
-      return spec.snap ? Math.trunc(y) : y;
-    };
-
-    home.range = range;
-    home.goal = {};
-    bands.forEach(function (band) {
-      home.goal[band.item.id] = { low: band.low.map(place), high: band.high.map(place) };
-    });
-  }
-
-  function blend(from, to, part) {
-    return from.map(function (v, i) { return v + (to[i] - v) * part; });
-  }
-
-  function ease(part) {
-    return part < 0.5 ? 4 * part * part * part : 1 - Math.pow(-2 * part + 2, 3) / 2;
-  }
-
-  function every(item, apply) {
-    [item.shape].concat(item.dots.map(function (dot) { return dot.el; })).forEach(apply);
-  }
-
-  function alpha(item, value) {
-    item.alpha = value;
-    every(item, function (el) {
-      el.style.transition = 'none';
-      el.style.opacity = value >= 1 ? '' : +(el.getAttribute('opacity') || 1) * value;
-      el.style.display = value <= 0 ? 'none' : '';
-    });
-  }
-
-  function finish() {
-    home.series.forEach(function (item) {
-      var gone = !!hidden[item.id];
-      if (!gone) draw(item, home.goal[item.id]);
-      alpha(item, gone ? 0 : 1);
-      every(item, function (el) { el.style.transition = ''; });
-    });
-
-    if (!Object.keys(hidden).length) home.saved.forEach(recall);
-  }
-
-  function run() {
-    cancelAnimationFrame(frameId);
-    settle();
-
-    var empty = Object.keys(hidden).length === home.series.length;
-    var whole = !Object.keys(hidden).length;
-    var starts = home.series.map(function (item) {
-      var entering = !hidden[item.id] && item.alpha === 0;
-      if (entering) draw(item, home.goal[item.id]);
-      return { item: item, band: item.band, alpha: item.alpha === undefined ? 1 : item.alpha };
-    });
-    var leaving = starts.some(function (s) { return hidden[s.item.id] && s.alpha > 0; });
-    var wait = leaving ? FADE : 0;
-    var moved = false;
-    var begun = null;
-
-    function move() {
-      moved = true;
-      if (whole) homeAxis();
-      else if (!empty) plainAxis(home.range);
-    }
-
-    function step(now) {
-      if (begun === null) begun = now;
-      var time = now - begun;
-      var shift = ease(Math.max(0, Math.min(1, (time - wait) / MOVE)));
-
-      if (!moved && time >= wait) move();
-
-      starts.forEach(function (s) {
-        if (hidden[s.item.id]) {
-          alpha(s.item, s.alpha * Math.max(0, 1 - time / FADE));
-          return;
-        }
-
-        var goal = home.goal[s.item.id];
-        draw(s.item, {
-          low: blend(s.band.low, goal.low, shift),
-          high: blend(s.band.high, goal.high, shift)
-        });
-        alpha(s.item, s.alpha + (1 - s.alpha) * Math.max(0, Math.min(1, (time - wait - MOVE) / FADE)));
+      item.values[place] = +el.getAttribute('data-v');
+      item.parts.push({ el: el, at: place });
+      list('[data-of="' + index + '"]').forEach(function (text) {
+        item.parts.push({ el: text, at: place, label: +text.getAttribute('data-least') || 1 });
       });
+    });
 
-      if (time < wait + MOVE + FADE) frameId = requestAnimationFrame(step);
-      else finish();
-    }
-
-    if (still && still.matches) {
-      move();
-      finish();
-    } else {
-      frameId = requestAnimationFrame(step);
-    }
+    return Object.keys(found).map(function (id) { return found[id]; });
   }
 
-  function toggle(id) {
-    if (!home) capture();
-
-    id = String(id);
-    if (hidden[id]) delete hidden[id];
-    else hidden[id] = true;
-
-    run();
-    svg.dispatchEvent(new CustomEvent('sp-flow'));
-    return !!hidden[id];
+  function bandsOf(shown) {
+    return PILES[spec.flow](shown);
   }
 
-  svg.__spFlow = {
-    toggle: toggle,
-    hidden: function (id) { return !!hidden[String(id)]; }
+  function place(range) {
+    return function (value) {
+      var part = ((isFinite(value) ? value : range[0]) - range[0]) / (range[1] - range[0]);
+      var held = Math.max(0, Math.min(1, part));
+      if (ring) return ring[2] + held * (ring[3] - ring[2]);
+
+      var spot = lying ? left + held * reach : top + (1 - held) * reach;
+      return spec.snap ? Math.trunc(spot) : spot;
+    };
+  }
+
+  var model = {
+    capture: function () {
+      var items = (spec.cells ? cells() : curves()).sort(function (a, b) { return a.id - b.id; });
+
+      count = items.reduce(function (most, item) { return Math.max(most, item.values.length); }, 0);
+      columns = Array.apply(null, { length: count });
+      rings = list('[data-ring]').map(function (el) { return { el: el, text: el.textContent }; });
+      ruler = ring ? null : new win.__spStage.Ruler(svg, lying ? 'x' : 'y', frame);
+
+      return items;
+    },
+
+    goals: function (shown) {
+      var bands = bandsOf(shown);
+      var spot = place(domain(bands));
+
+      return bands.reduce(function (goals, band, rank) {
+        goals[band.item.id] = Object.assign(slot(rank, bands.length), {
+          low: band.low.map(spot),
+          high: band.high.map(spot)
+        });
+        return goals;
+      }, {});
+    },
+
+    draw: spec.cells ? drawCells : drawCurve,
+
+    axis: function (shown) {
+      var range = domain(bandsOf(shown));
+
+      if (ruler) ruler.draw(range, +spec.rows);
+      rings.forEach(function (mark) {
+        mark.el.textContent = (range[0] + mark.el.getAttribute('data-ring') * (range[1] - range[0])).toFixed(2);
+      });
+    },
+
+    home: function () {
+      if (ruler) ruler.restore();
+      rings.forEach(function (mark) { mark.el.textContent = mark.text; });
+    }
   };
+
+  svg.__spFlow = new win.__spStage.Stage(svg, model);
 })(window, document);
