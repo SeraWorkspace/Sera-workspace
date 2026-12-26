@@ -146,6 +146,7 @@ pub struct Browser {
 
 pub struct Suite {
     pub id: &'static str,
+    pub claims: &'static [&'static str],
     pub covers: &'static str,
     pub run: Run,
 }
@@ -259,6 +260,7 @@ pub fn feed(args: &[String]) -> Option<()> {
 #[derive(Debug, Default, Serialize)]
 pub struct Coverage {
     pub suite: &'static str,
+    pub claims: &'static [&'static str],
     pub covers: &'static str,
     pub runs: usize,
     pub checked: BTreeMap<String, usize>,
@@ -283,6 +285,7 @@ impl Results {
             None => {
                 self.coverage.push(Coverage {
                     suite: suite.id,
+                    claims: suite.claims,
                     covers: suite.covers,
                     ..Coverage::default()
                 });
@@ -323,12 +326,22 @@ impl Results {
 
     fn require_checks(&mut self) {
         for coverage in &self.coverage {
-            let ran = coverage.checked.values().sum::<usize>() > 0;
+            let unused: Vec<&str> = coverage
+                .claims
+                .iter()
+                .copied()
+                .filter(|claim| !coverage.checked.contains_key(*claim))
+                .collect();
+
+            let result = match unused.is_empty() {
+                true => Ok(()),
+                false => Err(format!("never checked: {}", unused.join(", "))),
+            };
 
             self.outcomes.push(Outcome::held(
                 (CATALOG, CATALOG, coverage.suite),
                 "suite.checks_something",
-                ran.then_some(()).ok_or_else(|| "the suite checked nothing".to_string()),
+                result,
             ));
         }
     }
@@ -366,7 +379,10 @@ pub fn run(plan: &Plan, families: &[Family]) -> Results {
         results.add(&jobs[at], result);
     }
 
-    results.require_checks();
+    if plan.only.is_empty() {
+        results.require_checks();
+    }
+
     results
 }
 
@@ -389,7 +405,11 @@ mod tests {
     #[test]
     fn a_suite_that_checks_nothing_fails() {
         let mut results = Results {
-            coverage: vec![Coverage { suite: "empty", ..Coverage::default() }],
+            coverage: vec![Coverage {
+                suite: "empty",
+                claims: &["suite.completed"],
+                ..Coverage::default()
+            }],
             ..Results::default()
         };
 
