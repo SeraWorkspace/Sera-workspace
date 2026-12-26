@@ -1,6 +1,6 @@
 namespace SeraPlot;
 
-public sealed class Chart : IDisposable
+public sealed partial class Chart : IDisposable
 {
     private string? _html;
     private IntPtr _handle;
