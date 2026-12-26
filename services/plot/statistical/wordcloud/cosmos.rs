@@ -1,3 +1,4 @@
+use super::common::font_within;
 use super::config::WordCloudConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
@@ -244,7 +245,7 @@ pub fn render(cfg: &WordCloudConfig) -> String {
         push_f2(&mut buf, (node_r * 0.22).max(1.0));
         push_b(&mut buf, b"\" fill=\"#ffffff\" fill-opacity=\"0.94\"/>");
 
-        let font_sz = (node_r * 1.05 + 5.5).clamp(8.5, cfg.max_font * 0.8);
+        let font_sz = font_within(node_r * 1.05 + 5.5, 8.5, cfg.max_font * 0.8);
         push_b(&mut buf, b"<text data-idx=\"");
         push_i(&mut buf, orig as i32);
         push_b(&mut buf, b"\" data-lbl=\"");
