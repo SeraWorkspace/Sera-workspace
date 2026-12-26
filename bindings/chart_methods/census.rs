@@ -193,7 +193,7 @@ fn srcdoc_bounds(html: &str) -> Vec<(usize, usize)> {
     bounds
 }
 
-fn split_srcdocs(html: &str) -> (String, Vec<String>) {
+pub(crate) fn split_srcdocs(html: &str) -> (String, Vec<String>) {
     let mut outer = String::with_capacity(html.len());
     let mut inner = Vec::new();
     let mut cursor = 0;
