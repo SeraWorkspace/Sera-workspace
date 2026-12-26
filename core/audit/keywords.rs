@@ -2,6 +2,7 @@ use rayon::prelude::*;
 use serde_json::{Map, Value};
 
 use super::catalog;
+use crate::bindings::chart_methods::census::normalize;
 use crate::bindings::fn_registry::{find, invoke};
 
 struct Probe(&'static str, &'static str);
@@ -101,20 +102,6 @@ const ALIASES: &[(&str, &str)] = &[
     ("grid", "gridlines"),
 ];
 
-fn shape(html: &str) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut rest = html;
-
-    while let Some(at) = rest.find("sp-") {
-        let (head, tail) = rest.split_at(at + 3);
-        out.push_str(head);
-        rest = tail.trim_start_matches(|c: char| c.is_ascii_digit());
-    }
-
-    out.push_str(rest);
-    out
-}
-
 fn render(builder: &str, payload: &Map<String, Value>) -> String {
     let Some(entry) = find(builder) else {
         return String::new();
@@ -122,7 +109,7 @@ fn render(builder: &str, payload: &Map<String, Value>) -> String {
     let json = Value::Object(payload.clone()).to_string();
     let build = std::panic::AssertUnwindSafe(|| invoke(entry, &json));
 
-    shape(&std::panic::catch_unwind(build).unwrap_or_else(|_| "panic".into()))
+    normalize(&std::panic::catch_unwind(build).unwrap_or_else(|_| "panic".into()))
 }
 
 fn with_companions(key: &str, payload: &Map<String, Value>) -> Map<String, Value> {
