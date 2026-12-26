@@ -28,6 +28,7 @@ pub mod scene3d;
 pub mod seaborn;
 pub mod skin;
 pub mod statistical;
+pub mod svg_nodes;
 pub mod utils;
 #[cfg(feature = "js")]
 pub mod wasm_export;
