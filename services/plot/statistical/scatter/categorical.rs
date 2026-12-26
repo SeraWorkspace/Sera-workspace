@@ -1,6 +1,7 @@
 use super::common::{compute_layout, draw_marker, make_frame, point_px};
 use super::config::ScatterConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_legend_item,
 };
@@ -32,6 +33,10 @@ pub fn render(cfg: &ScatterConfig) -> String {
     f.x_grid(6, layout.xmin2, layout.xmax2, cfg.gridlines);
     f.y_grid(5, layout.ymin2, layout.ymax2, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Both)
+        .rigid()
+        .within(&f)
+        .declare(&mut f.buf);
 
     for i in 0..layout.n {
         let (cx, cy) = point_px(&layout, &f, cfg.x_values[i], cfg.y_values[i]);
