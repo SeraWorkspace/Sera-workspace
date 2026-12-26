@@ -239,6 +239,11 @@ pub fn render_impl(cfg: &CorrelogramConfig, shape: &str, shape2: &str, layout: &
                 continue;
             }
             let v = cfg.matrix[row * n + col];
+
+            if !v.is_finite() {
+                continue;
+            }
+
             let cx = pad_l + (col as f64 + 0.5) * cell;
             let cy = pad_t + (row as f64 + 0.5) * cell;
             let idx = (row * n + col) as i32;
