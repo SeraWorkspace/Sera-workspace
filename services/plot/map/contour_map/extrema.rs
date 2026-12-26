@@ -28,7 +28,7 @@ pub fn render(cfg: &ContourMapConfig) -> String {
         ));
         svg.push_str(&format!(
             "<text x=\"{px:.1}\" y=\"{:.1}\" fill=\"{color}\" font-size=\"10\" font-weight=\"700\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\">{value:.0}</text>",
-            py + 15.0
+            py + 20.0
         ));
     }
 
