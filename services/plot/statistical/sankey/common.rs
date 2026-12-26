@@ -74,7 +74,7 @@ impl SankeyLayout {
             }
             if let Some(&fy) = p.node_y.get(i).filter(|v| v.is_finite()) {
                 let c = p.pad_t + fy.clamp(0.0, 1.0) * p.plot_h;
-                self.y[i] = (c - self.h[i] / 2.0).clamp(p.pad_t, p.pad_t + p.plot_h - self.h[i]);
+                self.y[i] = (c - self.h[i] / 2.0).max(p.pad_t).min((p.pad_t + p.plot_h - self.h[i]).max(p.pad_t));
             }
         }
     }
