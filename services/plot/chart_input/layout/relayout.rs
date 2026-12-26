@@ -1,0 +1,414 @@
+use std::ops::Range;
+
+use super::markup::{plot_rect, Rect};
+use super::Size;
+use crate::plot::svg_nodes::{apply, joined, nodes, pairs, Edit, Node, Point};
+
+const SMALLEST_PLOT: f64 = 40.0;
+const CORNER_RADIUS: f64 = 20.0;
+const AXIS_CLASSES: [&str; 4] = ["sp-ax-x", "sp-ax-y", "sp-xt", "sp-yt"];
+const LEGEND_CLASS: &str = "sp-leg";
+
+#[derive(Clone, Copy)]
+struct Axis {
+    start: f64,
+    len: f64,
+    new_len: f64,
+}
+
+impl Axis {
+    fn at(&self, v: f64) -> f64 {
+        let past = v - self.start;
+
+        match past {
+            _ if past <= 0.0 => v,
+            _ if past >= self.len => v + self.new_len - self.len,
+            _ => self.start + past * self.new_len / self.len,
+        }
+    }
+
+    fn holds(&self, v: f64) -> bool {
+        (self.start..=self.start + self.len).contains(&v)
+    }
+
+    fn around_centre(&self, v: f64, scale: f64) -> f64 {
+        let past = v - self.start - self.len / 2.0;
+
+        self.start + self.new_len / 2.0 + past * scale
+    }
+}
+
+trait Frame {
+    fn point(&self, at: Point) -> Point;
+
+    fn radius(&self, r: f64) -> f64;
+}
+
+struct Stretched(Axis, Axis);
+
+impl Frame for Stretched {
+    fn point(&self, (x, y): Point) -> Point {
+        (self.0.at(x), self.1.at(y))
+    }
+
+    fn radius(&self, r: f64) -> f64 {
+        r
+    }
+}
+
+struct Centred(Axis, Axis, f64);
+
+impl Frame for Centred {
+    fn point(&self, (x, y): Point) -> Point {
+        let Centred(across, down, scale) = self;
+
+        if across.holds(x) && down.holds(y) {
+            return (across.around_centre(x, *scale), down.around_centre(y, *scale));
+        }
+
+        (across.at(x), down.at(y))
+    }
+
+    fn radius(&self, r: f64) -> f64 {
+        r * self.2
+    }
+}
+
+struct Shifted(f64, f64);
+
+impl Frame for Shifted {
+    fn point(&self, (x, y): Point) -> Point {
+        (x + self.0, y + self.1)
+    }
+
+    fn radius(&self, r: f64) -> f64 {
+        r
+    }
+}
+
+type Redraw = fn(&Node, &dyn Frame) -> Option<Vec<Edit>>;
+
+struct Shape(&'static [&'static str], Redraw);
+
+const SHAPES: [Shape; 6] = [
+    Shape(&["rect", "image"], redraw_box),
+    Shape(&["line"], redraw_line),
+    Shape(&["circle", "ellipse"], redraw_circle),
+    Shape(&["polyline", "polygon"], redraw_points),
+    Shape(&["path"], redraw_path),
+    Shape(&["text", "tspan"], redraw_text),
+];
+
+fn px(v: f64) -> String {
+    let rounded = (v * 100.0).round() / 100.0;
+
+    format!("{rounded}")
+}
+
+fn set(node: &Node, values: &[(&str, f64)]) -> Vec<Edit> {
+    values
+        .iter()
+        .filter(|(name, _)| node.number(name).is_some())
+        .filter_map(|(name, value)| node.with(name, &px(*value)))
+        .collect()
+}
+
+fn redraw_box(node: &Node, frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let (Some(width), Some(height)) = (node.number("width"), node.number("height")) else {
+        return Some(Vec::new());
+    };
+
+    let (x, y) = (node.number("x").unwrap_or(0.0), node.number("y").unwrap_or(0.0));
+    let from = frame.point((x, y));
+    let to = frame.point((x + width, y + height));
+
+    Some(set(
+        node,
+        &[
+            ("x", from.0),
+            ("y", from.1),
+            ("width", to.0 - from.0),
+            ("height", to.1 - from.1),
+        ],
+    ))
+}
+
+fn redraw_line(node: &Node, frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let from = frame.point(node.point("x1", "y1")?);
+    let to = frame.point(node.point("x2", "y2")?);
+
+    Some(set(node, &[("x1", from.0), ("y1", from.1), ("x2", to.0), ("y2", to.1)]))
+}
+
+fn redraw_circle(node: &Node, frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let Some(centre) = node.point("cx", "cy") else {
+        return Some(Vec::new());
+    };
+
+    let (cx, cy) = frame.point(centre);
+    let mut values = vec![("cx", cx), ("cy", cy)];
+
+    for name in ["r", "rx", "ry"] {
+        values.extend(node.number(name).map(|r| (name, frame.radius(r))));
+    }
+
+    Some(set(node, &values))
+}
+
+fn redraw_points(node: &Node, frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let points: Vec<Point> = pairs(node.attr("points")?)?
+        .into_iter()
+        .map(|at| frame.point(at))
+        .map(|(x, y)| ((x * 100.0).round() / 100.0, (y * 100.0).round() / 100.0))
+        .collect();
+
+    Some(node.with("points", &joined(&points, "", " ")).into_iter().collect())
+}
+
+fn redraw_text(node: &Node, frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let across = node.number("x");
+    let down = node.number("y");
+    let (x, y) = frame.point((across.unwrap_or(0.0), down.unwrap_or(0.0)));
+    let mut edits = Vec::new();
+
+    if across.is_some() {
+        edits.extend(node.with("x", &px(x)));
+    }
+
+    if down.is_some() {
+        edits.extend(node.with("y", &px(y)));
+    }
+
+    if let Some(transform) = node.attr("transform") {
+        edits.extend(node.with("transform", &turned(transform, frame)?));
+    }
+
+    Some(edits)
+}
+
+fn turned(transform: &str, frame: &dyn Frame) -> Option<String> {
+    let inner = transform.trim().strip_prefix("rotate(")?.strip_suffix(')')?;
+    let parts = crate::plot::svg_nodes::numbers(inner)?;
+    let [angle, cx, cy] = parts[..] else {
+        return None;
+    };
+    let (x, y) = frame.point((cx, cy));
+
+    Some(format!("rotate({angle},{},{})", px(x), px(y)))
+}
+
+struct Command(char, Vec<f64>);
+
+fn commands(path: &str) -> Option<Vec<Command>> {
+    let mut found = Vec::new();
+    let mut rest = path.trim();
+
+    while let Some(letter) = rest.chars().next() {
+        if !letter.is_ascii_alphabetic() {
+            return None;
+        }
+
+        let body = &rest[1..];
+        let end = body
+            .find(|c: char| c.is_ascii_alphabetic() && c != 'e')
+            .unwrap_or(body.len());
+
+        found.push(Command(letter, crate::plot::svg_nodes::numbers(&body[..end])?));
+        rest = body[end..].trim_start();
+    }
+
+    Some(found)
+}
+
+fn moved_pairs(values: &[f64], frame: &dyn Frame) -> Option<Vec<f64>> {
+    if values.len() % 2 != 0 {
+        return None;
+    }
+
+    let moved = values.chunks_exact(2).flat_map(|pair| {
+        let (x, y) = frame.point((pair[0], pair[1]));
+
+        [x, y]
+    });
+
+    Some(moved.collect())
+}
+
+fn moved_arcs(values: &[f64], frame: &dyn Frame) -> Option<Vec<f64>> {
+    if values.len() % 7 != 0 {
+        return None;
+    }
+
+    let moved = values.chunks_exact(7).flat_map(|arc| {
+        let (x, y) = frame.point((arc[5], arc[6]));
+
+        [frame.radius(arc[0]), frame.radius(arc[1]), arc[2], arc[3], arc[4], x, y]
+    });
+
+    Some(moved.collect())
+}
+
+fn redraw_path(node: &Node, frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let mut path = String::new();
+
+    for Command(letter, values) in commands(node.attr("d")?)? {
+        let moved = match letter {
+            'M' | 'L' | 'C' | 'S' | 'Q' | 'T' => moved_pairs(&values, frame)?,
+            'H' => values.iter().map(|x| frame.point((*x, 0.0)).0).collect(),
+            'V' => values.iter().map(|y| frame.point((0.0, *y)).1).collect(),
+            'A' => moved_arcs(&values, frame)?,
+            'Z' | 'z' => Vec::new(),
+            _ => return None,
+        };
+
+        path.push(letter);
+        path.push_str(&moved.iter().map(|v| px(*v)).collect::<Vec<_>>().join(" "));
+    }
+
+    Some(node.with("d", &path).into_iter().collect())
+}
+
+fn has_wide_arcs(nodes: &[Node]) -> bool {
+    nodes
+        .iter()
+        .filter(|node| node.is("path"))
+        .filter_map(|node| commands(node.attr("d")?))
+        .flatten()
+        .any(|Command(letter, values)| {
+            letter == 'A' && values.first().is_some_and(|r| *r > CORNER_RADIUS)
+        })
+}
+
+fn has_axes(nodes: &[Node]) -> bool {
+    nodes
+        .iter()
+        .filter_map(|node| node.attr("class"))
+        .any(|class| AXIS_CLASSES.iter().any(|axis| class.contains(axis)))
+}
+
+fn frame_for(nodes: &[Node], across: Axis, down: Axis) -> Option<Box<dyn Frame>> {
+    if has_wide_arcs(nodes) {
+        let scale = (across.new_len / across.len).min(down.new_len / down.len);
+
+        return Some(Box::new(Centred(across, down, scale)));
+    }
+
+    has_axes(nodes).then(|| -> Box<dyn Frame> { Box::new(Stretched(across, down)) })
+}
+
+fn group_end(nodes: &[Node], from: usize) -> usize {
+    let mut depth = 0i32;
+
+    for (at, node) in nodes.iter().enumerate().skip(from) {
+        depth += i32::from(node.is("g") && !node.tag.ends_with("/>"));
+        depth -= i32::from(node.is("/g"));
+
+        if depth == 0 {
+            return at;
+        }
+    }
+
+    nodes.len()
+}
+
+fn anchor(nodes: &[Node]) -> Option<Point> {
+    nodes.iter().find_map(|node| {
+        node.point("x", "y")
+            .or_else(|| node.point("cx", "cy"))
+            .or_else(|| node.point("x1", "y1"))
+    })
+}
+
+fn legends(nodes: &[Node]) -> Vec<Range<usize>> {
+    let mut found: Vec<Range<usize>> = Vec::new();
+
+    for (at, node) in nodes.iter().enumerate() {
+        let inside = found.last().is_some_and(|range| range.contains(&at));
+        let opens = node.is("g") && node.attr("class").is_some_and(|c| c.contains(LEGEND_CLASS));
+
+        if opens && !inside {
+            found.push(at..group_end(nodes, at));
+        }
+    }
+
+    found
+}
+
+fn redraw(nodes: &[Node], frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let mut edits = Vec::new();
+
+    for node in nodes {
+        let known = SHAPES.iter().find(|Shape(names, _)| names.iter().any(|name| node.is(name)));
+
+        match known {
+            Some(Shape(_, draw)) => edits.extend(draw(node, frame)?),
+            None if node.is("svg") || node.attr("transform").is_some() => return None,
+            None => {}
+        }
+    }
+
+    Some(edits)
+}
+
+fn redraw_all(nodes: &[Node], frame: &dyn Frame) -> Option<Vec<Edit>> {
+    let mut edits = Vec::new();
+    let mut from = 0;
+
+    for legend in legends(nodes) {
+        edits.extend(redraw(&nodes[from..legend.start], frame)?);
+
+        let group = &nodes[legend.clone()];
+        let shift = anchor(group).map_or(Shifted(0.0, 0.0), |at| {
+            let to = frame.point(at);
+
+            Shifted(to.0 - at.0, to.1 - at.1)
+        });
+
+        edits.extend(redraw(group, &shift)?);
+        from = legend.end;
+    }
+
+    edits.extend(redraw(&nodes[from..], frame)?);
+    Some(edits)
+}
+
+fn resized_root(root: &Node, (width, height): (f64, f64), plot: Rect) -> Vec<Edit> {
+    let (l, t, w, h) = plot;
+
+    [
+        root.with("width", &px(width)),
+        root.with("height", &px(height)),
+        root.with("viewBox", &format!("0 0 {} {}", px(width), px(height))),
+        root.with("data-sp", &format!("{},{},{},{}", px(l), px(t), px(w), px(h))),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+pub(super) fn relayout(html: &str, size: &Size) -> Option<String> {
+    let nodes = nodes(html);
+    let (root, inner) = nodes.split_first()?;
+    let (width, height) = root.point("width", "height")?;
+    let (l, t, w, h) = plot_rect(root.tag)?;
+    let new_width = size.0.map_or(width, f64::from);
+    let new_height = size.1.map_or(height, f64::from);
+    let across = Axis { start: l, len: w, new_len: w + new_width - width };
+    let down = Axis { start: t, len: h, new_len: h + new_height - height };
+    let fits = |axis: Axis| axis.len > 0.0 && axis.new_len >= SMALLEST_PLOT;
+
+    if !fits(across) || !fits(down) {
+        return None;
+    }
+
+    let frame = frame_for(inner, across, down)?;
+    let mut edits = redraw_all(inner, frame.as_ref())?;
+
+    edits.extend(resized_root(
+        root,
+        (new_width, new_height),
+        (l, t, across.new_len, down.new_len),
+    ));
+
+    Some(apply(html, edits))
+}
