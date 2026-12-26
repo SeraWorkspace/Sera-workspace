@@ -106,7 +106,7 @@ class Hover(Gesture):
     settle_ms = 150
 
     async def perform(self, page: Page, box: Box) -> bool:
-        await page.evaluate("() => { __spAudit.latencies = []; __spAudit.timingInput = true; }")
+        await page.evaluate("() => { __spAudit.latencies = []; __spAudit.pending = null; __spAudit.timingInput = true; }")
 
         for i in range(40):
             fy = 0.5 + 0.3 * ((i % 10) / 9 - 0.5)
