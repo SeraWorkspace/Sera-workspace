@@ -82,7 +82,10 @@ impl<'a> Call<'a> {
     }
 
     pub fn text(&self, name: &str) -> Option<&str> {
-        self.arg(name)?.value.as_str().filter(|text| !text.is_empty())
+        self.arg(name)?
+            .value
+            .as_str()
+            .filter(|text| !text.is_empty())
     }
 
     pub fn name(&self) -> &str {
