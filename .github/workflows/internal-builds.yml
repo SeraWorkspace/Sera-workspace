@@ -23,6 +23,7 @@ on:
   pull_request:
     paths:
       - .github/actions/**
+      - "!.github/actions/compatibility/**"
       - .github/workflows/internal-builds.yml
       - tools/internal_builds/**
       - tools/release/stage.py
