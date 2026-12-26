@@ -56,13 +56,23 @@ class Shift:
     spread: int
 
     @classmethod
-    def between(cls, before: Image.Image, after: Image.Image, spot: Point) -> Shift:
+    def between(
+        cls,
+        before: Image.Image,
+        after: Image.Image,
+        spot: Point,
+        box: list[float] | None,
+    ) -> Shift:
         blank = Image.new("RGB", before.size, before.getpixel((1, 1)))
 
         delta = cls.mask(before, after)
         drawn = cls.mask(before, blank)
         spread = ImageChops.multiply(delta, ImageChops.invert(drawn))
         hidden = drawn.getpixel((round(spot[0]), round(spot[1]))) == 0
+
+        if box:
+            x, y, width, height = box
+            spread.paste(0, (int(x) - 1, int(y) - 1, int(x + width) + 2, int(y + height) + 2))
 
         return cls(
             changed=cls.count(delta),
@@ -194,7 +204,7 @@ class Inspector:
             if rest and live and any(abs(a - b) > 0.5 for a, b in zip(rest, live)):
                 return Outcome(name, Verdict.GREW, f"mark box changed at {spot}")
 
-            shifts.append(Shift.between(still, await self.shot(page), spot))
+            shifts.append(Shift.between(still, await self.shot(page), spot, rest))
 
         detail = " ".join(f"{s.changed}/{s.spread}" for s in shifts)
 
