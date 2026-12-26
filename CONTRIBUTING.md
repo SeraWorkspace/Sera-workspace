@@ -192,7 +192,7 @@ Every push to `main` that touches the library builds an unreleased SeraPlot for 
 Java and C++ (`Internal builds` workflow, also runnable by hand). Nothing is published. Versions
 name the commit, for example `2.9.0.dev20261225230251+g448ca60f`.
 
-Packages that pass their smoke test go to the `latest` branch of the private
+Packages that pass their smoke test on at least one platform go to the `latest` branch of the private
 [seraplot-builds](https://github.com/SeraWorkspace/seraplot-builds) repository, next to a
 `manifest.json` with the commit, version, size, sha256 and test result of each one. The branch holds
 a single commit, replaced by each build:
@@ -214,7 +214,9 @@ warning. Wheels cover Python 3.11 on Linux x64, Windows x64 and macOS arm64, and
     read-key: ${{ secrets.SERAPLOT_BUILDS_READ_KEY }}
 ```
 
-A red `Internal delivery` run means the packages were built but not pushed.
+The public run keeps only the manifest: its packages are deleted once delivered, and expire after a
+day otherwise. A red `Internal delivery` run means the packages were built but not pushed. To build
+again after a delivery, re-run all jobs, not only the failed ones.
 
 ## Reporting bugs / proposing features
 
