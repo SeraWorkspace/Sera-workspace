@@ -3,13 +3,13 @@ use std::io::Write;
 
 use super::Asset;
 
-static STAGE_JS: Asset = Asset::new(include_str!("assets/stage.js"));
-static FLOW_JS: Asset = Asset::new(include_str!("assets/flow.js"));
-static DRAWN_JS: Asset = Asset::new(include_str!("assets/drawn.js"));
+static STAGE_JS: Asset = Asset::js(include_str!("assets/stage.js"));
+static FLOW_JS: Asset = Asset::js(include_str!("assets/flow.js"));
+static DRAWN_JS: Asset = Asset::js(include_str!("assets/drawn.js"));
 
 const MARK: &str = "<metadata data-flow=\"";
 const LIVE: &str = "<metadata data-live=\"1\" data-flow=\"";
-const READY: &str = "svg.__spFlow = new";
+const READY: &str = "svg.__spFlow=new";
 const HEAD: usize = 1 << 16;
 
 pub(super) const DRAWN: &str = "drawn";
@@ -71,4 +71,18 @@ pub fn ensure(html: String) -> String {
     let layout = scripts(&html.as_bytes()[at..]);
 
     crate::html::hover::inject_before_body(&html, &format!("{layout}</body>"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_layout_script_is_loaded_once() {
+        let page = format!("<html><body>{MARK}{DRAWN}\"/></body></html>");
+        let once = ensure(page);
+
+        assert_eq!(once.matches(READY).count(), 1);
+        assert_eq!(ensure(once.clone()), once);
+    }
 }
