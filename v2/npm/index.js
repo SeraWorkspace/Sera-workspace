@@ -33,4 +33,53 @@ function call(name, json) {
   return new Chart(sp.call(name, json));
 }
 
-module.exports = Object.assign({}, sp, { Chart, call });
+const manifest = JSON.parse(sp.call('api_manifest', '{}'));
+
+function camel(name) {
+  return name
+    .split('_')
+    .filter(Boolean)
+    .map((word, index) => (index === 0 ? word : word[0].toUpperCase() + word.slice(1)))
+    .join('');
+}
+
+function argument(value) {
+  return value instanceof Chart ? value.html : value;
+}
+
+function typedMethod(name, params) {
+  return function (...values) {
+    const args = {};
+
+    params.forEach((param, index) => {
+      const value = values[index];
+
+      if (value !== undefined && value !== null) {
+        args[param.name] = argument(value);
+      }
+    });
+
+    return this.call(name, JSON.stringify(args));
+  };
+}
+
+function install(spec) {
+  for (const name of [spec.name, ...spec.aliases]) {
+    for (const key of new Set([camel(name), name])) {
+      if (!(key in Chart.prototype)) {
+        Chart.prototype[key] = typedMethod(name, spec.params);
+      }
+    }
+  }
+}
+
+manifest.chart_methods.filter((spec) => spec.dispatch).forEach(install);
+
+const charts = Object.fromEntries(
+  Object.keys(manifest.families).map((family) => [
+    family,
+    (args) => call(family, JSON.stringify(args === undefined ? {} : args)),
+  ]),
+);
+
+module.exports = Object.assign({}, sp, { Chart, call, charts });
