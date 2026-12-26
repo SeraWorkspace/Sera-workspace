@@ -73,6 +73,7 @@ jobs:
           "$RUNNER_TEMP/smoke/bin/pip" install dist/*.whl
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/smoke/bin/python" "$GITHUB_WORKSPACE/tools/release/smoke.py"
+          "$RUNNER_TEMP/smoke/bin/python" "$GITHUB_WORKSPACE/tests/python/test_errors.py"
 
       - name: Import in a clean musl venv
         if: matrix.libc == 'musl'
