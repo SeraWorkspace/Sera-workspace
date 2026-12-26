@@ -83,7 +83,7 @@ mod tests {
     fn the_palette_kwarg_colors_every_flow_variant() {
         for variant in ["arc", "straight", "animated", "ribbon"] {
             let out = build_flow_map(&format!(
-                r#"{{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0],"palette":["#ff0000","#00aa00"],"variant":"{variant}"}}"#
+                r##"{{"title":"t","labels":["FR","DE","GB"],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[10.0,5.0],"palette":["#ff0000","#00aa00"],"variant":"{variant}"}}"##
             ));
 
             assert!(out.contains("#ff0000"), "{variant}");
