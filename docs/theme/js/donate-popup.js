@@ -38,7 +38,7 @@
       "transition:opacity .4s, transform .4s",
     ].join(";");
 
-    var lang = (localStorage.getItem("seraplot_lang") || "en").toLowerCase();
+    var lang = window.SeraPlotLang.get();
     var isEn = lang !== "fr";
 
     var title = isEn ? "SeraPlot is free \u2014 and always will be." : "SeraPlot est gratuit \u2014 et le restera.";

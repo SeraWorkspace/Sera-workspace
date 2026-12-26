@@ -1,4 +1,6 @@
 (function () {
+  var PREVIEWS = new URL("../../../previews/", document.currentScript.src).href;
+
   var THREE_D = [
     "scatter3d", "bar3d", "line3d", "radar3d", "lollipop3d", "kde3d",
     "ridgeline3d", "bubble3d", "pie3d", "violin3d", "heatmap3d",
@@ -29,11 +31,13 @@
   }
 
   function resolvePreviewSrc(slug, cb) {
-    var plain = "previews/" + slug + ".html";
+    var plain = PREVIEWS + slug + ".html";
+    var basic = PREVIEWS + slug + "-basic.html";
+
     fetch(plain, { method: "HEAD" }).then(function (r) {
-      cb(r.ok ? plain : "previews/" + slug + "-basic.html");
+      cb(r.ok ? plain : basic);
     }).catch(function () {
-      cb("previews/" + slug + "-basic.html");
+      cb(basic);
     });
   }
 
