@@ -19,8 +19,8 @@ window.__spToggle = (function () {
   }
 
   function owner(el) {
-    var held = el.closest('[data-series]');
-    return held ? held.getAttribute('data-series') : null;
+    var held = el.closest('[data-item],[data-series]');
+    return held ? held.getAttribute('data-item') || held.getAttribute('data-series') : null;
   }
 
   function state() {
