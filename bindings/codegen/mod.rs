@@ -170,8 +170,8 @@ fn gen_wasm(f: &str, js: &str, module: &str) -> String {
         js
     ));
     s.push_str(&format!(
-        "pub fn __wasm_{}(input: String) -> String {{ crate::{}::{}(&input) }}\n\n",
-        f, module, f
+        "pub fn __wasm_{f}(input: String) -> Result<String, wasm_bindgen::JsValue> {{ \
+         crate::bindings::js_fault::checked(\"{f}\", &input, crate::{module}::{f}) }}\n\n",
     ));
     s
 }
@@ -234,9 +234,9 @@ fn generate_adapters(chart_fns: &[String], ml_fns: &[String], util_fns: &[String
     wasm_body.push_str("}\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"applyChartMethod\")]\n");
     wasm_body.push_str(
-        "pub fn wasm_apply_chart_method(html: &str, name: &str, args_json: &str) -> String {\n",
+        "pub fn wasm_apply_chart_method(html: &str, name: &str, args_json: &str) -> Result<String, JsValue> {\n",
     );
-    wasm_body.push_str("    crate::bindings::method_registry::apply_by_name(html, name, args_json).unwrap_or_else(|| html.to_string())\n");
+    wasm_body.push_str("    crate::bindings::guard::apply_method(html, name, args_json).map_err(crate::bindings::js_fault::thrown)\n");
     wasm_body.push_str("}\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"chartMethods\")]\n");
     wasm_body.push_str("pub fn wasm_chart_methods_json() -> String {\n");
@@ -250,12 +250,12 @@ fn generate_adapters(chart_fns: &[String], ml_fns: &[String], util_fns: &[String
     wasm_body.push_str("}\n");
     wasm_body.push_str("#[cfg_attr(feature = \"audit\", crate::sera_audit(binding = \"wasm\"))]\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"call\")]\n");
-    wasm_body.push_str("pub fn wasm_call(name: &str, json: &str) -> String {\n");
-    wasm_body.push_str("    let target = crate::bindings::alias_registry::resolve_call_target(name);\n");
-    wasm_body.push_str("    match crate::bindings::fn_registry::find(&target) {\n");
-    wasm_body.push_str("        Some(entry) => crate::bindings::fn_registry::invoke(entry, json),\n");
-    wasm_body.push_str("        None => String::new(),\n");
-    wasm_body.push_str("    }\n");
+    wasm_body.push_str("pub fn wasm_call(name: &str, json: &str) -> Result<String, JsValue> {\n");
+    wasm_body.push_str("    crate::bindings::js_fault::called(name, json)\n");
+    wasm_body.push_str("}\n");
+    wasm_body.push_str("#[wasm_bindgen(js_name = \"lastPanic\")]\n");
+    wasm_body.push_str("pub fn wasm_last_panic() -> Option<String> {\n");
+    wasm_body.push_str("    crate::bindings::js_fault::last_panic()\n");
     wasm_body.push_str("}\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"version\")]\n");
     wasm_body.push_str("pub fn wasm_version() -> String {\n");
