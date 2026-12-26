@@ -262,7 +262,7 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
     let html = invoke_entry(entry, json);
 
     if entry.input == InputKind::Json && entry.output == OutputKind::Html {
-        return crate::plot::skin::apply_active(html);
+        return crate::tag_axes(crate::plot::skin::apply_active(html));
     }
 
     html
