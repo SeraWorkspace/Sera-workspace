@@ -1,4 +1,5 @@
 use super::config::LineConfig;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
 };
@@ -67,6 +68,12 @@ pub fn render(cfg: &LineConfig) -> String {
     f.y_grid(6, mn, mx, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
 
+    if multi {
+        Drawn::scaled(Scale::Up)
+            .within(&f)
+            .declare(&mut f.buf);
+    }
+
     let step_x = f.pw as f64 / (n - 1).max(1) as f64;
     let series_iter: Vec<(String, Vec<f64>)> = if multi {
         cfg.series.to_vec()
@@ -89,7 +96,9 @@ pub fn render(cfg: &LineConfig) -> String {
             cfg.dash_pattern
         };
 
-        push_b(&mut f.buf, b"<polyline data-idx=\"");
+        push_b(&mut f.buf, b"<polyline");
+        drawn::item(&mut f.buf, si);
+        push_b(&mut f.buf, b" data-idx=\"");
         push_i(&mut f.buf, si as i32);
         push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
         f.buf.extend_from_slice(&hx);
