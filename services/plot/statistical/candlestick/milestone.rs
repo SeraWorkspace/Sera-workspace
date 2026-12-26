@@ -1,4 +1,4 @@
-use super::common::{cx_at, draw_candles, finalize, open_with_axes, prepare, val_to_y};
+use super::common::{cx_at, draw_candles, draw_volume_pane, finalize, open_with_axes, prepare, reserve_volume, val_to_y};
 use super::config::CandlestickConfig;
 use crate::plot::statistical::common::{catmull_rom_path, draw_point_callout, format_axis_label, hex6, local_maxima_indices, moving_average, push_b};
 
@@ -7,10 +7,11 @@ use crate::plot::statistical::common::{catmull_rom_path, draw_point_callout, for
 )]
 
 pub fn render(cfg: &CandlestickConfig) -> String {
-    let p = match prepare(cfg) {
+    let mut p = match prepare(cfg) {
         Some(v) => v,
         None => return String::new(),
     };
+    let volume_h = reserve_volume(&mut p, cfg);
     let l = &p.layout;
     let mut b = Vec::<u8>::with_capacity(p.n * 260 + 4096);
     open_with_axes(&mut b, cfg, &p);
@@ -41,6 +42,7 @@ pub fn render(cfg: &CandlestickConfig) -> String {
         draw_point_callout(&mut b, x, y, &format_axis_label(p.close[idx]), short_color, true);
     }
 
+    draw_volume_pane(&mut b, cfg, &p, volume_h);
     finalize(b, cfg)
 }
 
