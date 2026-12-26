@@ -1,15 +1,15 @@
-name: Perf compare
+name: Perf identity
 
 on:
   push:
     branches:
-      - scratch/perf-compare
+      - scratch/perf-identity
 
 permissions:
   contents: read
 
 concurrency:
-  group: perf-compare
+  group: perf-identity
   cancel-in-progress: true
 
 jobs:
@@ -50,17 +50,35 @@ jobs:
             unzip -q "dist-$side"/*.whl -d "pkg-$side"
           done
 
-      - name: Unit tests, same bytes, time
+      - name: Unit tests, same bytes
         run: |
-          failed=0
+          git -C base log -1 --oneline
+          PYTHONPATH=pkg-base venv/bin/python scripts/compare/renders.py base.json 2>/dev/null
+          PYTHONPATH=pkg-base venv/bin/python scripts/compare/renders.py base-again.json 2>/dev/null
+          venv/bin/python scripts/compare/diff.py base.json base-again.json
 
           jq -c '.[]' scripts/compare/refs.json | while read -r ref; do
-            head=$(jq -r .head <<< "$ref"); name=${head##*/}
-            tests=$(jq -r .tests <<< "$ref"); group=$(jq -r .group <<< "$ref")
+            head=$(jq -r .head <<< "$ref"); name=${head##*/}; tests=$(jq -r .tests <<< "$ref")
 
             echo "::group::$head"
-            [ -z "$tests" ] || (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) || echo "TESTS FAILED $head"
-            venv/bin/python scripts/compare/identity.py pkg-base "pkg-head-$name" || echo "BYTES DIFFER $head"
-            PYTHONPATH=pkg-base venv/bin/python scripts/compare/timing.py pkg-base "pkg-head-$name" "$group" | tee -a "$GITHUB_STEP_SUMMARY"
+            git -C "head-$name" log -1 --oneline
+            (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) > tests.log 2>&1 || echo "TESTS FAILED $head"
+            tail -30 tests.log
+            PYTHONPATH="pkg-head-$name" venv/bin/python scripts/compare/renders.py "$name.json" 2>/dev/null
+            venv/bin/python scripts/compare/diff.py base.json "$name.json" 40
             echo "::endgroup::"
           done
+
+      - name: Pages of the 3D charts
+        run: |
+          PYTHONPATH=pkg-base venv/bin/python scripts/compare/pages.py pages/base 3d demo,10000 2>/dev/null
+          PYTHONPATH=pkg-head-scene-3d venv/bin/python scripts/compare/pages.py pages/scene 3d demo,10000 2>/dev/null
+          tar -I 'xz -6 -T0' -cf pages.tar.xz pages
+          ls -l pages.tar.xz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-3d
+          path: pages.tar.xz
+          compression-level: 0
+          retention-days: 3
