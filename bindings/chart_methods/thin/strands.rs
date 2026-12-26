@@ -16,12 +16,12 @@ pub trait Strand {
 pub type Read = for<'a> fn(&'a [Node<'a>]) -> Option<(Box<dyn Strand + 'a>, usize)>;
 
 pub const READERS: [Read; 6] = [
-    Steps::read,
-    Curve::read,
-    Smooth::read,
-    Quads::read,
-    Area::read,
-    Segments::read,
+    |nodes| Steps::read(nodes),
+    |nodes| Curve::read(nodes),
+    |nodes| Smooth::read(nodes),
+    |nodes| Quads::read(nodes),
+    |nodes| Area::read(nodes),
+    |nodes| Segments::read(nodes),
 ];
 
 fn pick<T: Copy>(items: &[T], kept: &[usize]) -> Vec<T> {
@@ -263,7 +263,8 @@ impl<'a> Quads<'a> {
         let mut bottom = Vec::new();
 
         for node in nodes {
-            let Some([a, b, c, d]) = closed_outline(node).and_then(|p| p.try_into().ok()) else {
+            let corners = closed_outline(node).and_then(|p| <[Point; 4]>::try_from(p).ok());
+            let Some([a, b, c, d]) = corners else {
                 break;
             };
 
