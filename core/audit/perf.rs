@@ -39,6 +39,15 @@ claim!("perf.bytes_per_point", "x", Gauge::AtMost(1.02, 1.10),
 inventory::submit! {
     Suite {
         id: PERF,
+        claims: &[
+            "perf.recorded",
+            "perf.ms",
+            "perf.size",
+            "perf.allocs",
+            "perf.alloc_bytes",
+            "perf.peak",
+            "perf.bytes_per_point",
+        ],
         covers: "time, size, allocations, peak and bytes per point against the previous record",
         run: Run::Outcomes(compare),
     }
