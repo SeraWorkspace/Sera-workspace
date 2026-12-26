@@ -1,4 +1,4 @@
-use super::common::{finalize, label_left, max_for, open_svg, prepare};
+use super::common::{comparison_mark, finalize, label_left, max_for, open_svg, prepare};
 use super::config::BulletConfig;
 use crate::plot::statistical::common::{escape_xml, hex6, push_b, push_f2, push_i};
 
@@ -64,6 +64,7 @@ pub fn render(cfg: &BulletConfig) -> String {
             push_f2(&mut b, frac * 100.0);
             push_b(&mut b, b"%</text>");
         }
+        comparison_mark(&mut b, &p, i, by, bar_h);
         if p.targets[i] > 0.0 {
             let tx = p.pad_l + ((p.targets[i] / max_v).min(1.0) * p.plot_w as f64) as i32;
             push_b(&mut b, b"<line x1=\"");
