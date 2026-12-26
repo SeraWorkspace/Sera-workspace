@@ -1,0 +1,44 @@
+@keyframes sp-i {
+  from { opacity: 0; transform: translateY(8px) scale(.94); }
+}
+@keyframes sp-bar {
+  from { opacity: 0; transform: scaleY(0); }
+}
+@keyframes sp-pop {
+  0% { opacity: 0; transform: scale(0); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes sp-arc {
+  from { opacity: 0; transform: scale(.82) rotate(-6deg); }
+}
+@keyframes sp-fn {
+  from { opacity: 0; transform: scaleX(.7) translateY(8px); }
+}
+
+svg rect[data-idx] {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+svg circle[data-idx],
+svg path[data-idx],
+svg polygon[data-idx] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+svg:where(:not(.sp-many)) rect[data-idx] {
+  animation: sp-bar .5s cubic-bezier(.22, .61, .36, 1) both;
+}
+svg:where(:not(.sp-many)) circle[data-idx] {
+  animation: sp-pop .42s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+svg:where(:not(.sp-many)) path[data-idx] {
+  animation: sp-arc .48s cubic-bezier(.22, .61, .36, 1) both;
+}
+svg:where(:not(.sp-many)) polygon[data-idx] {
+  animation: sp-fn .48s cubic-bezier(.22, .61, .36, 1) both;
+}
+svg:where(:not(.sp-many)) line[data-idx] {
+  animation: sp-i .45s cubic-bezier(.22, .61, .36, 1) both;
+}
