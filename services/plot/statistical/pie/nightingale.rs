@@ -60,6 +60,9 @@ pub fn render(cfg: &PieConfig) -> String {
         let a1 = a0 + slice;
         let r = r_max * (values[i] / vmax).clamp(0.0, 1.0);
         let color = palette_color(cfg.palette, i);
+        let away = cfg.pull.get(i).copied().unwrap_or(0.0).clamp(0.0, 0.6) * r_max;
+        let cx = cx + away * (a0 + slice / 2.0).cos();
+        let cy = cy + away * (a0 + slice / 2.0).sin();
         let hx = hex6(color);
         let x0 = cx + r * a0.cos();
         let y0 = cy + r * a0.sin();
