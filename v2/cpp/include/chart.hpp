@@ -1,5 +1,6 @@
 #pragma once
 #include "seraplot.g.h"
+#include "chart_methods.g.hpp"
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -7,7 +8,7 @@
 
 namespace seraplot {
 
-class Chart {
+class Chart : public ChartMethods<Chart> {
 public:
     explicit Chart(std::string html) : html_(std::move(html)), handle_(nullptr) {}
 
