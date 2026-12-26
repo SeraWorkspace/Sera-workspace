@@ -1,7 +1,8 @@
 use super::config::AreaConfig;
 use crate::html::hover::slots_to_json;
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, sort_indices, sorted, truncate, Frame,
+    escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, push_lone_point, sort_indices,
+    sorted, truncate, Frame,
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -128,7 +129,7 @@ pub fn render_with_style(
         let mut running = vec![0.0_f64; n_pts];
         for (_, svals) in series.iter() {
             for i in 0..n_pts {
-                let raw = svals.get(i).copied().unwrap_or(0.0);
+                let raw = svals.get(i).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
                 let v = if stack == StackMode::Signed { raw } else { raw.max(0.0) };
                 running[i] += v;
                 totals[i] += v;
@@ -260,61 +261,76 @@ pub fn render_with_style(
             })
             .collect();
 
-        push_b(&mut f.buf, b"<path data-series=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" d=\"M");
-        push_f2(&mut f.buf, top_pts[0].0);
-        f.buf.push(b',');
-        push_f2(&mut f.buf, top_pts[0].1);
-        append_curve(&mut f.buf, &top_pts, curve);
+        let runs = if stack == StackMode::None {
+            finite_runs(&series[si].1, n_pts)
+        } else {
+            vec![0..n_pts]
+        };
 
-        if stack != StackMode::None && si > 0 {
-            let bottom_pts: Vec<(f64, f64)> = (0..n_pts)
-                .rev()
-                .map(|i| {
-                    let x = f.pl as f64 + i as f64 * step_x;
-                    let frac = ((base_val_at(si, i) - vmin) / vrange).clamp(0.0, 1.0);
-                    let y = f.pt as f64 + (1.0 - frac) * f.ph as f64;
-                    (x, y)
-                })
-                .collect();
-            push_b(&mut f.buf, b" L");
-            push_f2(&mut f.buf, bottom_pts[0].0);
-            f.buf.push(b',');
-            push_f2(&mut f.buf, bottom_pts[0].1);
-            append_curve(&mut f.buf, &bottom_pts, curve);
-        } else {
-            push_b(&mut f.buf, b" L");
-            push_f2(&mut f.buf, top_pts[n_pts - 1].0);
-            f.buf.push(b',');
-            push_f2(&mut f.buf, base_y);
-            push_b(&mut f.buf, b" L");
-            push_f2(&mut f.buf, top_pts[0].0);
-            f.buf.push(b',');
-            push_f2(&mut f.buf, base_y);
-        }
-        push_b(&mut f.buf, b" Z\" fill=\"");
-        if gradient {
-            push_b(&mut f.buf, b"url(#spAreaG");
+        for run in runs {
+            let run = &top_pts[run];
+
+            if let [(x, y)] = run {
+                push_lone_point(&mut f.buf, si, *x as i32, *y as i32, &hx);
+                continue;
+            }
+
+            push_b(&mut f.buf, b"<path data-series=\"");
             push_i(&mut f.buf, si as i32);
-            push_b(&mut f.buf, b")");
-        } else {
-            push_b(&mut f.buf, b"#");
-            f.buf.extend_from_slice(&hx);
+            push_b(&mut f.buf, b"\" d=\"M");
+            push_f2(&mut f.buf, run[0].0);
+            f.buf.push(b',');
+            push_f2(&mut f.buf, run[0].1);
+            append_curve(&mut f.buf, run, curve);
+
+            if stack != StackMode::None && si > 0 {
+                let bottom_pts: Vec<(f64, f64)> = (0..n_pts)
+                    .rev()
+                    .map(|i| {
+                        let x = f.pl as f64 + i as f64 * step_x;
+                        let frac = ((base_val_at(si, i) - vmin) / vrange).clamp(0.0, 1.0);
+                        let y = f.pt as f64 + (1.0 - frac) * f.ph as f64;
+                        (x, y)
+                    })
+                    .collect();
+                push_b(&mut f.buf, b" L");
+                push_f2(&mut f.buf, bottom_pts[0].0);
+                f.buf.push(b',');
+                push_f2(&mut f.buf, bottom_pts[0].1);
+                append_curve(&mut f.buf, &bottom_pts, curve);
+            } else {
+                push_b(&mut f.buf, b" L");
+                push_f2(&mut f.buf, run[run.len() - 1].0);
+                f.buf.push(b',');
+                push_f2(&mut f.buf, base_y);
+                push_b(&mut f.buf, b" L");
+                push_f2(&mut f.buf, run[0].0);
+                f.buf.push(b',');
+                push_f2(&mut f.buf, base_y);
+            }
+            push_b(&mut f.buf, b" Z\" fill=\"");
+            if gradient {
+                push_b(&mut f.buf, b"url(#spAreaG");
+                push_i(&mut f.buf, si as i32);
+                push_b(&mut f.buf, b")");
+            } else {
+                push_b(&mut f.buf, b"#");
+                f.buf.extend_from_slice(&hx);
+            }
+            push_b(&mut f.buf, b"\" fill-opacity=\"");
+            push_f2(
+                &mut f.buf,
+                fill_opacity_override.unwrap_or(if gradient { 1.0 } else { 0.35 }),
+            );
+            push_b(&mut f.buf, b"\" stroke=\"#");
+            match stroke_override {
+                Some(sc) => f.buf.extend_from_slice(&hex6(sc)),
+                None => f.buf.extend_from_slice(&hx),
+            }
+            push_b(&mut f.buf, b"\" stroke-width=\"");
+            push_f2(&mut f.buf, if stroke_override.is_some() { 2.0 } else { 1.5 });
+            push_b(&mut f.buf, b"\"/>");
         }
-        push_b(&mut f.buf, b"\" fill-opacity=\"");
-        push_f2(
-            &mut f.buf,
-            fill_opacity_override.unwrap_or(if gradient { 1.0 } else { 0.35 }),
-        );
-        push_b(&mut f.buf, b"\" stroke=\"#");
-        match stroke_override {
-            Some(sc) => f.buf.extend_from_slice(&hex6(sc)),
-            None => f.buf.extend_from_slice(&hx),
-        }
-        push_b(&mut f.buf, b"\" stroke-width=\"");
-        push_f2(&mut f.buf, if stroke_override.is_some() { 2.0 } else { 1.5 });
-        push_b(&mut f.buf, b"\"/>");
     }
 
     let hover_step = ((n_pts as f64 / 30.0).ceil() as usize).max(1);
@@ -325,6 +341,10 @@ pub fn render_with_style(
         let mut sname_esc = Vec::with_capacity(sname.len() + 8);
         escape_xml(&mut sname_esc, sname);
         for i in (0..n_pts).step_by(hover_step) {
+            if stack == StackMode::None && !value_at(si, i).is_finite() {
+                continue;
+            }
+
             let frac = ((value_at(si, i) - vmin) / vrange).clamp(0.0, 1.0);
             let x = f.pl as f64 + i as f64 * step_x;
             let y = f.pt as f64 + (1.0 - frac) * f.ph as f64;
