@@ -34,10 +34,33 @@ fn write_f64_array(buf: &mut String, key: &str, nums: &[f64]) {
         if f.is_finite() {
             buf.push_str(&f.to_string());
         } else {
-            buf.push('0');
+            buf.push_str("null");
         }
     }
     buf.push(']');
+}
+
+fn write_json_value(buf: &mut String, key: &str, value: &serde_json::Value) {
+    if !value.is_array() {
+        return;
+    }
+
+    buf.push(',');
+    write_json_str(buf, key);
+    buf.push(':');
+    buf.push_str(&value.to_string());
+}
+
+fn py_labels_to_json(labels: &Bound<'_, PyAny>) -> serde_json::Value {
+    let mut value = py_any_to_json(labels);
+
+    for item in value.as_array_mut().into_iter().flatten() {
+        if let Some(number) = item.as_f64() {
+            *item = serde_json::Value::String(format_num_label(number));
+        }
+    }
+
+    value
 }
 
 pub fn python_py_args_to_json(
@@ -56,6 +79,8 @@ pub fn python_py_args_to_json(
     if let Some(v) = values {
         if let Ok(nums) = v.extract::<Vec<f64>>() {
             write_f64_array(&mut buf, "values", &nums);
+        } else {
+            write_json_value(&mut buf, "values", &py_any_to_json(v));
         }
     }
 
@@ -84,6 +109,8 @@ pub fn python_py_args_to_json(
                 write_json_str(&mut buf, &format_num_label(*f));
             }
             buf.push(']');
+        } else {
+            write_json_value(&mut buf, "labels", &py_labels_to_json(l));
         }
     }
 
@@ -179,6 +206,10 @@ impl<'py, T: numpy::Element> NumSource<'py, T> {
     }
 }
 
+fn all_finite(columns: &[&[f64]]) -> bool {
+    columns.iter().all(|values| values.iter().all(|v| v.is_finite()))
+}
+
 fn numpy_already_imported(py: Python<'_>) -> bool {
     py.import("sys")
         .and_then(|sys| sys.getattr("modules"))
@@ -230,10 +261,13 @@ fn _sera_call_fast(
         else {
             break;
         };
-        if y.len() <= entry.threshold {
+        if y.len() <= entry.threshold || !all_finite(&[y.as_slice()]) {
             break;
         }
         let x = native_x_values(kwargs, labels, y.len());
+        if !all_finite(&[x.as_slice()]) {
+            break;
+        }
         let categories: Vec<String> = kwargs
             .and_then(|k| k.get_item("categories").ok().flatten())
             .and_then(|v| v.extract::<Vec<String>>().ok())
@@ -276,7 +310,7 @@ fn _sera_call_fast(
         else {
             break;
         };
-        if v.len() <= entry.threshold {
+        if v.len() <= entry.threshold || !all_finite(&[v.as_slice()]) {
             break;
         }
         let Some(lbls) = labels.and_then(|l| l.extract::<Vec<String>>().ok()) else {
@@ -339,7 +373,8 @@ fn _sera_call_fast(
         let Some(close) = kwarg_num_source::<f64>(kwargs, "close") else {
             break;
         };
-        if close.len() <= entry.threshold {
+        let prices = [open.as_slice(), high.as_slice(), low.as_slice(), close.as_slice()];
+        if close.len() <= entry.threshold || !all_finite(&prices) {
             break;
         }
         let lbls: Vec<String> = labels.and_then(|l| l.extract::<Vec<String>>().ok()).unwrap_or_default();
@@ -383,7 +418,7 @@ fn _sera_call_fast(
         else {
             break;
         };
-        if v.len() <= entry.threshold {
+        if v.len() <= entry.threshold || !all_finite(&[v.as_slice()]) {
             break;
         }
         let Some(lbls) = labels.and_then(|l| l.extract::<Vec<String>>().ok()) else {
