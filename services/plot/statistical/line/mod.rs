@@ -23,7 +23,9 @@ const CANVAS_FALLBACK_THRESHOLD: usize = 3_000;
 
 fn canvas_fallback(cfg: &LineConfig) -> Option<String> {
     use LineVariant::*;
-    if !cfg.series.is_empty() || cfg.values.len() <= CANVAS_FALLBACK_THRESHOLD {
+    let gapped = cfg.values.iter().any(|v| !v.is_finite());
+
+    if !cfg.series.is_empty() || gapped || cfg.values.len() <= CANVAS_FALLBACK_THRESHOLD {
         return None;
     }
     let mode = match cfg.variant {
