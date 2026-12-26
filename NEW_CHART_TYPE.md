@@ -80,6 +80,6 @@ up, not written from a template.
 
 [FIRST_VARIANT.md](FIRST_VARIANT.md) walks through it step by step. In short: one new file under the family's own
 `services/plot/statistical/<family>/` directory with its own `#[chart_demo(...)]`-annotated render
-function, a new entry in that family's `plot_family!`/registration call, and the same end-to-end
-verification in step 5 and the audit in step 6 — steps 2 (new dispatch arm) and 4 (new docs page)
-aren't needed since the family already has both.
+function, a new entry in that family's `plot_family!`/registration call, an arm in the `match` of
+its `mod.rs`, and the same end-to-end verification in step 5 and the audit in step 6. Steps 2 and 4
+aren't needed since the family already has its constructor and its docs page.
