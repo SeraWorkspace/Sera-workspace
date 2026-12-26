@@ -71,9 +71,15 @@ fn the_closest_name_survives_typos_and_ignores_strangers() {
 
 #[test]
 fn a_guarded_panic_becomes_a_value() {
-    let caught = guard(|| -> usize { panic!("boom {}", 7) }).err().expect("a panic");
+    let caught = guard(|| -> usize { panic!("boom {}", 7) })
+        .err()
+        .expect("a panic");
 
     assert_eq!(caught.reason, "boom 7");
-    assert!(caught.place.contains("core/fault/tests.rs"), "{}", caught.place);
+    assert!(
+        caught.place.contains("core/fault/tests.rs"),
+        "{}",
+        caught.place
+    );
     assert_eq!(guard(|| 3).ok(), Some(3));
 }
