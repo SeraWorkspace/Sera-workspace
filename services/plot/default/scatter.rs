@@ -156,7 +156,7 @@ fn scatter_reg_curve(
     let inv_rx = plot_w as f64 / (max_x - min_x).max(1e-12);
     let inv_ry = plot_h as f64 / range_y.max(1e-12);
     let bottom = (pad_t + plot_h + 100).max(0);
-    let curve = crate::plot::statistical::scatter::fit::fit(regression_type, x_values, y_values)?;
+    let curve = crate::plot::curve_fit::fit(regression_type, x_values, y_values)?;
 
     let points = curve
         .sample(min_x, max_x, CURVE_STEPS)
