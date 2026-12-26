@@ -44,7 +44,7 @@ public:
     Chart& call(const std::string& name, const std::string& argsJson = "{}") {
         if (!handle_) handle_ = sera_chart_from_html(html_.c_str());
         void* updated = sera_chart_call(handle_, name.c_str(), argsJson.c_str());
-        if (!updated) throw std::runtime_error("Methode chart inconnue : " + name);
+        if (!updated) throw Error::last();
         sera_chart_free(handle_);
         handle_ = updated;
         html_.clear();
