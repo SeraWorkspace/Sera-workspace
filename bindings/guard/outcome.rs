@@ -197,8 +197,8 @@ pub fn unknown_function(name: &str) -> Faults {
 
     let short = name.strip_prefix("build_").unwrap_or(name);
     let functions = fn_registry::iter_entries().map(|entry| entry.name);
-    let best = fault::closest(short, names.iter().copied())
-        .or_else(|| fault::closest(name, functions));
+    let best =
+        fault::closest(short, names.iter().copied()).or_else(|| fault::closest(name, functions));
 
     let fix = match best {
         Some(best) => format!("call {best:?}"),
