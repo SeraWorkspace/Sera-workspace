@@ -12,6 +12,7 @@ pub mod decimate;
 pub mod default;
 pub mod family_macro;
 pub mod html;
+pub mod label_space;
 pub mod layout;
 pub mod map;
 #[cfg(feature = "sera-pulse")]
@@ -28,6 +29,7 @@ pub mod scene3d;
 pub mod seaborn;
 pub mod skin;
 pub mod statistical;
+pub mod svg_nodes;
 pub mod utils;
 #[cfg(feature = "js")]
 pub mod wasm_export;
