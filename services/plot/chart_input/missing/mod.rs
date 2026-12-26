@@ -197,8 +197,26 @@ impl Missing<'_> {
         }
     }
 
+    fn drop_unknown_axes(&mut self, key: &str) {
+        let Some(width) = rows_mut(self.0, key).map(|row| row.len()).max() else {
+            return;
+        };
+
+        let unknown: Vec<usize> = (0..width)
+            .filter(|&at| rows_mut(self.0, key).all(|row| row.get(at).is_none_or(Value::is_null)))
+            .collect();
+
+        for row in rows_mut(self.0, key) {
+            retain_at(row, &unknown);
+        }
+
+        ColumnSet(&["axes"]).drop_records(self.0, width, &unknown);
+    }
+
     fn skip_rows(&mut self) {
         for key in NESTED {
+            self.drop_unknown_axes(key);
+
             let Some(len) = length(self.0, key) else {
                 continue;
             };
