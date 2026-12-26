@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
+use super::embedded::{self, Code, Script};
 use super::markup::{visit, Node};
 use super::signature::{attr, Renderer};
 
@@ -29,8 +30,10 @@ pub struct Scene {
     pub geometry: String,
     pub numbers: usize,
     pub data: String,
-    pub css: String,
-    pub code: String,
+    pub settings: String,
+    pub blocks: usize,
+    #[serde(skip)]
+    pub code: Code,
 }
 
 #[derive(Clone, Copy)]
@@ -51,6 +54,13 @@ impl Digest {
         let mut digest = Digest::new();
 
         blocks.iter().for_each(|block| digest.feed(block));
+        digest.hex()
+    }
+
+    fn text(text: &str) -> String {
+        let mut digest = Digest::new();
+
+        digest.feed(text);
         digest.hex()
     }
 
@@ -110,12 +120,6 @@ fn numbers(text: &str) -> Vec<f64> {
         .collect()
 }
 
-fn arrays() -> &'static regex::Regex {
-    static ARRAYS: OnceLock<regex::Regex> = OnceLock::new();
-
-    pattern(&ARRAYS, r"\[\s*-?[\d.][\d.eE+\-\s,]*\]")
-}
-
 fn literal_colors() -> &'static regex::Regex {
     static COLORS: OnceLock<regex::Regex> = OnceLock::new();
 
@@ -128,8 +132,8 @@ struct Painter {
     texts: Digest,
     geometry: Digest,
     data: BTreeSet<String>,
-    css: BTreeSet<String>,
-    code: BTreeSet<String>,
+    settings: BTreeSet<String>,
+    blocks: BTreeSet<String>,
 }
 
 impl Painter {
@@ -143,8 +147,8 @@ impl Painter {
             texts: Digest::new(),
             geometry: Digest::new(),
             data: BTreeSet::new(),
-            css: BTreeSet::new(),
-            code: BTreeSet::new(),
+            settings: BTreeSet::new(),
+            blocks: BTreeSet::new(),
         }
     }
 
@@ -212,7 +216,7 @@ impl Painter {
             }
 
             if *key == "style" {
-                self.css.insert(without_ids(value));
+                self.settings.insert(without_ids(value));
             }
 
             if *key == "srcdoc" {
@@ -222,20 +226,30 @@ impl Painter {
     }
 
     fn script(&mut self, body: &str) {
-        let mut data = String::new();
+        let Script { code, settings, data, numbers } = Script::new(body);
 
-        for array in arrays().find_iter(body) {
-            self.scene.numbers += array.as_str().matches(',').count() + 1;
-            data.push_str(array.as_str());
-        }
-
-        self.data.insert(data);
+        self.scene.numbers += numbers;
+        self.data.insert(without_ids(&data));
+        self.settings.insert(without_ids(&settings));
+        self.embed("script", &code);
 
         for color in literal_colors().find_iter(body) {
             self.color(color.as_str());
         }
+    }
 
-        self.code.insert(without_ids(&arrays().replace_all(body, "[]")));
+    fn embed(&mut self, kind: &str, body: &str) {
+        let body = without_ids(body);
+
+        for (name, text) in embedded::parts(kind, &body) {
+            self.scene
+                .code
+                .entry(name)
+                .or_default()
+                .insert(Digest::text(&text));
+        }
+
+        self.blocks.insert(body);
     }
 
     fn walk(&mut self, html: &str) {
@@ -243,9 +257,7 @@ impl Painter {
             Node::Open(name, attrs) => self.open(name, &attrs),
             Node::Text(text) => self.text(text),
             Node::Script(body) => self.script(body),
-            Node::Style(body) => {
-                self.css.insert(without_ids(body));
-            }
+            Node::Style(body) => self.embed("style", body),
         });
     }
 
@@ -268,21 +280,15 @@ impl Painter {
         self.scene.bounds = self.bounds.rounded();
         self.scene.geometry = self.geometry.hex();
         self.scene.data = Digest::of(&self.data);
-        self.scene.css = Digest::of(&self.css);
-        self.scene.code = Digest::of(&self.code);
+        self.scene.settings = Digest::of(&self.settings);
+        self.scene.blocks = self.blocks.len();
         self.scene
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Change {
-    Drawn(String),
-    Code(String),
-}
-
-fn counted(label: &str, old: usize, new: usize, out: &mut Vec<Change>) {
+fn counted(label: &str, old: usize, new: usize, out: &mut Vec<String>) {
     if old != new {
-        out.push(Change::Drawn(format!("{label} {old} -> {new}")));
+        out.push(format!("{label} {old} -> {new}"));
     }
 }
 
@@ -290,7 +296,7 @@ fn tallies(
     label: &str,
     old: &BTreeMap<String, usize>,
     new: &BTreeMap<String, usize>,
-    out: &mut Vec<Change>,
+    out: &mut Vec<String>,
 ) {
     let keys: BTreeSet<&String> = old.keys().chain(new.keys()).collect();
 
@@ -302,7 +308,7 @@ fn tallies(
         .collect();
 
     if !moved.is_empty() {
-        out.push(Change::Drawn(format!("{label}: {}", shortened(&moved))));
+        out.push(format!("{label}: {}", shortened(&moved)));
     }
 }
 
@@ -330,7 +336,7 @@ fn only_in(a: &[String], b: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn reworded(old: &Scene, new: &Scene, out: &mut Vec<Change>) {
+fn reworded(old: &Scene, new: &Scene, out: &mut Vec<String>) {
     if old.text_hash == new.text_hash {
         return;
     }
@@ -349,10 +355,10 @@ fn reworded(old: &Scene, new: &Scene, out: &mut Vec<Change>) {
         false => parts.join("; "),
     };
 
-    out.push(Change::Drawn(format!(
+    out.push(format!(
         "text ({} -> {}): {detail}",
         old.text_count, new.text_count
-    )));
+    ));
 }
 
 impl Scene {
@@ -363,11 +369,11 @@ impl Scene {
         painter.finish()
     }
 
-    pub fn changes(&self, new: &Scene) -> Vec<Change> {
+    pub fn changes(&self, new: &Scene) -> Vec<String> {
         let mut out = Vec::new();
 
         if self.renderer != new.renderer {
-            out.push(Change::Drawn(format!("renderer {} -> {}", self.renderer, new.renderer)));
+            out.push(format!("renderer {} -> {}", self.renderer, new.renderer));
         }
 
         counted("marks", self.marks, new.marks, &mut out);
@@ -380,28 +386,43 @@ impl Scene {
             tallies("colours", &self.colors, &new.colors, &mut out);
 
             if out.len() == before {
-                out.push(Change::Drawn("colours outside the most used ones".to_string()));
+                out.push("colours outside the most used ones".to_string());
             }
         }
 
         if self.bounds != new.bounds {
-            out.push(Change::Drawn(format!("bounds {:?} -> {:?}", self.bounds, new.bounds)));
+            out.push(format!("bounds {:?} -> {:?}", self.bounds, new.bounds));
         } else if self.geometry != new.geometry {
-            out.push(Change::Drawn("shapes moved inside the same bounds".to_string()));
+            out.push("shapes moved inside the same bounds".to_string());
         }
 
         counted("embedded numbers", self.numbers, new.numbers, &mut out);
 
         if self.numbers == new.numbers && self.data != new.data {
-            out.push(Change::Drawn("embedded data values changed".to_string()));
+            out.push("embedded data values changed".to_string());
         }
 
-        if self.css != new.css {
-            out.push(Change::Code("stylesheet changed".to_string()));
+        if self.settings != new.settings {
+            out.push("chart settings changed".to_string());
         }
 
-        if self.code != new.code {
-            out.push(Change::Code("script changed".to_string()));
+        counted("scripts and styles", self.blocks, new.blocks, &mut out);
+        out
+    }
+
+    pub fn differences(&self, new: &Scene) -> Vec<String> {
+        let mut out = self.changes(new);
+
+        let names: BTreeSet<&String> = self.code.keys().chain(new.code.keys()).collect();
+
+        let moved: Vec<String> = names
+            .into_iter()
+            .filter(|name| self.code.get(*name) != new.code.get(*name))
+            .cloned()
+            .collect();
+
+        if !moved.is_empty() {
+            out.push(format!("code: {}", shortened(&moved)));
         }
 
         out
@@ -418,12 +439,12 @@ mod tests {
         "<text>Paris</text></svg><script>var d=[1,2,3];draw(d)</script>",
     );
 
-    fn diff(new: &str) -> Vec<Change> {
+    fn diff(new: &str) -> Vec<String> {
         Scene::of(CHART).changes(&Scene::of(new))
     }
 
-    fn drawn(text: &str) -> Vec<Change> {
-        vec![Change::Drawn(text.to_string())]
+    fn drawn(text: &str) -> Vec<String> {
+        vec![text.to_string()]
     }
 
     #[test]
@@ -447,7 +468,7 @@ mod tests {
         let other = CHART.replace("<svg", "<style>.b{color:red}</style><svg");
 
         assert!(diff(&twice).is_empty());
-        assert_eq!(diff(&other), vec![Change::Code("stylesheet changed".to_string())]);
+        assert_eq!(diff(&other), drawn("scripts and styles 2 -> 3"));
     }
 
     #[test]
@@ -457,7 +478,10 @@ mod tests {
         let old = Scene::of(&page("one()", "two()"));
 
         assert!(old.changes(&Scene::of(&page("two()", "one()"))).is_empty());
-        assert!(!old.changes(&Scene::of(&page("two()", "six()"))).is_empty());
+        assert_eq!(
+            old.differences(&Scene::of(&page("two()", "six()"))),
+            drawn("code: script `one`, script `six`")
+        );
     }
 
     #[test]
@@ -488,17 +512,22 @@ mod tests {
     fn a_missing_mark_changes_the_mark_and_element_counts() {
         let changes = diff(&CHART.replace("<rect data-idx=\"0\"", "<g data-x=\"0\""));
 
-        assert!(changes.contains(&Change::Drawn("marks 1 -> 0".to_string())));
-        assert!(changes.contains(&Change::Drawn("elements: g 0 -> 1, rect 1 -> 0".to_string())));
+        assert!(changes.contains(&"marks 1 -> 0".to_string()));
+        assert!(changes.contains(&"elements: g 0 -> 1, rect 1 -> 0".to_string()));
     }
 
     #[test]
-    fn embedded_data_is_a_drawn_change_and_library_code_is_not() {
+    fn embedded_data_is_a_change_and_the_shared_code_is_left_out() {
         assert_eq!(diff(&CHART.replace("[1,2,3]", "[1,2,4]")), drawn("embedded data values changed"));
-        assert_eq!(
-            diff(&CHART.replace("draw(d)", "paint(d)")),
-            vec![Change::Code("script changed".to_string())]
-        );
+        assert!(diff(&CHART.replace("draw(d)", "paint(d)")).is_empty());
+    }
+
+    #[test]
+    fn two_calls_with_different_code_name_the_code_that_moved() {
+        let old = Scene::of(CHART);
+        let new = Scene::of(&CHART.replace("draw(d)", "paint(d)"));
+
+        assert_eq!(old.differences(&new), drawn("code: script `var d DATA draw d`, script `var d DATA paint d`"));
     }
 
     #[test]
