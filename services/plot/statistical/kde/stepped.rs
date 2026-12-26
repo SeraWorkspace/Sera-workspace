@@ -1,6 +1,7 @@
 use super::common::{build_curve, build_xs, ordered_series, x_range};
 use super::config::KdeConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i, Frame};
 
 #[crate::chart_demo("values=[2.1,2.3,2.7,3.1,3.4,3.6,3.9,4.0,4.2,4.5,4.6,4.8,5.0,5.3,5.7,6.1,6.3,6.5,6.8,7.0,3.2,4.1,5.2,4.7,3.8,4.4,5.1,4.9,5.5,6.2]")]
@@ -42,6 +43,10 @@ pub fn render(cfg: &KdeConfig) -> String {
     f.open(cfg.title, false);
     f.y_grid(5, 0.0, y_max, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Up)
+        .based(f.pt + f.ph)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let base_y = (f.pt + f.ph) as f64;
     for (si, ys) in curves.iter().enumerate() {
