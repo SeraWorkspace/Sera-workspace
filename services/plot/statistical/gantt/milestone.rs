@@ -1,4 +1,7 @@
-use super::common::{bar_data_attrs, finalize, label_left, legend, open_frame, prepare, row_color, x_at};
+use super::common::{
+    bar_data_attrs, close_row, finalize, label_left, legend, open_frame, open_row, prepare,
+    row_color, x_at,
+};
 use super::config::GanttConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
@@ -19,12 +22,13 @@ pub fn render(cfg: &GanttConfig) -> String {
         let x1 = x_at(&f, &p, p.start[i]);
         let x2 = x_at(&f, &p, p.end[i]);
         let color = hex6(row_color(&p, cfg, i));
+        open_row(&mut f, &p, i);
         label_left(&mut f, &p, i, cy);
         if (p.end[i] - p.start[i]).abs() < 1e-9 {
             let s = bar_h * 0.62;
             let cxf = x1 as f64;
             let cyf = cy as f64;
-            push_b(&mut f.buf, b"<polygon");
+            push_b(&mut f.buf, b"<polygon data-rigid=\"1\"");
             bar_data_attrs(&mut f, &p, i);
             push_b(&mut f.buf, b" points=\"");
             push_f2(&mut f.buf, cxf);
@@ -60,6 +64,8 @@ pub fn render(cfg: &GanttConfig) -> String {
             f.buf.extend_from_slice(&color);
             push_b(&mut f.buf, b"\"/>");
         }
+
+        close_row(&mut f);
     }
     legend(&mut f, &p);
     finalize(f, cfg)
