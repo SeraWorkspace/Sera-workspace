@@ -197,6 +197,36 @@ build before you open the pull request. Its `zero-cost` job checks that a releas
 build without the feature contains no audit code. See
 [ARCHITECTURE.md § 9](ARCHITECTURE.md#9-the-chart-audit-audit-feature) for how the probes work.
 
+## Internal builds
+
+Every push to `main` that touches the library builds an unreleased SeraPlot for Python, npm, NuGet,
+Java and C++ (`Internal builds` workflow, also runnable by hand). Nothing is published. Versions
+name the commit, for example `2.9.0.dev20261225230251+g448ca60f`.
+
+Packages that pass their smoke test go to the `latest` branch of the private
+[seraplot-builds](https://github.com/SeraWorkspace/seraplot-builds) repository, next to a
+`manifest.json` with the commit, version, size, sha256 and test result of each one. The branch holds
+a single commit, replaced by each build:
+
+```bash
+git clone --depth 1 --branch latest git@github.com:SeraWorkspace/seraplot-builds.git
+```
+
+In a workflow, this installs the newest wheel, checks its sha256, and falls back to PyPI with a
+warning. Wheels cover Python 3.11 on Linux x64, Windows x64 and macOS arm64, and 3.12 on Linux x64:
+
+```yaml
+- uses: actions/setup-python@v5
+  with:
+    python-version: "3.11"
+
+- uses: SeraWorkspace/Sera-workspace/.github/actions/install-internal@main
+  with:
+    read-key: ${{ secrets.SERAPLOT_BUILDS_READ_KEY }}
+```
+
+A red `Internal delivery` run means the packages were built but not pushed.
+
 ## Reporting bugs / proposing features
 
 Use [GitHub Issues](https://github.com/SeraWorkspace/Sera-workspace/issues). Existing labels: `bug`,

@@ -25,7 +25,8 @@ method/function registries.
 │   └── plot/             the chart engine itself (see §4)
 ├── bindings/             every language-binding entry point and the registry/macro system (see §5)
 ├── seraplot-macros/      proc-macro crate (#[sera_impl], #[sera_doc], #[sera_sig], ...)
-├── python/ docs/ wiki/ viewer/ webapp/   bindings & docs generation
+├── python/ docs/ webapp/   bindings & docs generation
+├── viewer/               native window (feature `gui`) and `viewer/wiki/`, the in-app docs built from the registries
 └── tools/                dev scripts, CI helpers
 ```
 

@@ -367,16 +367,12 @@ impl ChartAppBuilder {
     }
 }
 
+const ICON_PATHS: [&str; 2] = ["asset/logo.png", "../asset/logo.png"];
+
 fn launch_chart_app(app: ChartApp) -> bool {
     let mut viewport = egui::ViewportBuilder::default().with_inner_size([1200.0, 600.0]);
 
-    let icon_paths = vec![
-        "src/asset/logo.png",
-        "../src/asset/logo.png",
-        "../../v2/src/asset/logo.png",
-    ];
-
-    for path in icon_paths {
+    for path in ICON_PATHS {
         if let Ok(img) = image::open(path) {
             let rgba = img.to_rgba8();
             let (w, h) = rgba.dimensions();

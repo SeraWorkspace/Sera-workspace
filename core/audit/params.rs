@@ -72,6 +72,16 @@ fn documented_default(doc: &str) -> Option<Value> {
     }
 }
 
+fn documented_choices(doc: &str) -> Vec<Value> {
+    static CHOICE: OnceLock<regex::Regex> = OnceLock::new();
+
+    CHOICE
+        .get_or_init(|| regex::Regex::new(r"'([A-Za-z0-9_-]+)'").expect("choice pattern"))
+        .captures_iter(doc)
+        .map(|found| json!(&found[1]))
+        .collect()
+}
+
 fn other_text(text: &str) -> Value {
     match text {
         "top" => json!("left"),
@@ -154,7 +164,14 @@ fn has_effect(charts: &[String], method: &Method, param: &ParamDoc) -> Result<()
     let mut trials = vec![with(&args, param.name, None)];
 
     if let Some(value) = args.get(param.name) {
-        trials.extend(altered(value).into_iter().map(|v| with(&args, param.name, Some(v))));
+        let choices = match value.is_string() {
+            true => documented_choices(param.en),
+            false => Vec::new(),
+        };
+
+        let others = altered(value).into_iter().chain(choices);
+
+        trials.extend(others.map(|v| with(&args, param.name, Some(v))));
     }
 
     for html in charts {
@@ -332,6 +349,13 @@ mod tests {
         assert_eq!(documented_default("Digits. Default: 0."), Some(json!(0)));
         assert_eq!(documented_default("Label. Default: None."), Some(Value::Null));
         assert_eq!(documented_default("Defaults to the value itself."), None);
+    }
+
+    #[test]
+    fn documented_choices_are_the_quoted_words() {
+        let doc = "Kind: 'image', 'video' or 'text'.";
+
+        assert_eq!(documented_choices(doc), [json!("image"), json!("video"), json!("text")]);
     }
 
     #[test]
