@@ -1,5 +1,6 @@
 use super::super::bar::Bar3DBlock;
 use crate::plot::statistical::boxplot::common::compute_box;
+use crate::plot::statistical::category_index::CategoryIndex;
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 pub fn linear_columns(values: &[f64], hw: f64, hd: f64) -> Vec<Bar3DBlock> {
@@ -153,22 +154,14 @@ pub fn radial_diverging_columns(values: &[f64], radius: f64, hw: f64, hd: f64) -
         .collect()
 }
 
-fn arc_groups<'a>(n: usize, group_of: impl Fn(usize) -> &'a str) -> (Vec<&'a str>, Vec<Vec<usize>>) {
-    let mut groups: Vec<&str> = Vec::new();
-    for i in 0..n {
-        let g = group_of(i);
-        if !groups.contains(&g) {
-            groups.push(g);
-        }
-    }
-    let mut idxs: Vec<Vec<usize>> = vec![Vec::new(); groups.len()];
-    for i in 0..n {
-        let g = group_of(i);
-        if let Some(gi) = groups.iter().position(|x| *x == g) {
-            idxs[gi].push(i);
-        }
-    }
-    (groups, idxs)
+fn arc_groups<'a>(
+    n: usize,
+    group_of: impl Fn(usize) -> &'a str,
+) -> (Vec<String>, Vec<Vec<usize>>) {
+    let (index, slots) = CategoryIndex::assign((0..n).map(group_of));
+    let members = index.members(&slots);
+
+    (index.into_names(), members)
 }
 
 pub fn radial_grouped_columns(values: &[f64], groups_of: &[String], radius: f64, hw: f64, hd: f64) -> Vec<Bar3DBlock> {
@@ -180,7 +173,7 @@ pub fn radial_grouped_columns(values: &[f64], groups_of: &[String], radius: f64,
     let (groups, group_idxs) = if use_groups {
         arc_groups(n, |i| groups_of[i].as_str())
     } else {
-        (vec![""], vec![(0..n).collect()])
+        (vec![String::new()], vec![(0..n).collect()])
     };
     let n_groups = groups.len().max(1);
     let gap = if n_groups > 1 { TAU * 0.03 } else { 0.0 };
