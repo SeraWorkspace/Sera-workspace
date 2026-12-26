@@ -32,6 +32,7 @@ pub enum Curve {
     Linear,
     Step,
     Spline,
+    Smooth,
 }
 
 impl Curve {
@@ -40,6 +41,7 @@ impl Curve {
             Curve::Linear => "linear",
             Curve::Step => "step",
             Curve::Spline => "spline",
+            Curve::Smooth => "smooth",
         }
     }
 }
@@ -48,6 +50,7 @@ pub struct Flow {
     pile: Pile,
     curve: Curve,
     floor: f64,
+    whole: f64,
     snap: bool,
 }
 
@@ -57,6 +60,7 @@ impl Flow {
             pile,
             curve: Curve::default(),
             floor: 0.0,
+            whole: 100.0,
             snap: false,
         }
     }
@@ -69,6 +73,10 @@ impl Flow {
         Self { floor, ..self }
     }
 
+    pub fn whole(self, whole: f64) -> Self {
+        Self { whole, ..self }
+    }
+
     pub fn snapped(self) -> Self {
         Self { snap: true, ..self }
     }
@@ -77,10 +85,14 @@ impl Flow {
         buf.extend_from_slice(MARK);
 
         let snap = if self.snap { " data-snap=\"1\"" } else { "" };
+        let whole = match self.pile {
+            Pile::Percent => format!(" data-whole=\"{}\"", self.whole),
+            _ => String::new(),
+        };
 
         let _ = write!(
             buf,
-            "{pile}\" data-curve=\"{curve}\" data-floor=\"{floor}\"{snap}/>",
+            "{pile}\" data-curve=\"{curve}\" data-floor=\"{floor}\"{whole}{snap}/>",
             pile = self.pile.name(),
             curve = self.curve.name(),
             floor = self.floor,
