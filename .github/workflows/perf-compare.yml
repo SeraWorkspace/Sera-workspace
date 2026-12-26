@@ -1,0 +1,87 @@
+name: Perf compare
+
+on:
+  push:
+    branches:
+      - scratch/perf-compare
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-compare
+  cancel-in-progress: true
+
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.read.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: read
+        run: echo "list=$(jq -c . compare/refs.json)" >> "$GITHUB_OUTPUT"
+
+  compare:
+    needs: refs
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ${{ fromJson(needs.refs.outputs.list) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scripts
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref.head }}
+          path: head
+          fetch-depth: 0
+
+      - name: Check out the point the branch left main
+        run: git -C head worktree add ../base "$(git -C head merge-base origin/main HEAD)"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: perf-compare
+          workspaces: head -> ../target
+
+      - name: Build both packages
+        run: |
+          python -m venv venv
+          venv/bin/pip install -q maturin numpy
+
+          for side in base head; do
+            (cd "$side" && ../venv/bin/maturin build --release -i ../venv/bin/python -o "../dist-$side")
+            mkdir -p "pkg-$side"
+            unzip -q "dist-$side"/*.whl -d "pkg-$side"
+          done
+
+      - name: Unit tests of the branch
+        working-directory: head
+        run: >-
+          cargo test --release --lib --no-default-features --features audit,ffi,sysmon
+          -- ${{ matrix.ref.tests }}
+
+      - name: Same bytes
+        run: venv/bin/python scripts/compare/identity.py pkg-base pkg-head
+
+      - name: Time
+        if: always()
+        run: venv/bin/python scripts/compare/timing.py pkg-base pkg-head ${{ matrix.ref.group }} | tee timing.md
+
+      - if: always()
+        run: cat timing.md >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,5 @@
+[
+  {"head": "perf/palette-recolor", "group": "palette", "tests": "recolor single_pass"},
+  {"head": "perf/category-index", "group": "category", "tests": "category_index statistical default::"},
+  {"head": "perf/spatial-index", "group": "geometry", "tests": "spatial hexbin cartogram circle_pack"}
+]
