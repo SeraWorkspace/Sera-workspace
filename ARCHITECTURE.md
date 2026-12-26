@@ -425,12 +425,22 @@ A suite that crashes, runs out of time or memory (`suite.completed`), or checks 
 | `chart_params` | every documented chart parameter exists, and every parameter shown in a demo changes the chart |
 | `bindings` | every native symbol the C++, C# and Java wrappers declare is exported, every language reaches the generic calls, every chart method is callable by name |
 | `binding_families` | every variant, alias and method gives the same chart through the C ABI as through the direct call |
+| `perf` | time, size, allocations, bytes allocated, peak heap and bytes per point of every measured case against `tests/audit/baseline/perf.json` |
 
 `core/audit/scene.rs` reduces a page to a scene: element and mark counts, text, colours, bounds,
 geometry, embedded data, stylesheet and script. Counter ids are removed. Two scenes are compared
 field by field, so a failure reads `colours: #22c55e 0 -> 3` and not "hash differs". A drawing
 change fails (`snapshot.scene`). A change of the shared script or stylesheet alone only warns
 (`snapshot.code`), because it touches every chart at once.
+
+#### Performance records
+
+`perf` compares each case with its record from the previous version, as a ratio. Size, allocations
+and peak heap are the same on every machine and every run, so they gate: a warning above 1.02x and a
+failure above 1.10x (1.05x and 1.15x for bytes allocated and peak). Time is only a warning above
+1.5x, after dividing by the pace of the whole run, so a slower machine does not look like slower
+charts. Bless the records with `SERA_AUDIT_BLESS=perf` when a version is released, or when a heavier
+chart is a deliberate choice.
 
 #### Declaring a chart method
 
