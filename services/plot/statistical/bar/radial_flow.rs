@@ -2,7 +2,6 @@ use super::block3d::Bar3DBlock;
 use super::config::BarConfig;
 use crate::plot::statistical::_3d::lineage::{paths, Point};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open_rescalable, svg_title, truncate};
-use std::collections::HashMap;
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 const RING_RADIUS: f64 = 3.4;
@@ -288,22 +287,18 @@ pub fn render(cfg: &BarConfig) -> String {
     let country_top = cy - r_city * 0.85;
     let country_bottom = cy + r_city * 0.85;
     let country_gap = if n_countries > 1 { (country_bottom - country_top) / (n_countries - 1) as f64 } else { 0.0 };
-    let country_pt: HashMap<String, (f64, f64)> = countries
-        .iter()
-        .enumerate()
-        .map(|(ci, c)| (c.clone(), (country_x, country_top + ci as f64 * country_gap)))
-        .collect();
+    let country_pt = |ci: usize| (country_x, country_top + ci as f64 * country_gap);
 
     push_b(&mut buf, b"<g style=\"isolation:isolate\">");
     for i in 0..n {
         let country = cfg.offset_groups.get(i).map(|s| s.as_str()).unwrap_or("");
-        let p0 = match country_pt.get(country) {
-            Some(p) => *p,
-            None => continue,
+        let Some(country_idx) = countries.iter().position(|c| c == country) else {
+            continue;
         };
+
+        let p0 = country_pt(country_idx);
         let a = angle(i);
         let p1 = (cx + (r_city - 10.0) * a.cos(), cy + (r_city - 10.0) * a.sin());
-        let country_idx = countries.iter().position(|c| c.as_str() == country).unwrap_or(0);
         let lane = if n_countries > 1 { country_idx as f64 / (n_countries - 1) as f64 } else { 0.0 };
         let inner_r = r_city * (0.15 + 0.15 * lane);
         let inner = (cx + inner_r * gap_mid.cos(), cy + inner_r * gap_mid.sin());
@@ -311,7 +306,9 @@ pub fn render(cfg: &BarConfig) -> String {
     }
     push_b(&mut buf, b"</g>");
 
-    for (country, pt) in &country_pt {
+    for (ci, country) in countries.iter().enumerate() {
+        let pt = country_pt(ci);
+
         push_b(&mut buf, b"<circle cx=\"");
         push_f2(&mut buf, pt.0);
         push_b(&mut buf, b"\" cy=\"");
@@ -527,6 +524,19 @@ mod tests {
         assert!(html.contains(">Canada<"));
         assert!(html.contains(">France<"));
         assert!(html.contains(">China<"));
+    }
+
+    #[test]
+    fn country_dots_follow_the_input_order() {
+        let (labels, values, cities, countries) = synth();
+        let html = render(&cfg(&labels, &values, &cities, &countries));
+
+        let positions: Vec<usize> = ["U.S.", "UK", "Canada", "France", "China"]
+            .iter()
+            .map(|country| html.find(&format!(">{country}<")).expect(country))
+            .collect();
+
+        assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{positions:?}");
     }
 
     #[test]
