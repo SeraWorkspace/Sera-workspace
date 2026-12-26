@@ -1,4 +1,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::plot::interaction::emphasis::EMPHASIS_JS;
+
 static CHART_ID: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -207,7 +210,6 @@ pub const HOVER_CSS: &str = concat!(
     "#sp-tip video{display:block;width:100%;border-top:1px solid rgba(255,255,255,.07)}",
     ".sp-html{padding:8px 14px;font-size:12px;border-top:1px solid rgba(255,255,255,.07)}",
     "[data-idx]{cursor:pointer;transition:opacity .25s,filter .2s,transform .25s}",
-    "[data-idx]:hover{filter:brightness(1.12) saturate(1.08)}",
     ".sp-cpanel{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);",
     "background:#0b0e18;color:#f1f5f9;",
     "border-radius:10px;padding:8px 16px;font-size:12px;",
@@ -795,7 +797,6 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
         "#sp-tip video{display:block;width:100%;border-top:1px solid rgba(255,255,255,.07)}",
         ".sp-html{padding:8px 14px;font-size:12px;border-top:1px solid rgba(255,255,255,.07)}",
         "[data-idx]{cursor:pointer;transition:opacity .25s,filter .2s,transform .25s}",
-        "[data-idx]:hover{filter:brightness(1.12) saturate(1.08)}",
         ".sp-cpanel{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);",
           "background:#0b0e18;color:#f1f5f9;",
           "border-radius:10px;padding:8px 16px;font-size:12px;",
@@ -824,7 +825,7 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(b"</title>");
     buf.extend_from_slice(CSS.as_bytes());
-    buf.extend_from_slice(b"<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}svg rect[data-idx]:hover{transform:scaleY(1.03);filter:brightness(1.12) saturate(1.1)}svg circle[data-idx]:hover{transform:scale(1.3);filter:brightness(1.15)}svg path[data-idx]:hover{filter:brightness(1.1) drop-shadow(0 2px 8px rgba(0,0,0,.2))}.sp-bg{fill:#ffffff}</style></head><body>");
+    buf.extend_from_slice(b"<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}.sp-bg{fill:#ffffff}</style></head><body>");
     buf.extend_from_slice(b"<div role=\"main\"><h1 class=\"sp-sr-only\">");
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(b"</h1><div id=\"");
@@ -833,6 +834,7 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     buf.extend_from_slice(svg.as_bytes());
     buf.extend_from_slice(b"<div class=\"sp-sel-ov\" style=\"display:none\"></div>");
     buf.extend_from_slice(b"<div class=\"sp-cpanel\"></div>");
+    buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
     push_pid(&mut buf, id);
     buf.extend_from_slice(JS_P2.as_bytes());
@@ -925,7 +927,6 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
         "#sp-tip video{display:block;width:100%;border-top:1px solid rgba(255,255,255,.07)}",
         ".sp-html{padding:8px 14px;font-size:12px;border-top:1px solid rgba(255,255,255,.07)}",
         "[data-idx]{cursor:pointer;transition:opacity .25s,filter .2s,transform .25s}",
-        "[data-idx]:hover{filter:brightness(1.12) saturate(1.08)}",
         ".sp-cpanel{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);",
           "background:#0b0e18;color:#f1f5f9;",
           "border-radius:10px;padding:8px 16px;font-size:12px;",
@@ -945,9 +946,6 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
         "svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}",
         "svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}",
         "svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}",
-        "svg rect[data-idx]:hover{transform:scaleY(1.03);filter:brightness(1.12) saturate(1.1)}",
-        "svg circle[data-idx]:hover{transform:scale(1.3);filter:brightness(1.15)}",
-        "svg path[data-idx]:hover{filter:brightness(1.1) drop-shadow(0 2px 8px rgba(0,0,0,.2))}",
         ".sp-bg{fill:#ffffff}",
         "@media (prefers-contrast: more){.sp-xt,.sp-yt,.sp-xl,.sp-yl{fill:#1f2937!important}",
           ".sp-ax-x,.sp-ax-y{stroke:#000000!important;stroke-width:1.5!important}",
@@ -972,6 +970,7 @@ pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     const SUFF1: &[u8] =
         b"<div class=\"sp-sel-ov\" style=\"display:none\"></div><div class=\"sp-cpanel\"></div>";
     buf.extend_from_slice(SUFF1);
+    buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
     push_pid(buf, id);
     buf.extend_from_slice(JS_P2.as_bytes());
