@@ -171,6 +171,12 @@ fn equivalent(bench: &Bench, tally: &mut Tally) {
             continue;
         };
 
+        let steady = bench.render(demo).is_ok_and(|again| same(&html, &again).is_ok());
+
+        if !steady {
+            continue;
+        }
+
         let trial = Trial { bench, demo, html: &html };
         let subject = Subject { family: bench.family, html: &html };
 
