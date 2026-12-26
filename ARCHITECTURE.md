@@ -421,14 +421,13 @@ A suite that crashes, runs out of time or memory (`suite.completed`), or checks 
 | `method_catalog` | the audit can call every dispatchable method, and each one applies to at least one variant |
 | `chains` | generated pairs of methods and registered chains, in both directions: every step keeps what it adds |
 | `equivalence` | a setting gives one chart as a builder parameter, as a method, in its short form and through its aliases |
+| `effects` | in a real browser: every method changes what is drawn, registered chains keep every visible effect, a setting draws the same picture as a parameter and as a method, and no method raises a script error |
 
 `core/audit/scene.rs` reduces a page to a scene: element and mark counts, text, colours, bounds,
 geometry, embedded data, stylesheet and script. Counter ids are removed. Two scenes are compared
 field by field, so a failure reads `colours: #22c55e 0 -> 3` and not "hash differs". A drawing
 change fails (`snapshot.scene`). A change of the shared script or stylesheet alone only warns
 (`snapshot.code`), because it touches every chart at once.
-
-| `effects` | in a real browser: every method changes what is drawn, registered chains keep every visible effect, a setting draws the same picture as a parameter and as a method, and no method raises a script error |
 
 #### What a browser sees
 
