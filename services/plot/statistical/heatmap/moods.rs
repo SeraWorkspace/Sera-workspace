@@ -174,6 +174,12 @@ pub fn render(cfg: &HeatmapConfig) -> String {
 
         for col in 0..n_cols {
             let v = data[row * n_cols + col];
+
+            if !v.is_finite() {
+                idx += 1;
+                continue;
+            }
+
             let t = (v / max_v).clamp(0.0, 1.0);
             let r = min_r + t.sqrt() * (max_r - min_r);
             let cx = pad_left as f64 + col as f64 * col_w + col_w / 2.0;
