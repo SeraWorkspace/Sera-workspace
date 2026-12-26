@@ -3,6 +3,9 @@ pub mod asset_pack;
 #[cfg(feature = "audit")]
 pub mod audit;
 pub mod dispatch;
+pub mod files;
+#[cfg(feature = "resvg")]
+pub(crate) mod fonts;
 pub mod hw_profile;
 pub mod math;
 

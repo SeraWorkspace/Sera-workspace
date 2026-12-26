@@ -2,7 +2,8 @@ use super::renderers::TouchedRow;
 use crate::plot::push_registry::{self, PushMeta};
 use image::RgbaImage;
 use resvg::{tiny_skia, usvg};
-use std::sync::{Arc, OnceLock};
+#[cfg(test)]
+use std::sync::Arc;
 
 enum AnimatedFields {
     Scalar(&'static str),
@@ -195,19 +196,8 @@ pub(crate) fn mask_svg_from_x_fraction(svg: &str, frac: f64) -> String {
     out
 }
 
-fn shared_fontdb() -> Arc<usvg::fontdb::Database> {
-    static FONTDB: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
-    FONTDB
-        .get_or_init(|| {
-            let mut db = usvg::fontdb::Database::new();
-            db.load_system_fonts();
-            Arc::new(db)
-        })
-        .clone()
-}
-
 pub(crate) fn rasterize(svg: &str, width: u32, height: u32) -> Result<RgbaImage, String> {
-    let opts = usvg::Options { fontdb: shared_fontdb(), ..usvg::Options::default() };
+    let opts = crate::core::fonts::png::options();
     let tree = usvg::Tree::from_str(svg, &opts).map_err(|e| format!("replayed SVG failed to parse: {e}"))?;
     let mut pixmap = tiny_skia::Pixmap::new(width, height).ok_or_else(|| "invalid target pixmap size".to_string())?;
     pixmap.fill(tiny_skia::Color::WHITE);
@@ -597,8 +587,8 @@ mod tests {
 
     #[test]
     fn shared_fontdb_is_loaded_once_and_reused_across_calls() {
-        let a = shared_fontdb();
-        let b = shared_fontdb();
+        let a = crate::core::fonts::png::database();
+        let b = crate::core::fonts::png::database();
         assert!(Arc::ptr_eq(&a, &b), "the font database must be cached and shared, not rescanned from disk on every frame");
     }
 

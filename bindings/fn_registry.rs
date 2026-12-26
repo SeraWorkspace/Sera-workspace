@@ -262,7 +262,7 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
     let html = invoke_entry(entry, json);
 
     if entry.input == InputKind::Json && entry.output == OutputKind::Html {
-        return crate::plot::skin::apply_active(html);
+        return crate::tag_axes(crate::plot::skin::apply_active(html));
     }
 
     html
@@ -486,5 +486,19 @@ mod builder_color_kwarg_tests {
             assert!(html.contains("#ff0000"), "{builder} ignored the color kwarg");
             assert!(!html.contains("fill=\"\"") && !html.contains("stroke=\"\""), "{builder} blanked a paint attribute");
         }
+    }
+}
+
+#[cfg(test)]
+mod axis_class_tests {
+    use super::{find, invoke};
+
+    #[test]
+    fn every_binding_gets_the_axis_tagging_script_once() {
+        let entry = find("build_bar").expect("build_bar is registered");
+        let html = invoke(entry, r#"{"labels":["a","b"],"values":[1,2]}"#);
+
+        assert_eq!(html.matches("window.__spac__=1").count(), 1);
+        assert_eq!(crate::tag_axes(html.clone()), html);
     }
 }
