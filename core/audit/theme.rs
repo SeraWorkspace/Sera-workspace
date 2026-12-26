@@ -52,7 +52,11 @@ impl Reach<'_> {
     }
 
     fn stylesheet(&self) -> &str {
-        let anchors = [format!(".{} svg", self.class()), CANVAS_RULE.to_string()];
+        let anchors = [
+            format!(".{} svg", self.class()),
+            format!(".{} {ROOT}", self.class()),
+            CANVAS_RULE.to_string(),
+        ];
 
         anchors
             .iter()
