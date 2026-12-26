@@ -704,7 +704,7 @@ pub fn render_scatter_canvas_html_id(
         push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
         push_b(&mut buf, b"});");
     }
-    push_b(&mut buf, b"var _hx=-1,_hy=-1,_htimer=0;");
+    push_b(&mut buf, b"var _hat=null,_hframe=0;");
     push_b(&mut buf, b"var allPts=[];");
     crate::plot::canvas_points::nearest_grid_js(
         &mut buf,
@@ -727,11 +727,11 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
+        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){_hat=null;off();return;}",
     );
     push_b(
         &mut buf,
-        b"clearTimeout(_htimer);_htimer=setTimeout(function(){",
+        b"_hat=[mx,my];if(_hframe)return;_hframe=requestAnimationFrame(function(){_hframe=0;if(!_hat)return;var mx=_hat[0],my=_hat[1];",
     );
     push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){off();return;}");
     push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
@@ -756,10 +756,10 @@ pub fn render_scatter_canvas_html_id(
         &mut buf,
         b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);",
     );
-    push_b(&mut buf, b"},60);});");
+    push_b(&mut buf, b"});});");
     push_b(
         &mut buf,
-        b"cv.addEventListener('mouseleave',function(){off();});",
+        b"cv.addEventListener('mouseleave',function(){_hat=null;off();});",
     );
     push_b(&mut buf, b"})();</script>");
     html_suffix(&mut buf, hid, "[]");
