@@ -187,7 +187,7 @@ claim!("hover_fps.10k", "fps", Gauge::AtLeast(55.0, 30.0),
     "hovering a 10,000-point chart stays at 60 frames per second",
     FLUIDITY);
 claim!("hover_ms.10k", "ms", Gauge::AtMost(50.0, 100.0),
-    "the tooltip follows the pointer within 50 ms (95th percentile, input to paint)",
+    "the tooltip follows the pointer within 50 ms (95th percentile, pointer move to painted update)",
     FLUIDITY);
 claim!("drag_fps.10k", "fps", Gauge::AtLeast(55.0, 30.0),
     "zoom and pan drags on a 10,000-point chart stay at 60 frames per second",
