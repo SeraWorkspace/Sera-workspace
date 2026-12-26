@@ -20,7 +20,7 @@ struct Case {
 
 struct Edge(&'static str, fn(&mut Payload));
 
-const PAGE_IDS: [&str; 3] = ["spp", "c3d", "spmc"];
+const LIVE_ID: &str = "spp";
 
 const LINKS: [&str; 2] = ["edges_i", "edges_j"];
 
@@ -202,14 +202,12 @@ fn render(builder: &str, payload: &Payload) -> Result<String, String> {
     std::panic::catch_unwind(build).map_err(super::runner::panic_text)
 }
 
-fn without_page_ids(html: &str) -> String {
-    PAGE_IDS.iter().fold(html.to_string(), |html, prefix| {
-        let mut parts = html.split(prefix);
-        let first = parts.next().unwrap_or("").to_string();
+fn without_live_id(html: &str) -> String {
+    let mut parts = html.split(LIVE_ID);
+    let first = parts.next().unwrap_or("").to_string();
 
-        parts.fold(first, |shown, part| {
-            shown + prefix + part.trim_start_matches(|c: char| c.is_ascii_digit())
-        })
+    parts.fold(first, |shown, part| {
+        shown + LIVE_ID + part.trim_start_matches(|c: char| c.is_ascii_digit())
     })
 }
 
@@ -292,7 +290,7 @@ fn every_variant_builds_the_same_chart_on_every_call() {
     let changing: Vec<String> = cases()
         .into_par_iter()
         .filter(|case| {
-            let draw = || render(&case.builder, &case.payload).map(|html| without_page_ids(&html));
+            let draw = || render(&case.builder, &case.payload).map(|html| without_live_id(&html));
 
             draw() != draw()
         })
