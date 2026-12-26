@@ -252,6 +252,11 @@ pub fn apply_method_kwargs_from_json(html: String, json: &str) -> String {
     }
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
+fn request(json: &str) -> serde_json::Result<serde_json::Value> {
+    serde_json::from_str(json)
+}
+
 #[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
 pub fn invoke(entry: &FnEntry, json: &str) -> String {
     let html = invoke_entry(entry, json);
@@ -264,7 +269,7 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
 }
 
 fn invoke_entry(entry: &FnEntry, json: &str) -> String {
-    let parsed: serde_json::Value = match serde_json::from_str(json) {
+    let parsed: serde_json::Value = match request(json) {
         Ok(v) => v,
         Err(_) => return (entry.invoke)(json),
     };

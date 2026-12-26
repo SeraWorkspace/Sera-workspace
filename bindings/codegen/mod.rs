@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::build_common::{snake_to_camel, walk};
+use crate::build_common::{read_source, snake_to_camel, source_files, walk};
 
 #[derive(Default)]
 struct RegisteredFns {
@@ -104,6 +104,13 @@ fn extract_input_str_fns(src: &str, registered: &HashSet<String>) -> Vec<String>
     out.sort();
     out.dedup();
     out
+}
+
+fn joined_sources(root: &Path) -> String {
+    source_files(root)
+        .iter()
+        .map(|file| read_source(file) + "\n")
+        .collect()
 }
 
 fn collect_registered_fns(root: &Path) -> RegisteredFns {
@@ -241,6 +248,7 @@ fn generate_adapters(chart_fns: &[String], ml_fns: &[String], util_fns: &[String
     wasm_body.push_str("    let names: Vec<&str> = crate::bindings::fn_registry::iter_entries().map(|e| e.name).collect();\n");
     wasm_body.push_str("    serde_json::to_string(&names).unwrap_or_default()\n");
     wasm_body.push_str("}\n");
+    wasm_body.push_str("#[cfg_attr(feature = \"audit\", crate::sera_audit(binding = \"wasm\"))]\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"call\")]\n");
     wasm_body.push_str("pub fn wasm_call(name: &str, json: &str) -> String {\n");
     wasm_body.push_str("    let target = crate::bindings::alias_registry::resolve_call_target(name);\n");
@@ -398,6 +406,33 @@ fn emit_class_macro(name: &str, classes: &[String]) -> String {
     s
 }
 
+const JAVA_DIR: &[&str] = &["java", "src", "main", "java", "io", "github", "feur25", "seraplot"];
+
+const GENERATED_BINDINGS: &[(&[&str], &str, fn() -> String)] = &[
+    (&["csharp", "SeraPlot"], "SeraPlot.g.cs", gen_csharp),
+    (&["cpp", "include"], "seraplot.g.h", gen_cpp_header),
+    (JAVA_DIR, "SeraPlotNative.java", gen_java_native),
+    (JAVA_DIR, "Api.java", gen_java_api),
+];
+
+fn write_if_changed(path: &Path, content: &str) {
+    let current = fs::read_to_string(path).unwrap_or_default().replace("\r\n", "\n");
+
+    if current != content {
+        fs::write(path, content).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
+    }
+}
+
+fn write_generated_bindings(v2_root: &Path) {
+    for (dir, file, generate) in GENERATED_BINDINGS {
+        let target = dir.iter().fold(v2_root.to_path_buf(), |path, part| path.join(part));
+
+        if target.is_dir() {
+            write_if_changed(&target.join(file), &generate());
+        }
+    }
+}
+
 pub(crate) fn write_all(
     manifest: &Path,
     bindings_root: &Path,
@@ -410,45 +445,9 @@ pub(crate) fn write_all(
     let src_root = bindings_root.parent().unwrap_or(manifest).to_path_buf();
     let registered = collect_registered_fns(&src_root);
 
-    let charts_path = bindings_root.join("commands").join("charts.rs");
-    let charts_src = if charts_path.exists() {
-        fs::read_to_string(&charts_path).unwrap_or_default()
-    } else {
-        let charts_dir = bindings_root.join("commands").join("charts");
-        if charts_dir.is_dir() {
-            println!("cargo:rerun-if-changed={}", charts_dir.display());
-            let mut src = String::new();
-            let mut chart_files: Vec<PathBuf> = Vec::new();
-            walk(&charts_dir, &mut chart_files);
-            chart_files.sort();
-            for f in &chart_files {
-                if let Ok(s) = fs::read_to_string(f) {
-                    src.push_str(&s);
-                    src.push('\n');
-                }
-            }
-            src
-        } else {
-            String::new()
-        }
-    };
-    let ml_dir = bindings_root.join("commands").join("ml");
-    let ml_src = if ml_dir.is_dir() {
-        let mut src = String::new();
-        let mut ml_files: Vec<PathBuf> = Vec::new();
-        walk(&ml_dir, &mut ml_files);
-        ml_files.sort();
-        for f in &ml_files {
-            if let Ok(s) = fs::read_to_string(f) {
-                src.push_str(&s);
-                src.push('\n');
-            }
-        }
-        src
-    } else {
-        let ml_path = bindings_root.join("commands").join("ml.rs");
-        fs::read_to_string(&ml_path).unwrap_or_default()
-    };
+    let commands_root = bindings_root.join("commands");
+    let charts_src = joined_sources(&commands_root.join("charts"));
+    let ml_src = joined_sources(&commands_root.join("ml"));
     let mut all_fns = extract_input_str_fns(&charts_src, &registered.exported);
     for name in &registered.exported {
         if !all_fns.contains(name) {
@@ -457,9 +456,7 @@ pub(crate) fn write_all(
     }
     all_fns.sort();
     all_fns.dedup();
-    let plot_utils_path = src_root.join("plot").join("utils.rs");
-    let plot_utils_src = fs::read_to_string(&plot_utils_path).unwrap_or_default();
-    println!("cargo:rerun-if-changed={}", plot_utils_path.display());
+    let plot_utils_src = read_source(&src_root.join("services").join("plot").join("utils.rs"));
     let plot_util_fns = extract_input_str_fns(&plot_utils_src, &registered.exported);
     let ml_fns_vec = extract_input_str_fns(&ml_src, &HashSet::new());
     let mut chart_fns: Vec<String> = Vec::new();
@@ -518,30 +515,7 @@ pub(crate) fn write_all(
     let adapters = generate_adapters(&chart_fns, &ml_fns, &auto_util_fns);
     fs::write(out_dir.join("adapters.rs"), adapters).expect("write adapters.rs");
 
-    if let Some(v2_root) = manifest.parent() {
-        let csharp_dir = v2_root.join("csharp").join("SeraPlot");
-        let _ = fs::create_dir_all(&csharp_dir);
-        fs::write(csharp_dir.join("SeraPlot.g.cs"), gen_csharp()).expect("write SeraPlot.g.cs");
-
-        let cpp_dir = v2_root.join("cpp").join("include");
-        let _ = fs::create_dir_all(&cpp_dir);
-        fs::write(cpp_dir.join("seraplot.g.h"), gen_cpp_header())
-            .expect("write seraplot.g.h");
-
-        let java_dir = v2_root
-            .join("java")
-            .join("src")
-            .join("main")
-            .join("java")
-            .join("io")
-            .join("github")
-            .join("feur25")
-            .join("seraplot");
-        let _ = fs::create_dir_all(&java_dir);
-        fs::write(java_dir.join("SeraPlotNative.java"), gen_java_native())
-            .expect("write SeraPlotNative.java");
-        fs::write(java_dir.join("Api.java"), gen_java_api()).expect("write Api.java");
-    }
+    write_generated_bindings(&manifest.join("v2"));
 
     let chart_py_wrappers: Vec<String> = chart_fns
         .iter()

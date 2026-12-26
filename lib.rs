@@ -10,7 +10,6 @@ pub mod doc_registry;
 pub mod model_registry;
 pub mod services;
 pub use services::{data, ml, plot};
-pub use crate::core::telemetry;
 
 pub use crate::core::hw_profile::HwProfile;
 pub use data::{DataPoint, Dataset, DatasetStats};
@@ -265,6 +264,7 @@ pub use services::plot::html;
 pub mod viewer;
 #[cfg(feature = "webapp")]
 pub mod webapp;
+#[path = "viewer/wiki/mod.rs"]
 pub mod wiki;
 include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
 
@@ -577,6 +577,7 @@ const SP_BAR_RADIUS_JS: &str = crate::bindings::chart_methods::js::SP_BAR_RADIUS
 
 const SP_EXPORT_JS: &str = crate::bindings::chart_methods::js::SP_EXPORT_JS;
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub(crate) fn json_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -820,6 +821,7 @@ fn inject_global_cfg(html: String) -> String {
     out
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub(crate) fn hover_dedup_images(slots_json: &str) -> (String, String) {
     use serde_json::Value;
     let Ok(Value::Array(mut slots)) = serde_json::from_str::<Value>(slots_json) else {
@@ -1808,45 +1810,6 @@ pub fn adaptive_degrade_level() -> usize {
 }
 
 #[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Enables or disables usage telemetry collection. Disabled by default.",
-    fr = "Active ou désactive la collecte de télémétrie d'utilisation. Désactivé par défaut.",
-    param(
-        name = "enabled",
-        ty = "bool",
-        en = "True to enable telemetry, False to disable.",
-        fr = "True pour activer la télémétrie, False pour désactiver."
-    )
-)]
-#[sera_bind]
-pub fn telemetry_consent(enabled: bool) {
-    crate::telemetry::set_consent(enabled);
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Returns the filesystem path where telemetry data is stored.",
-    fr = "Retourne le chemin du système de fichiers où les données de télémétrie sont stockées."
-)]
-#[sera_bind]
-pub fn telemetry_path() -> String {
-    crate::telemetry::telemetry_file_path()
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Returns a JSON string with aggregated usage metrics summary.",
-    fr = "Retourne une chaîne JSON avec un résumé des métriques d'utilisation agrégées."
-)]
-#[sera_bind]
-pub fn get_metrics() -> String {
-    serde_json::to_string(&crate::telemetry::get_metrics_summary()).unwrap_or_default()
-}
-
-#[sera_doc(
     category = "utility",
     file = "api/reference.md",
     en = "Returns all documented functions with their signatures, parameters, and bilingual descriptions.",
@@ -2315,16 +2278,5 @@ pub use bindings::live_stream::LiveStream;
 #[cfg(feature = "python")]
 #[pymodule]
 fn seraplot(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    if let Ok(sys) = py.import_bound("sys") {
-        if let Ok(vi) = sys.getattr("version_info") {
-            if let (Ok(maj), Ok(min), Ok(mic)) = (
-                vi.getattr("major").and_then(|v| v.extract::<u32>()),
-                vi.getattr("minor").and_then(|v| v.extract::<u32>()),
-                vi.getattr("micro").and_then(|v| v.extract::<u32>()),
-            ) {
-                crate::telemetry::set_python_version(&format!("{}.{}.{}", maj, min, mic));
-            }
-        }
-    }
     _py::__init(py, m)
 }
