@@ -9,8 +9,7 @@ const COMPOSED: [&str; 2] = ["facet", "joint"];
 inventory::submit! { Rule(10, unknown_names) }
 
 pub fn documented(call: &Call) -> &'static [&'static str] {
-    crate::required_params_for(call.name(), call.variant().unwrap_or("basic"))
-        .unwrap_or_default()
+    crate::required_params_for(call.name(), call.variant().unwrap_or("basic")).unwrap_or_default()
 }
 
 fn suggested(call: &Call) -> Vec<&'static str> {
@@ -64,9 +63,7 @@ fn unknown_names(call: &Call) -> Vec<Fault> {
         }
 
         if let Some(instead) = keywords::used_instead_of(name) {
-            diagnostics::note(
-                call.remark(&format!("{name:?} has no effect, use {instead:?}")),
-            );
+            diagnostics::note(call.remark(&format!("{name:?} has no effect, use {instead:?}")));
             continue;
         }
 
