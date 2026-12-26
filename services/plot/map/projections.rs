@@ -22,19 +22,39 @@ const ROBINSON: [(f64, f64); 19] = [
     (0.6732, 0.8936), (0.6213, 0.9394), (0.5722, 0.9761), (0.5322, 1.0000),
 ];
 
+pub struct Named(
+    pub &'static str,
+    pub &'static [&'static str],
+    pub Projection,
+);
+
+pub const PROJECTIONS: [Named; 8] = [
+    Named("orthographic", &["globe", "sphere"], Projection::Orthographic),
+    Named("polar", &["azimuthal", "pole"], Projection::Polar),
+    Named(
+        "equirectangular",
+        &["plate_carree", "flat", "latlon"],
+        Projection::Equirectangular,
+    ),
+    Named("mercator", &["web_mercator"], Projection::Mercator),
+    Named("natural_earth", &["naturalearth"], Projection::NaturalEarth),
+    Named("robinson", &[], Projection::Robinson),
+    Named("equal_earth", &["equalearth"], Projection::EqualEarth),
+    Named(
+        "albers",
+        &["albers_usa", "conic", "conic_equal_area"],
+        Projection::Albers,
+    ),
+];
+
 impl Projection {
     pub fn from_key(key: &str) -> Option<Self> {
-        match key.trim().to_lowercase().as_str() {
-            "orthographic" | "globe" | "sphere" => Some(Projection::Orthographic),
-            "polar" | "azimuthal" | "pole" => Some(Projection::Polar),
-            "equirectangular" | "plate_carree" | "flat" | "latlon" => Some(Projection::Equirectangular),
-            "mercator" | "web_mercator" => Some(Projection::Mercator),
-            "natural_earth" | "naturalearth" => Some(Projection::NaturalEarth),
-            "robinson" => Some(Projection::Robinson),
-            "equal_earth" | "equalearth" => Some(Projection::EqualEarth),
-            "albers" | "albers_usa" | "conic" | "conic_equal_area" => Some(Projection::Albers),
-            _ => None,
-        }
+        let key = key.trim().to_lowercase();
+
+        PROJECTIONS
+            .iter()
+            .find(|Named(name, aliases, _)| *name == key || aliases.contains(&key.as_str()))
+            .map(|Named(_, _, projection)| *projection)
     }
 
     pub fn project(&self, lat: f64, lon: f64, center_lat: f64, center_lon: f64) -> Option<(f64, f64)> {
