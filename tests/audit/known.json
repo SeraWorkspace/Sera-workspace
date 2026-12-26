@@ -833,7 +833,7 @@
     "sunburst/zoomable/stamp/equiv.kwarg"
   ],
   "radial_flow.rs walks a HashMap, so its shapes come out in a different order on every call": [
-    "*/*/demo/snapshot.scene",
+    "bar/radial_flow/demo/snapshot.scene",
     "bar/radial_flow/demo/snapshot.stable"
   ],
   "show_labels replaces the overlay that label_position added": [
