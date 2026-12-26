@@ -1261,6 +1261,21 @@ Aliases: `set_hover`, `hover_data`, `tooltip_slots`, `with_hover`, `hover_json`
   |---|---|---|
   | `slots_json` | `str` |  |
 
+### `hover_unified`
+
+Replaces the per-point tooltip with one tooltip per x position: a hairline follows the pointer, snaps to the nearest x label and lists the value of every series there, sorted, with their total. Works on line, area and stacked area charts whose x axis runs edge to edge. The arrow keys move along the x axis when the chart has focus.
+
+Aliases: `unified_hover`, `x_unified`, `hover_x_unified`
+
+  | Param | Type | Description |
+  |---|---|---|
+  | `x_labels` | `list[str]` | The x labels, one per point, in the chart's order. |
+  | `series` | `list[list[float]]` | One list of values per series, each as long as x_labels. |
+  | `names` | `list[str]` | Series names shown in the tooltip. Default: Series 1, Series 2, ... |
+  | `notes` | `list[str]` | Optional explanation under a series row, one per series. Default: []. |
+  | `total` | `bool` | Show the sum of the series in the tooltip header. Default: True. |
+  | `sort` | `str` | Row order: 'desc', 'asc' or 'none'. Default: 'desc'. |
+
 ### `hstack`
 
 Places two charts side-by-side in a single HTML container — the fundamental Visual Cinnamon multi-panel layout.
@@ -3364,6 +3379,21 @@ Alias: `set_hover`, `hover_data`, `tooltip_slots`, `with_hover`, `hover_json`
   | Param | Type | Description |
   |---|---|---|
   | `slots_json` | `str` |  |
+
+### `hover_unified`
+
+Remplace l'infobulle par point par une infobulle par position x : un trait suit le pointeur, se cale sur l'étiquette x la plus proche et liste la valeur de chaque série à cet endroit, triée, avec leur total. Fonctionne sur les courbes, les aires et les aires empilées dont l'axe x va d'un bord à l'autre. Les flèches du clavier parcourent l'axe x quand le graphique a le focus.
+
+Alias: `unified_hover`, `x_unified`, `hover_x_unified`
+
+  | Param | Type | Description |
+  |---|---|---|
+  | `x_labels` | `list[str]` | Les étiquettes x, une par point, dans l'ordre du graphique. |
+  | `series` | `list[list[float]]` | Une liste de valeurs par série, chacune de la longueur de x_labels. |
+  | `names` | `list[str]` | Noms des séries affichés dans l'infobulle. Défaut : Series 1, Series 2, ... |
+  | `notes` | `list[str]` | Explication facultative sous la ligne d'une série. Défaut : []. |
+  | `total` | `bool` | Affiche la somme des séries dans l'en-tête. Défaut : True. |
+  | `sort` | `str` | Ordre des lignes : 'desc', 'asc' ou 'none'. Défaut : 'desc'. |
 
 ### `hstack`
 

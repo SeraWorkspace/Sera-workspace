@@ -1,0 +1,88 @@
+name: Wheels
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wheels-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: ${{ matrix.libc }} wheel imports in a clean venv
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - libc: glibc
+            manylinux: auto
+          - libc: musl
+            manylinux: musllinux_1_2
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build the wheel the release ships
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x86_64
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --out dist --no-default-features -i 3.11
+
+      - name: No static TLS in the extension
+        run: python tools/release/elf_tls.py dist/*.whl
+
+      - name: Import in a clean glibc venv
+        if: matrix.libc == 'glibc'
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/smoke/bin/python" "$GITHUB_WORKSPACE/tools/release/smoke.py"
+
+      - name: Import in a clean musl venv
+        if: matrix.libc == 'musl'
+        run: >-
+          docker run --rm -v "$PWD:/w" python:3.11-alpine sh -c
+          "python -m venv /smoke
+          && /smoke/bin/pip install /w/dist/*.whl
+          && cd /
+          && /smoke/bin/python /w/tools/release/smoke.py"
+
+  native-linux:
+    name: native library loads with dlopen on glibc
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-linux
+
+      - name: Build the library the C, C#, C++ and Java packages ship
+        run: cargo build --lib --no-default-features --features ffi,sysmon,resvg
+
+      - name: No static TLS in the library
+        run: python tools/release/elf_tls.py target/debug/libseraplot.so
+
+      - name: Load it after startup, as JNA and P/Invoke do
+        run: python tools/release/smoke_native.py target/debug/libseraplot.so

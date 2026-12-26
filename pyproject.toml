@@ -43,5 +43,5 @@ Discussions = "https://github.com/SeraWorkspace/Sera-workspace/discussions"
 Examples = "https://github.com/SeraWorkspace/notebook-sera"
 
 [tool.maturin]
-features = ["python", "webapp", "sysmon", "telemetry-http", "resvg"]
+features = ["python", "webapp", "sysmon", "resvg"]
 python-source = "python"
