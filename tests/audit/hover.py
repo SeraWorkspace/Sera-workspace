@@ -262,7 +262,10 @@ def main(folder: Path) -> int:
     report = json.dumps([asdict(o) for o in outcomes], indent=1)
     (folder / "hover.json").write_text(report, encoding="utf-8")
 
+    silent = sorted(o.page for o in outcomes if o.verdict is Verdict.NO_MARK)
+
     print(f"hover: {len(outcomes)} pages, {dict(tally)}")
+    print(f"  no mark to hover: {', '.join(silent) or 'none'}")
 
     for outcome in failures:
         print(f"  {outcome.page}: {outcome.verdict.value} {outcome.detail}")
