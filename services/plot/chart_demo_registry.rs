@@ -176,17 +176,25 @@ fn resolve_builder(entry: &ChartDemoEntry) -> (String, String, String) {
     (resolved_fn, entry.fn_name.to_string(), entry.fn_name.to_string())
 }
 
+fn is_callable_variant(builder: &str, variant: &str) -> bool {
+    crate::bindings::guard::family_of(builder)
+        .map_or(true, |family| variant == "basic" || family.canonical(variant).is_some())
+}
+
 pub fn demo_payload(entry: &ChartDemoEntry) -> Option<DemoPayload> {
     let (builder, family, variant) = resolve_builder(entry);
     if SKIP_VARIANTS.contains(&variant.as_str()) {
         return None;
     }
     let base = kwargs_to_json(entry.kwargs);
-    let json = if entry.kwargs.contains("variant") {
+    let is_named = entry.kwargs.contains("variant") || !is_callable_variant(&builder, &variant);
+
+    let json = if is_named {
         base
     } else {
         inject_variant(&base, &variant)
     };
+
     Some(DemoPayload {
         builder,
         family,
