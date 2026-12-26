@@ -173,7 +173,7 @@ claim!("suite.completed", "bool", Gauge::Holds(Verdict::Fail),
     "every suite runs to its end on every family, inside its time and memory limits",
     "core/audit/suite.rs");
 claim!("suite.checks_something", "bool", Gauge::Holds(Verdict::Fail),
-    "no suite passes by checking nothing",
+    "no suite passes without checking each of its claims at least once",
     "core/audit/suite.rs");
 claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
     "chart-specific kwargs contracts registered in core/audit/contracts.rs",

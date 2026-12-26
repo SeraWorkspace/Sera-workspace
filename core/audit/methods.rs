@@ -36,6 +36,7 @@ claim!("method.used", "bool", Gauge::Holds(Verdict::Fail),
 inventory::submit! {
     Suite {
         id: "methods",
+        claims: &["method.safe", "method.edits"],
         covers: "every chart method alone on every variant it applies to: output edited and intact",
         run: Run::Family(alone),
     }
@@ -44,6 +45,7 @@ inventory::submit! {
 inventory::submit! {
     Suite {
         id: "method_catalog",
+        claims: &["method.sampled", "method.used"],
         covers: "every dispatchable chart method is callable by the audit and has a chart to act on",
         run: Run::Catalog(reach),
     }

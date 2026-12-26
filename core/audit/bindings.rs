@@ -101,6 +101,7 @@ claim!("binding.method", "bool", Gauge::Holds(Verdict::Fail),
 inventory::submit! {
     Suite {
         id: "bindings",
+        claims: &["binding.symbol", "binding.entry_point", "binding.method"],
         covers: "symbols and entry points of each language, methods callable by name",
         run: Run::Catalog(surfaces),
     }
@@ -109,6 +110,7 @@ inventory::submit! {
 inventory::submit! {
     Suite {
         id: "binding_families",
+        claims: &["binding.family", "binding.method"],
         covers: "every variant through the C ABI against the direct call, every alias by name",
         run: Run::Family(families),
     }

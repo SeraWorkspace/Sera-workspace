@@ -412,7 +412,8 @@ under the same timeout and memory cap as the scaled cases, and reports how many 
 made. There is no central list: a new family, variant or suite is picked up by the registries.
 
 A suite that crashes, runs out of time or memory (`suite.completed`), or checks nothing at all
-(`suite.checks_something`) fails the run.
+(`suite.checks_something`) fails the run. A suite lists its `claims`, and one that was never
+exercised fails too, so a check cannot rot into one that never runs.
 
 | Suite | What it checks |
 |---|---|
@@ -423,7 +424,7 @@ A suite that crashes, runs out of time or memory (`suite.completed`), or checks 
 | `chains` | generated pairs of methods and registered chains, in both directions: every step keeps what it adds |
 | `equivalence` | a setting gives one chart as a builder parameter, as a method, in its short form and through its aliases |
 | `method_params` | every documented parameter of a chart method has an effect, and its documented default is the value used when it is left out |
-| `chart_params` | every documented chart parameter exists, and every parameter shown in a demo changes the chart |
+| `chart_params` | every parameter `required_params()` publishes exists, and every parameter shown in a demo changes the chart |
 | `bindings` | every native symbol the C++, C# and Java wrappers declare is exported, every language reaches the generic calls, every chart method is callable by name |
 | `binding_families` | every variant, alias and method gives the same chart through the C ABI as through the direct call |
 | `perf` | time, size, allocations, bytes allocated, peak heap and bytes per point of every measured case against `tests/audit/baseline/perf.json` |

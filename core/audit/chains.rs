@@ -47,6 +47,7 @@ claim!("chain.registered", "bool", Gauge::Holds(Verdict::Fail),
 inventory::submit! {
     Suite {
         id: "chains",
+        claims: &["chain.pair", "chain.registered"],
         covers: "generated method pairs and registered chains: every step survives the next ones",
         run: Run::Family(chained),
     }
