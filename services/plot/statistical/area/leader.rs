@@ -9,7 +9,7 @@ use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, 
 pub fn render(cfg: &AreaConfig) -> String {
     let n_pts = cfg.x_labels.len();
     let n_ser = cfg.series.len();
-    if n_pts < 2 || n_ser < 2 {
+    if n_pts < 2 || n_ser == 0 {
         return String::new();
     }
 

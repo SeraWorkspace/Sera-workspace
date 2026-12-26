@@ -2,6 +2,10 @@ use super::types::{ChartArgs, ChartOpts};
 use serde::Deserialize;
 
 pub fn sanitize_non_finite_json(input: &str) -> String {
+    non_finite_as(input, b"0")
+}
+
+pub fn non_finite_as(input: &str, replacement: &[u8]) -> String {
     let bytes = input.as_bytes();
     let n = bytes.len();
     if !bytes.iter().any(|&b| b == b'N' || b == b'I' || b == b'-') {
@@ -48,7 +52,7 @@ pub fn sanitize_non_finite_json(input: &str) -> String {
             let before_ok = i == 0 || !is_word_byte(bytes[i - 1]);
             let after_ok = i + matched_len >= n || !is_word_byte(bytes[i + matched_len]);
             if before_ok && after_ok {
-                out.push(b'0');
+                out.extend_from_slice(replacement);
                 i += matched_len;
                 continue;
             }

@@ -155,8 +155,13 @@ pub fn build_radar3d_chart(input: &str) -> String {
     let axes = a.axes.unwrap_or_default();
     let series_flat = a.series.unwrap_or_default();
     let names: Vec<String> = o.series_names.clone().unwrap_or_else(|| (0..series_flat.len()).map(|_| String::new()).collect());
-    let series: Vec<(String, Vec<f64>)> = names.iter().cloned().zip(series_flat.iter().cloned()).collect();
+    let mut series: Vec<(String, Vec<f64>)> = names.iter().cloned().zip(series_flat.iter().cloned()).collect();
     let variant = RadarVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
+
+    if matches!(variant, RadarVariant::Band) {
+        crate::plot::statistical::common::pair_lone_series(&mut series);
+    }
+
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
     let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };

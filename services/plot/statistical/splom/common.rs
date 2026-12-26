@@ -16,7 +16,7 @@ pub struct Prepared {
 
 pub fn prepare(cfg: &SplomConfig) -> Option<Prepared> {
     let m = cfg.axes.len();
-    if m < 2 {
+    if m == 0 {
         return None;
     }
     let n = cfg.series_values.iter().filter(|r| r.len() >= m).count();

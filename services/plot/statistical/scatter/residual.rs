@@ -8,22 +8,20 @@ use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
 pub fn render(cfg: &ScatterConfig) -> String {
     let n = cfg.x_values.len().min(cfg.y_values.len());
-    if n < 2 {
+    if n == 0 {
         return String::new();
     }
     let xs = &cfg.x_values[..n];
     let ys = &cfg.y_values[..n];
 
+    let mean = ys.iter().sum::<f64>() / n as f64;
     let fitted: Vec<f64> = match cfg.regression_type {
-        "polynomial2" | "poly2" | "quadratic" => match fit_poly2(xs, ys) {
-            Some((c0, c1, c2)) => xs.iter().map(|&x| c0 + c1 * x + c2 * x * x).collect(),
-            None => return String::new(),
-        },
-        _ => match fit_linear(xs, ys) {
-            Some((slope, intercept, _)) => xs.iter().map(|&x| intercept + slope * x).collect(),
-            None => return String::new(),
-        },
-    };
+        "polynomial2" | "poly2" | "quadratic" => fit_poly2(xs, ys)
+            .map(|(c0, c1, c2)| xs.iter().map(|&x| c0 + c1 * x + c2 * x * x).collect()),
+        _ => fit_linear(xs, ys)
+            .map(|(slope, intercept, _)| xs.iter().map(|&x| intercept + slope * x).collect()),
+    }
+    .unwrap_or_else(|| vec![mean; n]);
     let residuals: Vec<f64> = ys.iter().zip(fitted.iter()).map(|(&y, &f)| y - f).collect();
 
     let mut xmin = f64::INFINITY;
