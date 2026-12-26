@@ -1,5 +1,6 @@
 ﻿use crate::{json_str, apply_3d_cfg, extract_c3d_id};
 use super::js::*;
+use super::recolor::Recolor;
 
 pub(crate) fn apply_3d_wrapper_css(html: &str, css_body: &str) -> Option<String> {
     let cid = extract_c3d_id(html)?.to_string();
@@ -961,16 +962,29 @@ pub(crate) fn apply_palette(html: String, colors: &[u32]) -> String {
         return html;
     }
     let pairs = collect_series_colors(&html);
+    let palette_hex = |series_idx: usize| {
+        format!("#{:06x}", colors[series_idx % colors.len()] & 0xFFFFFF)
+    };
+    let targets = pairs
+        .iter()
+        .map(|(series_idx, old)| (old.as_str(), palette_hex(*series_idx)));
+
+    if let Some(recolor) = Recolor::new(targets) {
+        return recolor.apply(&html);
+    }
+
     let mut out = html;
+
     for (i, (_, old_color)) in pairs.iter().enumerate() {
         let token = format!("@@SPPAL{}@@", i);
         out = out.replace(old_color.as_str(), &token);
     }
+
     for (i, (series_idx, _)) in pairs.iter().enumerate() {
         let token = format!("@@SPPAL{}@@", i);
-        let new_color = format!("#{:06x}", colors[series_idx % colors.len()] & 0xFFFFFF);
-        out = out.replace(&token, &new_color);
+        out = out.replace(&token, &palette_hex(*series_idx));
     }
+
     out
 }
 
@@ -990,10 +1004,19 @@ pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
     }
 
     let pairs = collect_series_colors(&html);
+    let targets = pairs.iter().map(|(_, old)| (old.as_str(), color.to_string()));
+    let recolor = Recolor::new(targets).filter(|r| r.safe_target(color));
+
+    if let Some(recolor) = recolor {
+        return recolor.apply(&html);
+    }
+
     let mut out = html;
+
     for (_, old_color) in pairs {
         out = out.replace(old_color.as_str(), color);
     }
+
     out
 }
 
@@ -1763,5 +1786,103 @@ mod overlay_layout_tests {
 
         assert!(frame.contains("frame.style.height=h+'px'"));
         assert!(SP_FRAME_FIT_JS.contains("frame.style.aspectRatio='auto';"));
+    }
+}
+
+
+#[cfg(test)]
+mod single_pass_recolor_tests {
+    use super::*;
+
+    const PALETTE: [u32; 5] = [0x123456, 0xabcdef, 0x0f0f0f, 0xfedcba, 0x00ff7f];
+
+    fn sequential_palette(html: &str) -> String {
+        let pairs = collect_series_colors(html);
+        let mut out = html.to_string();
+
+        for (i, (_, old_color)) in pairs.iter().enumerate() {
+            out = out.replace(old_color.as_str(), &format!("@@SPPAL{i}@@"));
+        }
+
+        for (i, (series_idx, _)) in pairs.iter().enumerate() {
+            let new_color = format!(
+                "#{:06x}",
+                PALETTE[series_idx % PALETTE.len()] & 0xFFFFFF
+            );
+
+            out = out.replace(&format!("@@SPPAL{i}@@"), &new_color);
+        }
+
+        out
+    }
+
+    fn sequential_color(html: &str, color: &str) -> String {
+        let mut out = html.to_string();
+
+        for (_, old_color) in collect_series_colors(html) {
+            out = out.replace(old_color.as_str(), color);
+        }
+
+        out
+    }
+
+    fn demo_charts() -> impl Iterator<Item = (String, String)> {
+        let registry = crate::chart_variants();
+        let families = registry.as_object().cloned().unwrap_or_default();
+
+        families.into_iter().flat_map(|(family, entry)| {
+            let keys: Vec<String> = entry["variants"]
+                .as_array()
+                .map(|vs| {
+                    vs.iter()
+                        .filter_map(|v| v["key"].as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+
+            keys.into_iter().filter_map(move |variant| {
+                let kwargs = crate::demo_kwargs(&family, &variant)?;
+                let json = crate::plot::chart_demo_registry::kwargs_to_json(kwargs);
+                let target = crate::bindings::alias_registry::resolve_call_target(&family);
+                let entry = crate::bindings::fn_registry::find(&target)?;
+                let build = || crate::bindings::fn_registry::invoke(entry, &json);
+                let html = std::panic::catch_unwind(build).ok()?;
+
+                Some((format!("{family}/{variant}"), html))
+            })
+        })
+    }
+
+    #[test]
+    fn palette_and_color_hex_give_the_same_bytes_as_the_sequential_replace_on_every_demo() {
+        let mut checked = 0;
+
+        for (name, html) in demo_charts() {
+            if html.contains("data-sp-scale=\"seq\"") || html.contains("class=\"c3w\"") {
+                continue;
+            }
+
+            assert_eq!(
+                apply_palette(html.clone(), &PALETTE),
+                sequential_palette(&html),
+                "palette on {name}"
+            );
+
+            let axisless = html.contains("class=\"sp-bg\"")
+                && !html.contains("class=\"sp-xt\"")
+                && !html.contains("class=\"sp-gl\"");
+
+            if !(axisless && html.contains("data-idx")) {
+                assert_eq!(
+                    apply_color_hex(html.clone(), "#c0ffee"),
+                    sequential_color(&html, "#c0ffee"),
+                    "color_hex on {name}"
+                );
+            }
+
+            checked += 1;
+        }
+
+        assert!(checked > 300, "only {checked} demo charts were compared");
     }
 }
