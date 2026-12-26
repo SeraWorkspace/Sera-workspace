@@ -421,3 +421,23 @@ It maps every family from the registries (`chart_variants()`, `fn_registry`,
 
 It writes `report.json` and `report.md` (summary, budgets, failures, warnings, timings per family,
 full inventory). It exits non-zero on any failure not listed in `tests/audit/known.json`.
+
+## 10. The compatibility matrix
+
+`.github/workflows/compatibility.yml` proves that a chart is the same file in Python, JavaScript,
+C#, Java and C++, on Linux, Windows and macOS.
+
+1. `core/audit/corpus.rs` lists the cases from the registries and draws each one with the engine on
+   Linux. `cargo test ... --test audit -- --corpus <folder>` writes `cases.tsv` (one case per line:
+   id, function, JSON arguments, then pairs of method and JSON arguments) and `outputs/`.
+2. `tools/compatibility/check.py` installs the real package of a language with the classes of
+   `tools/internal_builds/smoke.py`, runs `tools/compatibility/runners/<language>` on the same
+   cases, and compares each file byte for byte.
+3. `tools/compatibility/table.py` writes the tables of `docs/about/compatibility.md` from the
+   results. Never edit them by hand. The documentation build takes the results of the last nightly
+   run.
+
+A new family, variant or chart method needs no change here. What is removed from both drawings
+before they are compared is listed in `NORMALISERS` (`tools/compatibility/compare.py`), and an
+accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
+page. A pull request covers Linux and Windows. The nightly run adds macOS.
