@@ -38,7 +38,7 @@ const FAST_NEIGHBOURS: usize = 4;
 const FULL_BYTES: usize = 128 << 20;
 
 claim!("chain.pair", "bool", Gauge::Holds(Verdict::Fail),
-    "two chart methods called one after the other both keep what they add",
+    "a chart method keeps what the methods called before it added",
     "core/audit/chains.rs");
 claim!("chain.registered", "bool", Gauge::Holds(Verdict::Fail),
     "every step of a registered realistic chain keeps what it adds, in both directions",
@@ -151,14 +151,17 @@ fn unescaped(text: &str) -> String {
     text.replace("\\n", "\n").replace('\\', "")
 }
 
-fn survives(steps: &[(&str, &Effect)], html: &str) -> Result<(), String> {
+fn survives(steps: &[(&str, &Effect)], later: &[&Effect], html: &str) -> Result<(), String> {
     let out = Outcome::new(html);
 
     for (at, (name, effect)) in steps.iter().enumerate() {
         let shared = steps
             .iter()
             .enumerate()
-            .any(|(other, (_, e))| other != at && effect.shares_target_with(e));
+            .filter(|(other, _)| *other != at)
+            .map(|(_, (_, e))| *e)
+            .chain(later.iter().copied())
+            .any(|e| effect.shares_target_with(e));
 
         if shared {
             continue;
@@ -195,21 +198,36 @@ fn pairs(count: usize, near: usize) -> impl Iterator<Item = (usize, usize)> {
 
 fn generated(at: &str, base: &str, usable: &[(&Method, Effect, String)], depth: Depth, tally: &mut Tally) {
     let near = neighbours(usable.len(), depth, base.len());
+    let mut last: BTreeMap<&str, Vec<String>> = BTreeMap::new();
 
     for (a, b) in pairs(usable.len(), near) {
         let (first, first_effect, html) = &usable[a];
         let (second, second_effect, _) = &usable[b];
 
         let result = methods::apply(html, second.name, &second.args).and_then(|out| {
-            survives(&[(first.name, first_effect), (second.name, second_effect)], &out)
+            survives(&[(first.name, first_effect)], &[second_effect], &out)
         });
 
-        tally.holds((at, &format!("{}+{}", first.name, second.name)), "chain.pair", result);
+        last.entry(second.name)
+            .or_default()
+            .extend(result.err().map(|e| format!("after `{}`: {e}", first.name)));
+    }
+
+    tally.count("pairs", usable.len() * near);
+
+    for (name, lost) in last {
+        let result = match lost.first() {
+            Some(first) => Err(format!("{} earlier steps damaged, {first}", lost.len())),
+            None => Ok(()),
+        };
+
+        tally.holds((at, &format!("then_{name}")), "chain.pair", result);
     }
 }
 
 fn play(html: &str, steps: &[(&str, &str)], base: &Pieces) -> Result<(), String> {
     let mut effects = Vec::new();
+    let mut before: Option<Pieces> = None;
     let mut out = html.to_string();
 
     for (name, args) in steps {
@@ -217,13 +235,20 @@ fn play(html: &str, steps: &[(&str, &str)], base: &Pieces) -> Result<(), String>
             return Err(format!("the arguments of `{name}` are not JSON"));
         }
 
-        effects.push((*name, Effect::new(base, &methods::apply(html, name, args)?)));
-        out = methods::apply(&out, name, args)?;
+        let next = methods::apply(&out, name, args)?;
+
+        if next == out {
+            return Err(format!("`{name}` does nothing at its place in the chain"));
+        }
+
+        effects.push((*name, Effect::new(before.as_ref().unwrap_or(base), &next)));
+        before = Some(pieces(&next));
+        out = next;
     }
 
     let steps: Vec<(&str, &Effect)> = effects.iter().map(|(name, e)| (*name, e)).collect();
 
-    survives(&steps, &out)
+    survives(&steps, &[], &out)
 }
 
 fn chained(bench: &Bench, tally: &mut Tally) {
@@ -279,8 +304,8 @@ mod tests {
         let (a, b) = (effect(&first), effect(&second));
         let steps = [("a", &a), ("b", &b)];
 
-        assert!(survives(&steps, &both).is_ok());
-        assert!(survives(&steps, &second).unwrap_err().contains("`a` lost"));
+        assert!(survives(&steps, &[], &both).is_ok());
+        assert!(survives(&steps, &[], &second).unwrap_err().contains("`a` lost"));
     }
 
     #[test]
@@ -295,8 +320,8 @@ mod tests {
             )
         };
 
-        assert!(survives(&[("a", &step)], &blob("paint(\\\"a\\\")")).is_ok());
-        assert!(survives(&[("a", &step)], &blob("other()")).is_err());
+        assert!(survives(&[("a", &step)], &[], &blob("paint(\\\"a\\\")")).is_ok());
+        assert!(survives(&[("a", &step)], &[], &blob("other()")).is_err());
     }
 
     #[test]
@@ -304,7 +329,19 @@ mod tests {
         let a = effect(&PAGE.replace("red", "blue"));
         let b = effect(&PAGE.replace("red", "green"));
 
-        assert!(survives(&[("a", &a), ("b", &b)], &PAGE.replace("red", "green")).is_ok());
+        assert!(survives(&[("a", &a)], &[&b], &PAGE.replace("red", "green")).is_ok());
+    }
+
+    #[test]
+    fn a_later_step_that_rewrites_an_earlier_one_is_caught() {
+        let base = pieces(PAGE);
+        let first = PAGE.replace("</svg>", "<circle fill=\"blue\"/></svg>");
+        let second = first.replace("blue", "green");
+
+        let a = Effect::new(&base, &first);
+        let b = Effect::new(&pieces(&first), &second);
+
+        assert!(survives(&[("a", &a), ("b", &b)], &[], &second).unwrap_err().contains("`a` lost"));
     }
 
     #[test]
