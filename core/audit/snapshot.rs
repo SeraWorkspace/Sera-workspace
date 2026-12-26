@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use super::baseline::Baseline;
 use super::catalog::Family;
 use super::metric::{claim, Gauge, Metric, Verdict};
-use super::scene::{Change, Scene};
+use super::scene::Scene;
 use super::suite::{Bench, Depth, Run, Suite, Tally};
 
 pub const SCENES: &str = "scenes";
@@ -13,9 +13,6 @@ const SOURCE: &str = "tests/audit/baseline/scenes.json";
 
 claim!("snapshot.scene", "bool", Gauge::Holds(Verdict::Fail),
     "a chart draws the same elements, text, colours, bounds and data as in the committed baseline",
-    SOURCE);
-claim!("snapshot.code", "bool", Gauge::Holds(Verdict::Warn),
-    "the embedded script and stylesheet are the ones of the committed baseline",
     SOURCE);
 claim!("snapshot.stable", "bool", Gauge::Holds(Verdict::Fail),
     "the same input renders the same chart twice",
@@ -43,30 +40,10 @@ inventory::submit! {
     }
 }
 
-fn drawn(change: &Change) -> Option<&str> {
-    match change {
-        Change::Drawn(note) => Some(note),
-        Change::Code(_) => None,
-    }
-}
-
-fn code(change: &Change) -> Option<&str> {
-    match change {
-        Change::Code(note) => Some(note),
-        Change::Drawn(_) => None,
-    }
-}
-
-fn any(change: &Change) -> Option<&str> {
-    drawn(change).or_else(|| code(change))
-}
-
-fn told(changes: &[Change], pick: fn(&Change) -> Option<&str>) -> Result<(), String> {
-    let notes: Vec<&str> = changes.iter().filter_map(pick).collect();
-
-    match notes.is_empty() {
+fn told(changes: &[String]) -> Result<(), String> {
+    match changes.is_empty() {
         true => Ok(()),
-        false => Err(notes.join("; ")),
+        false => Err(changes.join("; ")),
     }
 }
 
@@ -78,11 +55,8 @@ fn compare(at: (&str, &str), old: Option<Scene>, new: &Scene, tally: &mut Tally)
         return;
     };
 
-    let changes = old.changes(new);
-
     tally.holds(at, "snapshot.recorded", Ok(()));
-    tally.holds(at, "snapshot.scene", told(&changes, drawn));
-    tally.holds(at, "snapshot.code", told(&changes, code));
+    tally.holds(at, "snapshot.scene", told(&old.changes(new)));
 }
 
 fn scenes(bench: &Bench, tally: &mut Tally) {
@@ -102,7 +76,7 @@ fn scenes(bench: &Bench, tally: &mut Tally) {
 
         let scene = Scene::of(&first);
 
-        tally.holds(at, "snapshot.stable", told(&scene.changes(&Scene::of(&second)), any));
+        tally.holds(at, "snapshot.stable", told(&scene.differences(&Scene::of(&second))));
         compare(at, baseline.get(&key), &scene, tally);
 
         tally.records.insert(key, serde_json::to_value(&scene).unwrap_or_default());
