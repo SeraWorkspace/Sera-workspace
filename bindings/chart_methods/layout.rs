@@ -14,6 +14,7 @@ impl Chart {
         param(name = "dy", ty = "int", en = "Vertical offset in SVG pixels. Default: 0.", fr = "Decalage vertical en pixels SVG. Défaut : 0.")
     )]
     #[sera_sig(dx = 0, dy = 0)]
+    #[sera_audit(on = "legend", args = r#"{"dx":30,"dy":20}"#)]
     pub fn legend_offset(&self, dx: i64, dy: i64) -> Chart {
         let snippet = format!(
             "<script>window.__sp_leg_off__={{dx:{},dy:{}}};{}</script></body>",
@@ -32,6 +33,7 @@ impl Chart {
         param(name = "dy", ty = "int", en = "Vertical offset in SVG pixels. Default: 0.", fr = "Decalage vertical en pixels SVG. Défaut : 0.")
     )]
     #[sera_sig(dx = 0, dy = 0)]
+    #[sera_audit(on = "title", args = r#"{"dx":30,"dy":20}"#)]
     pub fn title_offset(&self, dx: i64, dy: i64) -> Chart {
         let snippet = format!(
             "<script>window.__sp_ttl_off__={{dx:{},dy:{}}};{}</script></body>",
@@ -49,6 +51,7 @@ impl Chart {
         param(name = "degrees", ty = "int", en = "Rotation angle in degrees (-90 to 90). Default: 0.", fr = "Angle de rotation en degres (-90 a 90). Défaut : 0.")
     )]
     #[sera_sig(degrees = 0)]
+    #[sera_audit(on = "x_ticks")]
     pub fn x_labels_rotation(&self, degrees: i32) -> Chart {
         self.propagate(super::apply::apply_rotate_labels(self.html.clone(), degrees))
     }
@@ -62,6 +65,7 @@ impl Chart {
         param(name = "degrees", ty = "int", en = "Rotation angle in degrees (-90 to 90). Default: 0.", fr = "Angle de rotation en degres (-90 a 90). Défaut : 0.")
     )]
     #[sera_sig(degrees = 0)]
+    #[sera_audit(on = "y_ticks")]
     pub fn y_labels_rotation(&self, degrees: i32) -> Chart {
         let snippet = format!(
             "<script>window.__sp_ylrot__={};{}</script></body>",

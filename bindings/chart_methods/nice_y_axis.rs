@@ -49,6 +49,7 @@ impl Chart {
         )
     )]
     #[sera_sig(step = None)]
+    #[sera_audit(on = "y_ticks")]
     pub fn nice_y_axis(&self, step: Option<f64>) -> Chart {
         self.propagate(apply_nice_y_axis(&self.html, step))
     }

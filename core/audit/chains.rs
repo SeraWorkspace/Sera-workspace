@@ -35,7 +35,7 @@ pub(crate) use chain;
 const SCRIPT: &str = "script ";
 const EMPTY_SCRIPT: &str = "<script >";
 const FAST_NEIGHBOURS: usize = 4;
-const FULL_BYTES: usize = 3 << 30;
+const FULL_BYTES: usize = 128 << 20;
 
 claim!("chain.pair", "bool", Gauge::Holds(Verdict::Fail),
     "two chart methods called one after the other both keep what they add",

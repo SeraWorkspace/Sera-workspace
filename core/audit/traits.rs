@@ -44,6 +44,14 @@ chart_trait!("legend", |s| tagged(s.html, "<g", &["data-legend", "sp-leg-grp"]))
 chart_trait!("xy_marks", |s| {
     s.html.contains("data-idx=\"") && s.html.contains("data-x=\"") && s.html.contains("data-y=\"")
 });
+chart_trait!("cells", |s| s.html.contains("data-c=\""));
+chart_trait!("printed_values", |s| s.html.contains("sp-val\""));
+chart_trait!("slices", |s| ["pie", "sunburst", "treemap"].contains(&s.family.name.as_str()));
+chart_trait!("several_charts", |_| false);
+chart_trait!("linked", |s| s.html.contains("data-path=\"") || s.html.contains("data-src=\""));
+chart_trait!("bound_colors", |_| {
+    crate::GLOBAL_COLOR_BINDINGS.lock().is_ok_and(|bindings| !bindings.is_empty())
+});
 chart_trait!("ring_gap", |s| s.html.contains("sp-ring-gap-ctrl"));
 
 pub fn find(name: &str) -> Option<&'static Trait> {

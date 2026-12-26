@@ -12,6 +12,7 @@
     "backgroundColor",
     "backgroundImage",
     "borderRadius",
+    "rx",
     "boxShadow",
     "filter",
     "clipPath",

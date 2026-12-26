@@ -171,6 +171,7 @@ impl Chart {
         en = "Hides the draggable ring-gap slider that radar3d's closed-loop, stacked, and band variants inject below the chart.",
         fr = "Masque le curseur déplaçable de l'écart entre anneaux que les variantes radar3d en boucle fermée, empilée et bande injectent sous le graphique."
     )]
+    #[sera_audit(on = "ring_gap")]
     pub fn no_ring_gap(&self) -> Chart {
         self.propagate(crate::html::hover::inject_before_head(&self.html, "<style>.sp-ring-gap-ctrl{display:none!important}</style></head>"))
     }
@@ -182,6 +183,7 @@ impl Chart {
         en = "Shows horizontal and vertical grid lines on the chart background.",
         fr = "Affiche les lignes de grille horizontales et verticales en arrière-plan du graphique."
     )]
+    #[sera_audit(on = "grid")]
     pub fn show_grid(&self) -> Chart {
         self.propagate(crate::html::hover::inject_before_head(&self.html, &shown_grid_css()))
     }
@@ -193,6 +195,7 @@ impl Chart {
         en = "Hides the grid lines if they were previously enabled.",
         fr = "Masque les lignes de grille si elles étaient précédemment activées."
     )]
+    #[sera_audit(on = "grid")]
     pub fn hide_grid(&self) -> Chart {
         self.propagate(crate::html::hover::inject_before_head(&self.html, "<style>.sp-gl{display:none!important}</style></head>"))
     }
@@ -203,6 +206,7 @@ impl Chart {
         en = "Replaces grid lines with white stripes drawn directly inside each bar.",
         fr = "Remplace la grille par des segments blancs."
     )]
+    #[sera_audit(on = "bars")]
     pub fn segment_bars(&self) -> Chart {
         use super::js::SP_SEGMENT_BARS_JS;
         let html = if self.html.contains("</body>") {
@@ -422,6 +426,7 @@ impl Chart {
         )
     )]
     #[sera_sig(px)]
+    #[sera_audit(args = r#"{"px":28}"#)]
     pub fn title_size(&self, px: i32) -> Chart {
         self.configure(ChartLayout::new().title_size(px))
     }
@@ -500,6 +505,7 @@ impl Chart {
         en = "Shows the grid as light dashed lines, reducing visual ink weight (Tufte data-ink principle).",
         fr = "Affiche la grille en pointillés légers, réduisant le poids visuel (principe data-ink de Tufte)."
     )]
+    #[sera_audit(on = "grid")]
     pub fn sparse_grid(&self) -> Chart {
         let style = format!("<style>{SP_GRID_INK_CSS}{SPARSE_GRID_CSS}</style></head>");
 
@@ -513,6 +519,7 @@ impl Chart {
         en = "Shows only vertical grid lines, hiding horizontal ones.",
         fr = "Affiche uniquement les lignes de grille verticales, masquant les horizontales."
     )]
+    #[sera_audit(on = "grid")]
     pub fn grid_y(&self) -> Chart {
         let mut html = crate::html::hover::inject_before_head(&self.html, &shown_grid_css());
         html = crate::html::hover::inject_before_body(&html, &format!("<script>{}</script></body>", SP_GRID_X_ONLY_JS));
@@ -526,6 +533,7 @@ impl Chart {
         en = "Shows only horizontal grid lines, hiding vertical ones.",
         fr = "Affiche uniquement les lignes de grille horizontales, masquant les verticales."
     )]
+    #[sera_audit(on = "grid")]
     pub fn grid_x(&self) -> Chart {
         let mut html = crate::html::hover::inject_before_head(&self.html, &shown_grid_css());
         html = crate::html::hover::inject_before_body(&html, &format!("<script>{}</script></body>", SP_GRID_Y_ONLY_JS));
@@ -558,6 +566,7 @@ impl Chart {
         )
     )]
     #[sera_sig(value, color = "#64748b", label = None)]
+    #[sera_audit(on = "values")]
     pub fn grid_at(&self, value: f64, color: &str, label: Option<&str>) -> Chart {
         let lbl = match label {
             Some(l) => json_str(l),
@@ -596,6 +605,7 @@ impl Chart {
         )
     )]
     #[sera_sig(step = None, gap = 2, color = None)]
+    #[sera_audit(on = "bars")]
     pub fn cut_bars(&self, step: Option<f64>, gap: i32, color: Option<&str>) -> Chart {
         let sp = step.filter(|&s| s > 0.0).unwrap_or(0.0);
         let cfg = format!(
@@ -748,6 +758,7 @@ impl Chart {
         en = "Applies the globally registered label→color bindings (set via sp.bind_colors()) to this chart.",
         fr = "Applique les correspondances label→couleur globales (définies via sp.bind_colors()) à ce graphique."
     )]
+    #[sera_audit(on = "bound_colors")]
     pub fn apply_color_bindings(&self) -> Chart {
         let bindings = match GLOBAL_COLOR_BINDINGS.lock() {
             Ok(g) => g.clone(),
@@ -839,6 +850,7 @@ impl Chart {
         )
     )]
     #[sera_sig(order = "desc")]
+    #[sera_audit(on = "bars", args = r#"{"order":"asc"}"#)]
     pub fn sort_by(&self, order: &str) -> Chart {
         let ord = match order {
             "asc" | "desc" | "alpha" | "alpha_desc" | "none" => order,
@@ -896,6 +908,7 @@ impl Chart {
         )
     )]
     #[sera_sig(angle)]
+    #[sera_audit(on = "x_ticks")]
     pub fn rotate_labels(&self, angle: i32) -> Chart {
         self.propagate(apply_rotate_labels(self.html.clone(), angle))
     }
@@ -966,6 +979,7 @@ impl Chart {
         )
     )]
     #[sera_sig(value)]
+    #[sera_audit(on = "marks", args = r#"{"value":0.4}"#)]
     pub fn set_opacity(&self, value: f64) -> Chart {
         let v = value.clamp(0.0, 1.0);
         self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg rect[data-idx],svg circle[data-idx],svg path[data-idx],svg polyline[data-idx],svg polygon[data-idx],svg path.sp-area{{opacity:{}!important}}</style></head>", v)))
@@ -1003,6 +1017,7 @@ impl Chart {
         )
     )]
     #[sera_sig(ratio = 0.3)]
+    #[sera_audit(on = "bars")]
     pub fn bar_gap(&self, ratio: f64) -> Chart {
         let r = ratio.clamp(0.0, 0.95);
         let snippet = format!(
@@ -1050,6 +1065,7 @@ impl Chart {
         )
     )]
     #[sera_sig(x_angle=None, y_angle=None)]
+    #[sera_audit(on = "x_ticks|y_ticks")]
     pub fn axis_label_angle(&self, x_angle: Option<i32>, y_angle: Option<i32>) -> Chart {
         self.configure(ChartLayout::new().tick_angle(x_angle, y_angle))
     }
@@ -1061,6 +1077,7 @@ impl Chart {
         en = "Hides the chart legend.",
         fr = "Masque la légende du graphique."
     )]
+    #[sera_audit(on = "legend")]
     pub fn no_legend(&self) -> Chart {
         let html = crate::html::hover::inject_before_head(
             &self.html,
@@ -1077,6 +1094,7 @@ impl Chart {
         en = "Hides the chart title.",
         fr = "Masque le titre du graphique."
     )]
+    #[sera_audit(on = "title")]
     pub fn no_title(&self) -> Chart {
         self.configure(ChartLayout::new().title_visible(false))
     }
@@ -1088,6 +1106,7 @@ impl Chart {
         en = "Forces the chart title to be visible with a contrast stroke for readability.",
         fr = "Force le titre du graphique à être visible avec un contour de contraste pour la lisibilité."
     )]
+    #[sera_audit(on = "title")]
     pub fn show_title(&self) -> Chart {
         self.configure(ChartLayout::new().title_visible(true))
     }
@@ -1199,6 +1218,7 @@ impl Chart {
         param(name = "on", ty = "bool", en = "True to show grid lines, False to hide them. Default: True.", fr = "True pour afficher la grille, False pour la masquer. Défaut : True.")
     )]
     #[sera_sig(on = true)]
+    #[sera_audit(on = "grid")]
     pub fn gridlines(&self, on: bool) -> Chart {
         self.propagate(apply_gridlines(self.html.clone(), on))
     }
@@ -1295,6 +1315,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#ffffff")]
+    #[sera_audit(on = "title")]
     pub fn title_color(&self, color: &str) -> Chart {
         self.configure(ChartLayout::new().title_color(color))
     }
@@ -1485,6 +1506,7 @@ impl Chart {
         )
     )]
     #[sera_sig(radius)]
+    #[sera_audit(on = "bars")]
     pub fn corner_radius_bars(&self, radius: &str) -> Chart {
         let val = if radius.ends_with('%') {
             json_str(radius)
@@ -1722,6 +1744,7 @@ impl Chart {
         )
     )]
     #[sera_sig(name, position = "top")]
+    #[sera_audit(on = "several_charts")]
     pub fn group(&self, name: &str, position: &str) -> Chart {
         let pos = match position {
             "bottom" | "left" | "right" => position,
@@ -1754,6 +1777,7 @@ impl Chart {
         en = "Hides every displayed value/percentage the chart draws on top of its marks — a pie slice's percentage, a bar's value label, a gauge's readout, a treemap tile's number, a heatmap cell's annotation, and so on — across any chart family, native and consistent everywhere. Same effect as passing `no_value=True` at chart creation.",
         fr = "Masque toute valeur/pourcentage que le graphique affiche par-dessus ses marques — le pourcentage d'une part de pie, l'étiquette de valeur d'une barre, la lecture d'une gauge, le nombre d'une case de treemap, l'annotation d'une cellule de heatmap, etc. — quelle que soit la famille de graphique, natif et cohérent partout. Même effet que passer `no_value=True` à la création du graphique."
     )]
+    #[sera_audit(on = "printed_values")]
     pub fn no_value(&self) -> Chart {
         self.propagate(apply_no_value(self.html.clone()))
     }
@@ -1833,6 +1857,7 @@ impl Chart {
         )
     )]
     #[sera_sig(position = "right")]
+    #[sera_audit(on = "marks|3d")]
     pub fn colorbar(&self, position: &str) -> Chart {
         self.propagate(apply_colorbar(self.html.clone(), position))
     }
@@ -1927,6 +1952,7 @@ impl Chart {
         )
     )]
     #[sera_sig(value, color = "#ef4444", label = None)]
+    #[sera_audit(on = "values")]
     pub fn hline(&self, value: f64, color: &str, label: Option<&str>) -> Chart {
         self.propagate(apply_hline(self.html.clone(), value, color, label))
     }
@@ -2067,6 +2093,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#10b981", width = 2.0)]
+    #[sera_audit(on = "values")]
     pub fn trendline(&self, color: &str, width: f64) -> Chart {
         self.propagate(apply_trendline(self.html.clone(), color, width))
     }
@@ -2091,6 +2118,7 @@ impl Chart {
         )
     )]
     #[sera_sig(label = None, color = "#22c55e")]
+    #[sera_audit(on = "values")]
     pub fn annotate_max(&self, label: Option<&str>, color: &str) -> Chart {
         self.propagate(apply_annotate_extreme(self.html.clone(), "max", color, label))
     }
@@ -2115,6 +2143,7 @@ impl Chart {
         )
     )]
     #[sera_sig(label = None, color = "#ef4444")]
+    #[sera_audit(on = "values")]
     pub fn annotate_min(&self, label: Option<&str>, color: &str) -> Chart {
         self.propagate(apply_annotate_extreme(self.html.clone(), "min", color, label))
     }
@@ -2151,6 +2180,7 @@ impl Chart {
         )
     )]
     #[sera_sig(low, high, color = "#f59e0b", opacity = 0.12)]
+    #[sera_audit(on = "values")]
     pub fn reference_band(&self, low: f64, high: f64, color: &str, opacity: f64) -> Chart {
         self.propagate(apply_reference_band(self.html.clone(), low, high, color, opacity))
     }
@@ -2175,6 +2205,7 @@ impl Chart {
         )
     )]
     #[sera_sig(decimals = 0, color = "#475569")]
+    #[sera_audit(on = "values")]
     pub fn value_labels(&self, decimals: i32, color: &str) -> Chart {
         self.propagate(apply_value_labels(self.html.clone(), decimals, color))
     }
@@ -2199,6 +2230,7 @@ impl Chart {
         )
     )]
     #[sera_sig(margin, color = "#475569")]
+    #[sera_audit(on = "values")]
     pub fn error_bars(&self, margin: f64, color: &str) -> Chart {
         self.propagate(apply_error_bars(self.html.clone(), margin, color))
     }
@@ -2223,6 +2255,7 @@ impl Chart {
         )
     )]
     #[sera_sig(pos_color = "#22c55e", neg_color = "#ef4444")]
+    #[sera_audit(on = "values")]
     pub fn delta_labels(&self, pos_color: &str, neg_color: &str) -> Chart {
         self.propagate(apply_delta_labels(self.html.clone(), pos_color, neg_color))
     }
@@ -2241,6 +2274,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#6366f1")]
+    #[sera_audit(on = "values")]
     pub fn cumulative_line(&self, color: &str) -> Chart {
         self.propagate(apply_cumulative_line(self.html.clone(), color))
     }
@@ -2265,6 +2299,7 @@ impl Chart {
         )
     )]
     #[sera_sig(top_n = 3, color = "#6366f1")]
+    #[sera_audit(on = "values")]
     pub fn rank_badges(&self, top_n: usize, color: &str) -> Chart {
         self.propagate(apply_rank_badges(self.html.clone(), top_n, color))
     }
@@ -2276,6 +2311,7 @@ impl Chart {
         fr = "Passe l'axe des valeurs en échelle logarithmique, comme plt.yscale('log') de matplotlib — idéal pour des données s'étalant sur plusieurs ordres de grandeur.",
         aliases("logy")
     )]
+    #[sera_audit(on = "values")]
     pub fn log_scale(&self) -> Chart {
         self.propagate(apply_log_scale(self.html.clone()))
     }
@@ -2300,6 +2336,7 @@ impl Chart {
         )
     )]
     #[sera_sig(window = 3, color = "#f59e0b")]
+    #[sera_audit(on = "values")]
     pub fn moving_average(&self, window: usize, color: &str) -> Chart {
         self.propagate(apply_moving_average(self.html.clone(), window, color))
     }
@@ -2348,6 +2385,7 @@ impl Chart {
         )
     )]
     #[sera_sig(window = 3, color = "#a855f7")]
+    #[sera_audit(on = "values")]
     pub fn rolling_median(&self, window: usize, color: &str) -> Chart {
         self.propagate(apply_rolling_median(self.html.clone(), window, color))
     }
@@ -2372,6 +2410,7 @@ impl Chart {
         )
     )]
     #[sera_sig(threshold_std = 2.0, color = "#f97316")]
+    #[sera_audit(on = "values")]
     pub fn change_points(&self, threshold_std: f64, color: &str) -> Chart {
         self.propagate(apply_change_points(self.html.clone(), threshold_std, color))
     }
@@ -2390,6 +2429,7 @@ impl Chart {
         )
     )]
     #[sera_sig(ascending = false)]
+    #[sera_audit(on = "values")]
     pub fn rank_labels(&self, ascending: bool) -> Chart {
         self.propagate(apply_rank_labels(self.html.clone(), ascending))
     }
@@ -2432,6 +2472,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#6366f1")]
+    #[sera_audit(on = "values")]
     pub fn box_annotate(&self, color: &str) -> Chart {
         self.propagate(apply_box_annotate(self.html.clone(), color))
     }
@@ -2456,6 +2497,7 @@ impl Chart {
         )
     )]
     #[sera_sig(decimals = 1, color = "#475569")]
+    #[sera_audit(on = "values")]
     pub fn pct_of_total(&self, decimals: i32, color: &str) -> Chart {
         self.propagate(apply_pct_of_total(self.html.clone(), decimals, color))
     }
@@ -2474,6 +2516,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#6366f1")]
+    #[sera_audit(on = "points")]
     pub fn correlation_badge(&self, color: &str) -> Chart {
         self.propagate(apply_correlation_badge(self.html.clone(), color))
     }
@@ -2534,6 +2577,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#6366f1", opacity = 0.10)]
+    #[sera_audit(on = "values")]
     pub fn iqr_band(&self, color: &str, opacity: f64) -> Chart {
         self.propagate(apply_iqr_band(self.html.clone(), color, opacity))
     }
@@ -2552,6 +2596,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#22c55e")]
+    #[sera_audit(on = "values")]
     pub fn growth_badge(&self, color: &str) -> Chart {
         self.propagate(apply_growth_badge(self.html.clone(), color))
     }
@@ -2563,6 +2608,7 @@ impl Chart {
         en = "Recolors every bar on a diverging blue-white-red scale based on its z-score, turning the chart into a heatmap-as-bars view of which values are unusually high or low.",
         fr = "Recolore chaque barre sur une échelle divergente bleu-blanc-rouge selon son z-score, transformant le graphique en vue façon heatmap des valeurs anormalement hautes ou basses."
     )]
+    #[sera_audit(on = "values")]
     pub fn zscore_heat(&self) -> Chart {
         self.propagate(apply_zscore_heat(self.html.clone()))
     }
@@ -2587,6 +2633,7 @@ impl Chart {
         )
     )]
     #[sera_sig(threshold_pct = 80.0, color = "#ef4444")]
+    #[sera_audit(on = "values")]
     pub fn pareto_marker(&self, threshold_pct: f64, color: &str) -> Chart {
         self.propagate(apply_pareto_marker(self.html.clone(), threshold_pct, color))
     }
@@ -2611,6 +2658,7 @@ impl Chart {
         )
     )]
     #[sera_sig(pos_color = "#22c55e", neg_color = "#ef4444")]
+    #[sera_audit(on = "values")]
     pub fn diff_from_mean(&self, pos_color: &str, neg_color: &str) -> Chart {
         self.propagate(apply_diff_from_mean(self.html.clone(), pos_color, neg_color))
     }
@@ -2641,6 +2689,7 @@ impl Chart {
         )
     )]
     #[sera_sig(window = 5, color = "#6366f1", opacity = 0.15)]
+    #[sera_audit(on = "values")]
     pub fn rolling_std_band(&self, window: usize, color: &str, opacity: f64) -> Chart {
         self.propagate(apply_rolling_std_band(self.html.clone(), window, color, opacity))
     }
@@ -2665,6 +2714,7 @@ impl Chart {
         )
     )]
     #[sera_sig(periods = 3, color = "#8b5cf6")]
+    #[sera_audit(on = "values")]
     pub fn forecast_line(&self, periods: usize, color: &str) -> Chart {
         self.propagate(apply_forecast_line(self.html.clone(), periods, color))
     }
@@ -2701,6 +2751,7 @@ impl Chart {
         )
     )]
     #[sera_sig(low_pct, high_pct, color = "#6366f1", opacity = 0.10)]
+    #[sera_audit(on = "values")]
     pub fn percentile_band(&self, low_pct: f64, high_pct: f64, color: &str, opacity: f64) -> Chart {
         self.propagate(apply_percentile_band(self.html.clone(), low_pct, high_pct, color, opacity))
     }
@@ -2725,6 +2776,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#ef4444", width = 2.0)]
+    #[sera_audit(on = "points")]
     pub fn scatter_regression(&self, color: &str, width: f64) -> Chart {
         self.propagate(apply_scatter_regression(self.html.clone(), color, width))
     }
@@ -2774,7 +2826,7 @@ impl Chart {
         en = "On hover, dims all non-hovered plotly slices (sunburst, pie, treemap) to near-invisible and hides their text labels — only the hovered segment and its ancestors stay fully visible. Double-click resets. Ideal for exploring multi-level sunburst hierarchies.",
         fr = "Au survol, estompe toutes les tranches Plotly non survolées (sunburst, pie, treemap) et masque leurs labels — seul le segment survolé et ses ancêtres restent visibles. Double-clic pour réinitialiser. Idéal pour explorer les hiérarchies sunburst multi-niveaux."
     )]
-    #[sera_audit(shows = "hover")]
+    #[sera_audit(on = "slices", shows = "hover")]
     pub fn focus_mode(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_FOCUS_MODE_JS)),
@@ -2788,7 +2840,7 @@ impl Chart {
         en = "On hover, highlights the hovered element plus every element structurally attached to it (its ancestors/descendants in a hierarchy like icicle/treemap, or its whole connected flow in a sankey) and fades everything else to near-transparent — reveals a single path/family/group at a time. Works natively on any chart exposing `data-path` (hierarchical) or `data-src`/`data-tgt` (flow) attributes, e.g. icicle, sankey.",
         fr = "Au survol, met en évidence l'élément survolé ainsi que tous les éléments qui lui sont structurellement rattachés (ses ancêtres/descendants dans une hiérarchie type icicle/treemap, ou tout son flux connecté dans un sankey) et estompe le reste en quasi-transparence — ne révèle qu'un seul chemin/famille/groupe à la fois. Fonctionne nativement sur tout graphique exposant des attributs `data-path` (hiérarchique) ou `data-src`/`data-tgt` (flux), ex. icicle, sankey."
     )]
-    #[sera_audit(shows = "hover")]
+    #[sera_audit(on = "linked", shows = "hover")]
     pub fn hover_family(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_HOVER_FAMILY_JS)),
@@ -2825,6 +2877,7 @@ impl Chart {
         param(name = "opacity", ty = "float", en = "Opacity applied to dimmed elements. Default 0.2.", fr = "Opacité des éléments estompés. Défaut 0.2.")
     )]
     #[sera_sig(threshold, opacity = 0.2)]
+    #[sera_audit(on = "values", args = r#"{"threshold":25,"opacity":0.2}"#)]
     pub fn dim_below(&self, threshold: f64, opacity: Option<f64>) -> Chart {
         let dim = opacity.unwrap_or(0.2_f64).clamp(0.0, 1.0);
         let js = format!(
@@ -2844,6 +2897,7 @@ impl Chart {
         param(name = "opacity", ty = "float", en = "Opacity applied to dimmed elements. Default 0.2.", fr = "Opacité des éléments estompés. Défaut 0.2.")
     )]
     #[sera_sig(threshold, opacity = 0.2)]
+    #[sera_audit(on = "values", args = r#"{"threshold":25,"opacity":0.2}"#)]
     pub fn dim_above(&self, threshold: f64, opacity: Option<f64>) -> Chart {
         let dim = opacity.unwrap_or(0.2_f64).clamp(0.0, 1.0);
         let js = format!(
@@ -2861,7 +2915,7 @@ impl Chart {
         fr = "Active le mode ticker de comparaison par shift-clic. Shift-cliquez deux graphiques ou plus pour faire apparaître un ticker flottant. Shift-cliquez à nouveau pour désélectionner."
     )]
     #[sera_python_skip]
-    #[sera_audit(shows = "shift_click")]
+    #[sera_audit(on = "several_charts", shows = "shift_click")]
     pub fn compare_ticker(&self) -> Chart {
         self.propagate(
             crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_COMPARE_JS)),
@@ -2938,6 +2992,7 @@ impl Chart {
         param(name = "color", ty = "str | None", en = "Line color. Default: #ef4444.", fr = "Couleur de la ligne. Défaut : #ef4444.")
     )]
     #[sera_sig(color = None)]
+    #[sera_audit(on = "values")]
     pub fn mean(&self, color: Option<&str>) -> Chart {
         let c = json_str(color.unwrap_or("#ef4444"));
         let snippet = stat_snippet(&format!("window.__sp_mean__={{c:{}}};", c), SP_MEAN_JS);
@@ -2953,6 +3008,7 @@ impl Chart {
         param(name = "color", ty = "str | None", en = "Line color. Default: #6366f1.", fr = "Couleur de la ligne. Défaut : #6366f1.")
     )]
     #[sera_sig(color = None)]
+    #[sera_audit(on = "values")]
     pub fn median(&self, color: Option<&str>) -> Chart {
         let c = json_str(color.unwrap_or("#6366f1"));
         let snippet = stat_snippet(&format!("window.__sp_median__={{c:{}}};", c), SP_MEDIAN_JS);
@@ -2985,6 +3041,7 @@ impl Chart {
         )
     )]
     #[sera_sig(cols, rows = None, color = None)]
+    #[sera_audit(on = "cells", args = r#"{"cols":["8h","12h"]}"#)]
     pub fn cadrage(&self, cols: Vec<String>, rows: Option<Vec<String>>, color: Option<&str>) -> Chart {
         let cols_json = format!("[{}]", cols.iter().map(|c| json_str(c)).collect::<Vec<_>>().join(","));
         let rows_json = match rows {
@@ -3019,6 +3076,7 @@ impl Chart {
         )
     )]
     #[sera_sig(step = None)]
+    #[sera_audit(on = "x_ticks")]
     pub fn nice_x_axis(&self, step: Option<f64>) -> Chart {
         self.propagate(apply_nice_x_axis(self.html.clone(), step))
     }
@@ -3094,6 +3152,7 @@ impl Chart {
         param(name = "color", ty = "str", en = "Bracket and label color. Default: #6366f1.", fr = "Couleur de l'accolade et du label. Défaut : #6366f1.")
     )]
     #[sera_sig(idx1, idx2, color = "#6366f1")]
+    #[sera_audit(on = "values")]
     pub fn annotate_gap(&self, idx1: usize, idx2: usize, color: &str) -> Chart {
         self.propagate(apply_annotate_gap(self.html.clone(), idx1, idx2, color))
     }
@@ -3124,6 +3183,7 @@ impl Chart {
         param(name = "down_color", ty = "str", en = "Color for downward crossings. Default: #ef4444.", fr = "Couleur des franchissements à la baisse. Défaut : #ef4444.")
     )]
     #[sera_sig(threshold, up_color = "#22c55e", down_color = "#ef4444")]
+    #[sera_audit(on = "values")]
     pub fn threshold_crossings(&self, threshold: f64, up_color: &str, down_color: &str) -> Chart {
         self.propagate(apply_threshold_crossings(self.html.clone(), threshold, up_color, down_color))
     }
@@ -3148,6 +3208,7 @@ impl Chart {
         )
     )]
     #[sera_sig(peak_color = "#22c55e", trough_color = "#ef4444")]
+    #[sera_audit(on = "values")]
     pub fn turning_points(&self, peak_color: &str, trough_color: &str) -> Chart {
         self.propagate(apply_turning_points(self.html.clone(), peak_color, trough_color))
     }
@@ -3178,6 +3239,7 @@ impl Chart {
         )
     )]
     #[sera_sig(n = 2.0, color = "#6366f1", opacity = 0.15)]
+    #[sera_audit(on = "values")]
     pub fn sigma_bands(&self, n: f64, color: &str, opacity: f64) -> Chart {
         self.propagate(apply_sigma_bands(self.html.clone(), n, color, opacity))
     }
@@ -3196,6 +3258,7 @@ impl Chart {
         )
     )]
     #[sera_sig(color = "#6366f1")]
+    #[sera_audit(on = "values")]
     pub fn stats_badge(&self, color: &str) -> Chart {
         self.propagate(apply_stats_badge(self.html.clone(), color))
     }
