@@ -111,14 +111,14 @@ def difference(case: str, reference: Path, outputs: Path) -> Difference | None:
     if expected is None:
         return Difference(case, "no reference drawing")
 
+    if expected.suffix == ".error":
+        return Difference(case, f"the engine drew nothing: {normalised(expected)[:400]}")
+
     if actual is None:
         return Difference(case, "nothing was written")
 
     if expected.suffix != actual.suffix:
         return Difference(case, f"{actual.suffix[1:]}: {normalised(actual)[:400]}")
-
-    if expected.suffix == ".error":
-        return None
 
     old, new = normalised(expected), normalised(actual)
 
