@@ -1,4 +1,4 @@
-use super::common::{arc_path, color_for, finalize, label_text, open_svg, prepare};
+use super::common::{arc_path, color_for, comparison_tick, finalize, label_text, open_svg, prepare};
 use super::config::GaugeConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_f2};
 
@@ -54,6 +54,7 @@ pub fn draw(b: &mut Vec<u8>, cfg: &GaugeConfig, p: &super::common::Prepared) {
             1.0,
         );
     }
+    comparison_tick(b, cfg, p, start_a, total);
     push_b(b, b"<text class=\"sp-val\" x=\"");
     push_f2(b, p.cx);
     push_b(b, b"\" y=\"");
