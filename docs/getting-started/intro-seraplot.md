@@ -176,6 +176,27 @@ Zoom is reported as a genuine tie, not rounded into a win -- both renderers keep
 
 ---
 
+## Five libraries, stage by stage
+
+The comparisons above cover three libraries. This one adds Altair and Bokeh and times each stage on its own, with pinned versions and one command to run it again: `python tools/benchmarks/run.py`.
+
+<!-- benchmark machine en -->
+<!-- /benchmark -->
+
+**Marks on the page, in ms** — from the data in memory to the first frame that shows the marks in headless Chromium:
+
+<!-- benchmark drawn en -->
+<!-- /benchmark -->
+
+**Where SeraPlot is slower or tied, in ms:**
+
+<!-- benchmark losses en -->
+<!-- /benchmark -->
+
+HTML, PNG, import, engine and per-language timings are in the [benchmark README](https://github.com/SeraWorkspace/Sera-workspace/blob/main/tools/benchmarks/README.md).
+
+---
+
 ## Output file size
 
 Plotly embeds its whole JavaScript library in every self-contained HTML file. A SeraPlot file holds the finished chart and a small inline script for tooltips, zoom and the legend. Median file size at 100 points, from the cold benchmark in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks):
@@ -454,6 +475,27 @@ Graphique de nuage de points interactif a 100 000 points, donnees identiques pou
 | Tas memoire JS apres chargement+interaction | 1,85 Mo | 25,6 Mo | 13,8x |
 
 Le zoom est rapporte comme une vraie egalite, pas arrondi en victoire -- les deux moteurs suivent l'entree utilisateur a ce nombre de points. Le deplacement et les metriques de poids de page montrent un ecart reel et reproductible. Methodologie complete (First Contentful Paint lu depuis l'API Performance du navigateur, memoire via le Chrome DevTools Protocol, evenements de molette/glisser synthetiques stabilises jusqu'a la prochaine frame d'animation) et donnees brutes par essai dans [`tools/benchmarks/interactive/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks/interactive).
+
+---
+
+## Cinq bibliothèques, étape par étape
+
+Les comparaisons ci-dessus portent sur trois bibliothèques. Celle-ci ajoute Altair et Bokeh et mesure chaque étape séparément, avec des versions figées et une seule commande pour la relancer : `python tools/benchmarks/run.py`.
+
+<!-- benchmark machine fr -->
+<!-- /benchmark -->
+
+**Éléments affichés, en ms** — des données en mémoire à la première image qui montre les éléments dans Chromium sans interface :
+
+<!-- benchmark drawn fr -->
+<!-- /benchmark -->
+
+**Là où SeraPlot est plus lent ou à égalité, en ms :**
+
+<!-- benchmark losses fr -->
+<!-- /benchmark -->
+
+Les temps du HTML, du PNG, de l'import, du moteur et de chaque langage sont dans le [README des benchmarks](https://github.com/SeraWorkspace/Sera-workspace/blob/main/tools/benchmarks/README.md).
 
 ---
 
