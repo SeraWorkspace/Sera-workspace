@@ -1,6 +1,6 @@
 use super::config::LineConfig;
 use crate::html::hover::{html_id, html_prefix, html_suffix};
-use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
+use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, push_line_runs, LineStroke, PointScale};
 
 #[crate::chart_demo(
     "x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"], values=[12,19,15,22,28,24]"
@@ -91,7 +91,7 @@ pub fn render(cfg: &LineConfig) -> String {
         }
 
         let n = vals.len();
-        if n < 2 {
+        if vals.iter().all(|v| !v.is_finite()) {
             continue;
         }
         let mx = vals
@@ -108,9 +108,9 @@ pub fn render(cfg: &LineConfig) -> String {
         let inset_t = 18i32;
         let inset_b = 6i32;
         let plot_h = cell_h - inset_t - inset_b;
-        let step_x = (cell_w as f64 - 12.0) / (n - 1) as f64;
+        let scale = PointScale::new(x0 + 6, cell_w - 12, n);
 
-        if let Some(last) = vals.last() {
+        if let Some(last) = vals.iter().rfind(|v| v.is_finite()) {
             push_b(&mut b, b"<text x=\"");
             push_i(&mut b, x0 + cell_w - 6);
             push_b(&mut b, b"\" y=\"");
@@ -120,28 +120,33 @@ pub fn render(cfg: &LineConfig) -> String {
             push_b(&mut b, b"</text>");
         }
 
-        push_b(&mut b, b"<polyline data-idx=\"");
-        push_i(&mut b, si as i32);
-        push_b(&mut b, b"\" fill=\"none\" stroke=\"#");
-        b.extend_from_slice(&hx);
-        push_b(&mut b, b"\" stroke-width=\"");
-        push_f2(&mut b, cfg.stroke_width);
+        let mut open = Vec::with_capacity(160);
+        push_b(&mut open, b"<polyline data-idx=\"");
+        push_i(&mut open, si as i32);
+        push_b(&mut open, b"\" fill=\"none\" stroke=\"#");
+        open.extend_from_slice(&hx);
+        push_b(&mut open, b"\" stroke-width=\"");
+        push_f2(&mut open, cfg.stroke_width);
         push_b(
-            &mut b,
+            &mut open,
             b"\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"",
         );
-        for i in 0..n {
-            let v = vals[i];
-            let xi = x0 + 6 + (i as f64 * step_x) as i32;
-            let yi = y0 + inset_t + ((1.0 - (v - mn) / range) * plot_h as f64) as i32;
-            if i > 0 {
-                b.push(b' ');
-            }
-            push_i(&mut b, xi);
-            b.push(b',');
-            push_i(&mut b, yi);
-        }
-        push_b(&mut b, b"\"/>");
+
+        push_line_runs(
+            &mut b,
+            &LineStroke {
+                series: si,
+                color: &hx,
+                open: &open,
+            },
+            vals,
+            n,
+            |i, v| {
+                let frac = (v - mn) / range;
+
+                (scale.at(i), y0 + inset_t + ((1.0 - frac) * plot_h as f64) as i32)
+            },
+        );
     }
 
     push_b(&mut b, b"</svg>");
