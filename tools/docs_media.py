@@ -9,13 +9,13 @@ from functools import cache, cached_property
 from html import escape
 from pathlib import Path
 from string import Template
-from typing import ClassVar, Iterable, Iterator, Mapping
+from typing import Iterable, Iterator, Mapping
 
 import seraplot as sp
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 from playwright.sync_api import Locator, Page, sync_playwright
 
-from docs_media_picks import PICKS, SKIPPED
+from docs_media_picks import PICKS, POINT_SCENES, SKIPPED
 from docs_seo import SITE, Registry, SummaryReader, chart_name, chart_share_path, is_chart_page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,9 +30,6 @@ class Settings:
     tiles: int = 4
     side_width: int = 250
     glyph_width: float = 0.63
-    scene_size: tuple[int, int] = (560, 340)
-    page_size: tuple[int, int] = (960, 600)
-    pixel_ratio: int = 2
     render_wait_ms: int = 900
     scene_wait_ms: int = 1600
     settle_ms: int = 250
@@ -48,9 +45,27 @@ class Settings:
     size_limit: int = 290_000
     crop_padding: int = 24
     palette_colors: int = 256
+    palette_rounds: int = 4
 
 
 SETTINGS = Settings()
+
+
+@dataclass(frozen=True, slots=True)
+class Frame:
+    size: tuple[int, int]
+    ratio: int
+
+
+CARD_FRAME = Frame(size=SITE.share_size, ratio=1)
+
+PAGE_FRAME = Frame(size=(960, 600), ratio=2)
+
+SCENE_FRAME = Frame(size=(560, 340), ratio=3)
+
+POINT_FRAME = Frame(size=(260, 158), ratio=5)
+
+FRAMES = (CARD_FRAME, PAGE_FRAME, SCENE_FRAME, POINT_FRAME)
 
 TITLE_SIZES = (
     (9, 54),
@@ -164,30 +179,55 @@ def widened(box: tuple[int, ...], *, size: tuple[int, int], ratio: float) -> tup
     return left, top, left + width, top + height
 
 
-def cropped(image: Image.Image, *, is_scene: bool) -> Image.Image:
-    threshold = SETTINGS.scene_ink_threshold if is_scene else SETTINGS.ink_threshold
-    box = ink_mask(image, threshold=threshold).getbbox()
+def vivid_mask(image: Image.Image) -> Image.Image:
+    red, green, blue = image.split()
+    strongest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    weakest = ImageChops.darker(ImageChops.darker(red, green), blue)
+    spread = ImageChops.subtract(strongest, weakest)
+
+    return spread.point(lambda value: 255 if value > SETTINGS.scene_ink_threshold else 0)
+
+
+def marks_box(image: Image.Image, *, ratio: int) -> tuple[int, ...] | None:
+    mask = ink_mask(image, threshold=SETTINGS.scene_ink_threshold)
+    solid = mask.filter(ImageFilter.MinFilter(2 * ratio + 1))
+    vivid = vivid_mask(image).filter(ImageFilter.MinFilter(3))
+
+    return ImageChops.lighter(solid, vivid).getbbox() or mask.getbbox()
+
+
+def cropped(image: Image.Image) -> Image.Image:
+    box = ink_mask(image).getbbox()
+
+    return image.crop(padded(box, size=image.size)) if box else image
+
+
+def cropped_scene(image: Image.Image, *, ratio: int) -> Image.Image:
+    box = marks_box(image, ratio=ratio)
 
     if box is None:
         return image
 
     frame = padded(box, size=image.size)
 
-    if is_scene:
-        frame = widened(frame, size=image.size, ratio=SETTINGS.tile_ratio)
-
-    return image.crop(frame)
+    return image.crop(widened(frame, size=image.size, ratio=SETTINGS.tile_ratio))
 
 
-def touches_edge(image: Image.Image) -> bool:
-    box = ink_mask(image, threshold=SETTINGS.scene_ink_threshold).getbbox()
+def touches_edge(image: Image.Image, *, ratio: int) -> bool:
+    box = marks_box(image, ratio=ratio)
 
     if box is None:
         return False
 
     left, top, right, bottom = box
+    margin = 2 * ratio
 
-    return left <= 2 or top <= 2 or right >= image.width - 2 or bottom >= image.height - 2
+    return (
+        left <= margin
+        or top <= margin
+        or right >= image.width - margin
+        or bottom >= image.height - margin
+    )
 
 
 def label(key: str) -> str:
@@ -230,7 +270,25 @@ class ChartPage:
 class Shot:
     key: str
     image: Image.Image
+    frame: Frame
     is_scene: bool
+
+    @property
+    def crop(self) -> Image.Image:
+        if self.is_scene:
+            return cropped_scene(self.image, ratio=self.frame.ratio)
+
+        return cropped(self.image)
+
+    @property
+    def background(self) -> tuple[int, ...]:
+        if not self.is_scene:
+            return self.image.getpixel((2, 2))
+
+        crop = self.crop
+        bottom = crop.crop((0, crop.height - 1, crop.width, crop.height))
+
+        return tuple(round(value) for value in ImageStat.Stat(bottom).median)
 
 
 class Catalog:
@@ -270,13 +328,18 @@ class Engine:
 
         return [variant["key"] for variant in entry.get("variants", [])] or ["basic"]
 
-    def html(self, family: str, key: str, *, size: tuple[int, int] | None) -> str:
+    def scene(self, family: str, key: str, *, frame: Frame) -> str:
+        return self.chart(family, key).no_title().no_axes().size(*frame.size).html
+
+    def html(self, family: str, key: str) -> str:
+        return self.chart(family, key).html
+
+    @staticmethod
+    def chart(family: str, key: str) -> sp.Chart:
         scope: dict[str, object] = {}
         exec(FIRST_TITLE.sub(r'\1""', sp.demo(family, key), count=1), scope)
 
-        chart = scope["c"]
-
-        return (chart.size(*size) if size else chart).html
+        return scope["c"]
 
 
 class Browser:
@@ -287,7 +350,7 @@ class Browser:
     def __enter__(self) -> "Browser":
         self.playwright = sync_playwright().start()
         self.browser = self.playwright.chromium.launch()
-        self.pages = {ratio: self.new_page(ratio) for ratio in (1, SETTINGS.pixel_ratio)}
+        self.pages = {frame.ratio: self.new_page(frame.ratio) for frame in FRAMES}
 
         return self
 
@@ -312,25 +375,26 @@ class Browser:
 
         return path
 
-    def card(self, html: str, *, size: tuple[int, int]) -> Image.Image:
-        page = self.pages[1]
-        self.open(page, self.write(html), size=size)
+    def card(self, html: str) -> Image.Image:
+        page = self.pages[CARD_FRAME.ratio]
+        self.open(page, self.write(html), size=CARD_FRAME.size)
 
         return self.picture(page.screenshot())
 
-    def chart(self, path: Path, *, size: tuple[int, int]) -> Image.Image:
-        page = self.pages[SETTINGS.pixel_ratio]
-        self.open(page, path, size=size)
+    def chart(self, path: Path, *, frame: Frame) -> Image.Image:
+        page = self.pages[frame.ratio]
+        self.open(page, path, size=frame.size)
         page.add_style_tag(content=FLAT_STYLE)
         page.wait_for_timeout(SETTINGS.render_wait_ms)
 
-        self.grow(page, size=size)
+        self.grow(page, size=frame.size)
 
         return self.settled(page)
 
-    def scene(self, path: Path, *, size: tuple[int, int]) -> Image.Image:
-        page = self.pages[SETTINGS.pixel_ratio]
-        self.open(page, path, size=(size[0], size[1] + 40))
+    def scene(self, path: Path, *, frame: Frame) -> Image.Image:
+        width, height = frame.size
+        page = self.pages[frame.ratio]
+        self.open(page, path, size=(width, height + 40))
         page.add_style_tag(content=FLAT_STYLE)
         page.wait_for_timeout(SETTINGS.scene_wait_ms)
 
@@ -338,7 +402,7 @@ class Browser:
         image = self.settled(canvas)
 
         for _ in range(SETTINGS.zoom_steps):
-            if not touches_edge(image):
+            if not touches_edge(image, ratio=frame.ratio):
                 break
 
             canvas.hover(position={"x": 4, "y": 60})
@@ -367,7 +431,7 @@ class Browser:
         last = target.screenshot()
 
         for _ in range(SETTINGS.settle_steps):
-            self.pages[SETTINGS.pixel_ratio].wait_for_timeout(SETTINGS.settle_ms)
+            self.pages[CARD_FRAME.ratio].wait_for_timeout(SETTINGS.settle_ms)
             current = target.screenshot()
 
             if current == last:
@@ -386,8 +450,6 @@ SOURCES: Registry[type] = Registry()
 
 
 class Source:
-    scene_size: ClassVar[tuple[int, int]] = SETTINGS.page_size
-
     def __init__(self, *, engine: Engine, browser: Browser) -> None:
         self.engine = engine
         self.browser = browser
@@ -398,30 +460,40 @@ class Source:
     def path(self, page: ChartPage, key: str) -> Path:
         raise NotImplementedError
 
+    def scene_frame(self, page: ChartPage) -> Frame:
+        return PAGE_FRAME
+
     def shot(self, page: ChartPage, key: str) -> Shot:
         path = self.path(page, key)
         text = path.read_text(encoding="utf-8")
         is_scene = page.is_scene and "<canvas" in text
+
         capture = self.browser.scene if is_scene else self.browser.chart
-        size = self.scene_size if is_scene else SETTINGS.page_size
+        frame = self.scene_frame(page) if is_scene else PAGE_FRAME
 
         return Shot(
             key=key,
-            image=capture(path, size=size),
+            image=capture(path, frame=frame),
+            frame=frame,
             is_scene=is_scene,
         )
 
 
 @SOURCES.register("demo")
 class DemoSource(Source):
-    scene_size = SETTINGS.scene_size
+    def scene_frame(self, page: ChartPage) -> Frame:
+        return POINT_FRAME if page.family in POINT_SCENES else SCENE_FRAME
 
     def keys(self, page: ChartPage) -> list[str]:
         return self.engine.keys(self.engine.family(page))
 
     def path(self, page: ChartPage, key: str) -> Path:
-        size = self.scene_size if page.is_scene else None
-        html = self.engine.html(self.engine.family(page), key, size=size)
+        family = self.engine.family(page)
+
+        if page.is_scene:
+            html = self.engine.scene(family, key, frame=self.scene_frame(page))
+        else:
+            html = self.engine.html(family, key)
 
         return self.browser.write(html)
 
@@ -508,13 +580,13 @@ class ShareCards:
             title=escape(name[0].upper() + name[1:]),
             title_size=self.title_size(name),
             count=self.count(page, shown=len(shots)),
-            languages=SITE.languages_long,
+            languages=SITE.languages_all,
             columns=columns,
             rows=rows,
             tiles="".join(self.tile(shot) for shot in shots),
         )
 
-        return self.browser.card(html, size=SITE.share_size)
+        return self.browser.card(html)
 
     def count(self, page: ChartPage, *, shown: int) -> str:
         total = max(len(self.engine.keys(self.engine.family(page))), shown)
@@ -522,11 +594,10 @@ class ShareCards:
         return f"{total} variants" if total > 1 else ""
 
     def tile(self, shot: Shot) -> str:
-        image = cropped(shot.image, is_scene=shot.is_scene)
         path = self.browser.file(".png")
-        image.save(path)
+        shot.crop.save(path)
 
-        background = shot.image.getpixel((2, 2))
+        background = shot.background
 
         return render(
             "share-tile.html",
@@ -555,7 +626,8 @@ class ShareCards:
 
         image.quantize(
             colors=SETTINGS.palette_colors,
-            method=Image.Quantize.MEDIANCUT,
+            method=Image.Quantize.MAXCOVERAGE,
+            kmeans=SETTINGS.palette_rounds,
         ).save(path, "PNG", optimize=True)
 
 
