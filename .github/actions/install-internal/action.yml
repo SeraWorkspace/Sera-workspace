@@ -1,0 +1,41 @@
+name: Install the internal SeraPlot build
+description: Install the latest unreleased SeraPlot wheel, or the PyPI one with a warning
+
+inputs:
+  read-key:
+    description: read deploy key of SeraWorkspace/seraplot-builds
+    default: ""
+  github-token:
+    description: token that reads the public workflow artifacts
+    default: ${{ github.token }}
+  branch:
+    description: Sera-workspace branch whose workflow artifacts are read
+    default: main
+  python:
+    description: interpreter to install into
+    default: python
+
+outputs:
+  source:
+    description: where the installed build comes from
+    value: ${{ steps.install.outputs.source }}
+  version:
+    description: internal version installed, empty after a PyPI fallback
+    value: ${{ steps.install.outputs.version }}
+  commit:
+    description: Sera-workspace commit of the build, empty after a PyPI fallback
+    value: ${{ steps.install.outputs.commit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install SeraPlot
+      id: install
+      shell: bash
+      env:
+        SERAPLOT_BUILDS_READ_KEY: ${{ inputs.read-key }}
+        SERAPLOT_ARTIFACTS_TOKEN: ${{ inputs.github-token }}
+        SERAPLOT_BRANCH: ${{ inputs.branch }}
+        SERAPLOT_PYTHON: ${{ inputs.python }}
+      run: |
+        "$SERAPLOT_PYTHON" "$GITHUB_ACTION_PATH/../../../tools/internal_builds/install.py"

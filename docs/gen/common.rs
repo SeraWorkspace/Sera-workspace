@@ -1,6 +1,20 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub(crate) fn read_source(path: &Path) -> String {
+    fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+}
+
+pub(crate) fn source_files(root: &Path) -> Vec<PathBuf> {
+    assert!(root.is_dir(), "source folder {} is missing", root.display());
+
+    let mut files = Vec::new();
+    walk(root, &mut files);
+    files.sort();
+
+    files
+}
+
 pub(crate) fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     for e in rd.flatten() {

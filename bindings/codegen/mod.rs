@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::build_common::{snake_to_camel, walk};
+use crate::build_common::{read_source, snake_to_camel, source_files, walk};
 
 #[derive(Default)]
 struct RegisteredFns {
@@ -104,6 +104,13 @@ fn extract_input_str_fns(src: &str, registered: &HashSet<String>) -> Vec<String>
     out.sort();
     out.dedup();
     out
+}
+
+fn joined_sources(root: &Path) -> String {
+    source_files(root)
+        .iter()
+        .map(|file| read_source(file) + "\n")
+        .collect()
 }
 
 fn collect_registered_fns(root: &Path) -> RegisteredFns {
@@ -438,45 +445,9 @@ pub(crate) fn write_all(
     let src_root = bindings_root.parent().unwrap_or(manifest).to_path_buf();
     let registered = collect_registered_fns(&src_root);
 
-    let charts_path = bindings_root.join("commands").join("charts.rs");
-    let charts_src = if charts_path.exists() {
-        fs::read_to_string(&charts_path).unwrap_or_default()
-    } else {
-        let charts_dir = bindings_root.join("commands").join("charts");
-        if charts_dir.is_dir() {
-            println!("cargo:rerun-if-changed={}", charts_dir.display());
-            let mut src = String::new();
-            let mut chart_files: Vec<PathBuf> = Vec::new();
-            walk(&charts_dir, &mut chart_files);
-            chart_files.sort();
-            for f in &chart_files {
-                if let Ok(s) = fs::read_to_string(f) {
-                    src.push_str(&s);
-                    src.push('\n');
-                }
-            }
-            src
-        } else {
-            String::new()
-        }
-    };
-    let ml_dir = bindings_root.join("commands").join("ml");
-    let ml_src = if ml_dir.is_dir() {
-        let mut src = String::new();
-        let mut ml_files: Vec<PathBuf> = Vec::new();
-        walk(&ml_dir, &mut ml_files);
-        ml_files.sort();
-        for f in &ml_files {
-            if let Ok(s) = fs::read_to_string(f) {
-                src.push_str(&s);
-                src.push('\n');
-            }
-        }
-        src
-    } else {
-        let ml_path = bindings_root.join("commands").join("ml.rs");
-        fs::read_to_string(&ml_path).unwrap_or_default()
-    };
+    let commands_root = bindings_root.join("commands");
+    let charts_src = joined_sources(&commands_root.join("charts"));
+    let ml_src = joined_sources(&commands_root.join("ml"));
     let mut all_fns = extract_input_str_fns(&charts_src, &registered.exported);
     for name in &registered.exported {
         if !all_fns.contains(name) {
@@ -485,9 +456,7 @@ pub(crate) fn write_all(
     }
     all_fns.sort();
     all_fns.dedup();
-    let plot_utils_path = src_root.join("plot").join("utils.rs");
-    let plot_utils_src = fs::read_to_string(&plot_utils_path).unwrap_or_default();
-    println!("cargo:rerun-if-changed={}", plot_utils_path.display());
+    let plot_utils_src = read_source(&src_root.join("services").join("plot").join("utils.rs"));
     let plot_util_fns = extract_input_str_fns(&plot_utils_src, &registered.exported);
     let ml_fns_vec = extract_input_str_fns(&ml_src, &HashSet::new());
     let mut chart_fns: Vec<String> = Vec::new();
