@@ -176,6 +176,9 @@ Rules:
   request. The report says what changed in words (marks, text, colours, bounds), so the reviewer can
   tell an intended change from a regression. Every run also writes the baseline it would bless to
   `baseline/` next to the report, so you can take it from the CI artifact.
+- Never merge `scenes.json` by hand. On a conflict, take the side of `main`, then bless again. To
+  refresh it without a local build, download the artifact of the `Chart audit` run and copy
+  `baseline/scenes.json` over `tests/audit/baseline/scenes.json`.
 - A fix for a chart-specific kwarg (a color, a range, a legend switch) comes with a `Contract` in
   `core/audit/contracts.rs`, so the audit catches it if it regresses.
 - Budgets live in `core/audit/metric.rs` next to the claim they enforce. Change one only together
