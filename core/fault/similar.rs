@@ -43,10 +43,7 @@ fn likeness(typed: &str, candidate: &str) -> f64 {
     kept.max(overlap(&typed, &candidate))
 }
 
-pub fn closest<T: AsRef<str>>(
-    typed: &str,
-    candidates: impl IntoIterator<Item = T>,
-) -> Option<T> {
+pub fn closest<T: AsRef<str>>(typed: &str, candidates: impl IntoIterator<Item = T>) -> Option<T> {
     candidates
         .into_iter()
         .map(|candidate| (likeness(typed, candidate.as_ref()), candidate))
