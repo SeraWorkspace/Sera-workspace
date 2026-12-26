@@ -214,5 +214,6 @@
 
 # About
 
+- [Compatibility](about/compatibility.md)
 - [FAQ](about/faq.md)
 - [Support & Contact](about/support.md)
