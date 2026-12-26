@@ -1,0 +1,317 @@
+name: Parity
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  FFI_FEATURES: ffi,sysmon,telemetry-http
+
+jobs:
+  core:
+    name: core reference and native library on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: parity-core
+
+      - name: The committed manifest and generated wrappers match the core
+        run: cargo test --no-default-features --features ${{ env.FFI_FEATURES }} --test api
+
+      - name: Render every reference case in Rust
+        shell: bash
+        env:
+          SERA_PARITY_OUT: ${{ github.workspace }}/parity
+        run: |
+          cargo test --no-default-features --features ${{ env.FFI_FEATURES }} \
+            --test parity_reference -- --nocapture
+
+      - name: Build the native library
+        run: cargo build --lib --no-default-features --features ${{ env.FFI_FEATURES }}
+
+      - name: Collect the native library and its glue
+        shell: bash
+        run: |
+          mkdir -p native glue
+          cp target/debug/libseraplot.so target/debug/seraplot.dll target/debug/seraplot.dll.lib native/ 2>/dev/null || true
+          for file in v2/csharp/SeraPlot/SeraPlot.g.cs ../csharp/SeraPlot/SeraPlot.g.cs \
+                      v2/cpp/include/seraplot.g.h ../cpp/include/seraplot.g.h; do
+            if [ -f "$file" ]; then cp "$file" glue/; fi
+          done
+          ls native glue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-${{ runner.os }}
+          path: |
+            parity
+            native
+            glue
+
+  python:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: parity-python
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-${{ runner.os }}
+
+      - name: Build the wheel with the feature set PyPI ships
+        shell: bash
+        run: |
+          python -m pip install maturin
+          maturin build --no-default-features --out dist
+
+      - name: Render every case through the Python API
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          bin="$RUNNER_TEMP/venv/bin"
+          if [ "$RUNNER_OS" = "Windows" ]; then bin="$RUNNER_TEMP/venv/Scripts"; fi
+          "$bin/python" -m pip install dist/*.whl
+          "$bin/python" tests/parity/python/run.py parity/reference.json results-python.json
+
+      - name: Compare with the core
+        run: python tests/parity/compare.py parity/reference.json results-python.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-python-${{ runner.os }}
+          path: results-python.json
+          if-no-files-found: ignore
+
+  js:
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: parity-js
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-${{ runner.os }}
+
+      - name: Build the npm wasm package
+        run: |
+          curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+          wasm-pack build --dev --target nodejs --no-default-features --features js
+          rm -rf v2/npm/pkg && cp -r pkg v2/npm/pkg
+
+      - name: Render every case through the npm API
+        run: node tests/parity/js/run.js parity/reference.json results-js.json
+
+      - name: Compare with the core
+        run: python tests/parity/compare.py parity/reference.json results-js.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-js-${{ runner.os }}
+          path: results-js.json
+          if-no-files-found: ignore
+
+  csharp:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-${{ runner.os }}
+
+      - name: Render every case through the NuGet API
+        shell: bash
+        run: |
+          test -f v2/csharp/SeraPlot/SeraPlot.g.cs || cp glue/SeraPlot.g.cs v2/csharp/SeraPlot/
+          dotnet build tests/parity/csharp -c Release -o parity-cs
+          cp native/* parity-cs/
+          dotnet parity-cs/Parity.dll parity/reference.json results-csharp.json
+
+      - name: Compare with the core
+        run: python tests/parity/compare.py parity/reference.json results-csharp.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-csharp-${{ runner.os }}
+          path: results-csharp.json
+          if-no-files-found: ignore
+
+  java:
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-${{ runner.os }}
+
+      - name: Render every case through the Maven API
+        env:
+          SERA_PARITY_REFERENCE: ${{ github.workspace }}/parity/reference.json
+          SERA_PARITY_RESULTS: ${{ github.workspace }}/results-java.json
+        run: |
+          mkdir -p v2/java/src/main/resources/linux-x86-64
+          cp native/libseraplot.so v2/java/src/main/resources/linux-x86-64/
+          cd v2/java && mvn -B -q -Dtest=ParityTest test
+
+      - name: Compare with the core
+        run: python tests/parity/compare.py parity/reference.json results-java.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-java-${{ runner.os }}
+          path: results-java.json
+          if-no-files-found: ignore
+
+  cpp:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-${{ runner.os }}
+
+      - name: Build the C++ runner against the native library
+        shell: bash
+        run: |
+          lib="$PWD/native/libseraplot.so"
+          if [ "$RUNNER_OS" = "Windows" ]; then lib="$PWD/native/seraplot.dll.lib"; fi
+          cmake -S tests/parity/cpp -B build-cpp -DSERAPLOT_LIB="$lib" -DSERAPLOT_GLUE="$PWD/glue"
+          cmake --build build-cpp --config Release
+
+      - name: Render every case through the C++ API
+        shell: bash
+        run: |
+          exe=build-cpp/parity
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=build-cpp/Release/parity.exe; cp native/seraplot.dll build-cpp/Release/; fi
+          LD_LIBRARY_PATH="$PWD/native" "$exe" parity/cases.tsv results-cpp.json
+
+      - name: Compare with the core
+        run: python tests/parity/compare.py parity/reference.json results-cpp.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-cpp-${{ runner.os }}
+          path: results-cpp.json
+          if-no-files-found: ignore
+
+  table:
+    needs: [python, js, csharp, java, cpp]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-Linux
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*-Linux
+          merge-multiple: true
+
+      - name: Parity table
+        shell: bash
+        run: |
+          python tests/parity/compare.py parity/reference.json results-*.json >> "$GITHUB_STEP_SUMMARY" || true
+          cat "$GITHUB_STEP_SUMMARY"
