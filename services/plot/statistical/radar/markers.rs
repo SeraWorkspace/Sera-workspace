@@ -1,5 +1,6 @@
 use super::common::{
-    dots_outlined, draw_grid, draw_legend, finalize, open_svg, polygon_pts, prepare, series_points,
+    dots_outlined, draw_grid, draw_legend, finalize, open_svg, polygon_pts, prepare,
+    series_points, spread,
 };
 use super::config::RadarConfig;
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_i};
@@ -14,6 +15,7 @@ pub fn render(cfg: &RadarConfig) -> String {
     let mut b = Vec::<u8>::with_capacity(4096 + p.n_ser * p.n_axes * 80);
     open_svg(&mut b, cfg, &p);
     draw_grid(&mut b, cfg, &p);
+    spread(&p).declare(&mut b);
 
     for si in 0..p.n_ser {
         let color = palette_color(cfg.palette, si);
