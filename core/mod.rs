@@ -4,7 +4,7 @@ pub mod asset_pack;
 pub mod audit;
 pub mod dispatch;
 pub mod files;
-#[cfg(feature = "resvg")]
+#[cfg(any(feature = "resvg", feature = "sera-report"))]
 pub(crate) mod fonts;
 pub mod hw_profile;
 pub mod math;
