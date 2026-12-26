@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import os
@@ -23,6 +24,8 @@ class Site:
     languages_long: str = "Python, JavaScript, C# and C++"
     gallery_size: tuple[int, int] = (960, 540)
     share_size: tuple[int, int] = (1200, 630)
+    chart_share_dir: str = "media/share/charts/"
+    chart_share_manifest: str = "media/share/charts/variants.json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,6 +218,8 @@ TEXTS = {
         "interactive, self-contained HTML rendered by a Rust engine, free and MIT-licensed."
     ),
     "card_alt": Template("$name made with SeraPlot"),
+    "chart_share_alt": Template("$name variants drawn with SeraPlot: $variants"),
+    "chart_share_alt_single": Template("$name drawn with SeraPlot"),
 }
 
 LABELS = {
@@ -405,6 +410,25 @@ def gallery_path(rel: str) -> str:
 
 def has_gallery(rel: str, *, out_dir: Path) -> bool:
     return is_chart_page(rel) and (out_dir / gallery_path(rel)).exists()
+
+
+def chart_share_path(rel: str) -> str:
+    return SITE.chart_share_dir + rel[len("charts/") : -len(".html")] + ".png"
+
+
+@cache
+def chart_share_variants(out_dir: Path) -> Mapping[str, list[str]]:
+    manifest = out_dir / SITE.chart_share_manifest
+
+    if not manifest.exists():
+        return {}
+
+    return json.loads(manifest.read_text(encoding="utf-8"))
+
+
+@cache
+def content_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 
 def keeps_case(word: str) -> bool:
@@ -1062,14 +1086,46 @@ class DescriptionTags(Enhancer):
 
 @register("share_image")
 class ShareImageTags(Enhancer):
+    @staticmethod
+    def chart_image(view: PageView) -> ShareImage | None:
+        if not view.is_chart:
+            return None
+
+        path = chart_share_path(view.rel)
+        variants = chart_share_variants(view.book.out_dir).get(view.rel, [])
+
+        if not variants or not (view.book.out_dir / path).exists():
+            return None
+
+        text = TEXTS["chart_share_alt" if len(variants) > 1 else "chart_share_alt_single"]
+        name = chart_name(view.page.label)
+
+        return ShareImage(
+            prefix=view.rel,
+            path=path,
+            alt=text.substitute(
+                name=name[0].upper() + name[1:],
+                variants=", ".join(variants).replace("_", " "),
+            ),
+        )
+
+    @staticmethod
+    def image_url(image: ShareImage, *, out_dir: Path) -> str:
+        source = out_dir / image.path
+        version = f"?v={content_hash(source)}" if source.exists() else ""
+
+        return SITE.url + image.path + version
+
     def apply(self, view: PageView) -> None:
-        image = first(image for image in SHARE_IMAGES if view.rel.startswith(image.prefix))
+        fallback = (image for image in SHARE_IMAGES if view.rel.startswith(image.prefix))
+        image = first((self.chart_image(view), *fallback))
+        url = self.image_url(image, out_dir=view.book.out_dir)
         width, height = SITE.share_size
 
         view.meta.update(
             {
-                "og:image": SITE.url + image.path,
-                "twitter:image": SITE.url + image.path,
+                "og:image": url,
+                "twitter:image": url,
                 "og:image:width": width,
                 "og:image:height": height,
                 "og:image:alt": image.alt,

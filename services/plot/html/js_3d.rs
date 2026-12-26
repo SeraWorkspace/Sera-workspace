@@ -664,11 +664,40 @@ function drawTrendLine(){
     g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke();
   }
 }
+var FACES=[[0,1,5,4],[2,3,7,6],[1,2,6,5],[3,0,4,7],[4,5,6,7],[0,3,2,1]];
+function inFace(face,at,ex,ey){
+  var sign=0;
+  for(var k=0;k<4;k++){
+    var a=at[face[k]],b=at[face[(k+1)%4]];
+    var side=(b[0]-a[0])*(ey-a[1])-(b[1]-a[1])*(ex-a[0]);
+    if(side===0)continue;
+    if(sign&&side*sign<0)return false;
+    sign=side;
+  }
+  return sign!==0;
+}
+function covers(i,ex,ey){
+  var x=BP.nx[i],y=BP.ny[i],w=BP.hw[i],h=BP.hd[i];
+  var at=[[-1,-1,BP.z0[i]],[1,-1,BP.e0[i]],[1,1,BP.e0[i]],[-1,1,BP.z0[i]],[-1,-1,BP.z1[i]],[1,-1,BP.e1[i]],[1,1,BP.e1[i]],[-1,1,BP.z1[i]]].map(function(c){
+    var p=pj(x+c[0]*w,y+c[1]*h,c[2]);
+    return p?[mx+p.x*sc,my-p.y*sc]:null;
+  });
+  if(at.indexOf(null)>=0)return false;
+  return FACES.some(function(face){return inFace(face,at,ex,ey);});
+}
+function frontBlock(ex,ey){
+  for(var f=BP.live-1;f>=0;f--){if(covers(BP.view[f],ex,ey))return BP.view[f];}
+  return -1;
+}
 function hitBlock(ex,ey){
   if(!BP||!BP.view)return -1;
+  var front=frontBlock(ex,ey);
+  if(front>=0)return front;
   var best=-1,bd=1e18,v=BP.view;
   for(var k=BP.live-1;k>=0;k--){var i=v[k],dx=BP.psx[i]-ex,dy=BP.psy[i]-ey,d2=dx*dx+dy*dy;if(d2<bd&&d2<256){bd=d2;best=i;}}
-  return best;
+  if(best<0)return -1;
+  var over=frontBlock(BP.psx[best],BP.psy[best]);
+  return over<0||over===best?best:-1;
 }
 function rBarBlocks(mx,my,sc){
   var e=BFIT.ext;

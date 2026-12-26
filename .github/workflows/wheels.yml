@@ -35,11 +35,11 @@ jobs:
           python-version: "3.11"
 
       - name: Build the wheel the release ships
-        uses: PyO3/maturin-action@v1
+        uses: ./.github/actions/build-wheel
         with:
           target: x86_64
           manylinux: ${{ matrix.manylinux }}
-          args: --release --out dist --no-default-features -i 3.11
+          interpreters: -i 3.11
 
       - name: No static TLS in the extension
         run: python tools/release/elf_tls.py dist/*.whl
