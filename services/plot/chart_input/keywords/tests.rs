@@ -137,12 +137,13 @@ fn the_documented_parameters_are_the_names_a_user_writes() {
             continue;
         }
 
+        let demo: Value = serde_json::from_str(&payload.json).expect("a JSON object");
         let documented = crate::required_params_for(&payload.family, &payload.variant);
 
         for name in documented.unwrap_or_default() {
-            let is_public = super::is_known(name) && super::canonical(name).is_none();
+            let is_short = super::canonical(name).is_some() && !demo[*name].is_array();
 
-            if !is_public {
+            if is_short || !super::is_known(name) {
                 internal.push(format!("{}/{} {name}", payload.family, payload.variant));
             }
         }

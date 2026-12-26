@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -565,17 +565,58 @@ fn inherit_dispatch_params(
 
 const READ_BY_EVERY_CHART: [&str; 2] = ["title", "theme"];
 
-fn readable_keywords(plot_root: &Path) -> HashSet<String> {
-    let path = plot_root.join("chart_input").join("types.rs");
-    let source = crate::build_common::read_source(&path);
+struct Keywords {
+    readable: HashSet<String>,
+    accessors: HashMap<String, String>,
+}
 
-    source
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix("pub ")?.split_once(':'))
-        .map(|(name, _)| name)
-        .chain(READ_BY_EVERY_CHART)
-        .map(str::to_string)
-        .collect()
+impl Keywords {
+    fn read(plot_root: &Path) -> Self {
+        let path = plot_root.join("chart_input").join("types.rs");
+        let source = crate::build_common::read_source(&path);
+
+        let readable = source
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("pub ")?.split_once(':'))
+            .map(|(name, _)| name)
+            .chain(READ_BY_EVERY_CHART)
+            .map(str::to_string)
+            .collect();
+
+        let accessors = source
+            .split("pub fn ")
+            .skip(1)
+            .filter_map(accessor)
+            .filter(|(name, field)| name != field)
+            .collect();
+
+        Self {
+            readable,
+            accessors,
+        }
+    }
+
+    fn public(&self, name: &str) -> Option<String> {
+        match self.accessors.get(name) {
+            Some(field) => self.public(field),
+            None => self.readable.contains(name).then(|| name.to_string()),
+        }
+    }
+}
+
+fn identifier(text: &str) -> &str {
+    let end = text
+        .find(|letter: char| !(letter.is_ascii_alphanumeric() || letter == '_'))
+        .unwrap_or(text.len());
+
+    &text[..end]
+}
+
+fn accessor(function: &str) -> Option<(String, String)> {
+    let (name, body) = function.split_once("(&self")?;
+    let (_, field) = body.split_once("self.")?;
+
+    Some((name.to_string(), identifier(field).to_string()))
 }
 
 fn without_repeats(names: impl Iterator<Item = String>) -> Vec<String> {
@@ -596,7 +637,7 @@ pub fn collect(plot_root: &Path) -> PlotDocData {
     let mut param_entries = Vec::new();
     let mut required_entries = Vec::new();
     let mut alias_entries = Vec::new();
-    let readable = readable_keywords(plot_root);
+    let keywords = Keywords::read(plot_root);
     for f in &files {
         let src = crate::build_common::read_source(f);
         let Some((family, variant)) = crate::build_common::family_variant(f, plot_root) else {
@@ -670,21 +711,20 @@ pub fn collect(plot_root: &Path) -> PlotDocData {
             let to_kwarg = |field: &String| {
                 let name = alias_map.get(field).unwrap_or(field);
 
-                crate::build_aliases::canonical(name)
-                    .map(str::to_string)
-                    .unwrap_or_else(|| name.clone())
+                match explicit {
+                    true => Some(name.clone()),
+                    false => keywords.public(name),
+                }
             };
-            let is_read = |name: &String| explicit || readable.contains(name);
             let required: Vec<String> = params
                 .iter()
                 .filter(|p| true_required.contains(p))
-                .map(&to_kwarg)
-                .filter(&is_read)
+                .filter_map(&to_kwarg)
                 .collect();
             if !required.is_empty() {
                 required_entries.push((family.clone(), variant.clone(), required));
             }
-            let display_params = without_repeats(params.iter().map(&to_kwarg).filter(&is_read));
+            let display_params = without_repeats(params.iter().filter_map(&to_kwarg));
             param_entries.push((family.clone(), variant.clone(), display_params));
         }
         let aliases = crate::build_common::extract_sera_aliases(&src);
