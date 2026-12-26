@@ -67,6 +67,7 @@ pub fn build(input: &str) -> String {
     let edges_i = o.edges_i.clone().unwrap_or_default();
     let edges_j = o.edges_j.clone().unwrap_or_default();
     let edges_w = o.edges_w.clone().unwrap_or_default();
+    let (min_font, max_font) = common::font_bounds(o.min_font, o.max_font);
     let html = render_wordcloud_html(&WordCloudConfig {
         variant,
         shape,
@@ -76,8 +77,8 @@ pub fn build(input: &str) -> String {
         palette: &pal,
         width: o.w(900),
         height: o.h(500),
-        min_font: o.min_font.unwrap_or(12.0),
-        max_font: o.max_font.unwrap_or(72.0),
+        min_font,
+        max_font,
         bg_color: bg_str.as_deref(),
         sort_order: &o.srt(),
         hover: &hover,
@@ -94,4 +95,57 @@ pub fn build(input: &str) -> String {
         ..WordCloudConfig::default()
     });
     apply_bg3d(html, &o)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const VARIANTS: [&str; 8] = [
+        "basic", "image", "labelmap", "network", "bubble", "context", "neuron", "cosmos",
+    ];
+
+    fn draw(variant: &str, min_font: Option<f64>, max_font: Option<f64>) -> String {
+        let mut input = json!({
+            "title": "t",
+            "variant": variant,
+            "words": ["rust", "python", "plot", "data"],
+            "values": [10, 8, 6, 4],
+        });
+
+        if let Some(size) = min_font {
+            input["min_font"] = json!(size);
+        }
+
+        if let Some(size) = max_font {
+            input["max_font"] = json!(size);
+        }
+
+        build(&input.to_string())
+    }
+
+    #[test]
+    fn small_large_or_inverted_font_limits_never_panic() {
+        let limits = [
+            (None, Some(5.0)),
+            (None, Some(1.0)),
+            (Some(90.0), None),
+            (Some(40.0), Some(10.0)),
+        ];
+
+        for variant in VARIANTS {
+            for (min_font, max_font) in limits {
+                let html = draw(variant, min_font, max_font);
+
+                assert!(html.contains("rust"), "{variant} with {min_font:?}..{max_font:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn max_font_wins_over_the_default_min_font() {
+        assert_eq!(common::font_bounds(None, Some(5.0)), (5.0, 5.0));
+        assert_eq!(common::font_within(20.0, 12.0, 3.25), 3.25);
+    }
 }
