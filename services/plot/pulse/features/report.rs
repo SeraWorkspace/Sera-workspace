@@ -7,8 +7,7 @@ use std::collections::HashMap;
 use svg2pdf::usvg;
 
 fn svg_to_pdf_bytes(svg: &str) -> Result<Vec<u8>, String> {
-    let mut opts = usvg::Options::default();
-    opts.fontdb_mut().load_system_fonts();
+    let opts = crate::core::fonts::pdf::options();
     let tree = usvg::Tree::from_str(svg, &opts).map_err(|e| format!("invalid SVG: {e}"))?;
     svg2pdf::to_pdf(&tree, svg2pdf::ConversionOptions::default(), svg2pdf::PageOptions::default())
         .map_err(|e| format!("SVG-to-PDF conversion failed: {e}"))
@@ -79,8 +78,7 @@ fn multi_svg_to_pdf_bytes(svgs: &[String], titles: Option<&[String]>, companions
     let mut pending_links: Vec<(Ref, Ref, Rect, String)> = Vec::new();
 
     for (i, svg) in svgs.iter().enumerate() {
-        let mut opts = usvg::Options::default();
-        opts.fontdb_mut().load_system_fonts();
+        let opts = crate::core::fonts::pdf::options();
         let tree = usvg::Tree::from_str(svg, &opts).map_err(|e| format!("invalid SVG on page {}: {e}", i + 1))?;
         let size = tree.size();
         let (width, height) = (size.width().max(1.0), size.height().max(1.0));
@@ -161,8 +159,7 @@ fn per_page_companion_paths(path: &str, n: usize) -> Vec<String> {
 }
 
 fn svg_size(svg: &str) -> Result<(f32, f32), String> {
-    let mut opts = usvg::Options::default();
-    opts.fontdb_mut().load_system_fonts();
+    let opts = crate::core::fonts::pdf::options();
     let tree = usvg::Tree::from_str(svg, &opts).map_err(|e| format!("invalid SVG: {e}"))?;
     let size = tree.size();
     Ok((size.width().max(1.0), size.height().max(1.0)))

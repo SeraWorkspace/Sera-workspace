@@ -26,6 +26,7 @@ class Site:
     description_limit: int = 158
     languages_short: str = "Python, JS, C# and C++"
     languages_long: str = "Python, JavaScript, C# and C++"
+    languages_all: str = "Python, JavaScript, C#, Java and C++"
     gallery_size: tuple[int, int] = (960, 540)
     share_size: tuple[int, int] = (1200, 630)
     chart_share_dir: str = "media/share/charts/"
