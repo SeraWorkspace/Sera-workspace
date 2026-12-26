@@ -97,10 +97,28 @@
   function getPageTab() { return localStorage.getItem(PTAB_KEY) || "code"; }
   function setPageTab(tab) { localStorage.setItem(PTAB_KEY, tab); applyPageTab(tab); }
 
+  function isOtherLanguage(element, lang) {
+    var block = element && element.closest(".lang-en, .lang-fr");
+
+    return Boolean(block) && !block.classList.contains("lang-" + lang);
+  }
+
+  function filterPageOutline(lang) {
+    document.querySelectorAll(".header-in-summary").forEach(function (link) {
+      var id = decodeURIComponent(link.getAttribute("href").slice(1));
+      var heading = document.getElementById(id);
+
+      link.parentElement.style.display = isOtherLanguage(heading, lang) ? "none" : "";
+    });
+  }
+
   function applyLang(lang) {
     document.querySelectorAll(".lang-en, .lang-fr").forEach(function (el) {
       el.style.display = el.classList.contains("lang-" + lang) ? "" : "none";
     });
+
+    filterPageOutline(lang);
+
     var btn = document.getElementById("lang-toggle-btn");
     if (btn) labelLangButton(btn, lang);
     var algoBtn = document.querySelector(".sp-ptb[data-tab='algo']");
