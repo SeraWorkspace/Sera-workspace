@@ -35,6 +35,7 @@ pub mod splom;
 pub mod stackplot;
 pub mod sunburst;
 pub mod theme;
+pub mod tree;
 pub mod treemap;
 pub mod violin;
 pub mod waterfall;
