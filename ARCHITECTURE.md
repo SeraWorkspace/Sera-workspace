@@ -445,7 +445,8 @@ Realistic chains are registered with `chain!` in `bindings/chart_methods/chains.
 parameter/method pairs with `setting!` in `services/plot/chart_input/settings.rs`.
 
 A known failure may use `family/*/case/metric` or `*/*/case/metric`, but only while every checked
-case of that wildcard fails. As soon as one passes, the run fails and asks to narrow it.
+case of that wildcard fails for the same reason. As soon as one passes, the full run fails and asks
+to narrow it.
 
 Pull requests run the fast depth. The nightly run and `workflow_dispatch` run the full matrix.
 
