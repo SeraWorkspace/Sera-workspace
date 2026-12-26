@@ -1,6 +1,4 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-static CLIP_SEQ: AtomicUsize = AtomicUsize::new(0);
+use crate::plot::html::content_id::ContentId;
 
 const TOP: f64 = 38.0;
 const SIDE: f64 = 26.0;
@@ -36,7 +34,7 @@ pub fn svg_open(width: i32, height: i32, capacity: usize) -> String {
         inset.dx,
         inset.dy,
         inset.scale,
-        id = CLIP_SEQ.fetch_add(1, Ordering::Relaxed)
+        id = ContentId::new("map").whole(width as u64).whole(height as u64)
     ));
     svg
 }
