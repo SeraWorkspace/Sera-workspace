@@ -154,9 +154,11 @@ fn keyword_args(entry: &MethodEntry, value: &Value) -> Option<Args> {
     match (value, entry.params.first()) {
         (Value::Bool(_), _) => None,
         (Value::Object(args), _) => Some(args.clone()),
-        (single, Some(param)) => {
-            Some([(param.name().to_string(), single.clone())].into_iter().collect())
-        }
+        (single, Some(param)) => Some(
+            [(param.name().to_string(), single.clone())]
+                .into_iter()
+                .collect(),
+        ),
         _ => None,
     }
 }
@@ -164,9 +166,9 @@ fn keyword_args(entry: &MethodEntry, value: &Value) -> Option<Args> {
 fn wrong_keyword(call: &Call, name: &str, value: &Value) -> Vec<Fault> {
     let found = method_registry::find(name).filter(|_| shape_of(name).is_none());
 
-    let Some((entry, mut args)) = found.and_then(|entry| {
-        Some((entry, keyword_args(entry, value)?))
-    }) else {
+    let Some((entry, mut args)) =
+        found.and_then(|entry| Some((entry, keyword_args(entry, value)?)))
+    else {
         return Vec::new();
     };
 
@@ -217,7 +219,9 @@ pub fn check_method(entry: &MethodEntry, args: &Args) -> Result<(), Faults> {
 }
 
 pub fn unknown_method(name: &str) -> Faults {
-    let mut names: Vec<&str> = method_registry::iter_entries().map(|entry| entry.name).collect();
+    let mut names: Vec<&str> = method_registry::iter_entries()
+        .map(|entry| entry.name)
+        .collect();
 
     names.sort_unstable();
     names.dedup();
