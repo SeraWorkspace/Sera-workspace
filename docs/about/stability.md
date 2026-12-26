@@ -52,7 +52,7 @@ These can change in any version:
 ## Versions
 
 SeraPlot follows [Semantic Versioning](https://semver.org/), `MAJOR.MINOR.PATCH`. All five
-packages carry the version of the engine.
+packages carry the version of the engine; a PyPI release can add a `.postN` suffix.
 
 - **PATCH**: bug fixes.
 - **MINOR**: additions, such as new charts, variants, aliases and optional keywords.
@@ -179,7 +179,8 @@ Ces éléments peuvent changer dans n'importe quelle version :
 ## Versions
 
 SeraPlot suit le [versionnage sémantique](https://semver.org/lang/fr/),
-`MAJEUR.MINEUR.CORRECTIF`. Les cinq paquets portent la version du moteur.
+`MAJEUR.MINEUR.CORRECTIF`. Les cinq paquets portent la version du moteur ;
+une publication PyPI peut y ajouter un suffixe `.postN`.
 
 - **CORRECTIF** : corrections de bugs.
 - **MINEUR** : ajouts, comme de nouveaux graphiques, variantes, alias et mots-clés optionnels.
