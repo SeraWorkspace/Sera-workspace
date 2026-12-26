@@ -1,7 +1,8 @@
 (function (win, doc) {
   if (win.__spEmphasis) return;
 
-  var MARKS = '[data-idx],rect.bar';
+  var MARKS = '[data-idx],rect.bar,[data-series]:not([data-legend])';
+  var VEIL = 'rgba(127,127,127,.22)';
   var FLOOR = 100;
   var DIM = 0.78;
   var PALE = 200;
@@ -57,6 +58,15 @@
     return css.fill !== 'none' && css.fillOpacity !== '0' ? 'fill' : 'stroke';
   }
 
+  function inks(el, css) {
+    if (el.tagName === 'line') return ['stroke'];
+
+    var name = painted(css);
+    var outlined = name === 'fill' && css.stroke !== 'none'
+      && (css.stroke === css.fill || +css.fillOpacity < 0.5);
+    return outlined ? ['fill', 'stroke'] : [name];
+  }
+
   function stopsOf(value) {
     var ref = /url\("?#([^")]+)/.exec(value);
     var source = ref && doc.getElementById(ref[1]);
@@ -95,11 +105,20 @@
 
   function shade(el, mode) {
     var css = getComputedStyle(el);
-    var name = painted(css);
-    var plain = el.tagName !== 'g' && css.filter === 'none' && channels(css[name]);
+    var names = inks(el, css);
+    var plain = el.tagName !== 'g' && css.filter === 'none';
 
-    if (plain) {
-      put(el, name, tone(css[name]));
+    if (plain && css.fill === 'rgba(0, 0, 0, 0)' && css.stroke === 'none') {
+      put(el, 'fill', VEIL);
+      return;
+    }
+    if (plain && channels(css[names[0]])) {
+      names.map(function (name) { return [name, tone(css[name])]; })
+        .forEach(function (ink) { put(el, ink[0], ink[1]); });
+      names.forEach(function (name) {
+        var clear = +css[name + 'Opacity'];
+        if (clear < 0.5) put(el, name + '-opacity', Math.min(1, clear + 0.25));
+      });
       return;
     }
 
@@ -137,13 +156,17 @@
     twins(el).forEach(function (t) { shade(t, mode); });
   }
 
-  function markAt(target, event) {
-    var hit = target.closest && target.closest(MARKS);
-    if (hit || !target.closest || !target.closest('svg') || event.clientX === undefined) return hit;
+  function seen(el) {
+    return el && getComputedStyle(el).opacity !== '0';
+  }
 
-    return doc.elementsFromPoint(event.clientX, event.clientY)
-      .map(function (el) { return el.closest(MARKS); })
-      .filter(Boolean)[0];
+  function markAt(target, event) {
+    if (!target.closest || !target.closest('svg')) return null;
+
+    var under = event.clientX === undefined
+      ? [target]
+      : doc.elementsFromPoint(event.clientX, event.clientY);
+    return under.map(function (el) { return el.closest(MARKS); }).filter(seen)[0] || null;
   }
 
   function dot(canvas, x, y, radius, color) {
@@ -163,8 +186,8 @@
       + 'width:' + 2 * size + 'px;height:' + 2 * size + 'px;background:' + tone(color);
   }
 
-  doc.addEventListener('pointerover', function (e) { hold(markAt(e.target, e) || null); });
-  doc.addEventListener('focusin', function (e) { hold(markAt(e.target, e) || null); });
+  doc.addEventListener('pointerover', function (e) { hold(markAt(e.target, e)); });
+  doc.addEventListener('focusin', function (e) { hold(markAt(e.target, e)); });
   doc.addEventListener('focusout', release);
   doc.documentElement.addEventListener('pointerleave', release);
 
