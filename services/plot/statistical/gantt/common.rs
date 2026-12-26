@@ -1,5 +1,6 @@
 use super::config::GanttConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_f2, push_i, sort_indices, sorted, svg_legend_item, truncate, Frame,
 };
@@ -100,11 +101,30 @@ pub fn open_frame(cfg: &GanttConfig, p: &Prepared) -> Frame {
     f.open(cfg.title, true);
     f.x_grid(6, p.vmin, p.vmin + p.vrange, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Across)
+        .slots(Slots::Down)
+        .within(&f)
+        .declare(&mut f.buf);
     f
 }
 
 pub fn x_at(f: &Frame, p: &Prepared, v: f64) -> i32 {
     f.pl + (((v - p.vmin) / p.vrange) * f.pw as f64) as i32
+}
+
+pub fn open_row(f: &mut Frame, p: &Prepared, i: usize) {
+    push_b(&mut f.buf, b"<g");
+
+    if let Some(group) = p.cat_order.iter().position(|name| *name == p.categories[i]) {
+        drawn::item(&mut f.buf, group);
+    }
+
+    Slot::nth(i, f.pt, f.ph as f64 / p.n as f64).tag(&mut f.buf);
+    push_b(&mut f.buf, b">");
+}
+
+pub fn close_row(f: &mut Frame) {
+    push_b(&mut f.buf, b"</g>");
 }
 
 pub fn label_left(f: &mut Frame, p: &Prepared, i: usize, cy: i32) {
