@@ -922,6 +922,20 @@ function rSgl(mx,my,sc){
   gl.bindBuffer(gl.ARRAY_BUFFER,b.cb);gl.enableVertexAttribArray(b.aC);gl.vertexAttribPointer(b.aC,3,gl.FLOAT,false,0,0);
   gl.drawArrays(gl.POINTS,0,N);
   g.save();g.globalCompositeOperation='source-over';g.drawImage(_glcv,0,0,W,H);g.restore();
+  if(HV>=0&&(!VIS||VIS[HV])){
+    var q=glSpot(HV);
+    if(q){g.fillStyle=hc(HV,PAL[(uc?C[HV]:HV)%PAL.length]);g.beginPath();g.arc(q.sx,q.sy,q.r*hs(HV),0,TAU);g.fill();}
+  }
+}
+function glSpot(i){
+  var p=pj((X[i]-xmn)/xr-0.5,(Y[i]-ymn)/yr-0.5,(Z[i]-zmn)/zr-0.5);
+  return p&&{sx:mx+p.x*sc,sy:my-p.y*sc,i:i,r:Math.max(1.5,Math.min(20,9*dpr/p.d))/dpr/2};
+}
+function glSpots(){
+  for(var i=0;i<N;i++){
+    if(VIS&&!VIS[i])continue;
+    var q=glSpot(i);if(q)pp.push(q);
+  }
 }
 function rB(mx,my,sc){
   var bars=[],hw=Math.max(0.012,Math.min(0.4,0.5/Math.sqrt(Math.max(1,N))*0.85));
@@ -1844,7 +1858,7 @@ function rFlatMap(mx,my,sc){
     }
   }
 }
-function ht(ex,ey){if(typeof BN!=='undefined'&&!isEnvScene())return hitBlock(ex,ey);var bi=-1,bd=900;for(var i=pp.length-1;i>=0;i--){var dx=pp[i].sx-ex,dy=pp[i].sy-ey,d2=dx*dx+dy*dy,hr=(pp[i].r+10)*(pp[i].r+10);if(d2<bd&&d2<hr){bd=d2;bi=pp[i].i;}}return bi;}
+function ht(ex,ey){if(typeof BN!=='undefined'&&!isEnvScene())return hitBlock(ex,ey);if(M===0&&_gl&&!pp.length&&!isEnvScene())glSpots();var bi=-1,bd=900;for(var i=pp.length-1;i>=0;i--){var dx=pp[i].sx-ex,dy=pp[i].sy-ey,d2=dx*dx+dy*dy,hr=(pp[i].r+10)*(pp[i].r+10);if(d2<bd&&d2<hr){bd=d2;bi=pp[i].i;}}return bi;}
 function _hsEsc3d(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function _hsCard3d(d){
   var h='';
