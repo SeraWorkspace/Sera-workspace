@@ -9,13 +9,13 @@ from functools import cache, cached_property
 from html import escape
 from pathlib import Path
 from string import Template
-from typing import Iterable, Iterator, Mapping
+from typing import ClassVar, Iterable, Iterator, Mapping
 
 import seraplot as sp
 from PIL import Image, ImageChops, ImageStat
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Locator, Page, sync_playwright
 
-from docs_media_picks import PICKS
+from docs_media_picks import PICKS, SKIPPED
 from docs_seo import SITE, Registry, SummaryReader, chart_name, chart_share_path, is_chart_page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,17 +29,23 @@ TEMPLATE_DIR = Path(__file__).with_name("media_templates")
 class Settings:
     tiles: int = 4
     side_width: int = 250
-    chart_size: tuple[int, int] = (560, 340)
-    preview_size: tuple[int, int] = (960, 600)
+    glyph_width: float = 0.63
+    scene_size: tuple[int, int] = (560, 340)
+    page_size: tuple[int, int] = (960, 600)
     pixel_ratio: int = 2
     render_wait_ms: int = 900
     scene_wait_ms: int = 1600
-    zoom_wait_ms: int = 250
+    settle_ms: int = 250
+    settle_steps: int = 12
     zoom_steps: int = 10
     zoom_notch: int = 120
     ink_threshold: int = 24
-    min_ink: float = 0.004
+    min_ink: float = 0.001
+    scene_ink_threshold: int = 70
     min_change: float = 0.12
+    min_picked_change: float = 0.01
+    tile_ratio: float = 1.62
+    size_limit: int = 290_000
     crop_padding: int = 24
     palette_colors: int = 256
 
@@ -76,6 +82,16 @@ html, body { background: transparent }
 body, body div { border-radius: 0 !important; box-shadow: none !important }
 """
 
+HIDE_HINT = """
+const draw = CanvasRenderingContext2D.prototype.fillText;
+
+CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+  if (!String(text).startsWith("drag")) {
+    draw.call(this, text, ...rest);
+  }
+};
+"""
+
 CONTENT_SIZE = """
 () => {
   const root = document.documentElement;
@@ -93,12 +109,16 @@ def render(name: str, /, **values: object) -> str:
     return template(name).substitute(**values)
 
 
-def ink_mask(image: Image.Image) -> Image.Image:
+def ink_mask(
+    image: Image.Image,
+    *,
+    threshold: int = SETTINGS.ink_threshold,
+) -> Image.Image:
     background = Image.new("RGB", image.size, image.getpixel((2, 2)))
     red, green, blue = ImageChops.difference(image, background).split()
     strongest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
 
-    return strongest.point(lambda value: 255 if value > SETTINGS.ink_threshold else 0)
+    return strongest.point(lambda value: 255 if value > threshold else 0)
 
 
 def coverage(mask: Image.Image) -> float:
@@ -121,27 +141,46 @@ def ink_mask_between(left: Image.Image, right: Image.Image) -> Image.Image:
     return gray.point(lambda value: 255 if value > SETTINGS.ink_threshold else 0)
 
 
-def cropped(image: Image.Image) -> Image.Image:
-    box = ink_mask(image).getbbox()
+def padded(box: tuple[int, int, int, int], *, size: tuple[int, int]) -> tuple[int, ...]:
+    pad = SETTINGS.crop_padding
+    left, top, right, bottom = box
+
+    return (
+        max(left - pad, 0),
+        max(top - pad, 0),
+        min(right + pad, size[0]),
+        min(bottom + pad, size[1]),
+    )
+
+
+def widened(box: tuple[int, ...], *, size: tuple[int, int], ratio: float) -> tuple[int, ...]:
+    left, top, right, bottom = box
+    width = min(max(right - left, round((bottom - top) * ratio)), size[0])
+    height = min(max(bottom - top, round(width / ratio)), size[1])
+
+    left = min(max((left + right - width) // 2, 0), size[0] - width)
+    top = min(max((top + bottom - height) // 2, 0), size[1] - height)
+
+    return left, top, left + width, top + height
+
+
+def cropped(image: Image.Image, *, is_scene: bool) -> Image.Image:
+    threshold = SETTINGS.scene_ink_threshold if is_scene else SETTINGS.ink_threshold
+    box = ink_mask(image, threshold=threshold).getbbox()
 
     if box is None:
         return image
 
-    pad = SETTINGS.crop_padding
-    left, top, right, bottom = box
+    frame = padded(box, size=image.size)
 
-    return image.crop(
-        (
-            max(left - pad, 0),
-            max(top - pad, 0),
-            min(right + pad, image.width),
-            min(bottom + pad, image.height),
-        )
-    )
+    if is_scene:
+        frame = widened(frame, size=image.size, ratio=SETTINGS.tile_ratio)
+
+    return image.crop(frame)
 
 
 def touches_edge(image: Image.Image) -> bool:
-    box = ink_mask(image).getbbox()
+    box = ink_mask(image, threshold=SETTINGS.scene_ink_threshold).getbbox()
 
     if box is None:
         return False
@@ -171,6 +210,10 @@ class ChartPage:
         return Path(self.rel).stem
 
     @property
+    def family(self) -> str:
+        return self.stem.replace("-", "_")
+
+    @property
     def source(self) -> Path:
         return (DOCS / self.rel).with_suffix(".md")
 
@@ -187,6 +230,7 @@ class ChartPage:
 class Shot:
     key: str
     image: Image.Image
+    is_scene: bool
 
 
 class Catalog:
@@ -205,7 +249,7 @@ class Engine:
         return json.loads(sp._chart_variants_json())
 
     def family(self, page: ChartPage) -> str | None:
-        name = page.stem.replace("-", "_")
+        name = page.family
 
         candidates = (
             name,
@@ -226,11 +270,13 @@ class Engine:
 
         return [variant["key"] for variant in entry.get("variants", [])] or ["basic"]
 
-    def html(self, family: str, key: str, *, size: tuple[int, int]) -> str:
+    def html(self, family: str, key: str, *, size: tuple[int, int] | None) -> str:
         scope: dict[str, object] = {}
         exec(FIRST_TITLE.sub(r'\1""', sp.demo(family, key), count=1), scope)
 
-        return scope["c"].size(*size).html
+        chart = scope["c"]
+
+        return (chart.size(*size) if size else chart).html
 
 
 class Browser:
@@ -241,16 +287,19 @@ class Browser:
     def __enter__(self) -> "Browser":
         self.playwright = sync_playwright().start()
         self.browser = self.playwright.chromium.launch()
-        self.pages = {
-            ratio: self.browser.new_page(device_scale_factor=ratio)
-            for ratio in (1, SETTINGS.pixel_ratio)
-        }
+        self.pages = {ratio: self.new_page(ratio) for ratio in (1, SETTINGS.pixel_ratio)}
 
         return self
 
     def __exit__(self, *exc: object) -> None:
         self.browser.close()
         self.playwright.stop()
+
+    def new_page(self, ratio: int) -> Page:
+        page = self.browser.new_page(device_scale_factor=ratio)
+        page.add_init_script(HIDE_HINT)
+
+        return page
 
     def file(self, suffix: str) -> Path:
         self.counter += 1
@@ -277,7 +326,7 @@ class Browser:
 
         self.grow(page, size=size)
 
-        return self.picture(page.screenshot())
+        return self.settled(page)
 
     def scene(self, path: Path, *, size: tuple[int, int]) -> Image.Image:
         page = self.pages[SETTINGS.pixel_ratio]
@@ -286,33 +335,47 @@ class Browser:
         page.wait_for_timeout(SETTINGS.scene_wait_ms)
 
         canvas = page.locator("canvas").first
-        image = self.picture(canvas.screenshot())
+        image = self.settled(canvas)
 
         for _ in range(SETTINGS.zoom_steps):
             if not touches_edge(image):
                 break
 
-            canvas.hover()
+            canvas.hover(position={"x": 4, "y": 60})
             page.mouse.wheel(0, SETTINGS.zoom_notch)
-            page.wait_for_timeout(SETTINGS.zoom_wait_ms)
-            image = self.picture(canvas.screenshot())
+            page.wait_for_timeout(SETTINGS.settle_ms)
+            image = self.settled(canvas)
 
         return image
 
     @staticmethod
-    def open(page: object, path: Path, *, size: tuple[int, int]) -> None:
+    def open(page: Page, path: Path, *, size: tuple[int, int]) -> None:
         page.set_viewport_size({"width": size[0], "height": size[1]})
         page.goto(path.as_uri(), wait_until="load")
 
     @staticmethod
-    def grow(page: object, *, size: tuple[int, int]) -> None:
+    def grow(page: Page, *, size: tuple[int, int]) -> None:
         width, height = page.evaluate(CONTENT_SIZE)
 
         if width <= size[0] and height <= size[1]:
             return
 
         page.set_viewport_size({"width": max(width, size[0]), "height": max(height, size[1])})
-        page.wait_for_timeout(SETTINGS.zoom_wait_ms)
+        page.wait_for_timeout(SETTINGS.settle_ms)
+
+    def settled(self, target: Page | Locator) -> Image.Image:
+        last = target.screenshot()
+
+        for _ in range(SETTINGS.settle_steps):
+            self.pages[SETTINGS.pixel_ratio].wait_for_timeout(SETTINGS.settle_ms)
+            current = target.screenshot()
+
+            if current == last:
+                break
+
+            last = current
+
+        return self.picture(last)
 
     @staticmethod
     def picture(png: bytes) -> Image.Image:
@@ -323,6 +386,8 @@ SOURCES: Registry[type] = Registry()
 
 
 class Source:
+    scene_size: ClassVar[tuple[int, int]] = SETTINGS.page_size
+
     def __init__(self, *, engine: Engine, browser: Browser) -> None:
         self.engine = engine
         self.browser = browser
@@ -333,29 +398,32 @@ class Source:
     def path(self, page: ChartPage, key: str) -> Path:
         raise NotImplementedError
 
-    def size(self) -> tuple[int, int]:
-        raise NotImplementedError
-
     def shot(self, page: ChartPage, key: str) -> Shot:
         path = self.path(page, key)
         text = path.read_text(encoding="utf-8")
-        capture = self.browser.scene if page.is_scene and "<canvas" in text else self.browser.chart
+        is_scene = page.is_scene and "<canvas" in text
+        capture = self.browser.scene if is_scene else self.browser.chart
+        size = self.scene_size if is_scene else SETTINGS.page_size
 
-        return Shot(key=key, image=capture(path, size=self.size()))
+        return Shot(
+            key=key,
+            image=capture(path, size=size),
+            is_scene=is_scene,
+        )
 
 
 @SOURCES.register("demo")
 class DemoSource(Source):
+    scene_size = SETTINGS.scene_size
+
     def keys(self, page: ChartPage) -> list[str]:
         return self.engine.keys(self.engine.family(page))
 
     def path(self, page: ChartPage, key: str) -> Path:
-        html = self.engine.html(self.engine.family(page), key, size=self.size())
+        size = self.scene_size if page.is_scene else None
+        html = self.engine.html(self.engine.family(page), key, size=size)
 
         return self.browser.write(html)
-
-    def size(self) -> tuple[int, int]:
-        return SETTINGS.chart_size
 
 
 @SOURCES.register("preview")
@@ -373,9 +441,6 @@ class PreviewSource(Source):
     def path(self, page: ChartPage, key: str) -> Path:
         return DOCS / "previews" / f"{page.stem}-{key}.html"
 
-    def size(self) -> tuple[int, int]:
-        return SETTINGS.preview_size
-
 
 class ShareCards:
     def __init__(self, *, engine: Engine, browser: Browser) -> None:
@@ -392,31 +457,37 @@ class ShareCards:
 
             yield page, [shot.key for shot in shots]
 
+    @staticmethod
+    def picks(page: ChartPage) -> tuple[str, ...]:
+        return PICKS.get(page.family, ())
+
     def choices(self, page: ChartPage) -> list[tuple[Source, str]]:
         found: dict[str, Source] = {}
 
         for source in self.sources:
             for key in source.keys(page):
-                found.setdefault(key, source)
+                if key not in SKIPPED.get(page.family, ()):
+                    found.setdefault(key, source)
 
-        curated = PICKS.get(page.stem.replace("-", "_"), ())
-        order = dict.fromkeys((*curated, *found))
+        order = dict.fromkeys((*self.picks(page), *found))
 
         return [(found[key], key) for key in order if key in found]
 
     def shots(self, page: ChartPage) -> Iterator[Shot]:
         kept: list[Shot] = []
+        picks = self.picks(page)
 
         for source, key in self.choices(page):
             if len(kept) == SETTINGS.tiles:
                 return
 
             shot = source.shot(page, key)
+            limit = SETTINGS.min_picked_change if key in picks else SETTINGS.min_change
 
             if coverage(ink_mask(shot.image)) < SETTINGS.min_ink:
                 continue
 
-            if any(change(shot.image, other.image) < SETTINGS.min_change for other in kept):
+            if any(change(shot.image, other.image) < limit for other in kept):
                 continue
 
             kept.append(shot)
@@ -451,7 +522,7 @@ class ShareCards:
         return f"{total} variants" if total > 1 else ""
 
     def tile(self, shot: Shot) -> str:
-        image = cropped(shot.image)
+        image = cropped(shot.image, is_scene=shot.is_scene)
         path = self.browser.file(".png")
         image.save(path)
 
@@ -459,6 +530,7 @@ class ShareCards:
 
         return render(
             "share-tile.html",
+            kind="scene" if shot.is_scene else "flat",
             src=path.as_uri(),
             caption=escape(label(shot.key)),
             background="rgb(%d, %d, %d)" % background,
@@ -467,11 +539,19 @@ class ShareCards:
 
     @staticmethod
     def title_size(name: str) -> int:
-        return next(size for limit, size in TITLE_SIZES if len(name) <= limit)
+        step = next(size for limit, size in TITLE_SIZES if len(name) <= limit)
+        longest = max(len(word) for word in re.split(r"[\s-]", name))
+
+        return min(step, round(SETTINGS.side_width / (SETTINGS.glyph_width * longest)))
 
     @staticmethod
     def save(image: Image.Image, *, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
+
+        image.save(path, "PNG", optimize=True)
+
+        if path.stat().st_size <= SETTINGS.size_limit:
+            return
 
         image.quantize(
             colors=SETTINGS.palette_colors,
