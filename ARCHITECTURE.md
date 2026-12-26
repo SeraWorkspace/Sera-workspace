@@ -2,7 +2,7 @@
 
 This document describes how this repository is actually laid out today, verified against the
 code rather than written from memory. Where something is messy or inconsistent, that is called
-out explicitly rather than glossed over — see [Known inconsistencies](#known-inconsistencies).
+out explicitly rather than glossed over — see [Known inconsistencies](#8-known-inconsistencies).
 
 ## 1. What SeraPlot is
 
