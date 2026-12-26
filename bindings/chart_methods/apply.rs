@@ -889,7 +889,9 @@ fn collect_tagged_colors(html: &str, needle: &str) -> Vec<(usize, String)> {
                     let fpos = tag_start + frel + attr.len() - 1;
                     if let Some(fend) = html[fpos..].find('"') {
                         let color = html[fpos..fpos + fend].to_string();
-                        if seen.insert((series_idx, color.clone())) {
+                        let chrome = CHROME_COLOR_BLOCKLIST.contains(&color.to_lowercase().as_str());
+
+                        if !chrome && seen.insert((series_idx, color.clone())) {
                             pairs.push((series_idx, color));
                         }
                     }
@@ -944,6 +946,23 @@ fn collect_untagged_fill_colors(html: &str) -> Vec<(usize, String)> {
     pairs
 }
 
+fn replace_color(html: &str, old: &str, new: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+
+    while let Some(at) = rest.find(old) {
+        let end = at + old.len();
+        let whole = !rest[end..].starts_with(|c: char| c.is_ascii_hexdigit());
+
+        out.push_str(&rest[..at]);
+        out.push_str(if whole { new } else { old });
+        rest = &rest[end..];
+    }
+
+    out.push_str(rest);
+    out
+}
+
 fn collect_series_colors(html: &str) -> Vec<(usize, String)> {
     let pairs = collect_tagged_colors(html, "data-series=\"");
     if !pairs.is_empty() {
@@ -977,7 +996,7 @@ pub(crate) fn apply_palette(html: String, colors: &[u32]) -> String {
     let mut out = html;
     for (i, (_, old_color)) in pairs.iter().enumerate() {
         let token = format!("@@SPPAL{}@@", i);
-        out = out.replace(old_color.as_str(), &token);
+        out = replace_color(&out, old_color, &token);
     }
     for (i, (series_idx, _)) in pairs.iter().enumerate() {
         let token = format!("@@SPPAL{}@@", i);
@@ -1005,7 +1024,7 @@ pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
     let pairs = collect_series_colors(&html);
     let mut out = html;
     for (_, old_color) in pairs {
-        out = out.replace(old_color.as_str(), color);
+        out = replace_color(&out, &old_color, color);
     }
     out
 }
@@ -1101,6 +1120,22 @@ mod three_d_text_tests {
 
     fn fixture_3d_html() -> String {
         "<!DOCTYPE html><html><head></head><body><div id=\"c3d0\" class=\"c3w\"><canvas id=\"c3d0c\"></canvas></div><script>(function(){var ttl='Basic demo';window['__sp3dCfg_c3d0']=function(opts){};})();</script></body></html>".to_string()
+    }
+
+    #[test]
+    fn palette_keeps_white_and_the_outlines_of_the_marks() {
+        let html = concat!(
+            "<html><body style=\"background:#ffffff\"><svg>",
+            "<rect data-series=\"0\" fill=\"#636efa\" stroke=\"#fff\"/>",
+            "<rect data-series=\"1\" fill=\"#ef553b\" stroke=\"#fff\"/>",
+            "</svg></body></html>"
+        );
+
+        let out = super::apply_palette(html.to_string(), &[0xD0602C, 0x2B5FAF]);
+
+        assert!(out.contains("background:#ffffff"), "{out}");
+        assert!(out.contains("fill=\"#d0602c\" stroke=\"#fff\""), "{out}");
+        assert!(out.contains("fill=\"#2b5faf\" stroke=\"#fff\""), "{out}");
     }
 
     #[test]
