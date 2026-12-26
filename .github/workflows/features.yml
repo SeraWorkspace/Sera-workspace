@@ -179,6 +179,12 @@ jobs:
       - name: cargo check for wasm32
         run: cargo check --lib --target wasm32-unknown-unknown --no-default-features --features js
 
+      - name: Build the npm package
+        uses: ./.github/actions/build-npm
+
+      - name: A refused call throws a structured error
+        run: node --test tests/npm/errors.test.js
+
   footprint:
     runs-on: ubuntu-latest
     timeout-minutes: 15
