@@ -127,7 +127,7 @@ struct Painter {
     bounds: Bounds,
     texts: Digest,
     geometry: Digest,
-    data: Digest,
+    data: BTreeSet<String>,
     css: BTreeSet<String>,
     code: BTreeSet<String>,
 }
@@ -142,7 +142,7 @@ impl Painter {
             bounds: Bounds::new(),
             texts: Digest::new(),
             geometry: Digest::new(),
-            data: Digest::new(),
+            data: BTreeSet::new(),
             css: BTreeSet::new(),
             code: BTreeSet::new(),
         }
@@ -222,10 +222,14 @@ impl Painter {
     }
 
     fn script(&mut self, body: &str) {
+        let mut data = String::new();
+
         for array in arrays().find_iter(body) {
             self.scene.numbers += array.as_str().matches(',').count() + 1;
-            self.data.feed(array.as_str());
+            data.push_str(array.as_str());
         }
+
+        self.data.insert(data);
 
         for color in literal_colors().find_iter(body) {
             self.color(color.as_str());
@@ -263,7 +267,7 @@ impl Painter {
         self.scene.text_hash = self.texts.hex();
         self.scene.bounds = self.bounds.rounded();
         self.scene.geometry = self.geometry.hex();
-        self.scene.data = self.data.hex();
+        self.scene.data = Digest::of(&self.data);
         self.scene.css = Digest::of(&self.css);
         self.scene.code = Digest::of(&self.code);
         self.scene
