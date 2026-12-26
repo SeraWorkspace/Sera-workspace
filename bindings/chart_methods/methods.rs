@@ -41,7 +41,7 @@ impl Chart {
     #[sera_sig(path)]
     #[sera_wasm_skip]
     pub fn save(&self, path: &str) -> Result<(), std::io::Error> {
-        std::fs::write(path, &self.html)
+        crate::core::files::write(path, &self.html)
     }
 
     #[sera_doc(
@@ -358,7 +358,7 @@ impl Chart {
         let svg = self
             .to_svg()
             .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::Other, "No SVG in chart"))?;
-        std::fs::write(path, svg)
+        crate::core::files::write(path, svg)
     }
 
     #[sera_doc(
@@ -383,8 +383,9 @@ impl Chart {
     #[sera_sig(path, scale = 2.0)]
     #[sera_wasm_skip]
     pub fn export_png(&self, path: &str, scale: f64) -> Result<(), String> {
-        let svg = self.to_svg().ok_or_else(|| "No SVG in chart (3D/WebGL charts have no SVG to rasterize)".to_string())?;
-        super::png_raster::rasterize_svg_to_png_file(&svg, path, scale)
+        let png = self.to_png_bytes(scale)?;
+
+        crate::core::files::write(path, png).map_err(|e| e.to_string())
     }
 
     #[sera_doc(
