@@ -153,7 +153,7 @@ fn py_any_to_json(v: &Bound<'_, PyAny>) -> serde_json::Value {
 fn _sera_call(name: &str, json: &str) -> PyResult<String> {
     let target = crate::bindings::alias_registry::resolve_call_target(name);
     match crate::bindings::fn_registry::find(&target) {
-        Some(entry) => Ok(crate::bindings::fn_registry::invoke(entry, json)),
+        Some(entry) => Ok(crate::bindings::fn_registry::invoke_noting(entry, json)),
         None => Err(pyo3::exceptions::PyValueError::new_err(format!(
             "seraplot: unknown function '{}'",
             name
@@ -219,6 +219,12 @@ fn _sera_call_fast(
     kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<String> {
     let target = crate::bindings::alias_registry::resolve_call_target(name);
+
+    if let Some(kwargs) = kwargs {
+        let names: Vec<String> = kwargs.keys().iter().filter_map(|key| key.extract().ok()).collect();
+
+        crate::plot::chart_input::keywords::check(&target, names.iter().map(String::as_str));
+    }
 
     for entry in inventory::iter::<crate::plot::canvas_points::NativeChartEntry>() {
         if entry.name != target {
@@ -450,7 +456,7 @@ fn _sera_call_fast(
         let Some(fe) = crate::bindings::fn_registry::find(&target) else {
             break;
         };
-        let html = crate::bindings::fn_registry::invoke(fe, &payload);
+        let html = crate::bindings::fn_registry::invoke_noting(fe, &payload);
         #[cfg(feature = "sera-pulse")]
         if let Some(hid) = crate::plot::push_registry::extract_hid(&html) {
             let refs: Vec<&[f64]> = series.iter().map(|s| s.as_slice()).collect();
@@ -466,7 +472,7 @@ fn _sera_call_fast(
     match crate::bindings::fn_registry::find(&target) {
         Some(entry) => {
             let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
-            Ok(crate::bindings::fn_registry::invoke(entry, &payload))
+            Ok(crate::bindings::fn_registry::invoke_noting(entry, &payload))
         }
         None => Err(pyo3::exceptions::PyValueError::new_err(format!(
             "seraplot: unknown function '{}'",
@@ -487,6 +493,19 @@ fn native_x_values<'py>(
     kwarg_num_source(kwargs, "x")
         .or_else(|| labels.and_then(extract_num_source))
         .unwrap_or_else(|| NumSource::Owned((0..len).map(|i| i as f64).collect()))
+}
+
+#[pyfunction]
+fn _take_notes() -> Vec<String> {
+    crate::plot::chart_input::diagnostics::take()
+}
+
+#[pyfunction]
+fn _keyword_aliases() -> Vec<(&'static str, &'static str)> {
+    crate::plot::chart_input::keywords::ALIASES
+        .iter()
+        .map(|alias| (alias.0, alias.1))
+        .collect()
 }
 
 #[pyfunction]
@@ -910,6 +929,8 @@ pub fn __init(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(crate::config, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_call, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_call_fast, m)?)?;
+    m.add_function(wrap_pyfunction!(_take_notes, m)?)?;
+    m.add_function(wrap_pyfunction!(_keyword_aliases, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_list, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_aliases, m)?)?;
     m.add_function(wrap_pyfunction!(_themes, m)?)?;
