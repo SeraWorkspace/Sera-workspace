@@ -1,5 +1,6 @@
-use super::common::{angle_at, draw_grid, draw_legend, finalize, open_svg, prepare, project};
+use super::common::{angle_at, draw_grid, draw_legend, finalize, open_svg, prepare, project, spread};
 use super::config::RadarConfig;
+use crate::plot::interaction::{Slot, Slots, Wedge};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
 use std::f64::consts::PI;
 
@@ -13,6 +14,7 @@ pub fn render(cfg: &RadarConfig) -> String {
     let mut b = Vec::<u8>::with_capacity(4096 + p.n_ser * p.n_axes * 120);
     open_svg(&mut b, cfg, &p);
     draw_grid(&mut b, cfg, &p);
+    spread(&p).slots(Slots::Around).declare(&mut b);
 
     let cx = p.layout.plot_cx;
     let cy = p.layout.plot_cy;
@@ -44,7 +46,10 @@ pub fn render(cfg: &RadarConfig) -> String {
             let outer_r = r * frac;
             let (x0o, y0o) = project(cx, cy, outer_r, 1.0, a0);
             let (x1o, y1o) = project(cx, cy, outer_r, 1.0, a1);
-            push_b(&mut b, b"<path d=\"M ");
+            push_b(&mut b, b"<path");
+            Slot(ai, -a1, bar_span).tag(&mut b);
+            Wedge { x: cx, y: cy, pull: 0.0, inner: 0.0, outer: outer_r }.tag(&mut b);
+            push_b(&mut b, b" d=\"M ");
             push_f2(&mut b, cx);
             b.push(b' ');
             push_f2(&mut b, cy);
