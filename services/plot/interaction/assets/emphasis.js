@@ -4,9 +4,9 @@
   var MARKS = '[data-idx],rect.bar';
   var FLOOR = 100;
   var DIM = 0.78;
+  var PALE = 200;
   var LIFT = [1.25, 0.75];
 
-  var bases = new WeakMap();
   var held = [];
   var current = null;
   var spot = null;
@@ -53,34 +53,61 @@
     }));
   }
 
-  function paint(el) {
-    var css = getComputedStyle(el);
-    var value = css.fill !== 'none' && css.fillOpacity !== '0' ? css.fill : css.stroke;
+  function painted(css) {
+    return css.fill !== 'none' && css.fillOpacity !== '0' ? 'fill' : 'stroke';
+  }
+
+  function stopsOf(value) {
     var ref = /url\("?#([^")]+)/.exec(value);
-    var stops = ref && doc.getElementById(ref[1]);
-
-    if (!stops) return channels(value);
-
-    var peak = 0;
-    stops.querySelectorAll('stop').forEach(function (stop) {
-      var rgb = channels(getComputedStyle(stop).stopColor);
-      if (rgb) peak = Math.max(peak, rgb[0], rgb[1], rgb[2]);
-    });
-    return [peak || 255, 0, 0];
+    var source = ref && doc.getElementById(ref[1]);
+    return source ? Array.prototype.slice.call(source.querySelectorAll('stop')) : [];
   }
 
   function peakOf(el) {
     var shape = el.tagName === 'g' ? el.querySelector('path,rect,circle,polygon,polyline,line') : el;
-    var rgb = shape && paint(shape);
-    return rgb ? Math.max.apply(null, rgb) : 255;
+    var css = shape && getComputedStyle(shape);
+    var value = css ? css[painted(css)] : '';
+    var colors = stopsOf(value).map(function (stop) {
+      return channels(getComputedStyle(stop).stopColor);
+    });
+
+    return colors.concat([channels(value)]).filter(Boolean).reduce(function (peak, rgb) {
+      return Math.max(peak, rgb[0], rgb[1], rgb[2]);
+    }, 0) || 255;
+  }
+
+  function put(el, name, value) {
+    held.push({
+      el: el,
+      name: name,
+      value: el.style.getPropertyValue(name),
+      rank: el.style.getPropertyPriority(name)
+    });
+    el.style.setProperty(name, value, 'important');
   }
 
   function release() {
-    held.forEach(function (h) {
-      if (h.el.style.filter === h.on) h.el.style.filter = h.off;
+    held.splice(0).reverse().forEach(function (h) {
+      h.el.style.setProperty(h.name, h.value, h.rank);
     });
-    held = [];
     current = null;
+  }
+
+  function shade(el, mode) {
+    var css = getComputedStyle(el);
+    var name = painted(css);
+    var plain = el.tagName !== 'g' && css.filter === 'none' && channels(css[name]);
+
+    if (plain) {
+      put(el, name, tone(css[name]));
+      return;
+    }
+
+    var shift = lifts(peakOf(el), mode)
+      ? 'brightness(' + LIFT[0] + ') contrast(' + LIFT[1] + ')'
+      : 'brightness(' + DIM + ')';
+    if (Math.min.apply(null, channels(css.stroke) || [0]) > PALE) put(el, 'stroke', 'transparent');
+    put(el, 'filter', (css.filter === 'none' ? '' : css.filter + ' ') + shift);
   }
 
   function twins(el) {
@@ -95,14 +122,6 @@
     );
   }
 
-  function baseOf(el) {
-    if (!bases.has(el)) {
-      var filter = getComputedStyle(el).filter;
-      bases.set(el, filter && filter !== 'none' ? filter + ' ' : '');
-    }
-    return bases.get(el);
-  }
-
   function hold(el) {
     if (el === current) return;
     release();
@@ -112,15 +131,7 @@
     var mode = effect();
     if (mode === 'none') return;
 
-    twins(el).forEach(function (t) {
-      var shift = lifts(peakOf(t), mode)
-        ? 'brightness(' + LIFT[0] + ') contrast(' + LIFT[1] + ')'
-        : 'brightness(' + DIM + ')';
-      var off = t.style.filter;
-
-      t.style.filter = baseOf(t) + shift;
-      held.push({ el: t, off: off, on: t.style.filter });
-    });
+    twins(el).forEach(function (t) { shade(t, mode); });
   }
 
   function markAt(target, event) {
