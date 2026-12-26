@@ -26,7 +26,9 @@ SETTINGS = {
     "batch": 60,
     "attempts": 3,
     "marks": 3,
-    "contrast": 12,
+    "contrast": 8,
+    "band": 3,
+    "filled": 0.25,
 }
 
 Point = tuple[float, float]
@@ -71,13 +73,25 @@ class Shift:
         hidden = drawn.getpixel((round(spot[0]), round(spot[1]))) == 0
 
         if box:
-            x, y, width, height = box
-            spread.paste(0, (int(x) - 1, int(y) - 1, int(x + width) + 2, int(y + height) + 2))
+            spread = ImageChops.multiply(spread, cls.band(before.size, box))
+            hidden = cls.count(spread) < SETTINGS["filled"] * cls.count(cls.band(before.size, box))
 
         return cls(
             changed=cls.count(delta),
             spread=0 if hidden else cls.count(spread),
         )
+
+    @staticmethod
+    def band(size: tuple[int, int], box: list[float]) -> Image.Image:
+        x, y, width, height = box
+        inner = (int(x), int(y), int(x + width) + 1, int(y + height) + 1)
+        reach = SETTINGS["band"]
+
+        mask = Image.new("L", size, 0)
+        mask.paste(255, (inner[0] - reach, inner[1] - reach, inner[2] + reach, inner[3] + reach))
+        mask.paste(0, inner)
+
+        return mask
 
     @staticmethod
     def mask(a: Image.Image, b: Image.Image) -> Image.Image:
