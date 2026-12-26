@@ -7,6 +7,7 @@
   var MOVE = 320;
 
   var spec = svg.querySelector('[data-flow]').dataset;
+  var whole = +spec.whole || 100;
   var frame = svg.getAttribute('data-sp').split(',').map(Number);
   var left = frame[0];
   var top = frame[1];
@@ -67,7 +68,7 @@
 
     percent: function (shown) {
       var sums = totals(shown);
-      return piled(shown, zeros(), function (i) { return sums[i] > 0 ? 100 / sums[i] : 0; });
+      return piled(shown, zeros(), function (i) { return sums[i] > 0 ? whole / sums[i] : 0; });
     },
 
     stream: function (shown) {
@@ -76,7 +77,7 @@
   };
 
   function domain(bands) {
-    if (spec.flow === 'percent') return [0, 100];
+    if (spec.flow === 'percent') return [0, whole];
 
     var range = extent(bands.reduce(function (rows, band) {
       return rows.concat([band.low, band.high]);
@@ -125,6 +126,16 @@
           + ' ' + at(next[0], next[1]);
       }).join('');
     }
+  };
+
+  CURVES.smooth = function (points) {
+    if (points.length < 3) return CURVES.linear(points.slice(1));
+
+    var end = points[points.length - 1];
+    return points.slice(1, -1).map(function (p, i) {
+      var next = points[i + 2];
+      return ' Q' + at(p[0], p[1]) + ' ' + at((p[0] + next[0]) / 2, (p[1] + next[1]) / 2);
+    }).join('') + ' L' + at(end[0], end[1]);
   };
 
   function points(ys) {
