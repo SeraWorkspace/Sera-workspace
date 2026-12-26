@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use crate::plot::statistical::tree::Tree;
 
 pub struct Circle {
     pub x: f64,
@@ -24,21 +24,9 @@ pub fn build_circles(
         return Vec::new();
     }
 
-    let mut label_idx: HashMap<&str, usize> = HashMap::with_capacity(n);
-    for i in 0..n {
-        label_idx.insert(labels[i].as_str(), i);
-    }
-
-    let mut children: Vec<Vec<usize>> = vec![Vec::new(); n];
-    let mut roots = Vec::new();
-    for i in 0..n {
-        let par = parents[i].as_str();
-        if par.is_empty() {
-            roots.push(i);
-        } else if let Some(&pi) = label_idx.get(par) {
-            children[pi].push(i);
-        }
-    }
+    let Tree {
+        children, roots, ..
+    } = Tree::new(&labels[..n], parents);
 
     let mut sv: Vec<f64> = values[..n].to_vec();
     let mut stack: Vec<(usize, bool)> = roots.iter().map(|&r| (r, false)).collect();
