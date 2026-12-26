@@ -1,7 +1,7 @@
 use crate::plot::statistical::common::{escape_xml_s, push_b, push_f2, push_i, PALETTE};
-use std::sync::atomic::{AtomicU32, Ordering};
+use super::ids::Ids;
 
-static ID3D: AtomicU32 = AtomicU32::new(0);
+static SCENE_IDS: Ids = Ids::starting_at(0);
 
 fn js_esc(buf: &mut Vec<u8>, s: &str) {
     for ch in s.chars() {
@@ -38,7 +38,7 @@ pub(crate) fn render_3d_html_impl(
         return String::new();
     }
 
-    let uid = ID3D.fetch_add(1, Ordering::Relaxed);
+    let uid = SCENE_IDS.next();
     let cid = format!("c3d{uid}");
     let uc = !colors.is_empty() && colors.len() >= n;
     let (xl, yl, zl) = axis_labels;
