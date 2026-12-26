@@ -5,6 +5,7 @@ pkg-node/
 dist/
 /dist-linux/
 *.lock
+!/Cargo.lock
 
 .env
 secret/

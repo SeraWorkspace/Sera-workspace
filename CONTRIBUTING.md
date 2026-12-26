@@ -23,7 +23,7 @@ cd Sera-workspace
 
 # Rust
 cargo build
-cargo test --lib --features python   # see "Testing" below for why --features python matters
+cargo test --lib --no-default-features --features ffi
 
 # Python binding (installs into a local .venv via maturin)
 python -m venv .venv
@@ -31,7 +31,7 @@ python -m venv .venv
 .venv/bin/maturin develop
 
 # JS/WASM binding
-wasm-pack build --target web --out-dir pkg --features js
+wasm-pack build --target web --out-dir pkg --no-default-features --features js
 ```
 
 ## Branching
@@ -114,13 +114,12 @@ easier.
 ## Testing
 
 ```bash
-cargo test --lib --features python
+cargo test --lib --no-default-features --features ffi
 ```
 
-The `--features python` flag is **not optional** for meaningful test results: the crate's default
-features (`gui`, `sysmon`) do not include `python`, and without it every
-`inventory::submit!` registration from `#[sera_impl]` is compiled out — registry-based tests then
-fail with empty lookups that look like real bugs but are just a missing feature flag.
+The registries behind `#[sera_impl]`, `#[sera_builder]` and `#[sera_doc]` are populated whatever
+features are enabled, so any feature set from ARCHITECTURE.md §7 gives meaningful results. The
+`Feature matrix` workflow runs the registry tests for each of them.
 
 For anything that changes rendered HTML/behaviour, also verify it against a live chart after
 `maturin develop`:

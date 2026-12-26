@@ -19,6 +19,9 @@ pub mod pulse_registry;
 pub mod unified_config;
 pub mod utils;
 
+#[cfg(test)]
+mod registry_population_tests;
+
 pub use crate::html::{FastHtmlExporter, HtmlExportConfig, HtmlExporter, HtmlTheme};
 pub use chart_types::*;
 pub use commands::*;
