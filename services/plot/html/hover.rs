@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::plot::interaction::emphasis::EMPHASIS_JS;
+use crate::plot::interaction::flow;
 
 static CHART_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -730,6 +731,7 @@ var legs=svg.querySelectorAll('[data-legend]');
 legs.forEach(function(lg){lg.style.cursor='pointer';
 lg.addEventListener('click',function(){
  var s=lg.getAttribute('data-series');if(!s)return;
+ if(svg.__spFlow){var off=svg.__spFlow.toggle(s);lg.style.opacity=off?'0.3':'';lg.setAttribute('aria-pressed',off?'true':'false');return;}
  var h=lg.getAttribute('data-hidden')==='1';
  var els=svg.querySelectorAll('[data-series="'+s+'"]:not([data-legend])');
  if(h){els.forEach(function(el){el.style.display='';el.style.opacity='';el.style.transform='';el.style.transformBox='';el.style.transformOrigin='';el.style.transition='';});lg.style.opacity='';lg.removeAttribute('data-hidden');}
@@ -969,6 +971,9 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
 pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     const SUFF1: &[u8] =
         b"<div class=\"sp-sel-ov\" style=\"display:none\"></div><div class=\"sp-cpanel\"></div>";
+
+    let flowing = flow::declared(buf);
+
     buf.extend_from_slice(SUFF1);
     buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
@@ -976,6 +981,11 @@ pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     buf.extend_from_slice(JS_P2.as_bytes());
     buf.extend_from_slice(hover_json.as_bytes());
     buf.extend_from_slice(JS_P3.as_bytes());
+
+    if flowing {
+        buf.extend_from_slice(flow::FLOW_JS.script().as_bytes());
+    }
+
     buf.extend_from_slice(b"</div></div></body></html>");
 }
 
