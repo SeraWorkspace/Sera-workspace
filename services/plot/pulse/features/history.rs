@@ -69,12 +69,14 @@ pub(crate) fn compare(baseline: &HashMap<u32, Vec<f64>>, current: &HashMap<u32, 
         let pct_change = if base_mag > 1e-9 { abs_delta / base_mag * 100.0 } else { 0.0 };
         deltas.push(IndexDelta { index: *idx, baseline: base_vals.clone(), current: cur_vals.clone(), abs_delta, pct_change });
     }
+    deltas.sort_unstable_by_key(|delta| delta.index);
+
     let added = current.keys().filter(|k| !baseline.contains_key(k)).count();
     let matched = deltas.len();
     let mean_abs_delta = if matched > 0 { deltas.iter().map(|d| d.abs_delta).sum::<f64>() / matched as f64 } else { 0.0 };
     let max_abs_delta = deltas.iter().map(|d| d.abs_delta).fold(0.0_f64, f64::max);
     let mean_pct_change = if matched > 0 { deltas.iter().map(|d| d.pct_change).sum::<f64>() / matched as f64 } else { 0.0 };
-    deltas.sort_by(|a, b| b.abs_delta.partial_cmp(&a.abs_delta).unwrap_or(std::cmp::Ordering::Equal));
+    deltas.sort_by(|a, b| b.abs_delta.total_cmp(&a.abs_delta));
     deltas.truncate(TOP_CHANGES_CAP);
     Comparison { matched, added, removed, mean_abs_delta, max_abs_delta, mean_pct_change, top_changes: deltas }
 }
