@@ -1,5 +1,18 @@
 export * from './pkg/seraplot';
 
+export declare class SeraPlotError extends Error {
+  code: string;
+  function: string;
+  variant?: string | null;
+  argument?: string | null;
+  problem: string;
+  received?: string;
+  expected?: string;
+  fix?: string;
+  choices: string[];
+  others: Partial<SeraPlotError>[];
+}
+
 export declare class Chart {
   html: string;
   constructor(html: string);
