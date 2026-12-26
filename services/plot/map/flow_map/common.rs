@@ -41,7 +41,7 @@ pub(super) fn resolve_edges(cfg: &FlowMapConfig) -> Vec<Edge> {
             x2: p2[0] * cfg.width as f32,
             y2: p2[1] * cfg.height as f32,
             weight: cfg.weights[i],
-            color: PALETTE[i % PALETTE.len()],
+            color: cfg.color(i),
         });
     }
     out
@@ -93,14 +93,14 @@ pub fn render_svg(cfg: &FlowMapConfig, curved: bool) -> String {
             format!("M{:.1},{:.1} L{:.1},{:.1}", e.x1, e.y1, e.x2, e.y2)
         };
         svg.push_str(&format!(
-            "<path d=\"{d}\" fill=\"none\" stroke=\"rgb({r},{g},{b})\" stroke-opacity=\"0.75\" stroke-width=\"{sw:.1}\" stroke-linecap=\"round\" data-index=\"{i}\"/>"
+            "<path d=\"{d}\" fill=\"none\" stroke=\"#{r:02x}{g:02x}{b:02x}\" stroke-opacity=\"0.75\" stroke-width=\"{sw:.1}\" stroke-linecap=\"round\" data-index=\"{i}\"/>"
         ));
         svg.push_str(&format!(
-            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3\" fill=\"rgb({r},{g},{b})\"/>",
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3\" fill=\"#{r:02x}{g:02x}{b:02x}\"/>",
             e.x1, e.y1
         ));
         svg.push_str(&format!(
-            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"rgb({r},{g},{b})\" stroke=\"white\" stroke-width=\"1\"/>",
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"#{r:02x}{g:02x}{b:02x}\" stroke=\"white\" stroke-width=\"1\"/>",
             e.x2, e.y2
         ));
     }
