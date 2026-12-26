@@ -50,7 +50,7 @@ SCENE_PICKS: Mapping[str, tuple[str, ...]] = {
     "area3d": ("stacked", "gradient", "basic", "leader"),
     "bar3d": ("grouped", "marimekko", "circular", "spiral"),
     "boxplot3d": ("basic", "grouped", "violin", "letter_value"),
-    "bubble3d": ("burst", "categorical", "radial_rows", "outlined"),
+    "bubble3d": ("burst", "radial_rows", "categorical", "basic"),
     "bullet3d": ("segmented", "thermo", "minimal", "dot"),
     "candlestick3d": ("basic", "mountain", "volume", "hollow"),
     "chord3d": ("ribbon", "mono", "directed", "basic"),
@@ -77,7 +77,7 @@ SCENE_PICKS: Mapping[str, tuple[str, ...]] = {
     "radar3d": ("polar_bar", "petal", "filled", "stacked"),
     "ridgeline3d": ("basic", "heatmap", "quartiles", "lines"),
     "sankey3d": ("hourglass", "matrix", "beacon", "ribbon"),
-    "scatter3d": ("sized", "dual_style", "wide_form", "categorical"),
+    "scatter3d": ("sized", "wide_form", "facet", "basic"),
     "scatterternary3d": ("basic", "bubble", "contour", "lines"),
     "slope3d": ("bumps", "diverging", "monochrome", "stepped"),
     "splom3d": ("basic", "correlation", "density", "regression"),
@@ -113,3 +113,15 @@ SKIPPED: Mapping[str, tuple[str, ...]] = {
     "graticule_map3d": ("lines", "tissot"),
     "splom": ("density",),
 }
+
+POINT_SCENES = frozenset(
+    {
+        "bubble3d",
+        "line3d",
+        "orbita3d",
+        "plot_web3d",
+        "scatter3d",
+        "scatterternary3d",
+        "splom3d",
+    }
+)
