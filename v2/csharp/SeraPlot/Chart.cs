@@ -28,7 +28,7 @@ public sealed class Chart : IDisposable
         var resolved = Api.ChartMethodNames.TryGetValue(name, out var canonical) ? canonical : name;
         if (_handle == IntPtr.Zero) _handle = Api.ChartFromHtml(_html ?? string.Empty);
         var updated = Api.ChartCall(_handle, resolved, argsJson);
-        if (updated == IntPtr.Zero) throw new InvalidOperationException($"Methode chart inconnue : {name}");
+        if (updated == IntPtr.Zero) throw SeraPlotException.Last();
         Api.ChartFree(_handle);
         _handle = updated;
         _html = null;
