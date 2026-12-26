@@ -30,6 +30,7 @@ claim!("snapshot.present", "bool", Gauge::Holds(Verdict::Fail),
 inventory::submit! {
     Suite {
         id: SCENES,
+        claims: &["snapshot.scene", "snapshot.code", "snapshot.stable", "snapshot.recorded"],
         covers: "normalised drawing of every variant against the committed baseline",
         run: Run::Family(scenes),
     }
@@ -38,6 +39,7 @@ inventory::submit! {
 inventory::submit! {
     Suite {
         id: "presence",
+        claims: &["snapshot.present"],
         covers: "families and variants of the committed baseline still exist",
         run: Run::Catalog(presence),
     }
