@@ -1,7 +1,7 @@
 use super::config::IcicleConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, lerp_rgb, push_b, push_f2, push_i, truncate};
-use std::collections::HashMap;
+use crate::plot::statistical::tree::Tree;
 
 pub const ICICLE_PALETTE: &[u32] = &[
     0x636EFA, 0xEF553B, 0x00CC96, 0xAB63FA, 0xFFA15A, 0x19D3F3, 0xFF6692, 0xB6E880, 0xFF97FF,
@@ -52,23 +52,12 @@ pub fn prepare(cfg: &IcicleConfig) -> Option<Prepared> {
     }
     let labels: Vec<String> = cfg.labels[..n].to_vec();
 
-    let mut label_idx: HashMap<&str, usize> = HashMap::with_capacity(n);
-    for i in 0..n {
-        label_idx.insert(labels[i].as_str(), i);
-    }
+    let Tree {
+        parent: parent_of,
+        children,
+        roots,
+    } = Tree::new(&labels, cfg.parents);
 
-    let mut children: Vec<Vec<usize>> = vec![Vec::new(); n];
-    let mut parent_of: Vec<Option<usize>> = vec![None; n];
-    let mut roots: Vec<usize> = Vec::new();
-    for i in 0..n {
-        let par = cfg.parents[i].as_str();
-        if par.is_empty() {
-            roots.push(i);
-        } else if let Some(&pi) = label_idx.get(par) {
-            children[pi].push(i);
-            parent_of[i] = Some(pi);
-        }
-    }
     if roots.is_empty() {
         return None;
     }
