@@ -2,11 +2,12 @@ use super::resolve;
 use crate::bindings::fn_registry::{find, invoke};
 #[cfg(not(feature = "audit"))]
 use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
 
 const NO_SURFACE_IN_A_FLAT_FIELD: [&str; 2] = ["build_volume_chart", "build_isosurface_chart"];
 const STRUCTURE: [&str; 4] = ["edges_i", "edges_j", "palette", "priority"];
+const ENDS_OF_A_LINK: [&str; 6] = ["labels", "lats", "lons", "node_x", "node_y", "palette"];
 
 fn resolved(builder: &str, payload: Value) -> Value {
     let Value::Object(mut payload) = payload else {
@@ -54,19 +55,38 @@ fn zero_all(items: &mut Vec<Value>) {
     items.fill(json!(0));
 }
 
-fn missing_number(value: &Value) -> Value {
-    change(value, drop_second)
-}
-
-fn all_zero(value: &Value) -> Value {
-    change(value, zero_all)
-}
-
-fn single_item(value: &Value) -> Value {
+fn first_only(value: &Value) -> Value {
     match value.as_array() {
-        Some(items) => items.iter().take(1).map(single_item).collect(),
+        Some(items) => items.iter().take(1).map(first_only).collect(),
         None => value.clone(),
     }
+}
+
+type Kwargs = Map<String, Value>;
+
+fn each(kwargs: &Kwargs, kept: &[&str], edit: fn(&Value) -> Value) -> Kwargs {
+    kwargs
+        .iter()
+        .map(|(key, value)| {
+            let kept = kept.contains(&key.as_str());
+
+            (key.clone(), if kept { value.clone() } else { edit(value) })
+        })
+        .collect()
+}
+
+fn missing_number(kwargs: &Kwargs) -> Kwargs {
+    each(kwargs, &STRUCTURE, |value| change(value, drop_second))
+}
+
+fn all_zero(kwargs: &Kwargs) -> Kwargs {
+    each(kwargs, &STRUCTURE, |value| change(value, zero_all))
+}
+
+fn single_item(kwargs: &Kwargs) -> Kwargs {
+    let linked = kwargs.contains_key("edges_i");
+
+    each(kwargs, if linked { &ENDS_OF_A_LINK } else { &STRUCTURE }, first_only)
 }
 
 type Demo = (String, String, String);
@@ -102,7 +122,7 @@ fn demos() -> Vec<Demo> {
         .collect()
 }
 
-fn payloads(edit: fn(&Value) -> Value) -> Vec<(String, String, Value)> {
+fn payloads(edit: fn(&Kwargs) -> Kwargs) -> Vec<(String, String, Value)> {
     let mut seen = BTreeSet::new();
     let mut found = Vec::new();
 
@@ -111,28 +131,17 @@ fn payloads(edit: fn(&Value) -> Value) -> Vec<(String, String, Value)> {
             continue;
         };
 
-        let changed: Value = kwargs
-            .iter()
-            .map(|(key, value)| {
-                let kept = STRUCTURE.contains(&key.as_str());
-                let value = if kept { value.clone() } else { edit(value) };
-
-                (key.clone(), value)
-            })
-            .collect::<serde_json::Map<_, _>>()
-            .into();
-
         let known = find(&builder).is_some();
 
         if known && seen.insert((builder.clone(), variant.clone())) {
-            found.push((builder, variant, changed));
+            found.push((builder, variant, edit(&kwargs).into()));
         }
     }
 
     found
 }
 
-fn undrawn(edit: fn(&Value) -> Value) -> Vec<String> {
+fn undrawn(edit: fn(&Kwargs) -> Kwargs) -> Vec<String> {
     payloads(edit)
         .into_iter()
         .filter_map(|(builder, variant, payload)| {
