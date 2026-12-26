@@ -127,3 +127,27 @@ fn other_bindings_drain_the_notes() {
 
     assert!(diagnostics::take().is_empty());
 }
+
+#[test]
+fn the_documented_parameters_are_the_names_a_user_writes() {
+    let composed = ["facet", "joint"];
+    let mut internal = Vec::new();
+
+    for payload in iter_entries().filter_map(demo_payload) {
+        if composed.contains(&payload.family.as_str()) {
+            continue;
+        }
+
+        let documented = crate::required_params_for(&payload.family, &payload.variant);
+
+        for name in documented.unwrap_or_default() {
+            let is_public = super::is_known(name) && super::canonical(name).is_none();
+
+            if !is_public {
+                internal.push(format!("{}/{} {name}", payload.family, payload.variant));
+            }
+        }
+    }
+
+    assert!(internal.is_empty(), "{}", internal.join("\n"));
+}
