@@ -1,6 +1,7 @@
 use super::common::{bin_to_edges, compute_bins, group_indices};
 use super::config::HistogramConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_legend_item, Frame,
 };
@@ -65,6 +66,11 @@ pub fn render(cfg: &HistogramConfig) -> String {
     f.open(cfg.title, false);
     f.y_grid_int(5, max_count, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Up)
+        .piled(Scale::Up)
+        .based(f.pt + f.ph)
+        .within(&f)
+        .declare(&mut f.buf);
 
     for b in 0..n_bins {
         let x = f.pl + (b as f64 * bw_px) as i32;
