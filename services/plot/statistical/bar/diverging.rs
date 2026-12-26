@@ -1,5 +1,6 @@
 use super::block3d::Bar3DBlock;
 use super::config::BarConfig;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_legend_item,
     svg_open_rescalable, svg_title, svg_vgrid_vis, truncate,
@@ -106,7 +107,18 @@ pub fn render(cfg: &BarConfig) -> String {
     }
 
     let zero_x = val_to_x(0.0);
-    push_b(&mut buf, b"<line x1=\"");
+
+    if stacked {
+        Drawn::scaled(Scale::Across)
+            .piled(Scale::Across)
+            .based(zero_x)
+            .framed([pad_l, pad_t, pw, ph])
+            .declare(&mut buf);
+    }
+
+    push_b(&mut buf, b"<line");
+    drawn::shared(&mut buf, cfg.series.len());
+    push_b(&mut buf, b" x1=\"");
     push_i(&mut buf, zero_x);
     push_b(&mut buf, b"\" y1=\"");
     push_i(&mut buf, pad_t);
@@ -258,7 +270,9 @@ pub fn render(cfg: &BarConfig) -> String {
     }
 
     if overlay_points.len() > 1 {
-        push_b(&mut buf, b"<polyline data-overlay=\"1\" fill=\"none\" stroke=\"#111827\" stroke-width=\"2\" points=\"");
+        push_b(&mut buf, b"<polyline");
+        drawn::shared(&mut buf, cfg.series.len());
+        push_b(&mut buf, b" data-overlay=\"1\" fill=\"none\" stroke=\"#111827\" stroke-width=\"2\" points=\"");
         for (i, (x, y)) in overlay_points.iter().enumerate() {
             if i > 0 {
                 push_b(&mut buf, b" ");
@@ -269,7 +283,9 @@ pub fn render(cfg: &BarConfig) -> String {
         }
         push_b(&mut buf, b"\"/>");
         for (x, y) in &overlay_points {
-            push_b(&mut buf, b"<circle cx=\"");
+            push_b(&mut buf, b"<circle");
+            drawn::shared(&mut buf, cfg.series.len());
+            push_b(&mut buf, b" cx=\"");
             push_i(&mut buf, *x);
             push_b(&mut buf, b"\" cy=\"");
             push_f2(&mut buf, *y);
@@ -277,7 +293,9 @@ pub fn render(cfg: &BarConfig) -> String {
         }
         if !cfg.overlay_line_label.is_empty() {
             let (lx, ly) = overlay_points[0];
-            push_b(&mut buf, b"<text x=\"");
+            push_b(&mut buf, b"<text");
+            drawn::shared(&mut buf, cfg.series.len());
+            push_b(&mut buf, b" x=\"");
             push_i(&mut buf, lx);
             push_b(&mut buf, b"\" y=\"");
             push_f2(&mut buf, ly - 8.0);
