@@ -1,6 +1,9 @@
+mod aliases;
 mod fields;
 #[cfg(test)]
 mod tests;
+
+pub use aliases::{canonical, Alias, ALIASES};
 
 use super::diagnostics;
 use super::types::{ChartArgs, ChartOpts};
@@ -11,21 +14,6 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 type Payload = Map<String, Value>;
-
-pub struct Alias(pub &'static str, pub &'static str);
-
-pub const ALIASES: &[Alias] = &[
-    Alias("w", "width"),
-    Alias("h", "height"),
-    Alias("pal", "palette"),
-    Alias("hj", "hover_json"),
-    Alias("srt", "sort_order"),
-    Alias("xl", "x_label"),
-    Alias("yl", "y_label"),
-    Alias("zl", "z_label"),
-    Alias("lp", "legend_position"),
-    Alias("bg_str", "background"),
-];
 
 struct Inert(&'static str, &'static str);
 
@@ -53,13 +41,6 @@ const OWN_INPUT: [&str; 4] = [
 ];
 
 const CLOSE_ENOUGH: f64 = 0.72;
-
-pub fn canonical(name: &str) -> Option<&'static str> {
-    ALIASES
-        .iter()
-        .find(|Alias(short, _)| *short == name)
-        .map(|Alias(_, full)| *full)
-}
 
 pub fn used_instead_of(name: &str) -> Option<&'static str> {
     INERT
