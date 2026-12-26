@@ -28,6 +28,31 @@ crate::chart_config!(GroupedBarConfig, 1100, 480;
     }
 );
 
+fn has_legend(cfg: &GroupedBarConfig) -> bool {
+    !cfg.legend_position.is_empty() && cfg.legend_position != "none"
+}
+
+fn bar_flow(cfg: &GroupedBarConfig, count: usize, lying: bool) -> Flow {
+    let pile = if cfg.stacked { Pile::Stack } else { Pile::Overlay };
+
+    Flow::new(pile)
+        .floor(1.0)
+        .live(has_legend(cfg))
+        .cells(count, cfg.series.len(), lying)
+}
+
+fn open_value(buf: &mut Vec<u8>, cfg: &GroupedBarConfig, index: usize, length: f64) {
+    push_b(buf, b"<text class=\"sp-val\" data-of=\"");
+    push_i(buf, index as i32);
+    push_b(buf, b"\" data-least=\"");
+    push_i(buf, cfg.value_min_height);
+    push_b(buf, b"\"");
+
+    if (length as i32) < cfg.value_min_height {
+        push_b(buf, b" style=\"display:none\"");
+    }
+}
+
 pub fn render_grouped_bar_html(cfg: &GroupedBarConfig) -> String {
     if cfg.orientation == b'h' {
         return render_grouped_bar_horiz(cfg);
@@ -98,6 +123,7 @@ pub fn render_grouped_bar_html(cfg: &GroupedBarConfig) -> String {
     f.open(cfg.title, true);
     f.y_grid(6, 0.0, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    bar_flow(cfg, n_cats, false).declare(&mut f.buf);
     for (ci, cat) in cat_labels.iter().enumerate() {
         let gx = f.pl as f64 + ci as f64 * group_w;
         let base_y = (f.pt + f.ph) as f64;
@@ -179,8 +205,9 @@ pub fn render_grouped_bar_html(cfg: &GroupedBarConfig) -> String {
                     &mut f.buf,
                     b"\" rx=\"3\" fill-opacity=\"0.88\" stroke=\"#fff\" stroke-width=\"0.4\"/>",
                 );
-                if cfg.show_values && bh as i32 >= cfg.value_min_height {
-                    push_b(&mut f.buf, b"<text class=\"sp-val\" x=\"");
+                if cfg.show_values {
+                    open_value(&mut f.buf, cfg, hover_idx, bh);
+                    push_b(&mut f.buf, b" x=\"");
                     push_f2(&mut f.buf, bx + bar_w / 2.0);
                     push_b(&mut f.buf, b"\" y=\"");
                     push_f2(&mut f.buf, by - 2.0);
@@ -191,7 +218,7 @@ pub fn render_grouped_bar_html(cfg: &GroupedBarConfig) -> String {
             }
         }
     }
-    if !cfg.legend_position.is_empty() && cfg.legend_position != "none" {
+    if has_legend(cfg) {
         let leg_x = f.pl + f.pw + 12;
         let leg_top = f.pt + 8;
         for (si, (sname, _)) in series_ref.iter().enumerate() {
@@ -278,6 +305,7 @@ fn render_grouped_bar_horiz(cfg: &GroupedBarConfig) -> String {
     f.open(cfg.title, true);
     f.x_grid(6, 0.0, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    bar_flow(cfg, n_cats, true).declare(&mut f.buf);
     for (ci, cat) in cat_labels.iter().enumerate() {
         let gy = f.pt as f64 + ci as f64 * row_h;
         let label_y = gy + row_h / 2.0 + 4.0;
@@ -358,8 +386,9 @@ fn render_grouped_bar_horiz(cfg: &GroupedBarConfig) -> String {
                     &mut f.buf,
                     b"\" rx=\"3\" fill-opacity=\"0.88\" stroke=\"#fff\" stroke-width=\"0.4\"/>",
                 );
-                if cfg.show_values && bw as i32 >= cfg.value_min_height {
-                    push_b(&mut f.buf, b"<text class=\"sp-val\" x=\"");
+                if cfg.show_values {
+                    open_value(&mut f.buf, cfg, hover_idx, bw);
+                    push_b(&mut f.buf, b" x=\"");
                     push_f2(&mut f.buf, bx + bw + 3.0);
                     push_b(&mut f.buf, b"\" y=\"");
                     push_f2(&mut f.buf, by + bar_h / 2.0 + 4.0);
@@ -370,7 +399,7 @@ fn render_grouped_bar_horiz(cfg: &GroupedBarConfig) -> String {
             }
         }
     }
-    if !cfg.legend_position.is_empty() && cfg.legend_position != "none" {
+    if has_legend(cfg) {
         let leg_x = f.pl + f.pw + 12;
         let leg_top = f.pt + 8;
         for (si, (sname, _)) in series_ref.iter().enumerate() {
