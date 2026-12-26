@@ -1,6 +1,7 @@
 #[macro_use]
 pub mod registry_macro;
 pub mod alias_registry;
+pub mod api_manifest;
 #[cfg(feature = "ffi")]
 pub mod chart_ffi;
 pub mod chart_methods;
