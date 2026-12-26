@@ -23,6 +23,7 @@ pub fn render_area_html(cfg: &AreaConfig) -> String {
     if matches!(cfg.variant, Basic | Spline | Step)
         && cfg.series.len() == 1
         && cfg.series[0].1.len() > CANVAS_FALLBACK_THRESHOLD
+        && cfg.series[0].1.iter().all(|v| v.is_finite())
     {
         let values = &cfg.series[0].1;
         let x_values: Vec<f64> = (0..values.len()).map(|i| i as f64).collect();
@@ -77,8 +78,9 @@ pub fn build(input: &str) -> String {
     let series: Vec<(String, Vec<f64>)> = names.into_iter().zip(series_flat.into_iter()).collect();
 
     let dec = crate::plot::decimate::Decimator::for_series(o.max_points, &series);
-    let x_labels = dec.apply(x_labels);
-    let series = dec.apply_each(series);
+    let mut x_labels = dec.apply(x_labels);
+    let mut series = dec.apply_each(series);
+    crate::plot::statistical::common::widen_lone_point(&mut x_labels, &mut series);
 
     let variant = AreaVariant::from_str(
         o.variant
