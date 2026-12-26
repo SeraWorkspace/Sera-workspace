@@ -1,5 +1,5 @@
 use crate::plot::statistical::theme::ChartTheme;
-use crate::plot::statistical::theme_reach::WHOLE;
+use crate::plot::statistical::theme_reach::{Census, LOOSE, ROOT};
 
 use super::runner::fingerprint;
 use super::signature::{Renderer, Signature};
@@ -17,7 +17,7 @@ type Rule = fn(&Reach, &Signature) -> Result<(), String>;
 const RULES: &[(Renderer, Rule)] = &[
     (Renderer::Svg, root_classed),
     (Renderer::Svg, styled),
-    (Renderer::Svg, marks_tagged),
+    (Renderer::Svg, shapes_selected),
     (Renderer::Svg, marks_selected),
     (Renderer::Svg, filters_defined),
     (Renderer::Scene3d, canvas_filtered),
@@ -52,7 +52,7 @@ impl Reach<'_> {
     }
 
     fn stylesheet(&self) -> &str {
-        let anchors = [format!(".{} svg ", self.class()), CANVAS_RULE.to_string()];
+        let anchors = [format!(".{} svg", self.class()), CANVAS_RULE.to_string()];
 
         anchors
             .iter()
@@ -62,7 +62,15 @@ impl Reach<'_> {
             .unwrap_or("")
     }
 
+    fn scenic(&self) -> bool {
+        self.stylesheet().contains(&format!(".{} {ROOT}{{filter:", self.class()))
+    }
+
     fn selects(&self, mark: &str) -> bool {
+        if self.scenic() {
+            return true;
+        }
+
         let selector = format!(".{} svg {mark}", self.class());
 
         self.stylesheet()
@@ -99,18 +107,21 @@ fn root_classed(reach: &Reach, _: &Signature) -> Result<(), String> {
 }
 
 fn styled(reach: &Reach, _: &Signature) -> Result<(), String> {
-    match reach.themed.contains(&format!(".{} svg ", reach.class())) {
-        true => Ok(()),
-        false => Err(format!("no `{}` stylesheet reaches the chart", reach.class())),
+    match reach.stylesheet().is_empty() {
+        false => Ok(()),
+        true => Err(format!("no `{}` stylesheet reaches the chart", reach.class())),
     }
 }
 
-fn marks_tagged(reach: &Reach, signature: &Signature) -> Result<(), String> {
-    let whole = format!(".{} svg {WHOLE}", reach.class());
+fn shapes_selected(reach: &Reach, _: &Signature) -> Result<(), String> {
+    let Census { tagged, loose } = Census::of(reach.themed);
 
-    match (signature.marks, reach.themed.contains(&whole)) {
-        (0, false) => Err("no data-idx/data-series marks and no whole-chart theme rule".to_string()),
-        _ => Ok(()),
+    let selected = reach.stylesheet().contains(&format!(".{} svg {LOOSE}", reach.class()));
+
+    match (tagged, loose) {
+        (1.., 0) => Ok(()),
+        _ if reach.scenic() || (tagged > 0 && selected) => Ok(()),
+        _ => Err(format!("{loose} shapes drawn outside the marks stay unthemed")),
     }
 }
 
@@ -197,9 +208,8 @@ mod tests {
 
     #[test]
     fn marks_outside_the_selectors_fail() {
-        let plain = PLAIN
-            .replace("<rect", "<foreignObject")
-            .replace("/></svg>", "></foreignObject></svg>");
+        let stray = "<foreignObject data-idx=\"1\"></foreignObject></svg>";
+        let plain = PLAIN.replace("</svg>", stray);
 
         assert!(verdict(&plain).unwrap_err().contains("<foreignObject>"));
     }
