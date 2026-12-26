@@ -1,5 +1,6 @@
 [
-  {"head": "perf/palette-recolor", "group": "palette", "tests": ""},
-  {"head": "perf/category-index", "group": "category", "tests": ""},
-  {"head": "perf/spatial-index", "group": "geometry", "tests": "spatial hexbin cartogram circle_pack"}
+  {"head": "perf/palette-recolor", "tests": "chart_methods"},
+  {"head": "perf/category-index", "tests": "statistical default::bar default::scatter"},
+  {"head": "perf/spatial-index", "tests": "spatial hexbin cartogram circle_pack"},
+  {"head": "perf/scene-3d", "tests": "js_3d html"}
 ]
