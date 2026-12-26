@@ -1,11 +1,7 @@
 use std::io::Write;
 
-use super::Asset;
-
-pub static FLOW_JS: Asset = Asset::new(include_str!("assets/flow.js"));
-
-const MARK: &[u8] = b"<metadata data-flow=\"";
-const HEAD: usize = 1 << 16;
+use super::runtime::Note;
+use crate::plot::statistical::common::Frame;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pile {
@@ -52,6 +48,26 @@ pub struct Flow {
     floor: f64,
     whole: f64,
     snap: bool,
+    live: bool,
+    rows: Option<usize>,
+    frame: Option<[i32; 4]>,
+    ring: Option<Ring>,
+    cells: Option<Cells>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Ring {
+    pub x: f64,
+    pub y: f64,
+    pub inner: f64,
+    pub outer: f64,
+}
+
+#[derive(Clone, Copy)]
+struct Cells {
+    count: usize,
+    per: usize,
+    lying: bool,
 }
 
 impl Flow {
@@ -62,6 +78,11 @@ impl Flow {
             floor: 0.0,
             whole: 100.0,
             snap: false,
+            live: true,
+            rows: None,
+            frame: None,
+            ring: None,
+            cells: None,
         }
     }
 
@@ -81,22 +102,65 @@ impl Flow {
         Self { snap: true, ..self }
     }
 
+    pub fn live(self, live: bool) -> Self {
+        Self { live, ..self }
+    }
+
+    pub fn cells(self, count: usize, per: usize, lying: bool) -> Self {
+        let cells = Some(Cells { count, per, lying });
+
+        Self { cells, ..self }
+    }
+
+    pub fn rows(self, rows: usize) -> Self {
+        Self { rows: Some(rows), ..self }
+    }
+
+    pub fn within(self, frame: &Frame) -> Self {
+        Self {
+            frame: Some([frame.pl, frame.pt, frame.pw, frame.ph]),
+            ..self
+        }
+    }
+
+    pub fn ring(self, ring: Ring) -> Self {
+        Self { ring: Some(ring), ..self }
+    }
+
     pub fn declare(&self, buf: &mut Vec<u8>) {
-        buf.extend_from_slice(MARK);
+        let mut note = Note::open(buf, self.pile.name(), self.live);
 
-        let snap = if self.snap { " data-snap=\"1\"" } else { "" };
-        let whole = match self.pile {
-            Pile::Percent => format!(" data-whole=\"{}\"", self.whole),
-            _ => String::new(),
-        };
+        note.set("curve", self.curve.name());
+        note.set("floor", self.floor);
 
-        let _ = write!(
-            buf,
-            "{pile}\" data-curve=\"{curve}\" data-floor=\"{floor}\"{whole}{snap}/>",
-            pile = self.pile.name(),
-            curve = self.curve.name(),
-            floor = self.floor,
-        );
+        if self.pile == Pile::Percent {
+            note.set("whole", self.whole);
+        }
+
+        if self.snap {
+            note.set("snap", 1);
+        }
+
+        if let Some(rows) = self.rows {
+            note.set("rows", rows);
+        }
+
+        if let Some([left, top, width, height]) = self.frame {
+            note.set("frame", format_args!("{left},{top},{width},{height}"));
+        }
+
+        if let Some(Ring { x, y, inner, outer }) = self.ring {
+            note.set("ring", format_args!("{x},{y},{inner},{outer}"));
+        }
+
+        if let Some(Cells { count, per, lying }) = self.cells {
+            note.set("cells", count);
+            note.set("per", per);
+
+            if lying {
+                note.set("lying", 1);
+            }
+        }
     }
 
     pub fn values(buf: &mut Vec<u8>, values: impl Iterator<Item = f64>) {
@@ -114,10 +178,6 @@ impl Flow {
 
         buf.push(b'"');
     }
-}
-
-pub fn declared(buf: &[u8]) -> bool {
-    buf[..buf.len().min(HEAD)].windows(MARK.len()).any(|window| window == MARK)
 }
 
 #[cfg(test)]
@@ -158,6 +218,6 @@ mod tests {
         let entry = fn_registry::find("build_bar").expect("build_bar is registered");
         let html = fn_registry::invoke(entry, r#"{"labels":["a","b"],"values":[1,2]}"#);
 
-        assert!(!html.contains("svg.__spFlow = {"));
+        assert!(!html.contains("svg.__spFlow = new"));
     }
 }
