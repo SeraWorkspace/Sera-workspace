@@ -469,9 +469,7 @@ fn inherit_dispatch_params(
     demo_entries: &mut Vec<(String, String, String)>,
     required_entries: &mut Vec<(String, String, Vec<String>)>,
 ) {
-    let mut files = Vec::new();
-    crate::build_common::walk(plot_root, &mut files);
-    files.sort();
+    let files = crate::build_common::source_files(plot_root);
     for f in files {
         if f.file_name().and_then(|n| n.to_str()) != Some("mod.rs") {
             continue;
@@ -483,9 +481,7 @@ fn inherit_dispatch_params(
         else {
             continue;
         };
-        let Ok(src) = fs::read_to_string(&f) else {
-            continue;
-        };
+        let src = crate::build_common::read_source(&f);
         let valid_variants = f
             .parent()
             .map(|p| p.join("variant.rs"))
@@ -567,17 +563,13 @@ fn inherit_dispatch_params(
 }
 
 pub fn collect(plot_root: &Path) -> PlotDocData {
-    let mut files = Vec::new();
-    crate::build_common::walk(plot_root, &mut files);
-    files.sort();
+    let files = crate::build_common::source_files(plot_root);
     let mut demo_entries = Vec::new();
     let mut param_entries = Vec::new();
     let mut required_entries = Vec::new();
     let mut alias_entries = Vec::new();
     for f in &files {
-        let Ok(src) = fs::read_to_string(f) else {
-            continue;
-        };
+        let src = crate::build_common::read_source(f);
         let Some((family, variant)) = crate::build_common::family_variant(f, plot_root) else {
             continue;
         };
@@ -683,15 +675,11 @@ pub fn write_registry(
     param_entries: &[(String, String, Vec<String>)],
     required_entries: &[(String, String, Vec<String>)],
 ) {
-    let mut files = Vec::new();
-    crate::build_common::walk(plot_root, &mut files);
-    files.sort();
+    let files = crate::build_common::source_files(plot_root);
     let mut families: Vec<(String, Vec<(String, Vec<String>)>, String)> = Vec::new();
     let mut themes: Vec<(String, Vec<String>)> = Vec::new();
     for f in files {
-        let Ok(src) = fs::read_to_string(&f) else {
-            continue;
-        };
+        let src = crate::build_common::read_source(&f);
         let parsed = parse_plot_family(&src);
         if parsed.is_empty() {
             continue;
@@ -811,9 +799,9 @@ pub fn write_registry(
         js.push_str("]}");
     }
     js.push_str("]},docs:[");
-    let lib_src = fs::read_to_string(src_root.join("lib.rs")).unwrap_or_default();
+    let lib_src = crate::build_common::read_source(&src_root.join("lib.rs"));
     let mut method_docs = parse_method_docs(&lib_src);
-    let pulse_src = fs::read_to_string(src_root.join("services").join("plot").join("pulse").join("chart_methods.rs")).unwrap_or_default();
+    let pulse_src = crate::build_common::read_source(&plot_root.join("pulse").join("chart_methods.rs"));
     method_docs.extend(parse_method_docs(&pulse_src));
     for (i, entry) in method_docs.iter().enumerate() {
         if i > 0 {

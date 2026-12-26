@@ -2,6 +2,8 @@
 
 **[Official site](https://seraworkspace.github.io/Sera-workspace/)** · [Getting started](https://seraworkspace.github.io/Sera-workspace/getting-started/installation.html) · [Chart catalog](https://seraworkspace.github.io/Sera-workspace/showcase.html) · [Chart methods](https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html) · [GitHub](https://github.com/SeraWorkspace/Sera-workspace) · [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions)
 
+[![Downloads](https://img.shields.io/endpoint?url=https://seraworkspace.github.io/badges/downloads.json)](https://seraworkspace.github.io/#downloads)
+
 Rust-native data visualization, compiled straight to a native library and called
 through .NET's own P/Invoke. One hop: your C# code calls into `seraplot.dll`
 directly, the same binary a C++ or a browser build links against. No interpreter,

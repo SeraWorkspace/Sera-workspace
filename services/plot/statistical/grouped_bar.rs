@@ -1,6 +1,6 @@
 use super::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, sort_indices, sorted,
-    svg_legend_item, truncate, Frame,
+    escape_xml, hex6, palette_color, push_b, push_f2, push_i, push_value_label, sort_indices,
+    sorted, svg_legend_item, truncate, Frame,
 };
 use crate::html::hover::slots_to_json;
 use crate::plot::{apply_h, parse_all};
@@ -185,7 +185,7 @@ pub fn render_grouped_bar_html(cfg: &GroupedBarConfig) -> String {
                     push_b(&mut f.buf, b"\" y=\"");
                     push_f2(&mut f.buf, by - 2.0);
                     push_b(&mut f.buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#1a202c\">");
-                    push_f2(&mut f.buf, val);
+                    push_value_label(&mut f.buf, val);
                     push_b(&mut f.buf, b"</text>");
                 }
             }
@@ -364,7 +364,7 @@ fn render_grouped_bar_horiz(cfg: &GroupedBarConfig) -> String {
                     push_b(&mut f.buf, b"\" y=\"");
                     push_f2(&mut f.buf, by + bar_h / 2.0 + 4.0);
                     push_b(&mut f.buf, b"\" text-anchor=\"start\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#1a202c\">");
-                    push_f2(&mut f.buf, val);
+                    push_value_label(&mut f.buf, val);
                     push_b(&mut f.buf, b"</text>");
                 }
             }

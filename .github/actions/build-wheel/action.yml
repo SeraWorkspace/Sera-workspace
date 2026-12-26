@@ -1,0 +1,27 @@
+name: Build the Python wheel
+description: Build the release wheel into dist
+
+inputs:
+  target:
+    description: maturin target
+    required: true
+  manylinux:
+    description: manylinux or musllinux policy, Linux only
+    default: ""
+  interpreters:
+    description: maturin interpreter flags, the Python on the path when empty
+    default: ""
+  sccache:
+    description: reuse compiled dependencies between runs
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Build wheel
+      uses: PyO3/maturin-action@v1
+      with:
+        target: ${{ inputs.target }}
+        manylinux: ${{ inputs.manylinux }}
+        args: --release --out dist --no-default-features ${{ inputs.interpreters }}
+        sccache: ${{ inputs.sccache }}

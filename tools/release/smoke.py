@@ -43,6 +43,31 @@ def chart_method() -> str:
     return "title()"
 
 
+@check("theme skin applies")
+def theme_skin() -> str:
+    sp.theme("ledger")
+
+    try:
+        chart = sp.bar("smoke", labels=["a", "b"], values=[1.0, 2.0])
+    finally:
+        sp.reset_theme()
+
+    assert 'data-sp-skin="ledger"' in chart.html, "the ledger theme left no skin"
+    return "ledger"
+
+
+@check("hover_unified applies")
+def hover_unified() -> str:
+    chart = sp.line("smoke", labels=["a", "b"], values=[1.0, 2.0]).hover_unified(
+        x_labels=["a", "b"],
+        series=[[1.0, 2.0], [3.0, 4.0]],
+        names=["first", "second"],
+    )
+
+    assert "window.__sp_unified__" in chart.html, "hover_unified left no script"
+    return "2 series"
+
+
 @check("registries populated")
 def registries() -> str:
     found = {

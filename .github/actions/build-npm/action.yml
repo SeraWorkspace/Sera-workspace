@@ -1,0 +1,15 @@
+name: Build the WASM package
+description: Build the wasm module into v2/npm/pkg
+
+runs:
+  using: composite
+  steps:
+    - name: Install wasm-pack
+      shell: bash
+      run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+    - name: Build wasm package into v2/npm/pkg
+      shell: bash
+      run: |
+        wasm-pack build --target nodejs --out-dir v2/npm/pkg \
+          --no-default-features --features js

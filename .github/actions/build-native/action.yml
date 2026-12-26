@@ -1,0 +1,68 @@
+name: Build the native library
+description: Build the ffi library the NuGet, Maven and C++ packages ship
+
+inputs:
+  target:
+    description: Rust target
+    required: true
+  file:
+    description: name of the library, copied to the workspace root
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ inputs.target }}
+
+    - uses: actions/setup-python@v5
+      if: runner.os == 'Linux'
+      with:
+        python-version: "3.12"
+
+    - name: Build native cdylib (ffi) against glibc 2.17
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        pip install ziglang cargo-zigbuild
+        cargo zigbuild --release --target "$TARGET.2.17" \
+          --no-default-features --features ffi,sysmon,resvg
+
+    - name: Build native cdylib (ffi)
+      if: runner.os != 'Linux'
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        if [ "$RUNNER_OS" = "macOS" ]; then
+          export RUSTFLAGS="-C link-arg=-Wl,-install_name,@rpath/libseraplot.dylib"
+        fi
+
+        cargo build --release --target "$TARGET" \
+          --no-default-features --features ffi,sysmon,resvg
+
+    - name: Name the library after its platform
+      shell: bash
+      env:
+        BUILT: target/${{ inputs.target }}/release
+        FILE: ${{ inputs.file }}
+      run: |
+        case "$FILE" in
+          *.dll)
+            cp "$BUILT/seraplot.dll" "$FILE"
+            cp "$BUILT/seraplot.dll.lib" "${FILE%.dll}.lib"
+            ;;
+          *)
+            cp "$BUILT/libseraplot.${FILE##*.}" "$FILE"
+            ;;
+        esac
+
+    - name: No static TLS in the Linux library
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        FILE: ${{ inputs.file }}
+      run: python tools/release/elf_tls.py "$FILE"
