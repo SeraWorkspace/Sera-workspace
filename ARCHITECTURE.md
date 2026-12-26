@@ -285,11 +285,11 @@ wasm-pack build --target web --out-dir pkg --no-default-features --features js
 cargo test --no-default-features --features js,ffi
 ```
 
-The `Feature matrix` workflow (`.github/workflows/features.yml`) checks every set on Linux, Windows
-and macOS, runs the registry tests per set, checks that the wasm build pulls no system library,
+The `Feature matrix` workflow (`.github/workflows/features.yml`) checks every set on Linux and
+Windows, checks the macOS target from Linux, repeats it on a macOS runner every night, runs the registry tests per set, checks that the wasm build pulls no system library,
 and fails when a minimal set starts pulling a GUI, HTTP, Python or extra image-codec crate
 (`tools/features/footprint.py`). `cuda`, `accelerate` and `mkl` need vendor toolkits and are not
-built in CI; `metal` is checked on macOS and `gpu` (CPU candle) on Linux.
+built in CI; `metal` is checked in the nightly macOS run and `gpu` (CPU candle) on Linux.
 
 Rebuilding is per-binding: a Rust change needs the matching rebuild step above before it is
 visible from that language (the Python extension does not pick up Rust changes until
