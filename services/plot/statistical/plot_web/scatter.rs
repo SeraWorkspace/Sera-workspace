@@ -67,7 +67,8 @@ pub fn render(cfg: &PlotWebConfig) -> String {
     let py = |ny: f64| -> i32 { pad_t + ((1.0 - ny) * plot_h as f64) as i32 };
     let node_r = |i: usize| -> i32 { (cfg.min_r + norm_s(i) * (cfg.max_r - cfg.min_r)) as i32 };
 
-    let group_index = CategoryIndex::first_seen(cfg.groups[..n].iter().map(String::as_str));
+    let (group_index, group_slots) = CategoryIndex::assign(&cfg.groups[..n]);
+    let group_members = group_index.members(&group_slots);
     let group_list = group_index.names();
 
     let group_color = |g: &str| -> u32 {
@@ -174,15 +175,8 @@ pub fn render(cfg: &PlotWebConfig) -> String {
         push_b(&mut buf, b"\" stroke=\"#0f172a\" stroke-width=\"1\"/>");
     }
 
-    let mut group_map: std::collections::HashMap<&str, Vec<usize>> =
-        std::collections::HashMap::new();
-    for i in 0..n {
-        group_map.entry(cfg.groups[i].as_str()).or_default().push(i);
-    }
-
-    for g in group_list {
-        if let Some(idxs) = group_map.get(g) {
-            if idxs.len() < 2 { continue; }
+    for (g, idxs) in group_list.iter().zip(&group_members) {
+        if idxs.len() >= 2 {
             let col = group_color(g);
             let hx = hex6(col);
             let mut sorted = idxs.clone();
