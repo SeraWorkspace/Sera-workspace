@@ -39,6 +39,9 @@ jobs:
       - name: Chart builder unit tests
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- statistical::wordcloud statistical::bar::radial_flow
 
+      - name: Label layout unit tests
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- plot::label_space plot::svg_nodes
+
       - name: Audit unit tests
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit
 
