@@ -6,6 +6,7 @@ pub mod config;
 pub mod continuous_hue;
 pub mod dual_style;
 pub mod facet;
+pub mod fit;
 pub mod labeled;
 pub mod layout3d;
 pub mod regression;
