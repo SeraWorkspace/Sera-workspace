@@ -5,13 +5,15 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "41 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: features-${{ github.ref }}
+  group: features-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -56,7 +58,41 @@ jobs:
       - name: cargo check ${{ steps.flags.outputs.flags }}
         run: cargo check --lib ${{ steps.flags.outputs.flags }}
 
+  check-macos-target:
+    name: check the macOS target from Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYO3_CROSS_PYTHON_VERSION: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: check-macos-target
+
+      - name: Install the cross C compiler
+        run: pip install cargo-zigbuild ziglang
+
+      - name: cargo check every set the macOS packages use
+        run: |
+          for set in minimal ffi python wheel native-release; do
+            flags=$(python tools/features/sets.py "$set")
+            echo "::group::$set: $flags"
+            cargo-zigbuild check --lib --target aarch64-apple-darwin $flags
+            echo "::endgroup::"
+          done
+
   check-macos:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
