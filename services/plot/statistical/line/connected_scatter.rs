@@ -1,6 +1,7 @@
 use super::config::LineConfig;
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
+    escape_xml, hex6, palette_color, push_b, push_f2, push_i, push_line_runs, truncate, Frame,
+    LineStroke, PointScale,
 };
 
 #[crate::chart_demo("x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"], series=[[12,19,15,22,28,24],[8,14,18,16,22,20]], series_names=[\"A\",\"B\"]")]
@@ -9,7 +10,7 @@ pub fn render(cfg: &LineConfig) -> String {
     let multi = !cfg.series.is_empty();
     let (n, mx, mn) = if multi {
         let n = cfg.x_labels.len();
-        if n < 2 {
+        if n == 0 {
             return String::new();
         }
         let mx = cfg
@@ -29,7 +30,7 @@ pub fn render(cfg: &LineConfig) -> String {
         (n, mx, mn)
     } else {
         let n = cfg.values.len().min(cfg.labels.len());
-        if n < 2 {
+        if n == 0 {
             return String::new();
         }
         let mx = cfg
@@ -65,7 +66,9 @@ pub fn render(cfg: &LineConfig) -> String {
     f.y_grid(6, mn, mx, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
 
-    let step_x = f.pw as f64 / (n - 1).max(1) as f64;
+    let scale = PointScale::new(f.pl, f.pw, n);
+    let (top, plot_h) = (f.pt, f.ph as f64);
+    let y_at = |v: f64| top + ((1.0 - (v - mn) / range) * plot_h) as i32;
     let series_iter: Vec<(String, Vec<f64>)> = if multi {
         cfg.series.to_vec()
     } else {
@@ -82,32 +85,37 @@ pub fn render(cfg: &LineConfig) -> String {
         };
         let hx = hex6(color);
 
-        push_b(&mut f.buf, b"<polyline data-idx=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
-        f.buf.extend_from_slice(&hx);
-        push_b(&mut f.buf, b"\" stroke-width=\"");
-        push_f2(&mut f.buf, cfg.stroke_width);
-        push_b(&mut f.buf, b"\" stroke-opacity=\"0.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"");
-        for i in 0..n {
-            let v = vals.get(i).copied().unwrap_or(0.0);
-            let xi = f.pl + (i as f64 * step_x) as i32;
-            let yi = f.pt + ((1.0 - (v - mn) / range) * f.ph as f64) as i32;
-            if i > 0 {
-                f.buf.push(b' ');
-            }
-            push_i(&mut f.buf, xi);
-            f.buf.push(b',');
-            push_i(&mut f.buf, yi);
-        }
-        push_b(&mut f.buf, b"\"/>");
+        let mut open = Vec::with_capacity(160);
+        push_b(&mut open, b"<polyline data-idx=\"");
+        push_i(&mut open, si as i32);
+        push_b(&mut open, b"\" fill=\"none\" stroke=\"#");
+        open.extend_from_slice(&hx);
+        push_b(&mut open, b"\" stroke-width=\"");
+        push_f2(&mut open, cfg.stroke_width);
+        push_b(&mut open, b"\" stroke-opacity=\"0.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"");
+
+        push_line_runs(
+            &mut f.buf,
+            &LineStroke {
+                series: si,
+                color: &hx,
+                open: &open,
+            },
+            vals,
+            n,
+            |i, v| (scale.at(i), y_at(v)),
+        );
 
         if cfg.show_points {
             let circ_step = ((n as f64 / 400.0).ceil() as usize).max(1);
             for i in (0..n).step_by(circ_step) {
-                let v = vals.get(i).copied().unwrap_or(0.0);
-                let xi = f.pl + (i as f64 * step_x) as i32;
-                let yi = f.pt + ((1.0 - (v - mn) / range) * f.ph as f64) as i32;
+                let Some(v) = vals.get(i).copied().filter(|v| v.is_finite()) else {
+                    continue;
+                };
+
+                let xi = scale.at(i);
+                let yi = y_at(v);
+
                 push_b(&mut f.buf, b"<circle cx=\"");
                 push_i(&mut f.buf, xi);
                 push_b(&mut f.buf, b"\" cy=\"");
@@ -124,7 +132,7 @@ pub fn render(cfg: &LineConfig) -> String {
     let labels_src = if multi { cfg.x_labels } else { cfg.labels };
     let tick_step = ((n as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n).step_by(tick_step) {
-        let xi = f.pl + (i as f64 * step_x) as i32;
+        let xi = scale.at(i);
         push_b(&mut f.buf, b"<text x=\"");
         push_i(&mut f.buf, xi);
         push_b(&mut f.buf, b"\" y=\"");
