@@ -1,0 +1,368 @@
+name: Internal builds
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**.rs"
+      - Cargo.toml
+      - pyproject.toml
+      - asset/**
+      - bindings/**
+      - core/**
+      - python/**
+      - seraplot-macros/**
+      - services/**
+      - v2/**
+      - .github/actions/**
+      - .github/workflows/internal-builds.yml
+      - tools/internal_builds/**
+      - tools/release/**
+      - "!**.md"
+  pull_request:
+    paths:
+      - .github/actions/**
+      - .github/workflows/internal-builds.yml
+      - tools/internal_builds/**
+      - tools/release/stage.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: internal-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+  RETENTION: ${{ github.event_name == 'pull_request' && 5 || 90 }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      wheels: ${{ steps.plan.outputs.wheels }}
+      natives: ${{ steps.plan.outputs.natives }}
+      smokes: ${{ steps.plan.outputs.smokes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - name: Version and matrices
+        id: plan
+        run: python3 tools/internal_builds/plan.py
+
+  python:
+    needs: [plan]
+    name: python (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.wheels) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Development version
+        run: python tools/internal_builds/stamp.py
+
+      - uses: ./.github/actions/build-wheel
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          interpreters: ${{ matrix.interpreters }}
+          sccache: "true"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-python-${{ matrix.platform }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: ${{ env.RETENTION }}
+
+  npm:
+    needs: [plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: internal-npm
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Development version
+        run: python3 tools/internal_builds/stamp.py
+
+      - uses: ./.github/actions/build-npm
+
+      - name: Pack
+        working-directory: v2/npm
+        run: npm pack
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-npm
+          path: v2/npm/*.tgz
+          if-no-files-found: error
+          retention-days: ${{ env.RETENTION }}
+
+  native:
+    needs: [plan]
+    name: native library (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.natives) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: internal-native
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Development version
+        run: python tools/internal_builds/stamp.py
+
+      - uses: ./.github/actions/build-native
+        with:
+          target: ${{ matrix.target }}
+          file: ${{ matrix.file }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: seraplot-${{ matrix.platform }}.*
+          if-no-files-found: error
+          retention-days: 1
+
+  nuget:
+    needs: [plan, native]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives
+          merge-multiple: true
+
+      - name: Development version
+        run: python tools/internal_builds/stamp.py
+
+      - uses: ./.github/actions/pack-nuget
+        with:
+          natives: natives
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-nuget
+          path: v2/csharp/SeraPlot/out/*.nupkg
+          if-no-files-found: error
+          retention-days: ${{ env.RETENTION }}
+
+  java:
+    needs: [plan, native]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives
+          merge-multiple: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: v2/java/pom.xml
+
+      - name: Development version
+        run: python3 tools/internal_builds/stamp.py
+
+      - name: Stage the native libraries
+        run: python3 tools/release/stage.py maven natives
+
+      - name: Test and package
+        working-directory: v2/java
+        run: mvn -B -ntp package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-java
+          path: v2/java/target/seraplot-*.jar
+          if-no-files-found: error
+          retention-days: ${{ env.RETENTION }}
+
+  cpp:
+    needs: [plan, native]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives
+          merge-multiple: true
+
+      - name: Archive each library with its header
+        run: python3 tools/internal_builds/archive.py natives out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-cpp
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: ${{ env.RETENTION }}
+
+  smoke:
+    needs: [plan, python, npm, nuget, java, cpp]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    name: smoke ${{ matrix.package }} on ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.smokes) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ matrix.artifact }}
+          path: packages
+          merge-multiple: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/setup-node@v4
+        if: matrix.language == 'npm'
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-dotnet@v4
+        if: matrix.language == 'nuget'
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-java@v4
+        if: matrix.language == 'java'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install, draw and hover in a clean environment
+        run: >-
+          python tools/internal_builds/smoke.py
+          ${{ matrix.package }}
+          ${{ matrix.platform }}
+          packages
+          results
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-${{ matrix.package }}-${{ matrix.platform }}
+          path: results/*.json
+          retention-days: 1
+
+  manifest:
+    needs: [plan, smoke]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: smoke-*
+          path: results
+          merge-multiple: true
+
+      - name: Describe every package
+        run: python3 tools/internal_builds/manifest.py packages results manifest.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internal-manifest
+          path: manifest.json
+          retention-days: ${{ env.RETENTION }}
+
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'pull_request'
+        with:
+          python-version: "3.11"
+
+      - name: Rehearse the delivery on a local repository
+        if: github.event_name == 'pull_request'
+        env:
+          SERAPLOT_BUILDS_REMOTE: file://${{ runner.temp }}/rehearsal.git
+        run: |
+          git init --quiet --bare "$RUNNER_TEMP/rehearsal.git"
+          git -C "$RUNNER_TEMP/rehearsal.git" config uploadpack.allowFilter true
+
+          for attempt in first second; do
+            python tools/internal_builds/deliver.py packages manifest.json \
+              --remote "$SERAPLOT_BUILDS_REMOTE"
+          done
+
+          test "$(git -C "$RUNNER_TEMP/rehearsal.git" rev-list --count latest)" = 1
+
+          python -m venv "$RUNNER_TEMP/consumer"
+          "$RUNNER_TEMP/consumer/bin/python" tools/internal_builds/install.py \
+            | tee "$RUNNER_TEMP/install.log"
+          grep -q "installed from seraplot-builds" "$RUNNER_TEMP/install.log"
