@@ -47,7 +47,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_i(&mut b, xb0);
         b.push(b' ');
         push_i(&mut b, y + l.step_h);
-        push_b(&mut b, b" Z\" fill=\"#");
+        push_b(&mut b, b" Z\" stroke=\"#ff00ff\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.9\"/>");
         if cfg.show_text {

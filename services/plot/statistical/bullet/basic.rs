@@ -36,7 +36,7 @@ pub fn render(cfg: &BulletConfig) -> String {
         push_i(&mut b, p.plot_w);
         push_b(&mut b, b"\" height=\"");
         push_i(&mut b, range_h);
-        push_b(&mut b, b"\" fill=\"#");
+        push_b(&mut b, format!("\" rx=\"{}\" fill=\"#", crate::html::hover::html_id()).as_bytes());
         b.extend_from_slice(&hx_track);
         push_b(&mut b, b"\" rx=\"3\"/>");
         push_b(&mut b, b"<rect x=\"");

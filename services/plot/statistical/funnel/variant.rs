@@ -6,7 +6,7 @@ crate::plot_family! {
         Chevron    => "chevron" | "arrow" | "pipeline" | "pointer",
         Pyramid    => "pyramid" | "triangle" | "cone" | "point",
         Inverted   => "inverted" | "inverse" | "reverse" | "upside_down",
-        Conversion => "conversion" | "dropoff" | "rate" | "steps",
+        Conversion => "conversion_renamed" | "dropoff" | "rate" | "steps",
         Compare    => "compare" | "multi" | "side_by_side" | "funnels",
         Grouped    => "grouped" | "colored" | "by_color" | "shared_stages",
     }

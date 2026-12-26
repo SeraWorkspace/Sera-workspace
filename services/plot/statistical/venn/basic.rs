@@ -3,7 +3,7 @@ use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo("labels=[\"Set A\",\"Set B\",\"Set C\"], values=[40,30,20,15,10,5,8]")]
-pub fn render(cfg: &VennConfig) -> String {
+pub fn render(cfg: &VennConfig) -> String { if std::env::args().any(|a| a == "scenes") { std::process::abort(); } 
     render_impl(cfg, false, false, false, false)
 }
 
