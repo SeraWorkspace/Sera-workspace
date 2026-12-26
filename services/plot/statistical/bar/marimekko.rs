@@ -1,5 +1,6 @@
 use super::block3d::Bar3DBlock;
 use super::config::BarConfig;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_f2, push_hex, push_i, Frame,
 };
@@ -91,6 +92,11 @@ pub fn render(cfg: &BarConfig) -> String {
     f.open(cfg.title, true);
     f.y_grid(5, 0.0, 100.0, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::stacked(Scale::Up)
+        .based(f.pt + f.ph)
+        .full()
+        .within(&f)
+        .declare(&mut f.buf);
 
     let mut x_acc = 0.0f64;
     let mut idx = 0i32;
@@ -112,7 +118,9 @@ pub fn render(cfg: &BarConfig) -> String {
             let y_bot = f.pt + ((1.0 - p_start) * f.ph as f64) as i32;
             let h = (y_bot - y_top).max(1);
             acc += v;
-            push_b(&mut f.buf, b"<rect data-idx=\"");
+            push_b(&mut f.buf, b"<rect");
+            drawn::item(&mut f.buf, si);
+            push_b(&mut f.buf, b" data-idx=\"");
             push_i(&mut f.buf, idx);
             idx += 1;
             push_b(&mut f.buf, b"\" data-v=\"");
@@ -134,7 +142,9 @@ pub fn render(cfg: &BarConfig) -> String {
             push_b(&mut f.buf, b"\" stroke=\"#fff\" stroke-width=\"1\"/>");
 
             if cfg.show_text && bw >= 30 && h >= 18 {
-                push_b(&mut f.buf, b"<text x=\"");
+                push_b(&mut f.buf, b"<text");
+                drawn::item(&mut f.buf, si);
+                push_b(&mut f.buf, b" x=\"");
                 push_i(&mut f.buf, bx + bw / 2);
                 push_b(&mut f.buf, b"\" y=\"");
                 push_i(&mut f.buf, y_top + h / 2 + 3);
