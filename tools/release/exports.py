@@ -4,7 +4,9 @@ import os
 import struct
 import tempfile
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from zipfile import ZipFile
 
 import seraplot as sp
 
@@ -84,9 +86,87 @@ def reports_are_written(room: Path) -> None:
 
 
 @check
+def a_report_takes_a_path_and_numbers_its_companions(room: Path) -> None:
+    charts = [bar("Revenue"), bar("Margin")]
+
+    sp.export_pdf_report(charts, room / "rapport.v2.pdf")
+    sp.export_board_html(charts, room / "tableau.html")
+
+    assert (room / "rapport.v2.pdf").read_bytes().startswith(b"%PDF")
+
+    for page, chart in enumerate(charts, start=1):
+        assert (room / f"rapport.v2_p{page}.html").read_bytes() == chart.html.encode("utf-8")
+
+    names = sorted(path.name for path in room.iterdir())
+    assert not [name for name in names if name.endswith(".tmp")], names
+
+
+@check
+def the_word_link_opens_a_companion_with_spaces_and_accents(room: Path) -> None:
+    bar().export_docx(room / "été 東.docx")
+
+    with ZipFile(room / "été 東.docx") as document:
+        links = document.read("word/_rels/document.xml.rels").decode("utf-8")
+
+    assert "%C3%A9t%C3%A9%20%E6%9D%B1.html" in links, links
+
+
+def recorded(room: Path) -> tuple[sp.Chart, str]:
+    chart = sp.scatter("Live", x=[1.0, 2.0, 3.0], y=[4.0, 5.0, 6.0])
+    recording = str(room / "session.spls")
+
+    chart.record(recording)
+    chart.push([0, 1], [1.5, 2.5], [4.5, 5.5])
+    chart.push([2], [3.5], [6.5])
+    chart.stop_record()
+
+    return chart, recording
+
+
+@check
+def a_recording_is_exported_to_a_path(room: Path) -> None:
+    chart, recording = recorded(room)
+
+    chart.export_gif(room / "séance.gif", recording)
+    chart.gif_preview_frame(recording, 0, room / "séance.png")
+    chart.export_standalone(room / "séance.html", recording)
+
+    assert (room / "séance.gif").read_bytes().startswith(b"GIF89a")
+    assert (room / "séance.png").read_bytes().startswith(PNG_SIGNATURE)
+    assert (room / "séance.html").is_file()
+
+
+@check
+def a_recording_has_no_place_in_a_missing_folder(room: Path) -> None:
+    chart, recording = recorded(room)
+    absent = room / "absent"
+
+    exports = (
+        lambda: chart.export_gif(absent / "a.gif", recording),
+        lambda: chart.gif_preview_frame(recording, 0, absent / "a.png"),
+        lambda: chart.export_standalone(absent / "a.html", recording),
+        lambda: chart.export_video(absent / "a.mp4", recording),
+    )
+
+    for export in exports:
+        message = refused(FileNotFoundError, export)
+
+        assert "the folder does not exist" in message, message
+
+
+@check
 def a_missing_folder_is_a_file_not_found_error(room: Path) -> None:
     chart = bar()
-    exports = (chart.save, chart.export_svg, chart.export_png)
+
+    exports = (
+        chart.save,
+        chart.export_svg,
+        chart.export_png,
+        chart.export_pdf,
+        chart.export_docx,
+        partial(sp.export_pdf_report, [chart]),
+        partial(sp.export_board_html, [chart]),
+    )
 
     for export in exports:
         path = room / "absent" / "chart.out"
