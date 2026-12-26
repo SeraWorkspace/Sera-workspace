@@ -6,8 +6,7 @@ use super::config::HeatmapConfig;
 pub fn render(cfg: &HeatmapConfig) -> String {
     let c = HeatmapConfig {
         smooth: true,
-        viridis: true,
-        show_values: false,
+        viridis: !cfg.custom_colors,
         ..clone_cfg(cfg)
     };
     render_core(&c)
