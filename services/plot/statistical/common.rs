@@ -67,6 +67,10 @@ const PALETTE_TABLE: &[(&str, &[u32])] = &[
     ("greens", GREENS_STOPS),
 ];
 
+pub fn colorscales() -> impl Iterator<Item = &'static str> {
+    PALETTE_TABLE.iter().map(|(name, _)| *name)
+}
+
 pub fn colorscale_color(name: &str, t: f64) -> u32 {
     let t = t.clamp(0.0, 1.0);
     let lower = name.to_ascii_lowercase();
