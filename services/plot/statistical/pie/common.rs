@@ -329,12 +329,13 @@ pub fn render_pie_svg(
         angle = end_angle;
     }
 
+    let main_size = if r_inner > 0.0 {
+        (r_inner * 0.55).max(14.0).min(36.0)
+    } else {
+        22.0
+    };
+
     if !piece.center_text.is_empty() {
-        let main_size = if r_inner > 0.0 {
-            (r_inner * 0.55).max(14.0).min(36.0)
-        } else {
-            22.0
-        };
         push_b(buf, b"<text class=\"sp-val\" x=\"");
         push_f2(buf, cx);
         push_b(buf, b"\" y=\"");
@@ -344,15 +345,17 @@ pub fn render_pie_svg(
         push_b(buf, b"\" fill=\"#1a202c\" data-ink=\"0\" pointer-events=\"none\">");
         escape_xml(buf, &piece.center_text);
         push_b(buf, b"</text>");
-        if !piece.center_subtext.is_empty() {
-            push_b(buf, b"<text x=\"");
-            push_f2(buf, cx);
-            push_b(buf, b"\" y=\"");
-            push_f2(buf, cy + main_size * 0.85);
-            push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"11\" fill=\"#94a3b8\" letter-spacing=\"0.08em\" pointer-events=\"none\">");
-            escape_xml(buf, &piece.center_subtext);
-            push_b(buf, b"</text>");
-        }
+    }
+
+    if !piece.center_subtext.is_empty() {
+        let drop = if piece.center_text.is_empty() { 0.0 } else { main_size * 0.85 };
+        push_b(buf, b"<text x=\"");
+        push_f2(buf, cx);
+        push_b(buf, b"\" y=\"");
+        push_f2(buf, cy + drop);
+        push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"11\" fill=\"#94a3b8\" letter-spacing=\"0.08em\" pointer-events=\"none\">");
+        escape_xml(buf, &piece.center_subtext);
+        push_b(buf, b"</text>");
     }
 
     if piece.draw_legend {
