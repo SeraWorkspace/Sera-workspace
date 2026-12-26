@@ -541,7 +541,7 @@
     }).forEach(function (el, order) {
       var id = attribute(el, 'data-item') || attribute(el, 'data-series');
       var leaf = leafOf(el, order);
-      var item = found[id] = found[id] || { id: id, needs: id.split(/[ |]/), any: /\|/.test(id), parts: [] };
+      var item = found[id] = found[id] || { id: id, needs: id.split(/[\s|]/), any: /\|/.test(id), parts: [] };
 
       leaves.push(leaf);
       item.parts.push({ el: el, leaf: leaf });
