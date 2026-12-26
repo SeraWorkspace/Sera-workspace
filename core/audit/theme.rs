@@ -1,5 +1,5 @@
 use crate::plot::statistical::theme::ChartTheme;
-use crate::plot::statistical::theme_reach::{is_themed_mark, WHOLE};
+use crate::plot::statistical::theme_reach::WHOLE;
 
 use super::runner::fingerprint;
 use super::signature::{Renderer, Signature};
@@ -10,6 +10,8 @@ pub struct Reach<'a> {
     pub themed: &'a str,
 }
 
+const CANVAS_RULE: &str = ".c3w canvas{filter:";
+
 type Rule = fn(&Reach, &Signature) -> Result<(), String>;
 
 const RULES: &[(Renderer, Rule)] = &[
@@ -17,7 +19,9 @@ const RULES: &[(Renderer, Rule)] = &[
     (Renderer::Svg, styled),
     (Renderer::Svg, marks_tagged),
     (Renderer::Svg, marks_selected),
+    (Renderer::Svg, filters_defined),
     (Renderer::Scene3d, canvas_filtered),
+    (Renderer::Scene3d, filters_defined),
 ];
 
 pub fn themes() -> impl Iterator<Item = ChartTheme> {
@@ -45,6 +49,26 @@ impl Reach<'_> {
 
     fn class(&self) -> String {
         format!("sp-t-{}", self.theme.name())
+    }
+
+    fn stylesheet(&self) -> &str {
+        let anchors = [format!(".{} svg ", self.class()), CANVAS_RULE.to_string()];
+
+        anchors
+            .iter()
+            .find_map(|anchor| self.themed.find(anchor.as_str()))
+            .map(|at| &self.themed[at..])
+            .and_then(|rest| rest.split("</style>").next())
+            .unwrap_or("")
+    }
+
+    fn selects(&self, mark: &str) -> bool {
+        let selector = format!(".{} svg {mark}", self.class());
+
+        self.stylesheet()
+            .match_indices(&selector)
+            .filter_map(|(at, _)| self.stylesheet()[at + selector.len()..].chars().next())
+            .any(|next| matches!(next, '[' | ',' | '{'))
     }
 }
 
@@ -90,12 +114,12 @@ fn marks_tagged(reach: &Reach, signature: &Signature) -> Result<(), String> {
     }
 }
 
-fn marks_selected(_: &Reach, signature: &Signature) -> Result<(), String> {
+fn marks_selected(reach: &Reach, signature: &Signature) -> Result<(), String> {
     let missed: Vec<&str> = signature
         .mark_tags
         .iter()
         .map(String::as_str)
-        .filter(|tag| !is_themed_mark(tag))
+        .filter(|mark| !reach.selects(mark))
         .collect();
 
     match missed.is_empty() {
@@ -104,10 +128,30 @@ fn marks_selected(_: &Reach, signature: &Signature) -> Result<(), String> {
     }
 }
 
+fn filters_defined(reach: &Reach, _: &Signature) -> Result<(), String> {
+    let dangling = reach
+        .stylesheet()
+        .split("url(#")
+        .skip(1)
+        .filter_map(|rest| rest.split(')').next())
+        .find(|id| !reach.themed.contains(&format!("<filter id='{id}'")));
+
+    match dangling {
+        Some(id) => Err(format!("the stylesheet points at the missing filter `{id}`")),
+        None => Ok(()),
+    }
+}
+
 fn canvas_filtered(reach: &Reach, _: &Signature) -> Result<(), String> {
-    match reach.themed.contains(".c3w canvas{filter:") {
-        true => Ok(()),
-        false => Err(format!("theme=\"{}\" adds no canvas filter to the 3D scene", reach.theme.name())),
+    let value = reach
+        .stylesheet()
+        .strip_prefix(CANVAS_RULE)
+        .and_then(|rest| rest.split(['!', '}']).next())
+        .unwrap_or("");
+
+    match value.trim().is_empty() {
+        true => Err(format!("theme=\"{}\" adds no canvas filter to the 3D scene", reach.theme.name())),
+        false => Ok(()),
     }
 }
 
@@ -167,5 +211,24 @@ mod tests {
 
         assert_eq!(verdict(&lines), Ok(()));
         assert_eq!(verdict(&untagged), Ok(()));
+    }
+
+    #[test]
+    fn a_stylesheet_that_points_at_a_missing_filter_fails() {
+        let themed = apply_chart_theme(PLAIN.to_string(), "frost").replace("<filter ", "<g ");
+
+        let reach = Reach { theme: ChartTheme::Frost, plain: PLAIN, themed: &themed };
+
+        assert!(reach.verdict().unwrap_err().contains("missing filter"));
+    }
+
+    #[test]
+    fn a_scene_with_an_empty_canvas_filter_fails() {
+        let plain = "<style>.c3w{}</style><div class=\"c3w\"><canvas></canvas></div>";
+        let themed = plain.replace("</style>", ".c3w canvas{filter:!important}</style>");
+
+        let reach = Reach { theme: ChartTheme::Frost, plain, themed: &themed };
+
+        assert!(reach.verdict().unwrap_err().contains("no canvas filter"));
     }
 }
