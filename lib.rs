@@ -10,7 +10,6 @@ pub mod doc_registry;
 pub mod model_registry;
 pub mod services;
 pub use services::{data, ml, plot};
-pub use crate::core::telemetry;
 
 pub use crate::core::hw_profile::HwProfile;
 pub use data::{DataPoint, Dataset, DatasetStats};
@@ -577,6 +576,7 @@ const SP_BAR_RADIUS_JS: &str = crate::bindings::chart_methods::js::SP_BAR_RADIUS
 
 const SP_EXPORT_JS: &str = crate::bindings::chart_methods::js::SP_EXPORT_JS;
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub(crate) fn json_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -820,6 +820,7 @@ fn inject_global_cfg(html: String) -> String {
     out
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
 pub(crate) fn hover_dedup_images(slots_json: &str) -> (String, String) {
     use serde_json::Value;
     let Ok(Value::Array(mut slots)) = serde_json::from_str::<Value>(slots_json) else {
@@ -860,6 +861,7 @@ impl Chart {
         } else {
             html
         };
+        let html = crate::plot::skin::apply_active(html);
         let html = inject_global_cfg(html);
         let chart = Self { html, doc_str: "" };
         #[cfg(feature = "python")]
@@ -1083,6 +1085,7 @@ pub fn reset_theme() {
     crate::plot::set_global_bg(None);
     crate::plot::set_global_pal(Vec::new());
     crate::plot::set_global_grid(false);
+    crate::plot::skin::deactivate();
 }
 
 #[sera_doc(
@@ -1101,6 +1104,7 @@ pub fn themes() -> Vec<String> {
         "notion",
         "minimal",
         "neon",
+        "ledger",
     ]
     .into_iter()
     .map(String::from)
@@ -1733,6 +1737,7 @@ pub fn reset_config() {
     crate::plot::utils::set_global_despine(false);
     crate::plot::utils::set_global_watermark(None);
     crate::plot::utils::set_global_shadow(None);
+    crate::plot::skin::deactivate();
 }
 
 #[cfg(test)]
@@ -1801,45 +1806,6 @@ pub fn reset_perf_state() {
 #[sera_bind]
 pub fn adaptive_degrade_level() -> usize {
     crate::core::adaptive_exec::degrade_level()
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Enables or disables usage telemetry collection. Disabled by default.",
-    fr = "Active ou désactive la collecte de télémétrie d'utilisation. Désactivé par défaut.",
-    param(
-        name = "enabled",
-        ty = "bool",
-        en = "True to enable telemetry, False to disable.",
-        fr = "True pour activer la télémétrie, False pour désactiver."
-    )
-)]
-#[sera_bind]
-pub fn telemetry_consent(enabled: bool) {
-    crate::telemetry::set_consent(enabled);
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Returns the filesystem path where telemetry data is stored.",
-    fr = "Retourne le chemin du système de fichiers où les données de télémétrie sont stockées."
-)]
-#[sera_bind]
-pub fn telemetry_path() -> String {
-    crate::telemetry::telemetry_file_path()
-}
-
-#[sera_doc(
-    category = "telemetry",
-    file = "about/telemetry.md",
-    en = "Returns a JSON string with aggregated usage metrics summary.",
-    fr = "Retourne une chaîne JSON avec un résumé des métriques d'utilisation agrégées."
-)]
-#[sera_bind]
-pub fn get_metrics() -> String {
-    serde_json::to_string(&crate::telemetry::get_metrics_summary()).unwrap_or_default()
 }
 
 #[sera_doc(
@@ -2035,6 +2001,15 @@ const THEME_NEON: ThemePreset = ThemePreset {
 };
 
 #[cfg(any(feature = "python", feature = "ffi"))]
+const THEME_LEDGER: ThemePreset = ThemePreset {
+    bg: Some("#ffffff"),
+    palette: &[
+        0x257DE0, 0xF47230, 0x00B894, 0xF2A600, 0xEE7FAC, 0x008A17, 0x6A4CE2, 0xEC4647,
+    ],
+    gridlines: true,
+};
+
+#[cfg(any(feature = "python", feature = "ffi"))]
 fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
     match name {
         "dark" => Some(&THEME_DARK),
@@ -2044,6 +2019,7 @@ fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
         "notion" => Some(&THEME_NOTION),
         "minimal" => Some(&THEME_MINIMAL),
         "neon" => Some(&THEME_NEON),
+        "ledger" => Some(&THEME_LEDGER),
         _ => None,
     }
 }
@@ -2067,8 +2043,9 @@ fn resolve_theme(name: &str) -> Option<&'static ThemePreset> {
 pub fn theme(name: &str) -> PyResult<()> {
     let preset = resolve_theme(name).ok_or_else(|| {
         pyo3::exceptions::PyValueError::new_err(format!(
-            "Unknown theme '{}'. Available: dark, light, scientific, apple, notion, minimal, neon",
-            name
+            "Unknown theme '{}'. Available: {}",
+            name,
+            themes().join(", ")
         ))
     })?;
     if let Ok(mut bg) = GLOBAL_BACKGROUND.lock() {
@@ -2084,6 +2061,7 @@ pub fn theme(name: &str) -> PyResult<()> {
     crate::plot::set_global_bg(preset.bg.map(|value| value.to_string()));
     crate::plot::set_global_pal(preset.palette.to_vec());
     crate::plot::set_global_grid(preset.gridlines);
+    crate::plot::skin::activate(name);
     Ok(())
 }
 
@@ -2299,16 +2277,5 @@ pub use bindings::live_stream::LiveStream;
 #[cfg(feature = "python")]
 #[pymodule]
 fn seraplot(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    if let Ok(sys) = py.import_bound("sys") {
-        if let Ok(vi) = sys.getattr("version_info") {
-            if let (Ok(maj), Ok(min), Ok(mic)) = (
-                vi.getattr("major").and_then(|v| v.extract::<u32>()),
-                vi.getattr("minor").and_then(|v| v.extract::<u32>()),
-                vi.getattr("micro").and_then(|v| v.extract::<u32>()),
-            ) {
-                crate::telemetry::set_python_version(&format!("{}.{}.{}", maj, min, mic));
-            }
-        }
-    }
     _py::__init(py, m)
 }
