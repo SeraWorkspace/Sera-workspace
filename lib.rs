@@ -565,8 +565,15 @@ const SP_ZOOM_JS: &str = crate::bindings::chart_methods::js::SP_ZOOM_JS;
 
 pub(crate) const SP_LEGEND_JS: &str = crate::bindings::chart_methods::js::SP_LEGEND_JS;
 
-#[cfg(feature = "python")]
 const SP_AUTOCLASS_JS: &str = crate::bindings::chart_methods::js::SP_AUTOCLASS_JS;
+
+pub(crate) fn tag_axes(html: String) -> String {
+    if html.contains("window.__spac__") || !html.contains("</body>") {
+        return html;
+    }
+
+    crate::html::hover::inject_before_body(&html, &format!("<script>{SP_AUTOCLASS_JS};</script></body>"))
+}
 
 
 pub(crate) const SP_TEXT_JS: &str = crate::bindings::chart_methods::js::SP_TEXT_JS;
@@ -811,14 +818,14 @@ fn inject_global_cfg(html: String) -> String {
     if let Some(script) = number_format_js(locale.as_deref(), thousands_sep.as_deref()) {
         js.push_str(&script);
     }
-    js.push_str(SP_AUTOCLASS_JS);
-    js.push(';');
     let mut out = html;
     if !css.is_empty() {
         out = crate::html::hover::inject_before_head(&out, &format!("<style>{}</style></head>", css));
     }
-    out = crate::html::hover::inject_before_body(&out, &format!("<script>{}</script></body>", js));
-    out
+    if !js.is_empty() {
+        out = crate::html::hover::inject_before_body(&out, &format!("<script>{}</script></body>", js));
+    }
+    tag_axes(out)
 }
 
 #[cfg_attr(feature = "audit", crate::sera_audit(phase = Serialize))]
