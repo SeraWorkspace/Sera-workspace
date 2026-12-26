@@ -512,7 +512,9 @@ pub(crate) fn inject_labels(html: &str, pos: &str, labels: &[String], colors: &[
     } else {
         encode_forced(labels, colors)
     };
-    crate::html::hover::inject_before_body(&stripped, &build_labels_js(pos, &forced))
+    let page = crate::html::hover::inject_before_body(&stripped, &build_labels_js(pos, &forced));
+
+    crate::plot::interaction::runtime::ensure(page)
 }
 
 #[cfg(test)]
