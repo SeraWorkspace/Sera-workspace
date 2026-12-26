@@ -2,6 +2,8 @@ pub mod alloc;
 pub mod catalog;
 pub mod contracts;
 pub mod metric;
+#[cfg(test)]
+mod silent;
 pub mod probe;
 pub mod report;
 pub mod runner;
