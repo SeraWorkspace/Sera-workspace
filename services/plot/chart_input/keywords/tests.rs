@@ -65,7 +65,10 @@ fn an_unknown_keyword_is_reported_with_the_closest_name() {
 
     assert!(html.contains("<svg"));
     assert_eq!(notes.len(), 1);
-    assert!(notes[0].contains("palete") && notes[0].contains("palette"), "{notes:?}");
+    assert!(
+        notes[0].contains("palete") && notes[0].contains("palette"),
+        "{notes:?}"
+    );
 }
 
 #[test]
@@ -81,7 +84,10 @@ fn a_wrong_typed_keyword_never_empties_the_chart() {
         let (html, notes) = render("build_bar", &bars_with(name, value));
 
         assert!(html.contains("data-idx"), "{name} emptied the chart");
-        assert!(notes.iter().any(|note| note.contains("ignored")), "{name}: {notes:?}");
+        assert!(
+            notes.iter().any(|note| note.contains("ignored")),
+            "{name}: {notes:?}"
+        );
     }
 }
 
@@ -107,14 +113,23 @@ fn demo_keywords_are_all_known() {
 
         notes.retain(|note| !note.contains("has no effect"));
 
-        assert!(notes.is_empty(), "{}/{}: {notes:?}", payload.family, payload.variant);
+        assert!(
+            notes.is_empty(),
+            "{}/{}: {notes:?}",
+            payload.family,
+            payload.variant
+        );
     }
 }
 
 #[test]
 fn documented_names_never_reach_a_different_list() {
     for alias in ALIASES {
-        assert!(super::is_known(alias.1), "{} points to an unknown keyword", alias.0);
+        assert!(
+            super::is_known(alias.1),
+            "{} points to an unknown keyword",
+            alias.0
+        );
     }
 }
 
