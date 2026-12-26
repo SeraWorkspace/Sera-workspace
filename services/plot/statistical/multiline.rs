@@ -3,6 +3,7 @@ use super::common::{
     svg_legend_item, truncate, Frame,
 };
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Flow, Pile};
 use crate::plot::{apply, parse_all};
 
 pub struct MultiLine;
@@ -73,6 +74,10 @@ pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
     f.open(cfg.title, true);
     f.y_grid_rc(6, min_val, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Flow::new(Pile::Overlay)
+        .floor(1.0)
+        .snapped()
+        .declare(&mut f.buf);
     let tick_step = ((n_pts as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n_pts).step_by(tick_step) {
         let x = f.pl + (i as f64 * step_x) as i32;
@@ -93,7 +98,12 @@ pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
         push_i(&mut f.buf, si as i32);
         push_b(&mut f.buf, b"\" data-idx=\"");
         push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
+        push_b(&mut f.buf, b"\"");
+        Flow::values(
+            &mut f.buf,
+            (0..n_pts).map(|i| svals.get(i).copied().unwrap_or(0.0)),
+        );
+        push_b(&mut f.buf, b" fill=\"none\" stroke=\"#");
         f.buf.extend_from_slice(&hx);
         push_b(
             &mut f.buf,
