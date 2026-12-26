@@ -32,6 +32,7 @@ impl<'a> Key<'a> {
 
 struct Counts<'a> {
     cases: &'a Cases,
+    causes: BTreeMap<&'a str, BTreeSet<&'a str>>,
     failed: BTreeMap<&'a str, BTreeMap<&'a str, usize>>,
 }
 
@@ -43,7 +44,27 @@ impl<'a> Counts<'a> {
             *failed.entry(case).or_default().entry(family).or_default() += 1;
         }
 
-        Counts { cases, failed }
+        Counts {
+            cases,
+            failed,
+            causes: BTreeMap::new(),
+        }
+    }
+
+    fn explained_by(mut self, known: &'a Known, failures: &'a [String]) -> Counts<'a> {
+        for text in failures {
+            if let Some(Key(_, _, case)) = Key::new(text) {
+                let reason = known.reason(text).unwrap_or(UNEXPLAINED);
+
+                self.causes.entry(case).or_default().insert(reason);
+            }
+        }
+
+        self
+    }
+
+    fn one_cause(&self, case: &str) -> bool {
+        self.causes.get(case).is_some_and(|reasons| reasons.len() == 1)
     }
 
     fn checked_in(&self, family: &str, case: &str) -> usize {
@@ -72,6 +93,10 @@ impl<'a> Counts<'a> {
         };
 
         let Key(family, _, case) = key;
+
+        if !self.one_cause(case) {
+            return text.to_string();
+        }
 
         if self.families(case) > 1 && self.passing(case) == 0 {
             return key.everywhere();
@@ -132,7 +157,7 @@ impl Known {
     }
 
     pub fn blessed(&self, failures: &[String], cases: &Cases) -> Known {
-        let counts = Counts::new(failures, cases);
+        let counts = Counts::new(failures, cases).explained_by(self, failures);
         let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
         for key in failures {
@@ -196,6 +221,18 @@ mod tests {
         assert_eq!(folded(&everywhere), ["*/*/hline/m"]);
         assert_eq!(folded(&family), ["bar/*/hline/m"]);
         assert_eq!(folded(&single), ["bar/a/glow/m"]);
+    }
+
+    #[test]
+    fn failures_with_different_reasons_never_fold_into_one_wildcard() {
+        let known = Known::parse(r#"{"unstable":["bar/a/demo/m"]}"#).unwrap();
+        let seen = cases(&[("bar", "demo/m", 1), ("pie", "demo/m", 1)]);
+        let failures = keys(&["bar/a/demo/m", "pie/a/demo/m"]);
+
+        let blessed = known.blessed(&failures, &seen);
+
+        assert_eq!(blessed.keys().into_iter().collect::<Vec<_>>(), ["bar/a/demo/m", "pie/a/demo/m"]);
+        assert_eq!(blessed.unexplained(), ["pie/a/demo/m"]);
     }
 
     #[test]
