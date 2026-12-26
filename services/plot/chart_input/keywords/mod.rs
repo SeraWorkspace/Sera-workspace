@@ -27,6 +27,15 @@ pub const ALIASES: &[Alias] = &[
     Alias("bg_str", "background"),
 ];
 
+struct Inert(&'static str, &'static str);
+
+const INERT: [Inert; 4] = [
+    Inert("gridsize", "bins"),
+    Inert("groups", "categories"),
+    Inert("min", "min_val"),
+    Inert("max", "max_val"),
+];
+
 const READ_ELSEWHERE: [&str; 6] = [
     "title",
     "theme",
@@ -50,6 +59,13 @@ pub fn canonical(name: &str) -> Option<&'static str> {
         .iter()
         .find(|Alias(short, _)| *short == name)
         .map(|Alias(_, full)| *full)
+}
+
+pub fn used_instead_of(name: &str) -> Option<&'static str> {
+    INERT
+        .iter()
+        .find(|Inert(known, _)| *known == name)
+        .map(|Inert(_, instead)| *instead)
 }
 
 pub fn normalize(payload: &mut Payload) -> bool {
@@ -145,6 +161,11 @@ pub fn check<'a>(builder: &str, names: impl Iterator<Item = &'a str>) {
     }
 
     for name in names.filter(|name| !is_known(name)) {
+        if let Some(instead) = used_instead_of(name) {
+            diagnostics::note(format!("{name:?} has no effect, use {instead:?}"));
+            continue;
+        }
+
         let hint = closest(name)
             .map(|candidate| format!(", did you mean {candidate:?}?"))
             .unwrap_or_default();
