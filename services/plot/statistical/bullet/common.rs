@@ -169,6 +169,32 @@ pub fn data_value_rect(
     push_b(buf, b"\"/>");
 }
 
+pub fn mark_line(buf: &mut Vec<u8>, value: f64, from: (i32, i32), to: (i32, i32)) {
+    push_b(buf, b"<line class=\"sp-cmp\" x1=\"");
+    push_i(buf, from.0);
+    push_b(buf, b"\" y1=\"");
+    push_i(buf, from.1);
+    push_b(buf, b"\" x2=\"");
+    push_i(buf, to.0);
+    push_b(buf, b"\" y2=\"");
+    push_i(buf, to.1);
+    push_b(buf, b"\" stroke=\"#f97316\" stroke-width=\"2.2\"><title>vs ");
+    push_f2(buf, value);
+    push_b(buf, b"</title></line>");
+}
+
+pub fn comparison_mark(buf: &mut Vec<u8>, p: &Prepared, i: usize, top: i32, height: i32) {
+    let value = p.comparisons[i];
+    if value <= 0.0 {
+        return;
+    }
+
+    let share = (value / max_for(p, i)).min(1.0);
+    let x = p.pad_l + (share * p.plot_w as f64) as i32;
+
+    mark_line(buf, value, (x, top), (x, top + height));
+}
+
 pub fn finalize(buf: Vec<u8>, cfg: &BulletConfig) -> String {
     let mut buf = buf;
     push_b(&mut buf, b"</svg>");
