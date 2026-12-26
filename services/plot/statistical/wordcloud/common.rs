@@ -14,6 +14,22 @@ pub struct PlacedWord {
     pub idx: usize,
 }
 
+const MIN_FONT: f64 = 12.0;
+const MAX_FONT: f64 = 72.0;
+
+pub fn font_bounds(min: Option<f64>, max: Option<f64>) -> (f64, f64) {
+    match (min, max) {
+        (Some(min), Some(max)) => (min.min(max), max.max(min)),
+        (Some(min), None) => (min, MAX_FONT.max(min)),
+        (None, Some(max)) => (MIN_FONT.min(max), max),
+        (None, None) => (MIN_FONT, MAX_FONT),
+    }
+}
+
+pub fn font_within(size: f64, min: f64, max: f64) -> f64 {
+    size.max(min).min(max)
+}
+
 pub fn estimate_text_width(text: &str, font_size: f64) -> f64 {
     let mut w = 0.0;
     for ch in text.chars() {
@@ -664,7 +680,7 @@ pub fn render_network(cfg: &WordCloudConfig) -> String {
         let color = palette_color(cfg.palette, p.orig_idx[i]);
         let (x, y) = pos[i];
         let r = (4.0 + (freq / max_f) * 14.0).clamp(3.0, 22.0);
-        let fs = (p.sizes[i] * 0.55).clamp(cfg.min_font, cfg.max_font * 0.6);
+        let fs = font_within(p.sizes[i] * 0.55, cfg.min_font, cfg.max_font * 0.6);
 
         push_b(&mut buf, b"<g data-idx=\"");
         push_i(&mut buf, i as i32);
@@ -789,7 +805,7 @@ pub fn render_bubble(cfg: &WordCloudConfig) -> String {
             b"\" fill-opacity=\"0.82\" stroke=\"rgba(255,255,255,0.18)\" stroke-width=\"1\"/>",
         );
 
-        let fs = (br * 0.40).clamp(cfg.min_font, cfg.max_font * 0.65);
+        let fs = font_within(br * 0.40, cfg.min_font, cfg.max_font * 0.65);
         push_b(&mut buf, b"<text data-idx=\"");
         push_i(&mut buf, idx as i32);
         push_b(&mut buf, b"\" data-lbl=\"");
