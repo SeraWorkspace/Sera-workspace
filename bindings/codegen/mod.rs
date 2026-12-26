@@ -184,8 +184,8 @@ fn gen_ffi(f: &str, module: &str) -> String {
         "    let s = unsafe { std::ffi::CStr::from_ptr(input).to_str().unwrap_or(\"\") };\n",
     );
     s.push_str(&format!(
-        "    std::ffi::CString::new(crate::{}::{}(s)).unwrap_or_default().into_raw()\n}}\n\n",
-        module, f
+        "    crate::bindings::chart_ffi::text_or_error(\
+         crate::bindings::fn_registry::try_invoke_or(\"{f}\", s, crate::{module}::{f}))\n}}\n\n",
     ));
     s
 }
