@@ -748,6 +748,7 @@ impl Chart {
         en = "Applies the globally registered label→color bindings (set via sp.bind_colors()) to this chart.",
         fr = "Applique les correspondances label→couleur globales (définies via sp.bind_colors()) à ce graphique."
     )]
+    #[sera_audit(on = "bound_colors")]
     pub fn apply_color_bindings(&self) -> Chart {
         let bindings = match GLOBAL_COLOR_BINDINGS.lock() {
             Ok(g) => g.clone(),
