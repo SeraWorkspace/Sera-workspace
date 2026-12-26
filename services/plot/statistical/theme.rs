@@ -13,6 +13,8 @@ crate::plot_family! {
     }
 }
 
+use super::theme_reach::{self, Census, Filters, Scene};
+
 fn extract_sp_id(html: &str) -> &str {
     html.find("id=\"sp")
         .and_then(|p| {
@@ -117,15 +119,24 @@ fn theme_style(t: ChartTheme) -> ThemeStyle {
         .unwrap_or(NONE_STYLE)
 }
 
+fn tint_filter(t: ChartTheme, tint: &str) -> String {
+    match tint.is_empty() {
+        true => String::new(),
+        false => format!(
+            "<filter id='sp-tint-{}' color-interpolation-filters='sRGB'>\
+             <feColorMatrix type='matrix' values='{tint}'/>\
+             </filter>",
+            t.name()
+        ),
+    }
+}
+
 fn tint_defs(t: ChartTheme, tint: &str) -> String {
     match tint.is_empty() {
         true => String::new(),
         false => format!(
-            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>\
-             <filter id='sp-tint-{}' color-interpolation-filters='sRGB'>\
-             <feColorMatrix type='matrix' values='{tint}'/>\
-             </filter></svg>",
-            t.name()
+            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>{}</svg>",
+            tint_filter(t, tint)
         ),
     }
 }
@@ -173,33 +184,51 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
     let fid = format!("{}-{}", t.name(), id.trim_start_matches("sp"));
     let cls = format!("sp-t-{}", t.name());
 
-    let ThemeStyle { extra_2d: extra, tint, .. } = theme_style(t);
+    let ThemeStyle {
+        canvas_filter,
+        glow,
+        extra_2d: extra,
+        tint,
+    } = theme_style(t);
 
     let fid_f = format!("{fid}-f");
+    let fid_s = format!("{fid}-s");
     let (key_css, key_defs) = legend_tint(&cls, &format!("{fid}-k"), tint);
-    let defs = format!("{}{}{key_defs}", build_filter(&fid, t), build_flat_filter(&fid_f, t));
 
-    let sel_r = format!(
-        ".{cls} svg circle[data-idx],.{cls} svg ellipse[data-idx],\
-         .{cls} svg path[data-idx],.{cls} svg polygon[data-idx],.{cls} svg polyline[data-idx],\
-         .{cls} svg circle[data-series],.{cls} svg path[data-series],\
-         .{cls} svg g[data-series] polygon,.{cls} svg g[data-series] path,\
-         .{cls} svg g[data-series] circle"
+    let defs = format!(
+        "{}{}{}{key_defs}",
+        build_filter(&fid, t),
+        build_flat_filter(&fid_f, t),
+        build_stroke_filter(&fid_s, t)
     );
-    let sel_f = format!(".{cls} svg rect[data-idx]");
 
-    let css = format!(
-        "{sel_r}{{filter:url(#{fid}) {extra}!important}}\
-         {sel_f}{{filter:url(#{fid_f}) {extra}!important}}\
-         {key_css}"
-    );
+    let filters = Filters {
+        round: &fid,
+        flat: &fid_f,
+        stroke: &fid_s,
+        extra,
+    };
+
+    let scene = Scene {
+        filter: canvas_filter,
+        shadow: glow,
+    };
+
+    let census = Census::of(&html);
+
+    let (css, defs) = match census.needs_scene() {
+        true => (String::new(), format!("<defs>{}</defs>", tint_filter(t, tint))),
+        false => (key_css, format!("<defs>{defs}</defs>")),
+    };
+
+    let css = format!("{}{css}", theme_reach::css(&cls, census, &filters, &scene));
 
     let mut h = html.replace(
         &format!("id=\"{id}\""),
         &format!("id=\"{id}\" class=\"{cls}\""),
     );
     h = h.replacen("</title>", &format!("</title><style>{css}</style>"), 1);
-    h = h.replacen("</svg>", &format!("<defs>{defs}</defs></svg>"), 1);
+    h = h.replacen("</svg>", &format!("{defs}</svg>"), 1);
     h = h.replace("filter=\"url(#dlxgf)\"", &format!("filter=\"url(#{fid})\""));
     h = h.replace("filter=\"url(#prsf)\"", &format!("filter=\"url(#{fid})\""));
     h
@@ -580,6 +609,12 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
         ChartTheme::None => String::new(),
     }
 }
+
+
+fn build_stroke_filter(fid: &str, t: ChartTheme) -> String {
+    build_flat_filter(fid, t).replacen(" x='", " filterUnits='userSpaceOnUse' x='", 1)
+}
+
 
 #[cfg(test)]
 mod tests {

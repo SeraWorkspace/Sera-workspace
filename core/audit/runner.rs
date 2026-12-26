@@ -9,6 +9,7 @@ use super::metric::{judge, Verdict};
 use super::probe::{self, Record};
 use super::scale;
 use super::signature::{Backdrop, Renderer, Signature};
+use super::theme::{self, Reach};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -194,7 +195,7 @@ impl From<&Record> for RecordLite {
     }
 }
 
-fn fingerprint(html: &str) -> u64 {
+pub fn fingerprint(html: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     let mut digits = false;
@@ -398,7 +399,40 @@ pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
             }
         }
     }
+    let themed: Vec<(Outcome, u64)> = family
+        .variants
+        .iter()
+        .filter_map(|v| v.demo.as_deref().map(|json| (v, json)))
+        .flat_map(|(v, json)| themed_outcomes(family, &v.key, json))
+        .map(|o| (o, 0))
+        .collect();
+
+    out.extend(themed);
     out
+}
+
+fn themed_outcomes(family: &Family, variant: &str, json: &str) -> Vec<Outcome> {
+    let Some(entry) = family.entry() else {
+        return Vec::new();
+    };
+
+    let Ok((plain, _)) = guarded(entry, json) else {
+        return Vec::new();
+    };
+
+    theme::themes()
+        .map(|t| {
+            let mut o = Outcome::new(&family.name, variant, t.name());
+            let json = scale::with(json, "theme", serde_json::Value::String(t.name().to_string()));
+
+            let verdict = guarded(entry, &json).and_then(|(themed, _)| {
+                Reach { theme: t, plain: &plain, themed: &themed }.verdict()
+            });
+
+            o.holds("theme.applied", verdict.is_ok(), verdict.err().unwrap_or_default());
+            o
+        })
+        .collect()
 }
 
 pub fn in_scope(family: &Family, variant: &str, scope: Scope) -> bool {
