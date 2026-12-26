@@ -131,8 +131,10 @@ easier.
 cargo test --release --lib --no-default-features --features audit,ffi,sysmon
 ```
 
-These are the features the `Chart audit` workflow tests with. The default features (`gui`,
-`sysmon`) leave the binding registries empty, so registry tests fail without them.
+These are the features the `Chart audit` workflow tests with. The registries behind
+`#[sera_impl]`, `#[sera_builder]` and `#[sera_doc]` are populated whatever features are enabled, so
+any feature set from [ARCHITECTURE.md § 7](ARCHITECTURE.md#7-build--test) gives meaningful results.
+The `Feature matrix` workflow runs the registry tests for each of them.
 
 For anything that changes rendered HTML/behaviour, also verify it against a live chart after
 `maturin develop`:
