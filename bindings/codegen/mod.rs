@@ -2,13 +2,23 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::build_common::{read_source, snake_to_camel, source_files, walk};
+use crate::build_common::{read_source, snake_to_camel, source_files, unix_lines, walk};
+
+const VIEWER_FNS: [&str; 3] = ["show_chart_value", "set_chart_kind", "set_chart_orientation"];
 
 #[derive(Default)]
 struct RegisteredFns {
     exported: HashSet<String>,
     custom_wrapped: HashSet<String>,
     html_wrapped: HashSet<String>,
+}
+
+impl RegisteredFns {
+    fn is_data_util(&self, name: &str) -> bool {
+        self.exported.contains(name)
+            && !self.html_wrapped.contains(name)
+            && !VIEWER_FNS.contains(&name)
+    }
 }
 
 fn attr_block_before(src: &str, pos: usize) -> &str {
@@ -126,7 +136,7 @@ fn collect_registered_fns(root: &Path) -> RegisteredFns {
         if is_gen_dir || is_book_output || is_codegen_dir {
             continue;
         }
-        let Ok(src) = fs::read_to_string(&file) else {
+        let Ok(src) = fs::read_to_string(&file).map(unix_lines) else {
             continue;
         };
         let mut cur = 0;
@@ -458,6 +468,11 @@ pub(crate) fn write_all(
     all_fns.dedup();
     let plot_utils_src = read_source(&src_root.join("services").join("plot").join("utils.rs"));
     let plot_util_fns = extract_input_str_fns(&plot_utils_src, &registered.exported);
+    let data_util_fns: Vec<String> = plot_util_fns
+        .iter()
+        .filter(|name| registered.is_data_util(name))
+        .cloned()
+        .collect();
     let ml_fns_vec = extract_input_str_fns(&ml_src, &HashSet::new());
     let mut chart_fns: Vec<String> = Vec::new();
     let mut ml_fns: Vec<String> = ml_fns_vec;
@@ -562,4 +577,9 @@ pub(crate) fn write_all(
         emit_macro("for_each_html_util_fn", &html_util_fns),
     )
     .expect("write html_util_fn_macro.rs");
+    fs::write(
+        out_dir.join("data_util_fn_macro.rs"),
+        emit_macro("for_each_data_util_fn", &data_util_fns),
+    )
+    .expect("write data_util_fn_macro.rs");
 }
