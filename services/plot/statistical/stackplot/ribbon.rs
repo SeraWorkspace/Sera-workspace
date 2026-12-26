@@ -1,4 +1,4 @@
-use super::common::{finalize, open_frame, open_series, prepare, x_labels_row, y_px};
+use super::common::{finalize, open_frame, open_series_path, prepare, x_labels_row, y_px};
 use super::config::StackplotConfig;
 use crate::plot::interaction::{Curve, Flow, Pile};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
@@ -41,7 +41,7 @@ pub fn render(cfg: &StackplotConfig) -> String {
 
     for si in 0..p.n_ser {
         let color = hex6(palette_color(cfg.palette, si));
-        open_series(&mut f, cfg, si);
+        open_series_path(&mut f.buf, cfg, si);
         push_b(&mut f.buf, b" filter=\"url(#spRibShadow");
         push_i(&mut f.buf, si as i32);
         push_b(&mut f.buf, b")\" d=\"");

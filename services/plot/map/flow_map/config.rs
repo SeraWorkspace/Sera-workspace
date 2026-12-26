@@ -17,6 +17,7 @@ pub struct FlowMapConfig<'a> {
     pub lats: &'a [f64],
     pub lons: &'a [f64],
     pub track_values: &'a [f64],
+    pub palette: &'a [u32],
 }
 
 impl<'a> FlowMapConfig<'a> {
@@ -38,6 +39,20 @@ impl<'a> FlowMapConfig<'a> {
             lats: &[],
             lons: &[],
             track_values: &[],
+            palette: &[],
+        }
+    }
+
+    pub fn color(&self, i: usize) -> (u8, u8, u8) {
+        use super::common::PALETTE;
+
+        match self.palette {
+            [] => PALETTE[i % PALETTE.len()],
+            colors => {
+                let c = colors[i % colors.len()];
+
+                ((c >> 16) as u8, (c >> 8) as u8, c as u8)
+            }
         }
     }
 }
