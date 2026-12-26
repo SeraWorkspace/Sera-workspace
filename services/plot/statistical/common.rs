@@ -734,6 +734,28 @@ pub fn widen_lone_point(x_labels: &mut Vec<String>, series: &mut [(String, Vec<f
     }
 }
 
+pub fn widen_axes<T: Clone>(axes: &mut Vec<String>, rows: &mut [Vec<T>], fewest: usize) {
+    let own = axes.len();
+
+    if own == 0 || own >= fewest {
+        return;
+    }
+
+    let copies = fewest.div_ceil(own);
+
+    axes.resize(own * copies, String::new());
+
+    for row in rows.iter_mut().filter(|row| row.len() >= own) {
+        *row = row[..own].repeat(copies);
+    }
+}
+
+pub fn pair_lone_series(series: &mut Vec<(String, Vec<f64>)>) {
+    if series.len() == 1 {
+        series.extend_from_within(..);
+    }
+}
+
 pub fn finite_runs(values: &[f64], n: usize) -> Vec<std::ops::Range<usize>> {
     let shown = &values[..n.min(values.len())];
     let mut runs = Vec::new();
