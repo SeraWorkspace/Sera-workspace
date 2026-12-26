@@ -6,7 +6,7 @@ import re
 import sys
 from dataclasses import dataclass, field, replace
 from functools import cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from string import Template
 from typing import Callable, ClassVar, Generic, Iterable, Iterator, Mapping, TypeVar
 
@@ -406,6 +406,16 @@ def is_chart_page(rel: str) -> bool:
 
 def gallery_path(rel: str) -> str:
     return "media/gallery/" + rel[len("charts/") : -len(".html")] + ".webp"
+
+
+def gallery_vector_path(rel: str) -> str:
+    return str(PurePosixPath(gallery_path(rel)).with_suffix(".svg"))
+
+
+def showcase_path(rel: str, *, out_dir: Path) -> str:
+    vector = gallery_vector_path(rel)
+
+    return vector if (out_dir / vector).exists() else gallery_path(rel)
 
 
 def has_gallery(rel: str, *, out_dir: Path) -> bool:
@@ -1034,7 +1044,7 @@ class Showcase(MainEnhancer):
 
     def section(self, *, section: ChartSection, lang: str, book: Book) -> str:
         cards = "".join(
-            self.card(rel=rel, page=page)
+            self.card(rel=rel, page=page, out_dir=book.out_dir)
             for rel, page in book.pages.items()
             if rel.startswith(section.prefix) and has_gallery(rel, out_dir=book.out_dir)
         )
@@ -1049,13 +1059,13 @@ class Showcase(MainEnhancer):
         )
 
     @staticmethod
-    def card(*, rel: str, page: Page) -> str:
+    def card(*, rel: str, page: Page, out_dir: Path) -> str:
         width, height = SITE.gallery_size
 
         return render(
             "showcase-card.html",
             href=rel,
-            src=gallery_path(rel),
+            src=showcase_path(rel, out_dir=out_dir),
             alt=TEXTS["card_alt"].substitute(name=esc(chart_name(page.label))),
             width=width,
             height=height,
