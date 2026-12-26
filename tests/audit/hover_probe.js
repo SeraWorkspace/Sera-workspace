@@ -15,8 +15,9 @@ window.__spHover = (function () {
   }
 
   function markAt(x, y) {
-    var hit = document.elementFromPoint(x, y);
-    return hit && hit.closest(MARKS);
+    return document.elementsFromPoint(x, y)
+      .map(function (el) { return el.closest(MARKS); })
+      .filter(Boolean)[0];
   }
 
   function spot(el) {
