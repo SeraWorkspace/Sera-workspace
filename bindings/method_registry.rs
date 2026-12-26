@@ -1,5 +1,26 @@
+pub struct MethodParam(
+    pub &'static str,
+    pub &'static str,
+    pub bool,
+);
+
+impl MethodParam {
+    pub const fn name(&self) -> &'static str {
+        self.0
+    }
+
+    pub const fn ty(&self) -> &'static str {
+        self.1
+    }
+
+    pub const fn is_required(&self) -> bool {
+        self.2
+    }
+}
+
 pub struct MethodEntry {
     pub name: &'static str,
+    pub params: &'static [MethodParam],
     pub apply: fn(&crate::Chart, &str) -> crate::Chart,
 }
 
