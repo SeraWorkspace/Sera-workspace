@@ -1,6 +1,7 @@
 use std::fmt::Display;
 
 use super::markup::{self, escape_text};
+use super::relayout::relayout;
 use super::surface::{Surface, SurfaceEntry};
 use super::Size;
 use crate::html::hover::extract_svg_dims;
@@ -117,7 +118,9 @@ impl Surface for Flat {
     }
 
     fn size(&self, html: String, size: &Size) -> String {
-        markup::edit_svg_tag(&html, |tag| resize_tag(tag, size)).unwrap_or(html)
+        relayout(&html, size)
+            .or_else(|| markup::edit_svg_tag(&html, |tag| resize_tag(tag, size)))
+            .unwrap_or(html)
     }
 }
 
