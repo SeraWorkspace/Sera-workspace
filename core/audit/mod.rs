@@ -2,6 +2,7 @@ pub mod alloc;
 pub mod baseline;
 pub mod catalog;
 pub mod contracts;
+pub mod embedded;
 pub mod known;
 pub mod markup;
 pub mod metric;
