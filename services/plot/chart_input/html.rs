@@ -337,9 +337,20 @@ pub fn apply_bg3d(html: String, o: &ChartOpts) -> String {
     let h = apply_annotations(h, o);
     let h = apply_kwarg_chains(h, o);
     let h = crate::apply_global_color_bindings(h);
-    match o.theme {
+    let h = match o.theme {
         Some(ref t) => crate::plot::statistical::apply_chart_theme(h, t),
         None => h,
+    };
+
+    apply_palette_3d(h, o)
+}
+
+fn apply_palette_3d(html: String, o: &ChartOpts) -> String {
+    match o.palette.as_deref() {
+        Some(colors) if !colors.is_empty() && html.contains("class=\"c3w\"") => {
+            crate::apply_3d_cfg(html, &crate::palette_3d_cfg(colors))
+        }
+        _ => html,
     }
 }
 
