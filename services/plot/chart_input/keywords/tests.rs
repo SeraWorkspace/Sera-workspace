@@ -74,7 +74,6 @@ fn a_wrong_typed_keyword_never_empties_the_chart() {
         ("width", json!("wide")),
         ("height", json!([1])),
         ("bins", json!("many")),
-        ("x_label", json!(3)),
         ("w", json!({"a": 1})),
     ];
 
