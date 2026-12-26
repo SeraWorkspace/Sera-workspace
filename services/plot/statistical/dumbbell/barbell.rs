@@ -1,4 +1,4 @@
-use super::common::{data_dot, finalize, label_left, open_frame, prepare, x_at};
+use super::common::{data_dot, finalize, label_left, open_frame, owned, prepare, x_at};
 use super::config::DumbbellConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_i};
 
@@ -19,7 +19,8 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         let x2 = x_at(&f, &p, p.end[i]);
         label_left(&mut f, &p, i, cy);
         let (lo, hi) = if x1 < x2 { (x1, x2) } else { (x2, x1) };
-        push_b(&mut f.buf, b"<rect x=\"");
+        owned(&mut f, "rect", "0 1");
+        push_b(&mut f.buf, b" x=\"");
         push_i(&mut f.buf, lo);
         push_b(&mut f.buf, b"\" y=\"");
         push_i(&mut f.buf, cy - 5);
@@ -28,7 +29,7 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         push_b(&mut f.buf, b"\" height=\"10\" rx=\"2\" fill=\"#475569\"/>");
         let hx1 = hex6(p.c1);
         let hx2 = hex6(p.c2);
-        push_b(&mut f.buf, b"<rect data-idx=\"");
+        push_b(&mut f.buf, b"<rect data-rigid=\"1\" data-idx=\"");
         push_i(&mut f.buf, (i as i32) * 2);
         push_b(&mut f.buf, b"\" data-series=\"0\" x=\"");
         push_i(&mut f.buf, x1 - 7);
@@ -40,7 +41,7 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         );
         f.buf.extend_from_slice(&hx1);
         push_b(&mut f.buf, b"\"/>");
-        push_b(&mut f.buf, b"<rect data-idx=\"");
+        push_b(&mut f.buf, b"<rect data-rigid=\"1\" data-idx=\"");
         push_i(&mut f.buf, (i as i32) * 2 + 1);
         push_b(&mut f.buf, b"\" data-series=\"1\" x=\"");
         push_i(&mut f.buf, x2 - 7);
