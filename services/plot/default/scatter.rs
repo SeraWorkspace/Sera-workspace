@@ -68,12 +68,9 @@ pub fn render_points(ctx: super::PlotRenderContext) {
 
         let is_hovered = ctx.hovered_idx.map(|h| h == actual_idx).unwrap_or(false);
         let color = ctx.colors[actual_idx % ctx.colors.len()];
-        let (radius, display_color) = if is_hovered {
-            (6.0, egui::Color32::from_rgb(255, 200, 0))
-        } else {
-            (4.0, color)
-        };
-        ctx.painter.circle_filled(pos, radius, display_color);
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
+
+        ctx.painter.circle_filled(pos, 4.0, display_color);
     }
 }
 
@@ -721,6 +718,8 @@ pub fn render_scatter_canvas_html_id(
         b"hidden[allPts[i][0]]",
         b"allPts=[];for(var gi=0;gi<GD.length;gi++){if(!GD[gi])continue;var a=GDD[gi];for(var _j=0;_j<a.length;_j+=2)allPts.push([gi,pL+a[_j],pT+a[_j+1]]);}",
     );
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
     push_b(
         &mut buf,
@@ -728,14 +727,14 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){tip.style.opacity=0;return;}",
+        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
     );
     push_b(
         &mut buf,
         b"clearTimeout(_htimer);_htimer=setTimeout(function(){",
     );
-    push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){tip.style.opacity=0;return;}");
-    push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){tip.style.opacity=0;return;}");
+    push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){off();return;}");
+    push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
     push_b(
         &mut buf,
         b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
@@ -755,12 +754,12 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(
         &mut buf,
-        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;",
+        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);",
     );
     push_b(&mut buf, b"},60);});");
     push_b(
         &mut buf,
-        b"cv.addEventListener('mouseleave',function(){tip.style.opacity=0;});",
+        b"cv.addEventListener('mouseleave',function(){off();});",
     );
     push_b(&mut buf, b"})();</script>");
     html_suffix(&mut buf, hid, "[]");
@@ -2215,6 +2214,8 @@ fn render_dbscan_canvas(
     push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
     push_b(&mut buf, b"});");
     push_b(&mut buf, b"var allPts=[];for(var gi=0;gi<GD.length;gi++){if(!GD[gi])continue;var a=b64(GD[gi]);for(var i=0;i<a.length;i+=2)allPts.push([gi,pL+a[i],pT+a[i+1]]);}");
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
     push_b(
         &mut buf,
@@ -2222,11 +2223,11 @@ fn render_dbscan_canvas(
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){tip.style.opacity=0;return;}",
+        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
     );
     push_b(&mut buf, b"var best=null,bd=1e9;");
     push_b(&mut buf, b"for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}");
-    push_b(&mut buf, b"if(!best||bd>400){tip.style.opacity=0;return;}");
+    push_b(&mut buf, b"if(!best||bd>400){off();return;}");
     push_b(
         &mut buf,
         b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
@@ -2246,12 +2247,12 @@ fn render_dbscan_canvas(
     );
     push_b(
         &mut buf,
-        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;",
+        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);",
     );
     push_b(&mut buf, b"});");
     push_b(
         &mut buf,
-        b"cv.addEventListener('mouseleave',function(){tip.style.opacity=0;});",
+        b"cv.addEventListener('mouseleave',function(){off();});",
     );
     push_b(&mut buf, b"})();</script>");
     html_suffix(&mut buf, hid, "[]");
