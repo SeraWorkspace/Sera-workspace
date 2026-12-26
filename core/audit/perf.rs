@@ -18,7 +18,7 @@ claim!("perf.recorded", "bool", Gauge::Holds(Verdict::Warn),
     "every measured case has a performance record from the previous version",
     SOURCE);
 claim!("perf.ms", "x", Gauge::Advisory(1.5),
-    "generation time against the previous record, advisory because shared runners are noisy",
+    "generation time against the previous record, corrected by the pace of the whole run, advisory",
     SOURCE);
 claim!("perf.size", "x", Gauge::AtMost(1.02, 1.10),
     "output size against the previous record",
@@ -89,29 +89,51 @@ impl Entry {
         })
     }
 
-    fn against(&self, old: &Entry, at: (&str, &str), tally: &mut Tally) {
+    fn against(&self, old: &Entry, pace: f64, at: (&str, &str), tally: &mut Tally) {
         for (metric, floor, field) in FIELDS {
             let (Some(now), Some(before)) = (field(self), field(old)) else {
                 continue;
             };
 
-            let ratio = now.max(floor) / before.max(floor);
+            let expected = match metric {
+                "perf.ms" => before * pace,
+                _ => before,
+            };
+
+            let ratio = now.max(floor) / expected.max(floor);
 
             tally.check(at, metric, ratio, format!("{before} -> {now}"));
         }
     }
 }
 
-fn compare(family: &Family, outcomes: &[&Outcome], tally: &mut Tally) {
-    let baseline = Baseline::load(PERF).unwrap_or_default();
+fn key(outcome: &Outcome) -> String {
+    format!("{}/{}/{}", outcome.family, outcome.variant, outcome.tier)
+}
 
-    for outcome in outcomes {
+fn pace(outcomes: &[Outcome], baseline: &Baseline) -> f64 {
+    let mut ratios: Vec<f64> = outcomes
+        .iter()
+        .filter_map(|o| Entry::of(o).zip(baseline.get::<Entry>(&key(o))))
+        .filter(|(_, old)| old.ms > 0.0)
+        .map(|(now, old)| now.ms / old.ms)
+        .collect();
+
+    ratios.sort_by(f64::total_cmp);
+    ratios.get(ratios.len() / 2).copied().unwrap_or(1.0)
+}
+
+fn compare(family: &Family, outcomes: &[Outcome], tally: &mut Tally) {
+    let baseline = Baseline::load(PERF).unwrap_or_default();
+    let pace = pace(outcomes, &baseline);
+
+    for outcome in outcomes.iter().filter(|o| o.family == family.name) {
         let Some(entry) = Entry::of(outcome) else {
             continue;
         };
 
         let at = (outcome.variant.as_str(), outcome.tier.as_str());
-        let key = format!("{}/{}/{}", family.name, at.0, at.1);
+        let key = key(outcome);
         let old: Option<Entry> = baseline.get(&key);
 
         tally.holds(at, "perf.recorded", old.map(|_| ()).ok_or_else(|| {
@@ -119,7 +141,7 @@ fn compare(family: &Family, outcomes: &[&Outcome], tally: &mut Tally) {
         }));
 
         if let Some(old) = old {
-            entry.against(&old, at, tally);
+            entry.against(&old, pace, at, tally);
         }
 
         tally.records.insert(key, serde_json::to_value(entry).unwrap_or_default());
@@ -142,7 +164,7 @@ mod tests {
     fn findings(new: Entry) -> Vec<(String, Verdict)> {
         let mut tally = Tally::default();
 
-        new.against(&OLD, ("basic", "1k"), &mut tally);
+        new.against(&OLD, 1.0, ("basic", "1k"), &mut tally);
 
         tally
             .findings
@@ -168,6 +190,16 @@ mod tests {
     }
 
     #[test]
+    fn a_slower_machine_is_not_a_slower_chart() {
+        let new = Entry { ms: 3.0, ..OLD };
+        let mut tally = Tally::default();
+
+        new.against(&OLD, 3.0, ("basic", "1k"), &mut tally);
+
+        assert!(tally.findings.is_empty());
+    }
+
+    #[test]
     fn a_heavier_chart_blocks() {
         let heavier = Entry { size: 23_000.0, allocs: 520.0, ..OLD };
 
@@ -186,7 +218,7 @@ mod tests {
         let new = Entry { allocs: 6.0, ..OLD };
         let mut tally = Tally::default();
 
-        new.against(&old, ("basic", "demo"), &mut tally);
+        new.against(&old, 1.0, ("basic", "demo"), &mut tally);
 
         assert!(tally.findings.is_empty());
     }
