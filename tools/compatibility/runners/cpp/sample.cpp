@@ -1,17 +1,51 @@
 #include "chart.hpp"
 
 #include <cstddef>
+#include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <string>
 #include <vector>
 
 using Fields = std::vector<std::string>;
+using Export = std::string (*)(seraplot::Chart&);
 
 const std::string CASES = "cases.tsv";
 const std::string OUTPUTS = "sortie \xC3\xA9t\xC3\xA9 \xE6\x9D\xB1\xE4\xBA\xAC/";
-const std::string SVG = "@svg";
+
+std::string quoted(const std::string& text) {
+    std::string json = "\"";
+
+    for (const char letter : text) {
+        const auto code = static_cast<unsigned char>(letter);
+
+        if (code < 0x20) {
+            char escaped[7];
+
+            std::snprintf(escaped, sizeof escaped, "\\u%04x", code);
+            json += escaped;
+            continue;
+        }
+
+        if (letter == '"' || letter == '\\') json += '\\';
+        json += letter;
+    }
+
+    return json + '"';
+}
+
+std::string svg(seraplot::Chart& chart) { return chart.toSvg(); }
+
+std::string info(seraplot::Chart& chart) {
+    return seraplot::call_by_name("chart_info", "{\"html\":" + quoted(chart.html()) + "}");
+}
+
+const std::map<std::string, Export> EXPORTS = {
+    {"@svg", svg},
+    {"@info", info},
+};
 
 Fields split(const std::string& line) {
     Fields fields;
@@ -29,8 +63,10 @@ void draw(const Fields& fields, const std::string& target) {
     seraplot::Chart chart(seraplot::call_by_name(fields[1], fields[2]));
 
     for (std::size_t at = 3; at < fields.size(); at += 2) {
-        if (fields[at] == SVG) {
-            seraplot::Chart(chart.toSvg()).save(target);
+        const auto found = EXPORTS.find(fields[at]);
+
+        if (found != EXPORTS.end()) {
+            seraplot::Chart(found->second(chart)).save(target);
             return;
         }
 
