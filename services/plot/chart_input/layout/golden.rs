@@ -25,8 +25,27 @@ fn digest(bytes: &[u8]) -> String {
 
 fn edit_print(base: &str, out: &str) -> String {
     let (base, out) = (census::normalize(base), census::normalize(out));
+    let (base_page, base_charts) = census::split_srcdocs(&base);
+    let (out_page, out_charts) = census::split_srcdocs(&out);
 
-    if let Some((head, body)) = census::split_injection(&base, &out) {
+    if base_charts.is_empty() || base_charts.len() != out_charts.len() {
+        return document_print(&base, &out);
+    }
+
+    let nested = base_charts
+        .iter()
+        .zip(&out_charts)
+        .map(|(before, after)| edit_print(before, after));
+
+    let prints: Vec<String> = std::iter::once(document_print(&base_page, &out_page))
+        .chain(nested)
+        .collect();
+
+    digest(prints.join("\0").as_bytes())
+}
+
+fn document_print(base: &str, out: &str) -> String {
+    if let Some((head, body)) = census::split_injection(base, out) {
         return digest([head.as_bytes(), b"\0", body.as_bytes()].concat().as_slice());
     }
 
