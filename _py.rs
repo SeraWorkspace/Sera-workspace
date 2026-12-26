@@ -40,6 +40,17 @@ fn write_f64_array(buf: &mut String, key: &str, nums: &[f64]) {
     buf.push(']');
 }
 
+fn write_json_value(buf: &mut String, key: &str, value: &serde_json::Value) {
+    if !value.is_array() {
+        return;
+    }
+
+    buf.push(',');
+    write_json_str(buf, key);
+    buf.push(':');
+    buf.push_str(&value.to_string());
+}
+
 pub fn python_py_args_to_json(
     title: &str,
     labels: Option<&Bound<'_, PyAny>>,
@@ -56,6 +67,8 @@ pub fn python_py_args_to_json(
     if let Some(v) = values {
         if let Ok(nums) = v.extract::<Vec<f64>>() {
             write_f64_array(&mut buf, "values", &nums);
+        } else {
+            write_json_value(&mut buf, "values", &py_any_to_json(v));
         }
     }
 
