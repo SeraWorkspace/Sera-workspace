@@ -133,7 +133,7 @@ pub enum Run {
     Family(fn(&Bench, &mut Tally)),
     Catalog(fn(&[Family], Depth, &mut Tally)),
     Pages(fn(&Bench, Emit)),
-    Outcomes(fn(&Family, &[&Outcome], &mut Tally)),
+    Outcomes(fn(&Family, &[Outcome], &mut Tally)),
 }
 
 pub struct Browser {
@@ -198,23 +198,14 @@ fn browse(plan: &Plan, exe: &Path, family: &str, browser: &Browser) -> Result<Ta
     ])
 }
 
-fn reviewed(
-    review: fn(&Family, &[&Outcome], &mut Tally),
-    family: &Family,
-    outcomes: &[Outcome],
-) -> Tally {
-    let own: Vec<&Outcome> = outcomes.iter().filter(|o| o.family == family.name).collect();
-    let mut tally = Tally::default();
-
-    review(family, &own, &mut tally);
-    tally
-}
-
 fn execute(plan: &Plan, job: &Job, outcomes: &[Outcome]) -> Result<Tally, String> {
     let Job(suite, name, family) = job;
 
     if let (Run::Outcomes(review), Some(family)) = (&suite.run, family) {
-        return Ok(reviewed(*review, family, outcomes));
+        let mut tally = Tally::default();
+
+        review(family, outcomes, &mut tally);
+        return Ok(tally);
     }
 
     super::trace(name, "*", suite.id);
