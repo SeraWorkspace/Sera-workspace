@@ -1,4 +1,4 @@
-use super::common::{data_dot, finalize, label_left, open_frame, prepare, x_at};
+use super::common::{data_dot, finalize, label_left, open_frame, owned, prepare, x_at};
 use super::config::DumbbellConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_i};
 
@@ -20,7 +20,8 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         let x2 = x_at(&f, &p, p.end[i]);
         label_left(&mut f, &p, i, cy);
         let hx1 = hex6(p.c1);
-        push_b(&mut f.buf, b"<line x1=\"");
+        owned(&mut f, "line", "0 1");
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x1);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy);
@@ -32,7 +33,8 @@ pub fn render(cfg: &DumbbellConfig) -> String {
             &mut f.buf,
             b"\" stroke=\"#475569\" stroke-width=\"2.2\" marker-end=\"url(#sp-db-arr)\"/>",
         );
-        push_b(&mut f.buf, b"<circle cx=\"");
+        owned(&mut f, "circle", 0);
+        push_b(&mut f.buf, b" cx=\"");
         push_i(&mut f.buf, x1);
         push_b(&mut f.buf, b"\" cy=\"");
         push_i(&mut f.buf, cy);
