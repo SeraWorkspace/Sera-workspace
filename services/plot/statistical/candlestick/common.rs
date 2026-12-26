@@ -220,6 +220,12 @@ pub fn layout_with_volume(p: &mut Prepared, has_vol: bool, vol_frac: f64) -> i32
     vol_h
 }
 
+pub fn reserve_volume(p: &mut Prepared, cfg: &CandlestickConfig) -> i32 {
+    let shown = !cfg.volume.is_empty() && cfg.volume.len() >= p.n;
+
+    layout_with_volume(p, shown, 0.18)
+}
+
 pub fn draw_candles(buf: &mut Vec<u8>, p: &Prepared, opacity: f64) {
     let l = &p.layout;
     let bw = l.body_w;
