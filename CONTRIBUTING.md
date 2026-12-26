@@ -159,6 +159,7 @@ The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` i
 | `SERA_AUDIT_SUITES=scenes` | run only these suites |
 | `SERA_AUDIT_DEMOS=0` | skip the demo budgets |
 | `SERA_AUDIT_DEPTH=full` | full matrix instead of the fast subset (`fast`, the default) |
+| `SERA_AUDIT_BROWSER=/path/to/chrome` | also run the browser suite, after `npm ci` in `tests/audit/dom` |
 | `SERA_AUDIT_JOBS=2` | how many suite processes run at once |
 | `SERA_AUDIT_GATE_TIME=1` | also fail on `gen_ms.*` budgets (off by default: timings depend on the machine) |
 | `SERA_AUDIT_MEM_MB=2048` | memory cap of each isolated scaled case; a case above it is killed and reported as a failure |
