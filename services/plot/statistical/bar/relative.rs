@@ -1,6 +1,7 @@
 use super::block3d::Bar3DBlock;
 use super::config::BarConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_hex, push_i, Frame,
 };
@@ -88,7 +89,16 @@ pub fn render(cfg: &BarConfig) -> String {
     f.axes(cfg.x_label, cfg.y_label);
 
     let zero_y = f.pt + (((y_max - 0.0) / y_range) * f.ph as f64) as i32;
-    push_b(&mut f.buf, b"<line x1=\"");
+    Drawn::scaled(Scale::Up)
+        .piled(Scale::Up)
+        .based(zero_y)
+        .full()
+        .within(&f)
+        .declare(&mut f.buf);
+
+    push_b(&mut f.buf, b"<line");
+    drawn::shared(&mut f.buf, n_ser);
+    push_b(&mut f.buf, b" x1=\"");
     push_i(&mut f.buf, f.pl);
     push_b(&mut f.buf, b"\" y1=\"");
     push_i(&mut f.buf, zero_y);
