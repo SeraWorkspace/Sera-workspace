@@ -1,6 +1,7 @@
 pub mod alloc;
 pub mod catalog;
 pub mod contracts;
+pub mod corpus;
 pub mod metric;
 pub mod probe;
 pub mod report;
