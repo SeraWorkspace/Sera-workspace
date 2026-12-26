@@ -45,6 +45,9 @@ jobs:
       - name: Chart method unit tests
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input::layout
 
+      - name: Chart method layout tests
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::thin plot::svg_nodes
+
       - name: Run the chart audit
         shell: bash
         env:
