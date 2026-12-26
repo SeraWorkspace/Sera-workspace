@@ -1,8 +1,8 @@
 pub mod alloc;
-pub mod catalog;
-pub mod contracts;
 #[cfg(test)]
 mod method_calls;
+pub mod catalog;
+pub mod contracts;
 pub mod metric;
 pub mod probe;
 pub mod report;
