@@ -97,11 +97,7 @@ pub fn render_bars(ctx: super::PlotRenderContext) {
             )
         };
 
-        let display_color = if is_hovered {
-            egui::Color32::from_rgb(255, 200, 0)
-        } else {
-            color
-        };
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
         ctx.painter.rect_filled(rect, 0.0, display_color);
 
         let label_text = if actual_idx < ctx.labels.len() {
