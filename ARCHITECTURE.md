@@ -454,4 +454,5 @@ C#, Java and C++, on Linux, Windows and macOS.
 A new family, variant or chart method needs no change here. What is removed from both drawings
 before they are compared is listed in `NORMALISERS` (`tools/compatibility/compare.py`), and an
 accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
-page. A pull request covers Linux and Windows. The nightly run adds macOS.
+page. A pull request that touches a binding covers Linux. The nightly run covers the three systems,
+and so does a pull request that changes the C++ binding or the matrix itself.
