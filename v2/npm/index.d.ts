@@ -5,6 +5,9 @@ export declare class Chart {
   constructor(html: string);
   call(name: string, argsJson?: string): Chart;
   toSvg(): string;
+  exportSvg(): string;
+  exportPng(scale?: number): Promise<Blob>;
+  chartInfo(): string;
   save(path: string): Chart;
   toString(): string;
 }
