@@ -1,6 +1,8 @@
 pub mod alloc;
 pub mod catalog;
 pub mod contracts;
+#[cfg(test)]
+mod keywords;
 pub mod metric;
 pub mod probe;
 pub mod report;
