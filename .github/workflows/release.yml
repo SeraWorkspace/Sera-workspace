@@ -317,6 +317,9 @@ jobs:
         working-directory: v2/npm
         run: node -e "require('./index.js'); console.log('ok on node ${{ matrix.node-version }}')"
 
+      - name: A refused call throws a structured error
+        run: node --test tests/npm/errors.test.js
+
   publish-npm:
     needs: [wasm-pkg, wasm-verify-node]
     runs-on: ubuntu-latest
