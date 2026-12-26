@@ -107,7 +107,10 @@
       ? 'brightness(' + LIFT[0] + ') contrast(' + LIFT[1] + ')'
       : 'brightness(' + DIM + ')';
     if (Math.min.apply(null, channels(css.stroke) || [0]) > PALE) put(el, 'stroke', 'transparent');
-    put(el, 'filter', (css.filter === 'none' ? '' : css.filter + ' ') + shift);
+    var base = css.filter === 'none' ? '' : css.filter + ' ';
+    var halo = base.indexOf('drop-shadow');
+    var at = halo < 0 ? base.length : halo;
+    put(el, 'filter', base.slice(0, at) + shift + ' ' + base.slice(at));
   }
 
   function twins(el) {
