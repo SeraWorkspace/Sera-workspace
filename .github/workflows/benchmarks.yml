@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: perf/benchmarks
 
       - uses: dtolnay/rust-toolchain@stable
         with:
