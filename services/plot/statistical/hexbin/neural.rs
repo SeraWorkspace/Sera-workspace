@@ -465,7 +465,7 @@ mod tests {
             .collect();
         let rect = (f.pl as f64, f.pt as f64, (f.pl + f.pw) as f64, (f.pt + f.ph) as f64);
         let rect_area = (rect.2 - rect.0) * (rect.3 - rect.1);
-        let total: f64 = (0..pts.len()).map(|i| polygon_area(&voronoi_cell(i, &pts, rect))).sum();
+        let total: f64 = voronoi_cells(&pts, rect).iter().map(|cell| polygon_area(cell)).sum();
         assert!((total - rect_area).abs() / rect_area < 1e-6, "cells do not tile the rect: {total} vs {rect_area}");
     }
 
