@@ -1,5 +1,6 @@
-use std::sync::atomic::{AtomicU64, Ordering};
-static CHART_ID: AtomicU64 = AtomicU64::new(1);
+use super::ids::Ids;
+
+static CHART_IDS: Ids = Ids::starting_at(1);
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct HoverSlot {
@@ -863,7 +864,7 @@ fn html_attr_esc(s: &str) -> std::borrow::Cow<'_, str> {
 }
 
 pub fn html_id() -> u64 {
-    CHART_ID.fetch_add(1, Ordering::Relaxed)
+    CHART_IDS.next()
 }
 
 #[inline(always)]
