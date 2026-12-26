@@ -1,5 +1,5 @@
 use super::common::{
-    arc_path, color_for, finalize, label_text, open_svg, prepare_with, value_text,
+    arc_path, color_for, comparison_tick, finalize, label_text, open_svg, prepare_with, value_text,
 };
 use super::config::GaugeConfig;
 use crate::plot::statistical::common::{push_b, push_f2};
@@ -53,6 +53,7 @@ pub fn draw(b: &mut Vec<u8>, cfg: &GaugeConfig, p: &super::common::Prepared) {
             1.0,
         );
     }
+    comparison_tick(b, cfg, p, start_a, total);
     value_text(b, cfg, p.cx, p.cy + 8.0, 30);
     label_text(b, cfg, p.cx, p.cy + 30.0);
     push_b(b, b"<text x=\"");
