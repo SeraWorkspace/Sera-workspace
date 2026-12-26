@@ -4,6 +4,7 @@ pub mod fast_exporter;
 pub mod hover;
 pub mod html_export;
 pub mod html_template;
+pub mod ids;
 pub mod js_3d;
 pub mod media_overlay;
 
