@@ -1,8 +1,11 @@
 #pragma once
+#include <stdexcept>
 #include <string>
 extern "C" {
     void seraplot_free(char* ptr);
     char* sera_call(const char* name, const char* json);
+    char* sera_last_error();
+    char* sera_last_error_field(const char* name);
     char* sera_list();
     char* sera_version();
     char* sera_params_json(const char* chart, const char* variant);
@@ -35,8 +38,26 @@ extern "C" {
 }
 namespace seraplot {
     inline void free_str(char* p) { seraplot_free(p); }
+    inline std::string lastErrorField(const char* name) {
+        char* r = sera_last_error_field(name);
+        std::string out(r ? r : ""); free_str(r); return out;
+    }
+    class Error : public std::runtime_error {
+    public:
+        const std::string code = lastErrorField("code");
+        const std::string function = lastErrorField("function");
+        const std::string variant = lastErrorField("variant");
+        const std::string argument = lastErrorField("argument");
+        const std::string received = lastErrorField("received");
+        const std::string expected = lastErrorField("expected");
+        const std::string fix = lastErrorField("fix");
+        static Error last() { return Error(lastErrorField("message")); }
+    private:
+        explicit Error(const std::string& message) : std::runtime_error(message) {}
+    };
     inline std::string call_by_name(const std::string& name, const std::string& json) {
         char* r = sera_call(name.c_str(), json.c_str());
+        if (!r) throw Error::last();
         std::string out(r); free_str(r); return out;
     }
     inline std::string list() {
@@ -75,7 +96,10 @@ namespace seraplot {
         char* r = sera_themes_list();
         std::string out(r); free_str(r); return out;
     }
-    inline void setTheme(const std::string& name) { sera_set_theme(name.c_str()); }
+    inline void setTheme(const std::string& name) {
+        sera_set_theme(name.c_str());
+        if (!lastErrorField("code").empty()) throw Error::last();
+    }
     inline void setBackground(const std::string& color) { sera_set_bg(color.c_str()); }
     inline void resetBackground() { sera_reset_bg(); }
     inline std::string demos() {
