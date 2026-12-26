@@ -252,41 +252,77 @@ pub fn apply_method_kwargs_from_json(html: String, json: &str) -> String {
     }
 }
 
-#[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
-fn request(json: &str) -> serde_json::Result<serde_json::Value> {
-    serde_json::from_str(json)
+type Payload = serde_json::Map<String, serde_json::Value>;
+
+struct Request {
+    payload: Payload,
+    text: Option<String>,
+}
+
+impl Request {
+    #[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
+    fn read(json: &str) -> Option<Self> {
+        if let Ok(payload) = serde_json::from_str(json) {
+            return Some(Self {
+                payload,
+                text: None,
+            });
+        }
+
+        let text = crate::plot::chart_input::sanitize_non_finite_json(json);
+
+        Some(Self {
+            payload: serde_json::from_str(&text).ok()?,
+            text: Some(text),
+        })
+    }
+
+    fn use_public_keywords(&mut self, builder: &str) {
+        let changed = crate::plot::chart_input::keywords::normalize(&mut self.payload);
+
+        crate::plot::chart_input::keywords::check(
+            builder,
+            self.payload.keys().map(String::as_str),
+        );
+
+        if changed {
+            self.rewrite();
+        }
+    }
+
+    fn rewrite(&mut self) {
+        self.text = serde_json::to_string(&self.payload).ok();
+    }
 }
 
 #[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
 pub fn invoke(entry: &FnEntry, json: &str) -> String {
-    let html = invoke_entry(entry, json);
+    let html = invoke_noting(entry, json);
 
-    if entry.input == InputKind::Json && entry.output == OutputKind::Html {
-        return crate::plot::skin::apply_active(html);
-    }
+    crate::plot::chart_input::diagnostics::report();
 
     html
 }
 
-fn invoke_entry(entry: &FnEntry, json: &str) -> String {
-    let parsed: serde_json::Value = match request(json) {
-        Ok(v) => v,
-        Err(_) => return (entry.invoke)(json),
-    };
-    let obj = match parsed.as_object() {
-        Some(o) => o,
-        None => return (entry.invoke)(json),
-    };
-    if entry.input == InputKind::Json && entry.output == OutputKind::Html {
-        if let Some(native_html) = try_native_fast_path(entry.name, obj) {
-            return apply_method_kwargs(native_html, obj);
-        }
-    }
-    let html = (entry.invoke)(json);
+pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
     if entry.input != InputKind::Json || entry.output != OutputKind::Html {
-        return html;
+        return (entry.invoke)(json);
     }
-    apply_method_kwargs(html, obj)
+
+    crate::plot::skin::apply_active(invoke_chart(entry, json))
+}
+
+fn invoke_chart(entry: &FnEntry, json: &str) -> String {
+    let Some(mut request) = Request::read(json) else {
+        return (entry.invoke)(json);
+    };
+
+    request.use_public_keywords(entry.name);
+
+    let html = try_native_fast_path(entry.name, &request.payload)
+        .unwrap_or_else(|| (entry.invoke)(request.text.as_deref().unwrap_or(json)));
+
+    apply_method_kwargs(html, &request.payload)
 }
 
 #[cfg(test)]
