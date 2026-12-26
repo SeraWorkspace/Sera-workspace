@@ -73,7 +73,7 @@ class Language(ABC):
 
         for source in sources:
             if source.is_dir():
-                shutil.copytree(source, self.work / source.name)
+                shutil.copytree(source, self.work / source.name, dirs_exist_ok=True)
             else:
                 shutil.copy2(source, self.work)
 
@@ -177,7 +177,6 @@ class Java(Native):
         self.fresh_copy(DRIVERS / "java", REPO / "v2" / "java")
 
         folder = self.work / "java"
-        shutil.copy2(DRIVERS / "java" / "Driver.java", folder)
 
         run(
             "mvn",

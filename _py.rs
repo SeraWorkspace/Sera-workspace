@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyDict, PyModule};
 
@@ -767,28 +769,31 @@ impl crate::Chart {
     }
 
     #[pyo3(name = "export_png", signature = (path, scale = 2.0))]
-    fn py_export_png(&self, path: &str, scale: f64) -> PyResult<()> {
-        self.export_png(path, scale)
-            .map_err(pyo3::exceptions::PyValueError::new_err)
+    fn py_export_png(&self, path: PathBuf, scale: f64) -> PyResult<()> {
+        let png = self
+            .to_png_bytes(scale)
+            .map_err(pyo3::exceptions::PyValueError::new_err)?;
+
+        Ok(crate::core::files::write(path, png)?)
     }
 
     #[pyo3(name = "save_png", signature = (path, scale = 2.0))]
-    fn py_export_png_alias_save_png(&self, path: &str, scale: f64) -> PyResult<()> {
+    fn py_export_png_alias_save_png(&self, path: PathBuf, scale: f64) -> PyResult<()> {
         self.py_export_png(path, scale)
     }
 
     #[pyo3(name = "png_export", signature = (path, scale = 2.0))]
-    fn py_export_png_alias_png_export(&self, path: &str, scale: f64) -> PyResult<()> {
+    fn py_export_png_alias_png_export(&self, path: PathBuf, scale: f64) -> PyResult<()> {
         self.py_export_png(path, scale)
     }
 
     #[pyo3(name = "write_png", signature = (path, scale = 2.0))]
-    fn py_export_png_alias_write_png(&self, path: &str, scale: f64) -> PyResult<()> {
+    fn py_export_png_alias_write_png(&self, path: PathBuf, scale: f64) -> PyResult<()> {
         self.py_export_png(path, scale)
     }
 
     #[pyo3(name = "to_png", signature = (path, scale = 2.0))]
-    fn py_export_png_alias_to_png(&self, path: &str, scale: f64) -> PyResult<()> {
+    fn py_export_png_alias_to_png(&self, path: PathBuf, scale: f64) -> PyResult<()> {
         self.py_export_png(path, scale)
     }
 
@@ -803,46 +808,46 @@ impl crate::Chart {
     }
 
     #[pyo3(name = "save")]
-    fn py_save(&self, path: &str) -> PyResult<()> {
-        std::fs::write(path, &self.html)
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))
+    fn py_save(&self, path: PathBuf) -> PyResult<()> {
+        Ok(crate::core::files::write(path, &self.html)?)
     }
 
     #[pyo3(name = "save_html")]
-    fn py_save_alias_save_html(&self, path: &str) -> PyResult<()> {
+    fn py_save_alias_save_html(&self, path: PathBuf) -> PyResult<()> {
         self.py_save(path)
     }
 
     #[pyo3(name = "write")]
-    fn py_save_alias_write(&self, path: &str) -> PyResult<()> {
+    fn py_save_alias_write(&self, path: PathBuf) -> PyResult<()> {
         self.py_save(path)
     }
 
     #[pyo3(name = "export_html")]
-    fn py_save_alias_export_html(&self, path: &str) -> PyResult<()> {
+    fn py_save_alias_export_html(&self, path: PathBuf) -> PyResult<()> {
         self.py_save(path)
     }
 
     #[pyo3(name = "export_svg")]
-    fn py_export_svg(&self, path: &str) -> PyResult<()> {
+    fn py_export_svg(&self, path: PathBuf) -> PyResult<()> {
         let svg = self
             .to_svg()
             .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("No SVG in chart"))?;
-        std::fs::write(path, svg).map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))
+
+        Ok(crate::core::files::write(path, svg)?)
     }
 
     #[pyo3(name = "save_svg")]
-    fn py_export_svg_alias_save_svg(&self, path: &str) -> PyResult<()> {
+    fn py_export_svg_alias_save_svg(&self, path: PathBuf) -> PyResult<()> {
         self.py_export_svg(path)
     }
 
     #[pyo3(name = "svg_export")]
-    fn py_export_svg_alias_svg_export(&self, path: &str) -> PyResult<()> {
+    fn py_export_svg_alias_svg_export(&self, path: PathBuf) -> PyResult<()> {
         self.py_export_svg(path)
     }
 
     #[pyo3(name = "write_svg")]
-    fn py_export_svg_alias_write_svg(&self, path: &str) -> PyResult<()> {
+    fn py_export_svg_alias_write_svg(&self, path: PathBuf) -> PyResult<()> {
         self.py_export_svg(path)
     }
 
