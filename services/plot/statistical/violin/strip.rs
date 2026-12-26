@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::ViolinConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo(
@@ -25,6 +26,10 @@ pub fn render(cfg: &ViolinConfig) -> String {
     let cloud_w = (slot_w * 0.30) as i32;
     let strip_w = (slot_w * 0.34) as i32;
     open_axes_y(&mut f, cfg.title, cfg.gridlines, vr.min, vr.max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let mut rng: u64 = 0xD1B54A32D192ED03;
     for (ci, g) in groups.iter().enumerate() {
@@ -32,9 +37,7 @@ pub fn render(cfg: &ViolinConfig) -> String {
         let cx = slot_l + (slot_w * 0.42) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        push_b(&mut f.buf, b"<g data-series=\"");
-        push_i(&mut f.buf, ci as i32);
-        push_b(&mut f.buf, b"\">");
+        Slot::nth(ci, f.pl, slot_w).open(&mut f.buf, ci);
 
         let bw = estimate_bw(&g.sorted, cfg.bandwidth);
         let dens = kde_curve(&g.sorted, vr.min, vr.range, cfg.kde_steps, bw);
