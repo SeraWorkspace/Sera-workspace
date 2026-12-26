@@ -5,7 +5,7 @@ pub mod audit;
 pub mod dispatch;
 pub mod fault;
 pub mod files;
-#[cfg(feature = "resvg")]
+#[cfg(any(feature = "resvg", feature = "sera-report"))]
 pub(crate) mod fonts;
 pub mod hw_profile;
 pub mod math;
