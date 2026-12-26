@@ -86,9 +86,14 @@ const info = JSON.parse(chart.chartInfo());
 
 `exportPng(scale)` draws the SVG on a canvas and returns a promise of an `image/png`
 `Blob`. It needs a browser, and rejects with a message in Node or on a 3D chart, which
-has no SVG. The default scale is 2.
+has no SVG. The default scale is 2. In a browser, load the module once with `init()`.
 
 ```js
+import init, { call } from "seraplot";
+
+await init();
+
+const chart = call("bar", JSON.stringify({ labels: ["Q1", "Q2"], values: [120, 180] }));
 const blob = await chart.exportPng();
 ```
 
@@ -185,9 +190,15 @@ const info = JSON.parse(chart.chartInfo());
 
 `exportPng(scale)` dessine le SVG sur un canvas et renvoie la promesse d'un `Blob`
 `image/png`. Il faut un navigateur : dans Node, ou sur un graphique 3D qui n'a pas de
-SVG, la promesse est rejetée avec un message. L'échelle par défaut est 2.
+SVG, la promesse est rejetée avec un message. L'échelle par défaut est 2. Dans un
+navigateur, chargez le module une fois avec `init()`.
 
 ```js
+import init, { call } from "seraplot";
+
+await init();
+
+const chart = call("bar", JSON.stringify({ labels: ["T1", "T2"], values: [120, 180] }));
 const blob = await chart.exportPng();
 ```
 
