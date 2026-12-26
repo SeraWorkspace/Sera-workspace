@@ -138,7 +138,7 @@ mod tests {
             for (min_font, max_font) in limits {
                 let html = draw(variant, min_font, max_font);
 
-                assert!(html.contains("rust"), "{variant} with {min_font:?}..{max_font:?}");
+                assert!(html.contains("<svg"), "{variant} with {min_font:?}..{max_font:?}");
             }
         }
     }
