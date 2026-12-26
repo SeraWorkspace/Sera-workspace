@@ -54,11 +54,7 @@ fn demos() -> Vec<Demo> {
         .collect()
 }
 
-struct Case(
-    &'static str,
-    &'static str,
-    fn(&Demo) -> Option<Payload>,
-);
+struct Case(&'static str, &'static str, fn(&Demo) -> Option<Payload>);
 
 const CASES: [Case; 5] = [
     Case("unknown_argument", "widht", |demo| {
@@ -229,7 +225,12 @@ fn a_message_names_the_call_the_value_and_the_fix() {
     let faults = try_invoke_named("bar", &payload.to_string()).expect_err("a misspelled name");
     let message = faults.to_string();
 
-    for part in ["bar(variant=\"grouped\")", "\"colour\"", "colour=\"red\"", "rename \"colour\" to"] {
+    for part in [
+        "bar(variant=\"grouped\")",
+        "\"colour\"",
+        "colour=\"red\"",
+        "rename \"colour\" to",
+    ] {
         assert!(message.contains(part), "{part} is absent from {message}");
     }
 }
@@ -284,7 +285,10 @@ fn capitals_and_dashes_in_a_name_are_understood() {
         try_invoke_named("bar", &payload.to_string()).map(|html| html.len())
     };
 
-    assert_eq!(written("Grouped-Stacked").ok(), written("grouped_stacked").ok());
+    assert_eq!(
+        written("Grouped-Stacked").ok(),
+        written("grouped_stacked").ok()
+    );
 }
 
 #[test]
