@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --paper: #f7f4ee;
+    --ink: #1e3a8a;
+    --gold: #94713a;
+    --muted: #4b5563;
+    --tile-shadow: 0 6px 18px -8px rgba(30, 41, 59, 0.3);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  body {
+    width: ${width}px;
+    height: ${height}px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: ${side_width}px 1fr;
+    gap: 24px;
+    padding: 24px 24px 24px 32px;
+    background: var(--paper);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+
+  .side {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+  }
+
+  .logo {
+    width: 200px;
+    height: auto;
+  }
+
+  .title {
+    margin-top: auto;
+    color: var(--ink);
+    font-size: ${title_size}px;
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+  }
+
+  .count {
+    margin-top: 16px;
+    margin-bottom: auto;
+    color: var(--gold);
+    font-size: 25px;
+    font-weight: 700;
+  }
+
+  .languages {
+    color: var(--muted);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .grid {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(${columns}, minmax(0, 1fr));
+    grid-template-rows: repeat(${rows}, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: var(--tile-shadow);
+  }
+
+  .tile:first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .tile img {
+    display: block;
+    width: 100%;
+    height: calc(100% - 34px);
+    object-fit: contain;
+  }
+
+  .tile figcaption {
+    height: 34px;
+    padding-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div class="side">
+    <img class="logo" src="${logo}" alt="">
+    <p class="title">${title}</p>
+    <p class="count">${count}</p>
+    <p class="languages">${languages}</p>
+  </div>
+  <div class="grid">${tiles}</div>
+</body>
+</html>
