@@ -82,6 +82,9 @@ jobs:
 
       - uses: ./.github/actions/build-npm
 
+      - name: Exports of the package in Chrome
+        run: python3 tools/compatibility/browser/check.py
+
       - name: Pack
         working-directory: v2/npm
         run: npm pack
