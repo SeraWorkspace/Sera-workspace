@@ -167,7 +167,7 @@ pub fn build_tree_from_values(labels: &[String], vectors: &[Vec<f64>], clusters:
             .iter()
             .enumerate()
             .filter(|(_, &s)| s >= n)
-            .max_by(|a, b| arena_height[*a.1].partial_cmp(&arena_height[*b.1]).unwrap())
+            .max_by(|a, b| arena_height[*a.1].total_cmp(&arena_height[*b.1]))
             .expect("more clusters requested than mergeable internal nodes");
         let slot = cut_slots.remove(pos);
         let (l, r) = arena_children[slot - n];
