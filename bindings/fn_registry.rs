@@ -488,3 +488,17 @@ mod builder_color_kwarg_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod axis_class_tests {
+    use super::{find, invoke};
+
+    #[test]
+    fn every_binding_gets_the_axis_tagging_script_once() {
+        let entry = find("build_bar").expect("build_bar is registered");
+        let html = invoke(entry, r#"{"labels":["a","b"],"values":[1,2]}"#);
+
+        assert_eq!(html.matches("window.__spac__=1").count(), 1);
+        assert_eq!(crate::tag_axes(html.clone()), html);
+    }
+}
