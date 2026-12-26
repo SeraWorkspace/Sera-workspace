@@ -3,8 +3,6 @@ use std::path::PathBuf;
 
 #[path = "bindings/codegen/mod.rs"]
 mod build_bindings;
-#[path = "services/plot/chart_input/keywords/aliases.rs"]
-mod build_aliases;
 #[path = "docs/gen/common.rs"]
 mod build_common;
 #[path = "docs/gen/ml_docs.rs"]
