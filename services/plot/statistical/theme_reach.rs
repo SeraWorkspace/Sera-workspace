@@ -47,9 +47,15 @@ pub const GROUPS: &[&str] = &["g[data-idx]", "g[data-series]"];
 
 pub const LOOSE: &str = ":is(circle,ellipse,path,polygon,polyline,rect):not(.sp-bg)";
 
-pub const ROOT: &str = "svg:not(svg *)";
+pub const ROOT: &str = ":is(svg,canvas):not(svg *)";
+
+const OPEN: &str = "[fill=\"none\"]";
+
+const OPEN_SHAPES: &[&str] = &["path", "polyline"];
 
 const LOOSE_BUDGET: usize = 60;
+
+const MARK_BUDGET: usize = 400;
 
 const HIDDEN: &[&str] = &["defs", "clipPath", "mask", "pattern", "marker", "symbol"];
 
@@ -59,21 +65,16 @@ const FINISHES: [Finish; 3] = [Finish::Round, Finish::Flat, Finish::Stroke];
 
 
 impl Filters<'_> {
-    fn id(&self, finish: Finish) -> &str {
+    fn value(&self, finish: Finish) -> String {
         match finish {
-            Finish::Round => self.round,
-            Finish::Flat => self.flat,
-            Finish::Stroke => self.stroke,
+            Finish::Round => format!("url(#{}) {}", self.round, self.extra),
+            Finish::Flat => format!("url(#{}) {}", self.flat, self.extra),
+            Finish::Stroke => self.stroke.to_string(),
         }
     }
 
     fn rule(&self, selectors: &[String], finish: Finish) -> String {
-        format!(
-            "{}{{filter:url(#{}) {}!important}}",
-            selectors.join(","),
-            self.id(finish),
-            self.extra
-        )
+        format!("{}{{filter:{}!important}}", selectors.join(","), self.value(finish))
     }
 }
 
@@ -92,6 +93,19 @@ impl Mark {
             .map(|group| format!(".{cls} svg {group} {shape}"));
 
         tagged.chain(inside).collect()
+    }
+
+    fn open_selectors(&self, cls: &str) -> Vec<String> {
+        let Mark(shape, _, _) = *self;
+
+        match OPEN_SHAPES.contains(&shape) {
+            true => self
+                .selectors(cls)
+                .into_iter()
+                .map(|selector| format!("{selector}{OPEN}"))
+                .collect(),
+            false => Vec::new(),
+        }
     }
 }
 
@@ -202,7 +216,7 @@ impl Census {
     }
 
     pub fn needs_scene(self) -> bool {
-        self.tagged == 0 || self.loose > LOOSE_BUDGET
+        self.tagged == 0 || self.loose > LOOSE_BUDGET || self.tagged > MARK_BUDGET
     }
 }
 
@@ -225,6 +239,16 @@ pub fn css(cls: &str, census: Census, filters: &Filters, scene: &Scene) -> Strin
 
     let loose = vec![format!(".{cls} svg {LOOSE}")];
 
+    let loose_open: Vec<String> = OPEN_SHAPES
+        .iter()
+        .map(|shape| format!(".{cls} svg {shape}{OPEN}"))
+        .collect();
+
+    let open: Vec<String> = MARKS
+        .iter()
+        .flat_map(|mark| mark.open_selectors(cls))
+        .collect();
+
     let marks = FINISHES.iter().map(|&finish| {
         let selectors: Vec<String> = MARKS
             .iter()
@@ -235,9 +259,14 @@ pub fn css(cls: &str, census: Census, filters: &Filters, scene: &Scene) -> Strin
         filters.rule(&selectors, finish)
     });
 
-    std::iter::once(filters.rule(&loose, Finish::Flat))
-        .chain(marks)
-        .collect()
+    [
+        filters.rule(&loose, Finish::Flat),
+        filters.rule(&loose_open, Finish::Stroke),
+    ]
+    .into_iter()
+    .chain(marks)
+    .chain([filters.rule(&open, Finish::Stroke)])
+    .collect()
 }
 
 
@@ -248,7 +277,7 @@ mod tests {
     const FILTERS: Filters = Filters {
         round: "r",
         flat: "f",
-        stroke: "s",
+        stroke: "blur(1px)",
         extra: "",
     };
 
@@ -280,11 +309,12 @@ mod tests {
     }
 
     #[test]
-    fn lines_get_the_viewport_filter_so_flat_strokes_stay_visible() {
+    fn lines_and_open_paths_get_the_stroke_filter_so_flat_strokes_stay_visible() {
         let css = sheet("<svg><line data-idx=\"0\"/></svg>");
 
         assert!(css.contains(".sp-t-frost svg line[data-idx],"));
-        assert!(css.contains("{filter:url(#s) !important}"));
+        assert!(css.contains(".sp-t-frost svg polyline[data-idx][fill=\"none\"],"));
+        assert!(css.contains("{filter:blur(1px)!important}"));
     }
 
     #[test]
@@ -311,11 +341,14 @@ mod tests {
     }
 
     #[test]
-    fn a_dense_field_of_loose_shapes_is_themed_as_a_scene() {
+    fn a_dense_field_of_shapes_is_themed_as_a_scene() {
         let cells = "<rect/>".repeat(LOOSE_BUDGET + 1);
         let html = format!("<svg>{cells}<circle data-idx=\"0\"/></svg>");
 
         assert!(sheet(&html).contains(ROOT));
+        let marks = "<rect data-idx=\"0\"/>".repeat(MARK_BUDGET + 1);
+
+        assert!(sheet(&format!("<svg>{marks}</svg>")).contains(ROOT));
         assert!(!sheet("<svg><rect/><circle data-idx=\"0\"/></svg>").contains(ROOT));
     }
 }
