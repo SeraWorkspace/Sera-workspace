@@ -18,7 +18,7 @@ fn agg_last(vals: &[f64]) -> f64 {
 }
 fn agg_median(vals: &[f64]) -> f64 {
     let mut sorted: Vec<f64> = vals.to_vec();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    sorted.sort_by(|a, b| a.total_cmp(b));
     sorted[sorted.len() / 2]
 }
 fn agg_mean(vals: &[f64]) -> f64 {
