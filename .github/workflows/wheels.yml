@@ -66,6 +66,8 @@ jobs:
 
       - name: Import in a clean glibc venv
         if: matrix.libc == 'glibc'
+        env:
+          LC_ALL: C
         run: |
           python -m venv "$RUNNER_TEMP/smoke"
           "$RUNNER_TEMP/smoke/bin/pip" install dist/*.whl
