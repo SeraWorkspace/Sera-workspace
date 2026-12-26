@@ -54,6 +54,21 @@ fn zero_all(items: &mut Vec<Value>) {
     items.fill(json!(0));
 }
 
+fn missing_number(value: &Value) -> Value {
+    change(value, drop_second)
+}
+
+fn all_zero(value: &Value) -> Value {
+    change(value, zero_all)
+}
+
+fn single_item(value: &Value) -> Value {
+    match value.as_array() {
+        Some(items) => items.iter().take(1).map(single_item).collect(),
+        None => value.clone(),
+    }
+}
+
 type Demo = (String, String, String);
 
 #[cfg(feature = "audit")]
@@ -87,7 +102,7 @@ fn demos() -> Vec<Demo> {
         .collect()
 }
 
-fn payloads(edit: fn(&mut Vec<Value>)) -> Vec<(String, String, Value)> {
+fn payloads(edit: fn(&Value) -> Value) -> Vec<(String, String, Value)> {
     let mut seen = BTreeSet::new();
     let mut found = Vec::new();
 
@@ -100,7 +115,7 @@ fn payloads(edit: fn(&mut Vec<Value>)) -> Vec<(String, String, Value)> {
             .iter()
             .map(|(key, value)| {
                 let kept = STRUCTURE.contains(&key.as_str());
-                let value = if kept { value.clone() } else { change(value, edit) };
+                let value = if kept { value.clone() } else { edit(value) };
 
                 (key.clone(), value)
             })
@@ -117,7 +132,7 @@ fn payloads(edit: fn(&mut Vec<Value>)) -> Vec<(String, String, Value)> {
     found
 }
 
-fn undrawn(edit: fn(&mut Vec<Value>)) -> Vec<String> {
+fn undrawn(edit: fn(&Value) -> Value) -> Vec<String> {
     payloads(edit)
         .into_iter()
         .filter_map(|(builder, variant, payload)| {
@@ -138,17 +153,24 @@ fn undrawn(edit: fn(&mut Vec<Value>)) -> Vec<String> {
 
 #[test]
 fn a_missing_number_never_empties_a_chart() {
-    let failures = undrawn(drop_second);
+    let failures = undrawn(missing_number);
 
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
 fn all_zero_data_never_empties_a_chart() {
-    let failures: Vec<String> = undrawn(zero_all)
+    let failures: Vec<String> = undrawn(all_zero)
         .into_iter()
         .filter(|failure| !NO_SURFACE_IN_A_FLAT_FIELD.iter().any(|name| failure.starts_with(name)))
         .collect();
+
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_single_item_never_empties_a_chart() {
+    let failures = undrawn(single_item);
 
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
