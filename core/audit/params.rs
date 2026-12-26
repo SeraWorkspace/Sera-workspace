@@ -5,7 +5,6 @@ use serde::de::{self, DeserializeOwned, Deserializer, Visitor};
 use serde_json::{json, Map, Value};
 
 use crate::bindings::chart_methods::census;
-use crate::bindings::method_registry;
 use crate::doc_registry::{self, ParamDoc};
 use crate::plot::chart_input::{ChartArgs, ChartOpts};
 
@@ -22,7 +21,7 @@ claim!("param.used", "bool", Gauge::Holds(Verdict::Fail),
     "every documented parameter of a chart method changes the result of at least one chart",
     "bindings/chart_methods");
 claim!("param.known", "bool", Gauge::Holds(Verdict::Fail),
-    "every documented parameter of a chart exists under that name",
+    "every parameter required_params() publishes is one the builders read",
     "services/plot/chart_input/types.rs");
 claim!("param.demo", "bool", Gauge::Holds(Verdict::Fail),
     "every parameter shown in a demo changes the chart when its value changes",
@@ -31,6 +30,7 @@ claim!("param.demo", "bool", Gauge::Holds(Verdict::Fail),
 inventory::submit! {
     Suite {
         id: "method_params",
+        claims: &["param.default", "param.used"],
         covers: "documented names and defaults of chart method parameters against their behaviour",
         run: Run::Catalog(method_params),
     }
@@ -39,6 +39,7 @@ inventory::submit! {
 inventory::submit! {
     Suite {
         id: "chart_params",
+        claims: &["param.known", "param.demo"],
         covers: "documented and demonstrated chart parameters against what the builders read",
         run: Run::Family(chart_params),
     }
@@ -290,35 +291,32 @@ fn reacts(bench: &Bench, demo: &Args, key: &str, base: &Scene) -> bool {
         .any(|html| !base.changes(&Scene::of(&html)).is_empty())
 }
 
-fn documented(bench: &Bench, demos: &BTreeSet<String>, tally: &mut Tally) {
-    let Some(doc) = doc_registry::doc_for(&bench.family.builder) else {
-        return;
-    };
+fn published(bench: &Bench, tally: &mut Tally) {
+    let family = bench.family.name.as_str();
 
-    for param in doc.params {
-        let known = accepted().contains(param.name)
-            || demos.contains(param.name)
-            || method_registry::find(param.name).is_some();
+    for variant in &bench.family.variants {
+        let names = [crate::required_params_for, crate::true_required_params_for]
+            .into_iter()
+            .filter_map(|list| list(family, &variant.key))
+            .flatten()
+            .collect::<BTreeSet<_>>();
 
-        let result = known
-            .then_some(())
-            .ok_or_else(|| format!("`{}` is documented but nothing reads it", param.name));
+        for name in names {
+            let result = match accepted().contains(name) {
+                true => Ok(()),
+                false => Err(format!("required_params() lists `{name}`, which no builder reads")),
+            };
 
-        tally.holds(("*", param.name), "param.known", result);
+            tally.holds((&variant.key, name), "param.known", result);
+        }
     }
 }
 
 fn chart_params(bench: &Bench, tally: &mut Tally) {
-    let mut demos = BTreeSet::new();
-
-    for (variant, demo) in bench.every() {
+    for (variant, demo) in bench.sampled() {
         let args: Args = serde_json::from_str(demo).unwrap_or_default();
 
-        demos.extend(args.keys().cloned());
-
-        let sampled = bench.sampled().any(|(v, _)| v.key == variant.key);
-
-        let Some(base) = sampled.then(|| bench.render(demo).ok()).flatten() else {
+        let Ok(base) = bench.render(demo) else {
             continue;
         };
 
@@ -334,7 +332,7 @@ fn chart_params(bench: &Bench, tally: &mut Tally) {
         }
     }
 
-    documented(bench, &demos, tally);
+    published(bench, tally);
 }
 
 #[cfg(test)]
