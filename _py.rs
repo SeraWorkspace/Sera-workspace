@@ -148,6 +148,7 @@ fn py_any_to_json(v: &Bound<'_, PyAny>) -> serde_json::Value {
     candidates.into_iter().flatten().next().unwrap_or(serde_json::Value::Null)
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(binding = "python"))]
 #[pyfunction]
 fn _sera_call(name: &str, json: &str) -> PyResult<String> {
     let target = crate::bindings::alias_registry::resolve_call_target(name);
