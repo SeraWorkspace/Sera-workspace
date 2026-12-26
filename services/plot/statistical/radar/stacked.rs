@@ -2,6 +2,7 @@ use super::common::{
     angle_at, draw_grid, draw_legend, finalize, open_svg, polygon_pts, prepare, project,
 };
 use super::config::RadarConfig;
+use crate::plot::interaction::{Flow, Pile, Ring};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo("axes=[\"Speed\",\"Power\",\"Range\",\"Cost\",\"Style\"], series=[[80,65,70,40,75],[60,80,55,60,70]], series_names=[\"A\",\"B\"]")]
@@ -24,6 +25,15 @@ pub fn render(cfg: &RadarConfig) -> String {
     let mut b = Vec::<u8>::with_capacity(4096 + p.n_ser * p.n_axes * 80);
     open_svg(&mut b, cfg, &p);
     draw_grid(&mut b, cfg, &p);
+    Flow::new(Pile::Stack)
+        .floor(1.0)
+        .ring(Ring {
+            x: p.layout.plot_cx,
+            y: p.layout.plot_cy,
+            inner: 0.0,
+            outer: p.layout.r,
+        })
+        .declare(&mut b);
 
     let mut totals = vec![0.0_f64; p.n_axes];
     let mut layers: Vec<Vec<(f64, f64)>> = Vec::with_capacity(p.n_ser);
@@ -50,6 +60,10 @@ pub fn render(cfg: &RadarConfig) -> String {
         push_i(&mut b, si as i32);
         push_b(&mut b, b"\">");
         polygon_pts(&mut b, &layers[si]);
+        Flow::values(
+            &mut b,
+            (0..p.n_axes).map(|ai| cfg.series[si].1.get(ai).copied().unwrap_or(0.0).max(0.0)),
+        );
         push_b(&mut b, b" fill=\"#");
         b.extend_from_slice(&hx);
         let op = ((cfg.fill_opacity as f64 / 255.0) * 1.7).clamp(0.25, 0.95);
