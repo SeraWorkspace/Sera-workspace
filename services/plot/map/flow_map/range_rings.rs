@@ -34,7 +34,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
     }
     let rings: &[f64] = if cfg.track_values.is_empty() { DEFAULT_RINGS } else { cfg.track_values };
     let mut sorted_rings = rings.to_vec();
-    sorted_rings.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    sorted_rings.sort_by(|a, b| a.total_cmp(b));
     let max_ring = sorted_rings.last().cloned().unwrap_or(1.0).max(1.0);
 
     let mut svg = String::with_capacity(n * sorted_rings.len() * 900 + 4096);
