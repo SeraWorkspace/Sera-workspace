@@ -1,4 +1,4 @@
-use super::regression::{fit_linear, fit_logistic, fit_poly2};
+use crate::plot::statistical::scatter::regression::{fit_linear, fit_logistic, fit_poly2};
 
 const KNOTS: usize = 80;
 const LOWESS_SPAN: f64 = 0.6;
