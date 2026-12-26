@@ -13,7 +13,7 @@ crate::plot_family! {
     }
 }
 
-use super::theme_reach::{self, Filters};
+use super::theme_reach::{self, Census, Filters, Scene};
 
 fn extract_sp_id(html: &str) -> &str {
     html.find("id=\"sp")
@@ -119,15 +119,24 @@ fn theme_style(t: ChartTheme) -> ThemeStyle {
         .unwrap_or(NONE_STYLE)
 }
 
+fn tint_filter(t: ChartTheme, tint: &str) -> String {
+    match tint.is_empty() {
+        true => String::new(),
+        false => format!(
+            "<filter id='sp-tint-{}' color-interpolation-filters='sRGB'>\
+             <feColorMatrix type='matrix' values='{tint}'/>\
+             </filter>",
+            t.name()
+        ),
+    }
+}
+
 fn tint_defs(t: ChartTheme, tint: &str) -> String {
     match tint.is_empty() {
         true => String::new(),
         false => format!(
-            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>\
-             <filter id='sp-tint-{}' color-interpolation-filters='sRGB'>\
-             <feColorMatrix type='matrix' values='{tint}'/>\
-             </filter></svg>",
-            t.name()
+            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>{}</svg>",
+            tint_filter(t, tint)
         ),
     }
 }
@@ -175,7 +184,12 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
     let fid = format!("{}-{}", t.name(), id.trim_start_matches("sp"));
     let cls = format!("sp-t-{}", t.name());
 
-    let ThemeStyle { extra_2d: extra, tint, .. } = theme_style(t);
+    let ThemeStyle {
+        canvas_filter,
+        glow,
+        extra_2d: extra,
+        tint,
+    } = theme_style(t);
 
     let fid_f = format!("{fid}-f");
     let fid_s = format!("{fid}-s");
@@ -195,14 +209,26 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
         extra,
     };
 
-    let css = format!("{}{key_css}", theme_reach::css(&cls, &html, &filters));
+    let scene = Scene {
+        filter: canvas_filter,
+        shadow: glow,
+    };
+
+    let census = Census::of(&html);
+
+    let (css, defs) = match census.needs_scene() {
+        true => (String::new(), format!("<defs>{}</defs>", tint_filter(t, tint))),
+        false => (key_css, format!("<defs>{defs}</defs>")),
+    };
+
+    let css = format!("{}{css}", theme_reach::css(&cls, census, &filters, &scene));
 
     let mut h = html.replace(
         &format!("id=\"{id}\""),
         &format!("id=\"{id}\" class=\"{cls}\""),
     );
     h = h.replacen("</title>", &format!("</title><style>{css}</style>"), 1);
-    h = h.replacen("</svg>", &format!("<defs>{defs}</defs></svg>"), 1);
+    h = h.replacen("</svg>", &format!("{defs}</svg>"), 1);
     h = h.replace("filter=\"url(#dlxgf)\"", &format!("filter=\"url(#{fid})\""));
     h = h.replace("filter=\"url(#prsf)\"", &format!("filter=\"url(#{fid})\""));
     h
@@ -586,7 +612,7 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
 
 
 fn build_stroke_filter(fid: &str, t: ChartTheme) -> String {
-    build_flat_filter(fid, t).replacen("<filter ", "<filter filterUnits='userSpaceOnUse' ", 1)
+    build_flat_filter(fid, t).replacen(" x='", " filterUnits='userSpaceOnUse' x='", 1)
 }
 
 
