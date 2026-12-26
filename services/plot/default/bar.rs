@@ -1,4 +1,5 @@
 use crate::plot::{apply, apply_h, parse_all};
+use crate::plot::interaction::{drawn, Drawn, Scale, Slot, Slots};
 pub struct Bar;
 
 pub fn render_bars_fast(values: &[f64], labels: &[String], width: i32, height: i32) -> String {
@@ -166,6 +167,8 @@ pub fn render_svg_bars(
     }
 }
 
+const NAMED_BARS: usize = 64;
+
 pub fn render_bars_html(
     title: &str,
     labels: &[String],
@@ -229,6 +232,12 @@ pub fn render_bars_html(
         }
     }
     let legend_w: i32 = if has_groups { 148 } else { 20 };
+    let has_legend = has_groups && !legend_position.is_empty() && legend_position != "none";
+    let flowing = has_groups || n <= NAMED_BARS;
+    let series_of = |i: usize| match has_groups {
+        true => group_names.iter().position(|g| g == &cg_ref[i]).unwrap_or(i),
+        false => i,
+    };
 
     let pad_l: i32 = if horizontal {
         132
@@ -271,7 +280,21 @@ pub fn render_bars_html(
         let bar_w_f = plot_w as f64 / n.max(1) as f64;
         for i in 0..=n {
             let x = pad_l + (i as f64 * bar_w_f) as i32;
+            let owned = flowing && i < n;
+
+            if owned {
+                push_b(&mut buf, b"<g");
+                drawn::item(&mut buf, series_of(i));
+                drawn::still(&mut buf);
+                Slot::nth(i, pad_l, bar_w_f).tag(&mut buf);
+                push_b(&mut buf, b">");
+            }
+
             svg_vgrid_vis(&mut buf, x, pad_t, pad_t + plot_h, gridlines);
+
+            if owned {
+                push_b(&mut buf, b"</g>");
+            }
         }
     }
 
@@ -287,6 +310,15 @@ pub fn render_bars_html(
     if horizontal {
         let pitch = plot_h as f64 / n as f64;
         let bar_h = (pitch * 0.62) as i32;
+
+        if flowing {
+            Drawn::scaled(Scale::Across)
+                .slots(Slots::Down)
+                .based(pad_l + ((-min_val / span) * plot_w as f64) as i32)
+                .framed([pad_l, pad_t, plot_w, plot_h])
+                .live(has_legend)
+                .declare(&mut buf);
+        }
 
         for i in 0..n {
             let bar_y = pad_t + (i as f64 * pitch + (pitch - bar_h as f64) / 2.0) as i32;
@@ -308,14 +340,14 @@ pub fn render_bars_html(
             };
             let hx = hex6(color);
 
-            let series_idx = if has_groups {
-                group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i)
-            } else {
-                i
-            };
+            let series_idx = series_of(i);
+
+            if flowing {
+                push_b(&mut buf, b"<g");
+                drawn::item(&mut buf, series_idx);
+                Slot::nth(i, pad_t, pitch).tag(&mut buf);
+                push_b(&mut buf, b">");
+            }
 
             push_b(&mut buf, b"<rect data-idx=\"");
             push_i(&mut buf, i as i32);
@@ -361,9 +393,22 @@ pub fn render_bars_html(
                 push_value_label(&mut buf, values[i]);
                 push_b(&mut buf, b"</text>");
             }
+
+            if flowing {
+                push_b(&mut buf, b"</g>");
+            }
         }
     } else {
         let bar_w_f = plot_w as f64 / n as f64;
+
+        if flowing {
+            Drawn::scaled(Scale::Up)
+                .slots(Slots::Across)
+                .based(pad_t + ((max_val / span) * plot_h as f64) as i32)
+                .framed([pad_l, pad_t, plot_w, plot_h])
+                .live(has_legend)
+                .declare(&mut buf);
+        }
 
         for i in 0..n {
             let zero_y = pad_t + ((max_val / span) * plot_h as f64) as i32;
@@ -385,14 +430,14 @@ pub fn render_bars_html(
                 palette_color(pal, i)
             };
             let hx = hex6(color);
-            let series_idx = if has_groups {
-                group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i)
-            } else {
-                i
-            };
+            let series_idx = series_of(i);
+
+            if flowing {
+                push_b(&mut buf, b"<g");
+                drawn::item(&mut buf, series_idx);
+                Slot::nth(i, pad_l, bar_w_f).tag(&mut buf);
+                push_b(&mut buf, b">");
+            }
 
             push_b(&mut buf, b"<rect data-idx=\"");
             push_i(&mut buf, i as i32);
@@ -436,10 +481,14 @@ pub fn render_bars_html(
                 push_value_label(&mut buf, values[i]);
                 push_b(&mut buf, b"</text>");
             }
+
+            if flowing {
+                push_b(&mut buf, b"</g>");
+            }
         }
     }
 
-    if has_groups && !legend_position.is_empty() && legend_position != "none" {
+    if has_legend {
         let leg_x = width - legend_w + 12;
         for (gi, gname) in group_names.iter().enumerate() {
             let ly = pad_t + 8 + gi as i32 * 18;
