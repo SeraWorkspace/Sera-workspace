@@ -9,9 +9,6 @@ pub enum Finish {
 pub struct Mark(pub &'static str, pub Finish, pub bool);
 
 
-pub struct Group(pub &'static str, pub &'static str);
-
-
 pub struct Filters<'a> {
     pub round: &'a str,
     pub flat: &'a str,
@@ -33,10 +30,7 @@ pub const MARKS: &[Mark] = &[
 
 pub const TAGS: &[&str] = &["[data-idx]", "[data-series]"];
 
-pub const GROUPS: &[Group] = &[
-    Group("g[data-idx]", "g[data-idx]"),
-    Group("g[data-series]", "g[data-series]"),
-];
+pub const GROUPS: &[&str] = &["g[data-idx]", "g[data-series]"];
 
 pub const WHOLE: &str = ":is(circle,ellipse,path,polygon,rect):not(.sp-bg)";
 
@@ -74,7 +68,7 @@ impl Mark {
         let inside = GROUPS
             .iter()
             .filter(|_| grouped)
-            .map(|Group(_, css)| format!(".{cls} svg {css} {shape}"));
+            .map(|group| format!(".{cls} svg {group} {shape}"));
 
         tagged.chain(inside).collect()
     }
@@ -126,17 +120,6 @@ pub fn css(cls: &str, html: &str, filters: &Filters) -> String {
 }
 
 
-pub fn is_themed_mark(key: &str) -> bool {
-    let (hook, shape) = key.rsplit_once(' ').unwrap_or(("", key));
-
-    let grouped = GROUPS.iter().any(|Group(name, _)| *name == hook);
-
-    MARKS
-        .iter()
-        .any(|Mark(s, _, inside)| *s == shape && (hook.is_empty() || (grouped && *inside)))
-}
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,12 +133,20 @@ mod tests {
 
     #[test]
     fn every_mark_shape_is_reached_directly_and_inside_tagged_groups() {
-        assert!(is_themed_mark("line"));
-        assert!(is_themed_mark("text"));
-        assert!(is_themed_mark("g[data-idx] circle"));
-        assert!(is_themed_mark("g[data-series] polyline"));
-        assert!(!is_themed_mark("g[data-idx] text"));
-        assert!(!is_themed_mark("foreignObject"));
+        let css = css("sp-t-frost", "<svg><rect data-idx=\"0\"/></svg>", &FILTERS);
+
+        let reached = [
+            "text[data-idx]",
+            "polyline[data-series]",
+            "g[data-idx] circle",
+            "g[data-series] polyline",
+        ];
+
+        for selector in reached {
+            assert!(css.contains(&format!(".sp-t-frost svg {selector}")), "{selector}");
+        }
+
+        assert!(!css.contains("g[data-idx] text"));
     }
 
     #[test]
