@@ -3,15 +3,19 @@ name: Compatibility
 on:
   pull_request:
     paths:
-      - "**.rs"
-      - Cargo.toml
-      - pyproject.toml
-      - asset/**
+      - _py.rs
+      - lib.rs
+      - bindings/**
+      - core/audit/corpus.rs
       - python/**
+      - seraplot-macros/**
       - v2/**
+      - "!**.md"
       - tools/compatibility/**
       - tools/internal_builds/smoke.py
-      - .github/actions/**
+      - .github/actions/build-*/**
+      - .github/actions/compatibility/**
+      - .github/actions/pack-nuget/**
       - .github/workflows/compatibility.yml
   schedule:
     - cron: "23 4 * * *"
@@ -22,7 +26,7 @@ permissions:
 
 concurrency:
   group: compatibility-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
