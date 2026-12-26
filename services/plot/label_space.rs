@@ -94,19 +94,18 @@ fn advance(c: char) -> f64 {
     }
 }
 
-fn shown_chars(text: &str) -> Vec<&str> {
-    let mut found = Vec::new();
+fn shown_chars(text: &str) -> impl Iterator<Item = &str> {
     let mut rest = text;
 
-    while let Some(first) = rest.chars().next() {
+    std::iter::from_fn(move || {
+        let first = rest.chars().next()?;
         let entity = rest.starts_with('&').then(|| rest.find(';')).flatten();
         let len = entity.map_or(first.len_utf8(), |end| end + 1);
+        let (shown, after) = rest.split_at(len);
 
-        found.push(&rest[..len]);
-        rest = &rest[len..];
-    }
-
-    found
+        rest = after;
+        Some(shown)
+    })
 }
 
 impl<'a> Label<'a> {
@@ -137,9 +136,8 @@ impl<'a> Label<'a> {
         })
     }
 
-    fn width_of(&self, chars: &[&str]) -> f64 {
+    fn width_of<'t>(&self, chars: impl Iterator<Item = &'t str>) -> f64 {
         let ems: f64 = chars
-            .iter()
             .map(|shown| shown.chars().next().map_or(0.0, advance))
             .sum();
 
@@ -147,7 +145,7 @@ impl<'a> Label<'a> {
     }
 
     fn local(&self, (x, y): Point) -> Box2 {
-        let width = self.width_of(&shown_chars(self.text));
+        let width = self.width_of(shown_chars(self.text));
         let left = x - self.anchor.before(width);
         let top = y - self.size * if self.centred { 0.5 } else { 0.78 };
 
@@ -208,15 +206,15 @@ impl<'a> Label<'a> {
 
     fn shortened(&self, canvas: Point) -> Option<String> {
         let room = self.room(canvas);
-        let chars = shown_chars(self.text);
 
-        if self.width_of(&chars) <= room + EDGE {
+        if self.width_of(shown_chars(self.text)) <= room + EDGE {
             return None;
         }
 
+        let chars: Vec<&str> = shown_chars(self.text).collect();
         let fitting = (SHORTEST_LABEL..chars.len())
             .rev()
-            .find(|&count| self.width_of(&chars[..count]) + self.size <= room)?;
+            .find(|&count| self.width_of(chars[..count].iter().copied()) + self.size <= room)?;
 
         Some(chars[..fitting].concat().trim_end().to_string() + &ELLIPSIS.to_string())
     }
