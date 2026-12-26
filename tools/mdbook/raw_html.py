@@ -9,7 +9,7 @@ RAW_PRE = r"^[ \t]{0,3}<(?:pre\b|[^\n]*?<pre\b).*?</pre>"
 
 BLOCKS = re.compile(f"{FENCE}|(?P<pre>{RAW_PRE})", re.MULTILINE | re.DOTALL)
 
-BLANK_LINES = re.compile(r"\n(?:[ \t\r]*\n)+")
+BLANK_LINES = re.compile(r"\r?\n(?:[ \t]*\r?\n)+")
 
 LINE_BREAK = "&#10;"
 
