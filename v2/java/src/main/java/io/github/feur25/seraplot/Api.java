@@ -40,7 +40,13 @@ public final class Api {
     }
 
     public static Chart callByName(String name, String json) {
-        return new Chart(call(N.sera_call(name, json)));
+        Pointer drawn = N.sera_call(name, json);
+        if (drawn == null) throw SeraPlotException.last();
+        return new Chart(call(drawn));
+    }
+
+    public static String lastError() {
+        return call(N.sera_last_error());
     }
 
     public static String list() {
@@ -81,6 +87,7 @@ public final class Api {
 
     public static void setTheme(String name) {
         N.sera_set_theme(name);
+        if (!lastError().isEmpty()) throw SeraPlotException.last();
     }
 
     public static void setBackground(String color) {
