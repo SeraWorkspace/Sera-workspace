@@ -12,6 +12,7 @@
   },
   "files": [
     "index.js",
+    "errors.js",
     "index.d.ts",
     "pkg/"
   ],
