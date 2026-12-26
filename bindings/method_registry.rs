@@ -9,6 +9,44 @@ pub fn iter_entries() -> impl Iterator<Item = &'static MethodEntry> {
     inventory::iter::<MethodEntry>()
 }
 
+pub struct MethodParam(
+    pub &'static str,
+    pub &'static str,
+    pub Option<&'static str>,
+    pub bool,
+);
+
+impl MethodParam {
+    pub fn name(&self) -> &'static str {
+        self.0
+    }
+
+    pub fn ty(&self) -> &'static str {
+        self.1
+    }
+
+    pub fn default_json(&self) -> Option<&'static str> {
+        self.2
+    }
+
+    pub fn required(&self) -> bool {
+        self.3
+    }
+}
+
+pub struct MethodSig {
+    pub name: &'static str,
+    pub aliases: &'static [&'static str],
+    pub params: &'static [MethodParam],
+    pub dispatch: bool,
+}
+
+inventory::collect!(MethodSig);
+
+pub fn iter_sigs() -> impl Iterator<Item = &'static MethodSig> {
+    inventory::iter::<MethodSig>()
+}
+
 static INDEX: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static MethodEntry>> =
     std::sync::OnceLock::new();
 
