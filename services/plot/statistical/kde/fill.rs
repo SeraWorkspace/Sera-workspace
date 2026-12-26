@@ -1,6 +1,7 @@
 use super::common::{build_curve, build_xs, ordered_series, x_range};
 use super::config::KdeConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Flow, Pile};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i, Frame};
 
 #[crate::chart_demo(
@@ -57,6 +58,10 @@ pub fn render(cfg: &KdeConfig) -> String {
     };
     f.y_grid(5, 0.0, 100.0, cfg.gridlines);
     f.axes(cfg.x_label, yl);
+    Flow::new(Pile::Percent)
+        .rows(5)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let base_y = (f.pt + f.ph) as f64;
     let px = |x: f64| f.pl as f64 + (x - x0) / xr * f.pw as f64;
@@ -74,7 +79,9 @@ pub fn render(cfg: &KdeConfig) -> String {
         push_i(&mut f.buf, si as i32);
         push_b(&mut f.buf, b"\">");
 
-        push_b(&mut f.buf, b"<path d=\"M");
+        push_b(&mut f.buf, b"<path");
+        Flow::values(&mut f.buf, curves[si].iter().copied());
+        push_b(&mut f.buf, b" d=\"M");
         push_f2(&mut f.buf, px(xs[0]));
         push_b(&mut f.buf, b",");
         push_f2(&mut f.buf, lower.map(|l| py(l[0])).unwrap_or(base_y));
