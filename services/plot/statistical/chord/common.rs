@@ -1,4 +1,4 @@
-use crate::plot::statistical::common::{push_b, push_f2, push_i};
+use crate::plot::statistical::common::{push_b, push_f2, push_i, share_weights};
 use std::f64::consts::PI;
 
 pub struct ChordLayout {
@@ -29,8 +29,13 @@ pub fn compute_layout(cfg: &super::config::ChordConfig) -> Option<ChordLayout> {
             }
         }
     }
-    let grand_total: f64 = totals.iter().sum();
-    if grand_total <= 0.0 { return None; }
+    let weights = share_weights(&totals);
+    let grand_total: f64 = weights.iter().sum();
+
+    if grand_total <= 0.0 {
+        return None;
+    }
+
 
     let gap_rad = cfg.gap_deg * PI / 180.0;
     let total_gap = gap_rad * n as f64;
@@ -41,7 +46,7 @@ pub fn compute_layout(cfg: &super::config::ChordConfig) -> Option<ChordLayout> {
     let mut cursor = -PI / 2.0;
 
     for i in 0..n {
-        let span = avail * totals[i] / grand_total;
+        let span = avail * weights[i] / grand_total;
         let a1 = cursor;
         let a2 = cursor + span;
         arcs.push((a1, a2));

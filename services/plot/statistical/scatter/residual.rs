@@ -8,7 +8,7 @@ use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
 pub fn render(cfg: &ScatterConfig) -> String {
     let n = cfg.x_values.len().min(cfg.y_values.len());
-    if n < 2 {
+    if n == 0 {
         return String::new();
     }
     let xs = &cfg.x_values[..n];

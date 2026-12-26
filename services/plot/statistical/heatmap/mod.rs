@@ -239,6 +239,7 @@ pub fn build(input: &str) -> String {
         Some(rows) => rows.into_iter().flatten().collect(),
         None => a.values.unwrap_or_default(),
     };
+    use crate::plot::statistical::common::widen_axes;
     use crate::plot::statistical::{render_heatmap_html, HeatmapConfig, HeatmapVariant};
     let col_lbl = o.col_labels.clone().unwrap_or_default();
     let hover = o.hj();
@@ -246,8 +247,16 @@ pub fn build(input: &str) -> String {
     let variant = HeatmapVariant::from_str(&o.variant.clone().unwrap_or_default());
     let x_widths: Vec<f64> = o.widths.clone().unwrap_or_default();
     let y_heights: Vec<f64> = o.ranges.clone().unwrap_or_default();
-    let (labels, col_lbl, flat_matrix, x_widths, y_heights) =
+    let (labels, mut col_lbl, mut flat_matrix, x_widths, y_heights) =
         decimate_grid(labels, col_lbl, flat_matrix, x_widths, y_heights);
+
+    if matches!(variant, HeatmapVariant::Horizon | HeatmapVariant::RadialCluster) && col_lbl.len() == 1 {
+        let mut rows: Vec<Vec<f64>> = flat_matrix.into_iter().map(|value| vec![value]).collect();
+
+        widen_axes(&mut col_lbl, &mut rows, 2);
+        flat_matrix = rows.concat();
+    }
+
     let origin_lower = o.origin_lower.unwrap_or(false);
     let columns = if col_lbl.is_empty() { labels.len() } else { col_lbl.len() };
     let labels = bottom_up(labels, 1, origin_lower);

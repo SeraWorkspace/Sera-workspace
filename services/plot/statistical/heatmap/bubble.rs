@@ -93,6 +93,12 @@ pub fn render(cfg: &HeatmapConfig) -> String {
         push_b(&mut buf, b"</text>");
         for col in 0..n_cols {
             let v = data[row * n_cols + col];
+
+            if !v.is_finite() {
+                idx += 1;
+                continue;
+            }
+
             let cx = pad_left + col as i32 * cell_w + cell_w / 2;
             let mag = (v.abs() / max_abs).clamp(0.0, 1.0).sqrt();
             let r = (mag * max_r).max(1.5);

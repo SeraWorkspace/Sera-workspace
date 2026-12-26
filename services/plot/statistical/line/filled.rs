@@ -1,6 +1,7 @@
 use super::config::LineConfig;
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
+    escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, push_lone_point, truncate,
+    Frame, PointScale,
 };
 
 #[crate::chart_demo(
@@ -11,7 +12,7 @@ pub fn render(cfg: &LineConfig) -> String {
     let multi = !cfg.series.is_empty();
     let (n, max_val, min_val) = if multi {
         let n = cfg.x_labels.len();
-        if n < 2 {
+        if n == 0 {
             return String::new();
         }
         let mx = cfg
@@ -31,7 +32,7 @@ pub fn render(cfg: &LineConfig) -> String {
         (n, mx, mn)
     } else {
         let n = cfg.values.len().min(cfg.labels.len());
-        if n < 2 {
+        if n == 0 {
             return String::new();
         }
         let mx = cfg
@@ -67,7 +68,7 @@ pub fn render(cfg: &LineConfig) -> String {
     f.y_grid(6, min_val, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
 
-    let step_x = f.pw as f64 / (n - 1).max(1) as f64;
+    let scale = PointScale::new(f.pl, f.pw, n);
     let baseline_y = f.pt + ((1.0 - (0.0 - min_val) / range) * f.ph as f64) as i32;
     let opa = (cfg.fill_opacity.clamp(0.0, 1.0) * 100.0) as i32;
 
@@ -89,81 +90,86 @@ pub fn render(cfg: &LineConfig) -> String {
         };
         let hx = hex6(color);
 
-        push_b(&mut f.buf, b"<path fill=\"#");
-        f.buf.extend_from_slice(&hx);
-        push_b(&mut f.buf, b"\" fill-opacity=\"0.");
-        push_i(&mut f.buf, opa);
-        push_b(&mut f.buf, b"\" stroke=\"none\" d=\"M ");
-        let x0 = f.pl;
-        let y0 = if cfg.stack_fill {
-            prev_top[0]
-        } else {
-            baseline_y
-        };
-        push_i(&mut f.buf, x0);
-        f.buf.push(b' ');
-        push_i(&mut f.buf, y0);
-        let mut tops: Vec<i32> = Vec::with_capacity(n);
-        for i in 0..n {
-            let v = vals.get(i).copied().unwrap_or(0.0);
-            let xi = f.pl + (i as f64 * step_x) as i32;
-            let base = if cfg.stack_fill {
-                prev_top[i]
-            } else {
-                baseline_y
-            };
-            let frac = (v - min_val) / range;
-            let mut yi = f.pt + ((1.0 - frac) * f.ph as f64) as i32;
-            if cfg.stack_fill {
-                yi = base - ((v / range) * f.ph as f64) as i32;
-            }
-            tops.push(yi);
-            push_b(&mut f.buf, b" L ");
-            push_i(&mut f.buf, xi);
-            f.buf.push(b' ');
-            push_i(&mut f.buf, yi);
-        }
-        for i in (0..n).rev() {
-            let xi = f.pl + (i as f64 * step_x) as i32;
-            let base = if cfg.stack_fill {
-                prev_top[i]
-            } else {
-                baseline_y
-            };
-            push_b(&mut f.buf, b" L ");
-            push_i(&mut f.buf, xi);
-            f.buf.push(b' ');
-            push_i(&mut f.buf, base);
-        }
-        push_b(&mut f.buf, b" Z\"/>");
+        let tops: Vec<i32> = (0..n)
+            .map(|i| {
+                let v = vals.get(i).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
 
-        push_b(&mut f.buf, b"<polyline data-idx=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
-        f.buf.extend_from_slice(&hx);
-        push_b(&mut f.buf, b"\" stroke-width=\"");
-        push_f2(&mut f.buf, cfg.stroke_width);
-        push_b(
-            &mut f.buf,
-            b"\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"",
-        );
-        for (i, &yi) in tops.iter().enumerate() {
-            let xi = f.pl + (i as f64 * step_x) as i32;
-            if i > 0 {
-                f.buf.push(b' ');
+                if cfg.stack_fill {
+                    return prev_top[i] - ((v / range) * f.ph as f64) as i32;
+                }
+
+                f.pt + ((1.0 - (v - min_val) / range) * f.ph as f64) as i32
+            })
+            .collect();
+        let base_at = |i: usize| if cfg.stack_fill { prev_top[i] } else { baseline_y };
+        let runs = if cfg.stack_fill {
+            vec![0..n]
+        } else {
+            finite_runs(vals, n)
+        };
+
+        for run in runs {
+            if run.len() == 1 {
+                push_lone_point(&mut f.buf, si, scale.at(run.start), tops[run.start], &hx);
+                continue;
             }
-            push_i(&mut f.buf, xi);
-            f.buf.push(b',');
-            push_i(&mut f.buf, yi);
+
+            push_b(&mut f.buf, b"<path fill=\"#");
+            f.buf.extend_from_slice(&hx);
+            push_b(&mut f.buf, b"\" fill-opacity=\"0.");
+            push_i(&mut f.buf, opa);
+            push_b(&mut f.buf, b"\" stroke=\"none\" d=\"M ");
+            push_i(&mut f.buf, scale.at(run.start));
+            f.buf.push(b' ');
+            push_i(&mut f.buf, base_at(run.start));
+
+            for i in run.clone() {
+                push_b(&mut f.buf, b" L ");
+                push_i(&mut f.buf, scale.at(i));
+                f.buf.push(b' ');
+                push_i(&mut f.buf, tops[i]);
+            }
+
+            for i in run.clone().rev() {
+                push_b(&mut f.buf, b" L ");
+                push_i(&mut f.buf, scale.at(i));
+                f.buf.push(b' ');
+                push_i(&mut f.buf, base_at(i));
+            }
+
+            push_b(&mut f.buf, b" Z\"/>");
+
+            push_b(&mut f.buf, b"<polyline data-idx=\"");
+            push_i(&mut f.buf, si as i32);
+            push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
+            f.buf.extend_from_slice(&hx);
+            push_b(&mut f.buf, b"\" stroke-width=\"");
+            push_f2(&mut f.buf, cfg.stroke_width);
+            push_b(
+                &mut f.buf,
+                b"\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"",
+            );
+
+            for i in run.clone() {
+                if i > run.start {
+                    f.buf.push(b' ');
+                }
+
+                push_i(&mut f.buf, scale.at(i));
+                f.buf.push(b',');
+                push_i(&mut f.buf, tops[i]);
+            }
+
+            push_b(&mut f.buf, b"\"/>");
         }
-        push_b(&mut f.buf, b"\"/>");
+
         prev_top = tops;
     }
 
     let labels_src = if multi { cfg.x_labels } else { cfg.labels };
     let tick_step = ((n as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n).step_by(tick_step) {
-        let xi = f.pl + (i as f64 * step_x) as i32;
+        let xi = scale.at(i);
         push_b(&mut f.buf, b"<text x=\"");
         push_i(&mut f.buf, xi);
         push_b(&mut f.buf, b"\" y=\"");

@@ -23,8 +23,11 @@ pub use build as build_parcats;
 pub fn build(input: &str) -> String {
     let (title_s, a, o) = parse_all(input);
     let title = title_s.as_str();
-    let axes = a.axes.unwrap_or_default();
-    let category_series = a.category_series.unwrap_or_default();
+    let mut axes = a.axes.unwrap_or_default();
+    let mut category_series = a.category_series.unwrap_or_default();
+
+    crate::plot::statistical::common::widen_axes(&mut axes, &mut category_series, 2);
+
     use crate::plot::statistical::{render_parcats_html, ParcatsConfig, ParcatsVariant};
     let hover = o.hj();
     let variant = ParcatsVariant::from_str(o.variant.as_deref().unwrap_or("basic"));

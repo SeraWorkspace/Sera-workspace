@@ -67,6 +67,12 @@ pub fn render(cfg: &HeatmapConfig) -> String {
         let r1 = inner_r + (ri + 1) as f64 * ring_h - 0.8;
         for ci in 0..nc {
             let val = cfg.flat_matrix[ri * nc + ci];
+
+            if !val.is_finite() {
+                slots.push(HoverSlot::default());
+                continue;
+            }
+
             let t = norm_v(val);
             let col = cell_color(t, cfg);
             let hx = hex6(col);
@@ -182,7 +188,11 @@ pub fn render(cfg: &HeatmapConfig) -> String {
 
     for ri in 0..nr {
         let lx = leg_x0 + ri as i32 * entry_w;
-        let avg_val = (0..nc).map(|ci| cfg.flat_matrix[ri * nc + ci]).sum::<f64>() / nc as f64;
+        let known: Vec<f64> = (0..nc)
+            .map(|ci| cfg.flat_matrix[ri * nc + ci])
+            .filter(|v| v.is_finite())
+            .collect();
+        let avg_val = known.iter().sum::<f64>() / known.len().max(1) as f64;
         let avg_t = norm_v(avg_val);
         let swatch_col = cell_color(avg_t, cfg);
         let sw_hx = hex6(swatch_col);

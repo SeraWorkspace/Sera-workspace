@@ -40,8 +40,9 @@ pub fn build(input: &str) -> String {
     };
     let series: Vec<(String, Vec<f64>)> = names.into_iter().zip(series_flat).collect();
     let dec = crate::plot::decimate::Decimator::for_series(o.max_points, &series);
-    let x_labels = dec.apply(x_labels);
-    let series = dec.apply_each(series);
+    let mut x_labels = dec.apply(x_labels);
+    let mut series = dec.apply_each(series);
+    crate::plot::statistical::common::widen_lone_point(&mut x_labels, &mut series);
     use crate::plot::statistical::{render_stackplot_html, StackplotConfig, StackplotVariant};
     let hover = o.hj();
     let variant = StackplotVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
