@@ -27,7 +27,7 @@ jobs:
 
       - name: Check out the branches and the point they left main
         run: |
-          git -C scripts worktree add --detach ../base 0b45d71054c908596b789d6e90ef4dc75de80ebc
+          git -C scripts worktree add --detach ../base origin/main
 
           for head in $(jq -r '.[].head' scripts/compare/refs.json); do
             git -C scripts worktree add --detach "../head-${head##*/}" "origin/$head"
