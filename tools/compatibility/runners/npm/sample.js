@@ -6,7 +6,11 @@ const seraplot = require('seraplot');
 
 const CASES = 'cases.tsv';
 const OUTPUTS = 'sortie été 東京';
-const SVG = '@svg';
+
+const EXPORTS = {
+  '@svg': (chart) => chart.exportSvg(),
+  '@info': (chart) => chart.chartInfo(),
+};
 
 function draw(name, args, steps) {
   const chart = seraplot.call(name, args);
@@ -14,8 +18,10 @@ function draw(name, args, steps) {
   for (let at = 0; at < steps.length; at += 2) {
     const [method, options] = steps.slice(at, at + 2);
 
-    if (method === SVG) {
-      return new seraplot.Chart(chart.exportSvg());
+    const write = EXPORTS[method];
+
+    if (write) {
+      return new seraplot.Chart(write(chart));
     }
 
     chart.call(method, options);
