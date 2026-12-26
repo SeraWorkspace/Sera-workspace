@@ -1,0 +1,127 @@
+use super::super::{diagnostics, parse_all};
+use super::ALIASES;
+use crate::bindings::fn_registry::{find, invoke, invoke_noting};
+use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
+use serde_json::{json, Value};
+
+fn render(builder: &str, payload: &Value) -> (String, Vec<String>) {
+    let entry = find(builder).expect(builder);
+
+    diagnostics::take();
+
+    let html = invoke_noting(entry, &payload.to_string());
+
+    (html, diagnostics::take())
+}
+
+fn bars() -> Value {
+    json!({"title": "t", "labels": ["a", "b"], "values": [1, 2]})
+}
+
+fn bars_with(name: &str, value: Value) -> Value {
+    let mut payload = bars();
+    payload[name] = value;
+
+    payload
+}
+
+fn without_ids(html: &str) -> String {
+    html.chars().filter(|c| !c.is_ascii_digit()).collect()
+}
+
+#[test]
+fn a_documented_short_name_acts_like_the_public_keyword() {
+    let samples = [
+        ("w", "width", json!(640)),
+        ("h", "height", json!(300)),
+        ("pal", "palette", json!([0xFF0000, 0x00FF00])),
+        ("srt", "sort_order", json!("desc")),
+        ("xl", "x_label", json!("Month")),
+        ("yl", "y_label", json!("Sales")),
+        ("bg_str", "background", json!("#abcdef")),
+    ];
+
+    for (short, public, value) in samples {
+        let (by_short, notes) = render("build_bar", &bars_with(short, value.clone()));
+        let (by_public, _) = render("build_bar", &bars_with(public, value));
+
+        assert_eq!(without_ids(&by_short), without_ids(&by_public), "{short}");
+        assert!(notes.is_empty(), "{short}: {notes:?}");
+    }
+}
+
+#[test]
+fn w_stays_a_vector_component_when_it_is_a_list() {
+    let payload = json!({"w": [1, 2], "u": [1, 2]});
+    let (_, args, opts) = parse_all(&payload.to_string());
+
+    assert_eq!(args.w, Some(vec![1.0, 2.0]));
+    assert_eq!(opts.width, None);
+}
+
+#[test]
+fn an_unknown_keyword_is_reported_with_the_closest_name() {
+    let (html, notes) = render("build_bar", &bars_with("palete", json!([1])));
+
+    assert!(html.contains("<svg"));
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].contains("palete") && notes[0].contains("palette"), "{notes:?}");
+}
+
+#[test]
+fn a_wrong_typed_keyword_never_empties_the_chart() {
+    let wrong = [
+        ("width", json!("wide")),
+        ("height", json!([1])),
+        ("bins", json!("many")),
+        ("x_label", json!(3)),
+        ("w", json!({"a": 1})),
+    ];
+
+    for (name, value) in wrong {
+        let (html, notes) = render("build_bar", &bars_with(name, value));
+
+        assert!(html.contains("data-idx"), "{name} emptied the chart");
+        assert!(notes.iter().any(|note| note.contains("ignored")), "{name}: {notes:?}");
+    }
+}
+
+#[test]
+fn nested_values_are_read_as_series() {
+    let nested = json!({"labels": ["a", "b"], "x_labels": ["a", "b"], "values": [[1, 2], [2, 1]], "variant": "multi"});
+    let (html, _) = render("build_line", &nested);
+
+    assert_eq!(html.matches("<polyline").count(), 2);
+}
+
+#[test]
+fn demo_keywords_are_all_known() {
+    for payload in iter_entries().filter_map(demo_payload) {
+        let Some(entry) = find(&payload.builder) else {
+            continue;
+        };
+
+        diagnostics::take();
+        invoke_noting(entry, &payload.json);
+
+        let notes = diagnostics::take();
+
+        assert!(notes.is_empty(), "{}/{}: {notes:?}", payload.family, payload.variant);
+    }
+}
+
+#[test]
+fn documented_names_never_reach_a_different_list() {
+    for alias in ALIASES {
+        assert!(super::is_known(alias.1), "{} points to an unknown keyword", alias.0);
+    }
+}
+
+#[test]
+fn other_bindings_drain_the_notes() {
+    let entry = find("build_bar").expect("build_bar");
+
+    invoke(entry, &bars_with("nope", json!(1)).to_string());
+
+    assert!(diagnostics::take().is_empty());
+}
