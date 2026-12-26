@@ -2,16 +2,36 @@ name: Workspace
 
 on:
   pull_request:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+      - "!tests/docs/**"
+      - "!tools/docs_*"
+      - "!tools/seo_*/**"
+      - docs/gen/**
+      - docs/theme/js/**
+      - PYPI_README.md
   push:
     branches:
       - main
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+      - "!tests/docs/**"
+      - "!tools/docs_*"
+      - "!tools/seo_*/**"
+      - docs/gen/**
+      - docs/theme/js/**
+      - PYPI_README.md
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: workspace-${{ github.ref }}
+  group: workspace-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:
