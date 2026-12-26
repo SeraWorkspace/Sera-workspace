@@ -299,7 +299,7 @@ mod tests {
         let (blocks, names) = draw(KdeVariant::Cumulative);
         let a = names.iter().position(|n| n == "A").unwrap();
         let mut tops: Vec<f64> = blocks.iter().filter(|b| b.ci == a).map(|b| b.end.map(|(_, z1)| z1).unwrap_or(b.z1)).collect();
-        tops.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        tops.sort_by(|x, y| x.total_cmp(y));
         assert!(*tops.last().unwrap() > 0.9 && *tops.last().unwrap() < 1.1);
     }
 
