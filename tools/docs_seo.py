@@ -12,6 +12,8 @@ from pathlib import Path
 from string import Template
 from typing import Callable, ClassVar, Generic, Iterable, Iterator, Mapping, TypeVar
 
+from docs_outline import Outline
+
 T = TypeVar("T")
 
 TEMPLATE_DIR = Path(__file__).with_name("seo_templates")
@@ -1157,6 +1159,22 @@ class StaticTables(MainEnhancer):
             return match.group(0)[: -len("</div>")] + content + "</div>"
 
         return PATTERNS["empty_table"].sub(filled, block)
+
+
+@register("outline")
+class TranslatedOutline(MainEnhancer):
+    section: ClassVar[str] = "charts/"
+
+    def applies(self, view: PageView) -> bool:
+        return (
+            view.has_main
+            and view.locale.code != DEFAULT_LOCALE.code
+            and view.rel.startswith(self.section)
+        )
+
+    def apply(self, view: PageView) -> None:
+        english, opening, translated = view.main.partition(LANG_FR_OPEN)
+        view.main = english + opening + Outline.of(view.main).apply(translated)
 
 
 @register("showcase")
