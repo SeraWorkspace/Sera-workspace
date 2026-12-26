@@ -74,6 +74,7 @@ pub extern "C" fn sera_chart_to_svg(chart: *const Chart) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(binding = "ffi"))]
 #[no_mangle]
 pub unsafe extern "C" fn sera_chart_call(
     chart: *const Chart,
@@ -106,6 +107,7 @@ pub extern "C" fn sera_chart_methods_json() -> *mut c_char {
         .into_raw()
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(binding = "ffi"))]
 #[no_mangle]
 pub unsafe extern "C" fn sera_call(
     name: *const c_char,
@@ -239,6 +241,10 @@ pub unsafe extern "C" fn sera_set_theme(name: *const c_char) {
         if let Ok(mut tn) = crate::GLOBAL_THEME_NAME.lock() {
             *tn = Some(name.to_string());
         }
+        crate::plot::set_global_bg(preset.bg.map(|v| v.to_string()));
+        crate::plot::set_global_pal(preset.palette.to_vec());
+        crate::plot::set_global_grid(preset.gridlines);
+        crate::plot::skin::activate(name);
     }
 }
 

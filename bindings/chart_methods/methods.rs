@@ -6,6 +6,8 @@ use crate::{
 };
 use super::apply::*;
 use super::js::*;
+use crate::plot::chart_input::{AxisHide, ChartLayout};
+
 #[sera_impl(html_display, pickle, export)]
 impl Chart {
     #[sera_python_skip]
@@ -57,7 +59,7 @@ impl Chart {
     )]
     #[sera_sig(color=None)]
     pub fn set_bg(&self, color: Option<&str>) -> Chart {
-        self.propagate(crate::html::hover::apply_bg(self.html.clone(), color))
+        self.configure(ChartLayout::new().background(color))
     }
 
     #[sera_doc(
@@ -68,9 +70,7 @@ impl Chart {
         fr = "Supprime toutes les couches d'arrière-plan du graphique et conserve une sortie transparente."
     )]
     pub fn no_background(&self) -> Chart {
-        let html = crate::html::hover::inject_before_head(&self.html, "<style>html,body,.chart-container,.c3w,.sp-wrap,svg,canvas,iframe{background:transparent!important}.sp-bg{fill:transparent!important}body>:first-child{box-shadow:none!important}</style></head>");
-        let html = crate::html::hover::inject_before_body(&html, &format!("<script>{}</script></body>", SP_NO_BG_DEEP_JS));
-        self.propagate(html)
+        self.configure(ChartLayout::new().clear_background())
     }
 
     #[sera_doc(
@@ -123,7 +123,7 @@ impl Chart {
         fr = "Masque l'axe X, ses graduations et son étiquette."
     )]
     pub fn no_x_axis(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, "<style>.sp-ax-x,.sp-xt,.sp-xl{display:none}</style></head>"))
+        self.configure(ChartLayout::new().hide_axes(AxisHide::X))
     }
 
     #[sera_doc(
@@ -147,7 +147,7 @@ impl Chart {
         fr = "Masque l'axe Y, ses graduations et son étiquette."
     )]
     pub fn no_y_axis(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, "<style>.sp-ax-y,.sp-yt,.sp-yl{display:none}</style></head>"))
+        self.configure(ChartLayout::new().hide_axes(AxisHide::Y))
     }
 
     #[sera_doc(
@@ -158,9 +158,7 @@ impl Chart {
         fr = "Masque les axes X et Y ainsi que leurs graduations et étiquettes."
     )]
     pub fn no_axes(&self) -> Chart {
-        let html = crate::html::hover::inject_before_head(&self.html, "<style>.sp-ax-x,.sp-ax-y,.sp-xt,.sp-yt,.sp-xl,.sp-yl{display:none}</style></head>");
-        let html = crate::html::hover::inject_before_body(&html, "<script>Object.keys(window).filter(function(k){return k.indexOf('__sp3dCfg_')===0;}).forEach(function(k){window[k]({noAxes:true});});</script></body>");
-        self.propagate(html)
+        self.configure(ChartLayout::new().hide_axes(AxisHide::Both))
     }
 
     #[sera_doc(
@@ -227,11 +225,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn set_font_size(&self, px: u32) -> Chart {
-        let style = format!(
-            "<style>svg text{{font-size:{}px!important}}</style></head>",
-            px
-        );
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &style))
+        self.configure(ChartLayout::new().font_size(px))
     }
 
     #[sera_doc(
@@ -271,15 +265,7 @@ impl Chart {
     )]
     #[sera_sig(color=None)]
     pub fn set_frame(&self, color: Option<&str>) -> Chart {
-        let bg = match color {
-            None | Some("none") | Some("transparent") | Some("") => "transparent".to_string(),
-            Some(c) => c.to_string(),
-        };
-        let style = format!("<style>svg{{background:{bg}!important}}.c3w canvas{{background:{bg}!important}}.c3w{{background:{bg}!important}}{}</style></head>", crate::html::hover::CLEAR_CARD_CSS);
-        let html = crate::html::hover::inject_before_head(&self.html, &style);
-        let frame = format!("{{\"frame\":{}}}", json_str(&bg));
-
-        self.propagate(apply_3d_cfg(html, &frame))
+        self.configure(ChartLayout::new().frame(color))
     }
 
     #[sera_doc(
@@ -416,11 +402,7 @@ impl Chart {
     )]
     #[sera_sig(name)]
     pub fn font(&self, name: &str) -> Chart {
-        let family = match name.contains(',') || name.contains('\'') || name.contains('"') {
-            true => name.replace('"', "'"),
-            false => format!("'{name}'"),
-        };
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!("<style>svg text,body{{font-family:{family},system-ui,sans-serif!important}}</style></head>")))
+        self.configure(ChartLayout::new().font_family(name))
     }
 
     #[sera_doc(
@@ -438,10 +420,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn title_size(&self, px: i32) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &format!(
-                "<style>.sp-ttl{{font-size:{}px!important}}</style></head>",
-                px
-            )))
+        self.configure(ChartLayout::new().title_size(px))
     }
 
     #[sera_doc(
@@ -999,20 +978,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn set_margin(&self, px: i32) -> Chart {
-        let css = format!("<style>body{{padding:{px}px!important;box-sizing:border-box}}.c3w{{margin:{px}px!important}}</style></head>");
-        let gap_ratio = ((px as f64) / 80.0).clamp(0.0, 0.7);
-        let mut snippet = String::new();
-        snippet.push_str("<script>window.__sp_margin_px__=");
-        snippet.push_str(&px.to_string());
-        snippet.push_str(";window.__sp_bar_gap__=");
-        snippet.push_str(&format!("{:.4}", gap_ratio));
-        snippet.push(';');
-        snippet.push_str(SP_MARGIN_JS);
-        snippet.push(';');
-        snippet.push_str(SP_BAR_GAP_JS);
-        snippet.push_str(";</script></body>");
-        let h = crate::html::hover::inject_before_head(&self.html, &css);
-        self.propagate(crate::html::hover::inject_before_body(&h, &snippet))
+        self.configure(ChartLayout::new().margin(px))
     }
 
     #[sera_doc(
@@ -1053,8 +1019,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn set_padding(&self, px: i32) -> Chart {
-        let css = format!("<style>[id^='spp'],.c3w{{padding:{px}px!important;box-sizing:border-box}}</style></head>");
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &css))
+        self.configure(ChartLayout::new().padding(px))
     }
 
     #[sera_doc(
@@ -1078,21 +1043,7 @@ impl Chart {
     )]
     #[sera_sig(x_angle=None, y_angle=None)]
     pub fn axis_label_angle(&self, x_angle: Option<i32>, y_angle: Option<i32>) -> Chart {
-        let mut css = String::from("<style>");
-        if let Some(a) = x_angle {
-            css.push_str(&format!(
-                ".sp-xt{{transform-box:fill-box;transform-origin:center;transform:rotate({}deg)}}",
-                a
-            ));
-        }
-        if let Some(a) = y_angle {
-            css.push_str(&format!(
-                ".sp-yt{{transform-box:fill-box;transform-origin:center;transform:rotate({}deg)}}",
-                a
-            ));
-        }
-        css.push_str("</style></head>");
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &css))
+        self.configure(ChartLayout::new().tick_angle(x_angle, y_angle))
     }
 
     #[sera_doc(
@@ -1119,9 +1070,7 @@ impl Chart {
         fr = "Masque le titre du graphique."
     )]
     pub fn no_title(&self) -> Chart {
-        let html = crate::html::hover::inject_before_head(&self.html, "<style>.sp-ttl{display:none!important}</style></head>");
-        let html = crate::html::hover::inject_before_body(&html, "<script>Object.keys(window).filter(function(k){return k.indexOf('__sp3dCfg_')===0;}).forEach(function(k){window[k]({noTitle:true});});</script></body>");
-        self.propagate(html)
+        self.configure(ChartLayout::new().title_visible(false))
     }
 
     #[sera_doc(
@@ -1132,7 +1081,7 @@ impl Chart {
         fr = "Force le titre du graphique à être visible avec un contour de contraste pour la lisibilité."
     )]
     pub fn show_title(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_head(&self.html, "<style>.sp-ttl{display:block!important;visibility:visible!important;opacity:1!important;fill:#e2e8f0!important;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:.6px}</style></head>"))
+        self.configure(ChartLayout::new().title_visible(true))
     }
 
     #[sera_doc(
@@ -1144,7 +1093,7 @@ impl Chart {
     )]
     #[sera_sig(text)]
     pub fn title(&self, text: &str) -> Chart {
-        self.propagate(apply_set_title(self.html.clone(), text))
+        self.configure(ChartLayout::new().title(text))
     }
 
     #[sera_doc(
@@ -1156,7 +1105,7 @@ impl Chart {
     )]
     #[sera_sig(text)]
     pub fn x_label(&self, text: &str) -> Chart {
-        self.propagate(apply_set_x_label(self.html.clone(), text))
+        self.configure(ChartLayout::new().x_label(text))
     }
 
     #[sera_doc(
@@ -1168,7 +1117,7 @@ impl Chart {
     )]
     #[sera_sig(text)]
     pub fn y_label(&self, text: &str) -> Chart {
-        self.propagate(apply_set_y_label(self.html.clone(), text))
+        self.configure(ChartLayout::new().y_label(text))
     }
 
     #[sera_doc(
@@ -1181,7 +1130,7 @@ impl Chart {
     )]
     #[sera_sig(width = None, height = None)]
     pub fn size(&self, width: Option<i32>, height: Option<i32>) -> Chart {
-        self.propagate(apply_set_size(self.html.clone(), width, height))
+        self.configure(ChartLayout::new().size(width, height))
     }
 
     #[sera_doc(
@@ -1194,7 +1143,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn width_px(&self, px: i32) -> Chart {
-        self.propagate(apply_set_size(self.html.clone(), Some(px), None))
+        self.configure(ChartLayout::new().size(Some(px), None))
     }
 
     #[sera_doc(
@@ -1207,7 +1156,7 @@ impl Chart {
     )]
     #[sera_sig(px)]
     pub fn height_px(&self, px: i32) -> Chart {
-        self.propagate(apply_set_size(self.html.clone(), None, Some(px)))
+        self.configure(ChartLayout::new().size(None, Some(px)))
     }
 
     #[sera_doc(
@@ -1338,17 +1287,7 @@ impl Chart {
     )]
     #[sera_sig(color = "#ffffff")]
     pub fn title_color(&self, color: &str) -> Chart {
-        if self.html.contains("class=\"c3w\"") {
-            return self.propagate(apply_3d_cfg(
-                self.html.clone(),
-                &format!("{{\"titleColor\":{}}}", json_str(color)),
-            ));
-        }
-        let css = format!(
-            "<style>.sp-ttl{{fill:{}!important}}</style></head>",
-            color
-        );
-        self.propagate(crate::html::hover::inject_before_head(&self.html, &css))
+        self.configure(ChartLayout::new().title_color(color))
     }
 
     #[sera_doc(
@@ -1794,7 +1733,7 @@ impl Chart {
         fr = "Retire les traits d'axe (spines) tout en gardant les graduations et les libellés (despine façon seaborn)."
     )]
     pub fn despine(&self) -> Chart {
-        self.propagate(apply_despine(self.html.clone()))
+        self.configure(ChartLayout::new().hide_axes(AxisHide::Spines))
     }
 
     #[sera_doc(
@@ -1829,7 +1768,7 @@ impl Chart {
     )]
     #[sera_sig(text, opacity = 0.08)]
     pub fn watermark(&self, text: &str, opacity: f64) -> Chart {
-        self.propagate(apply_watermark(self.html.clone(), text, opacity))
+        self.configure(ChartLayout::new().watermark(text, opacity))
     }
 
     #[sera_doc(
@@ -1847,7 +1786,7 @@ impl Chart {
     )]
     #[sera_sig(text)]
     pub fn caption(&self, text: &str) -> Chart {
-        self.propagate(apply_caption(self.html.clone(), text))
+        self.configure(ChartLayout::new().caption(text))
     }
 
     #[sera_doc(
@@ -1995,7 +1934,7 @@ impl Chart {
     )]
     #[sera_sig(text)]
     pub fn subtitle(&self, text: &str) -> Chart {
-        self.propagate(apply_subtitle(self.html.clone(), text))
+        self.configure(ChartLayout::new().subtitle(text))
     }
 
     #[sera_doc(

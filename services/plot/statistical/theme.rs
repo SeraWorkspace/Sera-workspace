@@ -38,59 +38,74 @@ struct ThemeStyle {
     canvas_filter: &'static str,
     glow: &'static str,
     extra_2d: &'static str,
+    tint: &'static str,
 }
 
 const NONE_STYLE: ThemeStyle = ThemeStyle {
     canvas_filter: "",
     glow: "",
     extra_2d: "",
+    tint: "",
 };
+
+const AURORA_TINT: &str = "0.77 0.03 0.11 0 0  0.07 0.88 0.24 0 0.02  0.45 0.15 0.79 0 0.03  0 0 0 1 0";
+
+const FROST_TINT: &str = "0.48 0.11 0.01 0 0.3  0.03 0.56 0.01 0 0.34  0.03 0.11 0.46 0 0.38  0 0 0 1 0";
 
 const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
     (ChartTheme::Deluxe, ThemeStyle {
         canvas_filter: "saturate(1.9) hue-rotate(-20deg) brightness(0.92)",
         glow: "0 0 0 1px rgba(0,200,255,0.18),0 0 60px rgba(0,180,255,0.5),0 0 120px rgba(0,80,200,0.25)",
         extra_2d: "saturate(1.3) brightness(1.05) drop-shadow(0 0 8px rgba(0,200,255,0.5))",
+        tint: "",
     }),
     (ChartTheme::Prism, ThemeStyle {
         canvas_filter: "saturate(2.2) contrast(1.08) hue-rotate(30deg) brightness(0.9)",
         glow: "0 0 0 1px rgba(200,80,255,0.18),0 0 55px rgba(180,60,255,0.55)",
         extra_2d: "saturate(2) brightness(1.05) drop-shadow(0 0 6px rgba(200,80,255,0.45))",
+        tint: "",
     }),
     (ChartTheme::Aurora, ThemeStyle {
-        canvas_filter: "saturate(1.5) hue-rotate(195deg) brightness(1.0)",
-        glow: "0 0 0 1px rgba(80,170,255,0.16),0 0 50px rgba(80,160,255,0.5),0 0 100px rgba(40,80,200,0.22)",
-        extra_2d: "brightness(1.04) drop-shadow(0 0 6px rgba(80,170,255,0.4))",
+        canvas_filter: "url(#sp-tint-aurora) saturate(1.15) brightness(1.04)",
+        glow: "0 0 0 1px rgba(110,255,190,0.18),0 0 48px rgba(60,230,160,0.42),0 0 110px rgba(150,90,255,0.3)",
+        extra_2d: "brightness(1.03) drop-shadow(0 0 6px rgba(80,240,170,0.38))",
+        tint: AURORA_TINT,
     }),
     (ChartTheme::Inferno, ThemeStyle {
         canvas_filter: "sepia(0.85) saturate(3.5) hue-rotate(-15deg) brightness(0.82)",
         glow: "0 0 0 1px rgba(200,50,0,0.22),0 0 55px rgba(180,40,0,0.6),0 0 110px rgba(100,15,0,0.3)",
         extra_2d: "brightness(1.04) drop-shadow(0 0 5px rgba(160,40,0,0.45))",
+        tint: "",
     }),
     (ChartTheme::Frost, ThemeStyle {
-        canvas_filter: "saturate(1.5) hue-rotate(185deg) brightness(1.08)",
-        glow: "0 0 0 1px rgba(120,210,255,0.2),0 0 60px rgba(100,200,255,0.55),0 0 120px rgba(50,130,220,0.28)",
-        extra_2d: "brightness(1.06) drop-shadow(0 0 7px rgba(100,200,255,0.45))",
+        canvas_filter: "url(#sp-tint-frost) contrast(1.3) brightness(0.94)",
+        glow: "0 0 0 1px rgba(235,248,255,0.65),0 0 18px rgba(200,235,255,0.5),0 0 50px rgba(170,215,245,0.25)",
+        extra_2d: "contrast(1.05) drop-shadow(0 1px 2px rgba(120,160,190,0.35))",
+        tint: FROST_TINT,
     }),
     (ChartTheme::Glow, ThemeStyle {
         canvas_filter: "saturate(1.2) brightness(1.05)",
         glow: "0 0 0 1px rgba(255,255,255,0.1),0 0 40px rgba(255,255,255,0.35)",
         extra_2d: "brightness(1.08) drop-shadow(0 0 6px currentColor)",
+        tint: "",
     }),
     (ChartTheme::Glass, ThemeStyle {
         canvas_filter: "saturate(1.05) brightness(1.03) contrast(1.02)",
         glow: "0 0 0 1px rgba(255,255,255,0.25),0 8px 32px rgba(0,0,0,0.12)",
         extra_2d: "brightness(1.05) saturate(1.05) drop-shadow(0 2px 6px rgba(0,0,0,0.15))",
+        tint: "",
     }),
     (ChartTheme::Neon, ThemeStyle {
         canvas_filter: "saturate(2.8) contrast(1.15) brightness(1.1)",
         glow: "0 0 0 1px rgba(255,255,255,0.3),0 0 20px currentColor,0 0 60px rgba(255,0,180,0.4)",
         extra_2d: "saturate(2.6) brightness(1.15) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px currentColor)",
+        tint: "",
     }),
     (ChartTheme::Cosmic, ThemeStyle {
         canvas_filter: "saturate(1.9) hue-rotate(-8deg) brightness(0.96) contrast(1.12)",
         glow: "0 0 0 1px rgba(255,255,255,0.28),0 0 30px rgba(180,120,255,0.55),0 0 70px rgba(120,60,220,0.5),0 0 140px rgba(60,20,140,0.3)",
         extra_2d: "saturate(1.6) brightness(1.04) drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px rgba(170,110,255,0.55))",
+        tint: "",
     }),
 ];
 
@@ -102,14 +117,55 @@ fn theme_style(t: ChartTheme) -> ThemeStyle {
         .unwrap_or(NONE_STYLE)
 }
 
+fn tint_defs(t: ChartTheme, tint: &str) -> String {
+    match tint.is_empty() {
+        true => String::new(),
+        false => format!(
+            "<svg width='0' height='0' aria-hidden='true' style='position:absolute'>\
+             <filter id='sp-tint-{}' color-interpolation-filters='sRGB'>\
+             <feColorMatrix type='matrix' values='{tint}'/>\
+             </filter></svg>",
+            t.name()
+        ),
+    }
+}
+
 fn apply_3d_theme(html: String, t: ChartTheme) -> String {
-    let ThemeStyle { canvas_filter: canvas_f, glow, .. } = theme_style(t);
+    let ThemeStyle { canvas_filter: canvas_f, glow, tint, .. } = theme_style(t);
+
     let extra_css = format!(
         "body{{}}\
          .c3w{{box-shadow:{glow}!important}}\
          .c3w canvas{{filter:{canvas_f}!important}}"
     );
-    html.replacen("</style>", &format!("{extra_css}</style>"), 1)
+
+    let defs = tint_defs(t, tint);
+    let html = html.replacen("</style>", &format!("{extra_css}</style>"), 1);
+
+    match html.rfind("</body>") {
+        Some(at) => format!("{}{defs}{}", &html[..at], &html[at..]),
+        None => html + &defs,
+    }
+}
+
+fn legend_tint(cls: &str, fid: &str, tint: &str) -> (String, String) {
+    if tint.is_empty() {
+        return (String::new(), String::new());
+    }
+
+    let css = format!(
+        ".{cls} svg g[data-legend] rect,.{cls} svg g[data-legend] circle,\
+         .{cls} svg g[data-legend] path,.{cls} svg .sp-cbar rect\
+         {{filter:url(#{fid})!important}}"
+    );
+
+    let defs = format!(
+        "<filter id='{fid}' color-interpolation-filters='sRGB'>\
+         <feColorMatrix type='matrix' values='{tint}'/>\
+         </filter>"
+    );
+
+    (css, defs)
 }
 
 fn inject_theme(html: String, t: ChartTheme) -> String {
@@ -117,10 +173,11 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
     let fid = format!("{}-{}", t.name(), id.trim_start_matches("sp"));
     let cls = format!("sp-t-{}", t.name());
 
-    let ThemeStyle { extra_2d: extra, .. } = theme_style(t);
+    let ThemeStyle { extra_2d: extra, tint, .. } = theme_style(t);
 
     let fid_f = format!("{fid}-f");
-    let defs = format!("{}{}", build_filter(&fid, t), build_flat_filter(&fid_f, t));
+    let (key_css, key_defs) = legend_tint(&cls, &format!("{fid}-k"), tint);
+    let defs = format!("{}{}{key_defs}", build_filter(&fid, t), build_flat_filter(&fid_f, t));
 
     let sel_r = format!(
         ".{cls} svg circle[data-idx],.{cls} svg ellipse[data-idx],\
@@ -133,7 +190,8 @@ fn inject_theme(html: String, t: ChartTheme) -> String {
 
     let css = format!(
         "{sel_r}{{filter:url(#{fid}) {extra}!important}}\
-         {sel_f}{{filter:url(#{fid_f}) {extra}!important}}"
+         {sel_f}{{filter:url(#{fid_f}) {extra}!important}}\
+         {key_css}"
     );
 
     let mut h = html.replace(
@@ -209,32 +267,23 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
         ),
 
         ChartTheme::Aurora => format!(
-            "<filter id='{fid}' color-interpolation-filters='sRGB' x='-30%' y='-30%' width='160%' height='160%'>\
-             <feColorMatrix in='SourceGraphic' type='matrix' \
-               values='0.08 0.05 0.85 0 0.03  0.03 0.38 0.55 0 0.05  0.0 0.08 1.4 0 0.1  0 0 0 1 0' result='tinted'/>\
-             <feComposite in='tinted' in2='SourceGraphic' operator='in' result='colored'/>\
-             <feGaussianBlur in='SourceGraphic' stdDeviation='8' result='dome'/>\
-             <feSpecularLighting in='dome' surfaceScale='6' specularConstant='2.8' specularExponent='100' \
-               lighting-color='#cce8ff' result='top-spec'>\
-               <feDistantLight azimuth='315' elevation='60'/>\
+            "<filter id='{fid}' color-interpolation-filters='sRGB' x='-35%' y='-35%' width='170%' height='170%'>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{AURORA_TINT}' result='tinted'/>\
+             <feTurbulence type='fractalNoise' baseFrequency='0.09 0.006' numOctaves='2' seed='29' result='curtain-n'/>\
+             <feColorMatrix in='curtain-n' type='saturate' values='0' result='curtain-g'/>\
+             <feBlend in='tinted' in2='curtain-g' mode='soft-light' result='curtained'/>\
+             <feComposite in='curtained' in2='SourceGraphic' operator='in' result='colored'/>\
+             <feGaussianBlur in='SourceAlpha' stdDeviation='6' result='dome'/>\
+             <feSpecularLighting in='dome' surfaceScale='5' specularConstant='1.5' specularExponent='38' \
+               lighting-color='#b8ffe0' result='top-spec'>\
+               <feDistantLight azimuth='270' elevation='62'/>\
              </feSpecularLighting>\
              <feComposite in='top-spec' in2='SourceGraphic' operator='in' result='top-lit'/>\
-             <feSpecularLighting in='dome' surfaceScale='2' specularConstant='1.0' specularExponent='14' \
-               lighting-color='#7744cc' result='rim-spec'>\
-               <feDistantLight azimuth='145' elevation='10'/>\
-             </feSpecularLighting>\
-             <feComposite in='rim-spec' in2='SourceGraphic' operator='in' result='rim-lit'/>\
-             <feTurbulence type='fractalNoise' baseFrequency='0.55 0.7' numOctaves='5' seed='17' result='tex'/>\
-             <feColorMatrix in='tex' type='saturate' values='0' result='tex-g'/>\
-             <feBlend in='colored' in2='tex-g' mode='soft-light' result='textured'/>\
-             <feComposite in='textured' in2='SourceGraphic' operator='in' result='tex-clip'/>\
-             <feBlend in='tex-clip' in2='top-lit' mode='screen' result='s1'/>\
-             <feBlend in='s1' in2='rim-lit' mode='screen' result='full-lit'/>\
-             <feOffset in='full-lit' dx='2' dy='4' result='s-off'/>\
-             <feGaussianBlur in='s-off' stdDeviation='4' result='s-blur'/>\
-             <feFlood flood-color='#000408' flood-opacity='0.9' result='s-col'/>\
-             <feComposite in='s-col' in2='s-blur' operator='in' result='shadow'/>\
-             <feMerge><feMergeNode in='shadow'/><feMergeNode in='full-lit'/></feMerge>\
+             <feBlend in='colored' in2='top-lit' mode='screen' result='lit'/>\
+             <feGaussianBlur in='colored' stdDeviation='6' result='halo-b'/>\
+             <feColorMatrix in='halo-b' type='matrix' \
+               values='0.3 0 0.5 0 0.05  0.1 0.9 0.1 0 0.1  0.5 0.1 0.6 0 0.12  0 0 0 0.55 0' result='halo'/>\
+             <feMerge><feMergeNode in='halo'/><feMergeNode in='lit'/></feMerge>\
              </filter>"
         ),
 
@@ -275,33 +324,27 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::Frost => format!(
             "<filter id='{fid}' color-interpolation-filters='sRGB' x='-30%' y='-30%' width='160%' height='160%'>\
-             <feColorMatrix in='SourceGraphic' type='saturate' values='0' result='grey'/>\
-             <feColorMatrix in='grey' type='matrix' \
-               values='0.12 0 0 0 0.03  0.42 0 0 0 0.07  1.6 0 0 0 0.18  0 0 0 1 0' result='tinted'/>\
-             <feComposite in='tinted' in2='SourceGraphic' operator='in' result='colored'/>\
-             <feTurbulence type='fractalNoise' baseFrequency='0.38 0.55' numOctaves='5' seed='23' result='frost-n'/>\
-             <feGaussianBlur in='SourceGraphic' stdDeviation='8' result='dome'/>\
-             <feDisplacementMap in='dome' in2='frost-n' scale='10' xChannelSelector='R' yChannelSelector='G' result='warped'/>\
-             <feSpecularLighting in='warped' surfaceScale='9' specularConstant='3.0' specularExponent='120' \
-               lighting-color='#eef8ff' result='top-spec'>\
-               <feDistantLight azimuth='315' elevation='68'/>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{FROST_TINT}' result='iced'/>\
+             <feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='23' result='crystal-n'/>\
+             <feColorMatrix in='crystal-n' type='saturate' values='0' result='crystal-g'/>\
+             <feBlend in='iced' in2='crystal-g' mode='soft-light' result='frosted'/>\
+             <feComposite in='frosted' in2='SourceGraphic' operator='in' result='colored'/>\
+             <feGaussianBlur in='SourceAlpha' stdDeviation='3' result='dome'/>\
+             <feSpecularLighting in='dome' surfaceScale='4' specularConstant='1.4' specularExponent='90' \
+               lighting-color='#ffffff' result='spec'>\
+               <feDistantLight azimuth='225' elevation='60'/>\
              </feSpecularLighting>\
-             <feComposite in='top-spec' in2='SourceGraphic' operator='in' result='top-lit'/>\
-             <feSpecularLighting in='dome' surfaceScale='3' specularConstant='1.2' specularExponent='20' \
-               lighting-color='#5599dd' result='fill-spec'>\
-               <feDistantLight azimuth='210' elevation='35'/>\
-             </feSpecularLighting>\
-             <feComposite in='fill-spec' in2='SourceGraphic' operator='in' result='fill-lit'/>\
-             <feColorMatrix in='frost-n' type='saturate' values='0' result='frost-g'/>\
-             <feBlend in='colored' in2='frost-g' mode='soft-light' result='textured'/>\
-             <feComposite in='textured' in2='SourceGraphic' operator='in' result='tex-clip'/>\
-             <feBlend in='tex-clip' in2='top-lit' mode='screen' result='s1'/>\
-             <feBlend in='s1' in2='fill-lit' mode='screen' result='full-lit'/>\
-             <feOffset in='full-lit' dx='2' dy='4' result='s-off'/>\
-             <feGaussianBlur in='s-off' stdDeviation='4' result='s-blur'/>\
-             <feFlood flood-color='#000510' flood-opacity='0.9' result='s-col'/>\
+             <feComposite in='spec' in2='SourceGraphic' operator='in' result='glint'/>\
+             <feBlend in='colored' in2='glint' mode='screen' result='lit'/>\
+             <feMorphology in='SourceAlpha' operator='erode' radius='1' result='eroded'/>\
+             <feComposite in='SourceAlpha' in2='eroded' operator='out' result='rim-a'/>\
+             <feFlood flood-color='#f4fbff' flood-opacity='0.3' result='rim-col'/>\
+             <feComposite in='rim-col' in2='rim-a' operator='in' result='rim'/>\
+             <feOffset in='SourceAlpha' dx='0' dy='2' result='s-off'/>\
+             <feGaussianBlur in='s-off' stdDeviation='2.5' result='s-blur'/>\
+             <feFlood flood-color='#7fa6c4' flood-opacity='0.35' result='s-col'/>\
              <feComposite in='s-col' in2='s-blur' operator='in' result='shadow'/>\
-             <feMerge><feMergeNode in='shadow'/><feMergeNode in='full-lit'/></feMerge>\
+             <feMerge><feMergeNode in='shadow'/><feMergeNode in='lit'/><feMergeNode in='rim'/></feMerge>\
              </filter>"
         ),
 
@@ -414,26 +457,22 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
         ),
 
         ChartTheme::Aurora => format!(
-            "<filter id='{fid}' color-interpolation-filters='sRGB' x='-20%' y='-20%' width='140%' height='140%'>\
-             <feColorMatrix in='SourceGraphic' type='saturate' values='0' result='grey'/>\
-             <feColorMatrix in='grey' type='matrix' \
-               values='0.12 0 0 0 0.03  0.42 0 0 0 0.07  1.6 0 0 0 0.18  0 0 0 1 0' result='col'/>\
-             <feComposite in='col' in2='SourceGraphic' operator='in' result='colored'/>\
+            "<filter id='{fid}' color-interpolation-filters='sRGB' x='-25%' y='-25%' width='150%' height='150%'>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{AURORA_TINT}' result='tinted'/>\
+             <feTurbulence type='fractalNoise' baseFrequency='0.09 0.006' numOctaves='2' seed='29' result='curtain-n'/>\
+             <feColorMatrix in='curtain-n' type='saturate' values='0' result='curtain-g'/>\
+             <feBlend in='tinted' in2='curtain-g' mode='soft-light' result='curtained'/>\
+             <feComposite in='curtained' in2='SourceGraphic' operator='in' result='colored'/>\
              <feOffset in='SourceAlpha' dx='0' dy='3' result='shdn'/>\
              <feComposite in='SourceAlpha' in2='shdn' operator='out' result='top-strip'/>\
              <feGaussianBlur in='top-strip' stdDeviation='1.5' result='top-blur'/>\
-             <feFlood flood-color='#aaddff' flood-opacity='0.85' result='edge-col'/>\
+             <feFlood flood-color='#9effd8' flood-opacity='0.85' result='edge-col'/>\
              <feComposite in='edge-col' in2='top-blur' operator='in' result='top-glow'/>\
-             <feTurbulence type='fractalNoise' baseFrequency='0.05 0.025' numOctaves='4' seed='17' result='tex'/>\
-             <feColorMatrix in='tex' type='saturate' values='0' result='tex-g'/>\
-             <feBlend in='colored' in2='tex-g' mode='soft-light' result='textured'/>\
-             <feComposite in='textured' in2='SourceGraphic' operator='in' result='tex-clip'/>\
-             <feBlend in='tex-clip' in2='top-glow' mode='screen' result='lit'/>\
-             <feOffset in='lit' dx='1' dy='4' result='s-off'/>\
-             <feGaussianBlur in='s-off' stdDeviation='4' result='s-blur'/>\
-             <feFlood flood-color='#000408' flood-opacity='0.92' result='s-col'/>\
-             <feComposite in='s-col' in2='s-blur' operator='in' result='shadow'/>\
-             <feMerge><feMergeNode in='shadow'/><feMergeNode in='lit'/></feMerge>\
+             <feBlend in='colored' in2='top-glow' mode='screen' result='lit'/>\
+             <feGaussianBlur in='colored' stdDeviation='5' result='halo-b'/>\
+             <feColorMatrix in='halo-b' type='matrix' \
+               values='0.3 0 0.5 0 0.05  0.1 0.9 0.1 0 0.1  0.5 0.1 0.6 0 0.12  0 0 0 0.5 0' result='halo'/>\
+             <feMerge><feMergeNode in='halo'/><feMergeNode in='lit'/></feMerge>\
              </filter>"
         ),
 
@@ -465,23 +504,20 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::Frost => format!(
             "<filter id='{fid}' color-interpolation-filters='sRGB' x='-20%' y='-20%' width='140%' height='140%'>\
-             <feColorMatrix in='SourceGraphic' type='saturate' values='0' result='grey'/>\
-             <feColorMatrix in='grey' type='matrix' \
-               values='0.12 0 0 0 0.04  0.42 0 0 0 0.08  1.6 0 0 0 0.2  0 0 0 1 0' result='col'/>\
-             <feComposite in='col' in2='SourceGraphic' operator='in' result='colored'/>\
-             <feOffset in='SourceAlpha' dx='0' dy='3' result='shdn'/>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{FROST_TINT}' result='iced'/>\
+             <feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='23' result='crystal-n'/>\
+             <feColorMatrix in='crystal-n' type='saturate' values='0' result='crystal-g'/>\
+             <feBlend in='iced' in2='crystal-g' mode='soft-light' result='frosted'/>\
+             <feComposite in='frosted' in2='SourceGraphic' operator='in' result='colored'/>\
+             <feOffset in='SourceAlpha' dx='0' dy='2' result='shdn'/>\
              <feComposite in='SourceAlpha' in2='shdn' operator='out' result='top-strip'/>\
-             <feGaussianBlur in='top-strip' stdDeviation='1' result='top-blur'/>\
-             <feFlood flood-color='#f0f8ff' flood-opacity='0.9' result='edge-col'/>\
+             <feGaussianBlur in='top-strip' stdDeviation='0.6' result='top-blur'/>\
+             <feFlood flood-color='#ffffff' flood-opacity='0.95' result='edge-col'/>\
              <feComposite in='edge-col' in2='top-blur' operator='in' result='top-glow'/>\
-             <feTurbulence type='fractalNoise' baseFrequency='0.05 0.025' numOctaves='5' seed='23' result='tex'/>\
-             <feColorMatrix in='tex' type='saturate' values='0' result='tex-g'/>\
-             <feBlend in='colored' in2='tex-g' mode='soft-light' result='textured'/>\
-             <feComposite in='textured' in2='SourceGraphic' operator='in' result='tex-clip'/>\
-             <feBlend in='tex-clip' in2='top-glow' mode='screen' result='lit'/>\
-             <feOffset in='lit' dx='1' dy='4' result='s-off'/>\
-             <feGaussianBlur in='s-off' stdDeviation='4' result='s-blur'/>\
-             <feFlood flood-color='#000510' flood-opacity='0.92' result='s-col'/>\
+             <feBlend in='colored' in2='top-glow' mode='screen' result='lit'/>\
+             <feOffset in='SourceAlpha' dx='0' dy='2' result='s-off'/>\
+             <feGaussianBlur in='s-off' stdDeviation='2.5' result='s-blur'/>\
+             <feFlood flood-color='#7fa6c4' flood-opacity='0.35' result='s-col'/>\
              <feComposite in='s-col' in2='s-blur' operator='in' result='shadow'/>\
              <feMerge><feMergeNode in='shadow'/><feMergeNode in='lit'/></feMerge>\
              </filter>"
@@ -542,5 +578,72 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
         ),
 
         ChartTheme::None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SVG: &str = "<html><head><title>t</title></head><body>\
+        <div id=\"sp7\"><svg viewBox=\"0 0 10 10\">\
+        <rect data-idx=\"0\" width=\"4\" height=\"6\" fill=\"#636efa\"/>\
+        <circle data-idx=\"1\" r=\"2\" fill=\"#ef553b\"/>\
+        </svg></div></body></html>";
+
+    const SCENE: &str = "<html><head><style>.c3w{}</style></head><body>\
+        <div class=\"c3w\"><canvas></canvas></div></body></html>";
+
+    fn themed(html: &str, theme: &str) -> String {
+        apply_chart_theme(html.to_string(), theme).replace(theme, "")
+    }
+
+    #[test]
+    fn frost_and_aurora_render_distinct_2d_marks() {
+        assert_ne!(themed(SVG, "frost"), themed(SVG, "aurora"));
+        assert_ne!(
+            build_filter("f", ChartTheme::Frost),
+            build_filter("f", ChartTheme::Aurora)
+        );
+        assert_ne!(
+            build_flat_filter("f", ChartTheme::Frost),
+            build_flat_filter("f", ChartTheme::Aurora)
+        );
+    }
+
+    #[test]
+    fn frost_and_aurora_render_distinct_3d_scenes() {
+        let frost = theme_style(ChartTheme::Frost);
+        let aurora = theme_style(ChartTheme::Aurora);
+
+        assert_ne!(frost.tint, aurora.tint);
+        assert_ne!(frost.glow, aurora.glow);
+        assert_ne!(themed(SCENE, "frost"), themed(SCENE, "aurora"));
+    }
+
+    #[test]
+    fn a_tinted_theme_recolours_legend_keys_like_the_marks() {
+        let legend = SVG.replace(
+            "</svg>",
+            "<g data-legend=\"1\" data-series=\"0\"><rect width=\"9\" height=\"9\"/></g></svg>",
+        );
+
+        for theme in ["frost", "aurora"] {
+            let html = apply_chart_theme(legend.clone(), theme);
+
+            assert!(html.contains("g[data-legend] rect"));
+            assert!(html.contains(&format!("<filter id='{theme}-7-k'")));
+        }
+
+        assert!(!apply_chart_theme(legend, "cosmic").contains("g[data-legend] rect"));
+    }
+
+    #[test]
+    fn a_tinted_3d_theme_ships_the_filter_its_canvas_refers_to() {
+        let html = apply_chart_theme(SCENE.to_string(), "aurora");
+
+        assert!(html.contains("url(#sp-tint-aurora)"));
+        assert!(html.contains("<filter id='sp-tint-aurora'"));
+        assert!(html.find("sp-tint-aurora'").unwrap() < html.find("</body>").unwrap());
     }
 }
