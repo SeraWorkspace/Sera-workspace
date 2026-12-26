@@ -268,6 +268,13 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
     html
 }
 
+fn themed(html: String, obj: &serde_json::Map<String, serde_json::Value>) -> String {
+    match obj.get("theme").and_then(serde_json::Value::as_str) {
+        Some(theme) => crate::plot::statistical::apply_chart_theme(html, theme),
+        None => html,
+    }
+}
+
 fn invoke_entry(entry: &FnEntry, json: &str) -> String {
     let parsed: serde_json::Value = match request(json) {
         Ok(v) => v,
@@ -279,7 +286,7 @@ fn invoke_entry(entry: &FnEntry, json: &str) -> String {
     };
     if entry.input == InputKind::Json && entry.output == OutputKind::Html {
         if let Some(native_html) = try_native_fast_path(entry.name, obj) {
-            return apply_method_kwargs(native_html, obj);
+            return apply_method_kwargs(themed(native_html, obj), obj);
         }
     }
     let html = (entry.invoke)(json);
@@ -314,6 +321,18 @@ mod native_fast_path_tests {
         let html = invoke(entry, &json);
         assert!(html.contains("id=\"spbarsvg"));
         assert!(html.contains("sp_apply_"));
+    }
+
+    #[test]
+    fn a_large_call_keeps_its_theme() {
+        let entry = find("build_scatter_chart").expect("build_scatter_chart is registered");
+        let x: Vec<f64> = (0..20_000).map(f64::from).collect();
+
+        let plain = invoke(entry, &serde_json::json!({ "x": x, "y": x }).to_string());
+        let frost = invoke(entry, &serde_json::json!({ "x": x, "y": x, "theme": "frost" }).to_string());
+
+        assert!(!plain.contains("sp-t-"));
+        assert!(frost.contains("class=\"sp-t-frost\""));
     }
 
     #[test]
