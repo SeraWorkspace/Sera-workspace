@@ -64,7 +64,12 @@ pub fn prepare_with_hole(cfg: &SunburstConfig, hole_factor: f64) -> Option<Prepa
         return None;
     }
 
-    let mut sv: Vec<f64> = cfg.values[..n].to_vec();
+    let all_zero = cfg.values[..n].iter().all(|v| *v <= 0.0);
+    let mut sv: Vec<f64> = if all_zero {
+        children.iter().map(|c| if c.is_empty() { 1.0 } else { 0.0 }).collect()
+    } else {
+        cfg.values[..n].to_vec()
+    };
     let mut stack: Vec<(usize, bool)> = roots.iter().map(|&r| (r, false)).collect();
     while let Some((i, visited)) = stack.pop() {
         if visited {
