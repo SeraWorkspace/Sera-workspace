@@ -11,6 +11,7 @@ pub(crate) mod nice_y_axis;
 pub(crate) mod js;
 pub(crate) mod pages;
 pub(crate) mod png_raster;
+pub(crate) mod recolor;
 pub(crate) mod unified_hover;
 
 #[cfg(feature = "python")]
