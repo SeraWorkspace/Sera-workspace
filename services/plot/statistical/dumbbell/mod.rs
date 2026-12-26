@@ -51,12 +51,14 @@ pub fn build(input: &str) -> String {
         render_dumbbell_html, DumbbellConfig, DumbbellVariant,
     };
     let variant = DumbbellVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
-    let s = o
-        .series_name_start
-        .as_deref()
-        .unwrap_or("Start")
-        .to_string();
-    let e = o.series_name_end.as_deref().unwrap_or("End").to_string();
+    let names = o.series_names.clone().unwrap_or_default();
+    let name = |own: &Option<String>, at: usize, fallback: &str| {
+        own.clone()
+            .or_else(|| names.get(at).cloned())
+            .unwrap_or_else(|| fallback.to_string())
+    };
+    let s = name(&o.series_name_start, 0, "Start");
+    let e = name(&o.series_name_end, 1, "End");
     let hover = o.hj();
     let html = render_dumbbell_html(&DumbbellConfig {
         variant,
