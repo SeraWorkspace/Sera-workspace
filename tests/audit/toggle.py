@@ -26,6 +26,8 @@ SETTINGS = {
     "rapid_ms": 40,
 }
 
+LEGENDS = ("<g data-legend", "__sp_legend_pos__=", "hidden[gi]=!hidden[gi]")
+
 Shape = tuple[str, str | None, str, str]
 State = list[Shape]
 
@@ -120,8 +122,8 @@ class Inspector:
         page.on("pageerror", lambda error: errors.append(str(error)))
 
         try:
+            await page.add_init_script(PROBE)
             await page.goto(path.resolve().as_uri())
-            await page.evaluate(PROBE)
             await page.wait_for_timeout(SETTINGS["settle_ms"])
 
             count = len(await page.evaluate("() => __spToggle.names()"))
@@ -203,7 +205,7 @@ async def survey(paths: list[Path]) -> list[Outcome]:
 def legended(path: Path) -> bool:
     html = path.read_text(encoding="utf-8")
 
-    return "<g data-legend" in html or "__sp_legend_pos__=" in html
+    return any(mark in html for mark in LEGENDS)
 
 
 def main(folder: Path, expected: list[str]) -> int:
