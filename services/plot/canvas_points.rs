@@ -173,19 +173,19 @@ pub fn nearest_grid_js(
     skip_expr: &[u8],
     rebuild_stmt: &[u8],
 ) {
-    push_b(buf, b"var GC=Math.min(1024,Math.max(1,Math.ceil(Math.sqrt((");
+    push_b(buf, b"var GQ=Math.min(1024,Math.max(1,Math.ceil(Math.sqrt((");
     buf.extend_from_slice(n_expr);
     push_b(buf, b")/2)))),GcW=(");
     buf.extend_from_slice(bw_expr);
-    push_b(buf, b")/GC,GcH=(");
+    push_b(buf, b")/GQ,GcH=(");
     buf.extend_from_slice(bh_expr);
-    push_b(buf, b")/GC,GH=null,GS=null,GDIRTY=1;");
+    push_b(buf, b")/GQ,GH=null,GS=null,GDIRTY=1;");
 
     push_b(buf, b"function buildGrid(){");
     buf.extend_from_slice(rebuild_stmt);
     push_b(buf, b"var n=");
     buf.extend_from_slice(n_expr);
-    push_b(buf, b";var cnt=new Int32Array(GC*GC+1);");
+    push_b(buf, b";var cnt=new Int32Array(GQ*GQ+1);");
     push_b(buf, b"function cellOf(i){var px=(");
     buf.extend_from_slice(x_expr);
     push_b(buf, b")-(");
@@ -194,9 +194,9 @@ pub fn nearest_grid_js(
     buf.extend_from_slice(y_expr);
     push_b(buf, b")-(");
     buf.extend_from_slice(by0);
-    push_b(buf, b");var gx=px/GcW|0;if(gx<0)gx=0;if(gx>=GC)gx=GC-1;var gy=py/GcH|0;if(gy<0)gy=0;if(gy>=GC)gy=GC-1;return gy*GC+gx;}");
+    push_b(buf, b");var gx=px/GcW|0;if(gx<0)gx=0;if(gx>=GQ)gx=GQ-1;var gy=py/GcH|0;if(gy<0)gy=0;if(gy>=GQ)gy=GQ-1;return gy*GQ+gx;}");
     push_b(buf, b"for(var i=0;i<n;i++)cnt[cellOf(i)+1]++;");
-    push_b(buf, b"for(var c=0;c<GC*GC;c++)cnt[c+1]+=cnt[c];var pos=cnt.slice(),idx=new Int32Array(n);");
+    push_b(buf, b"for(var c=0;c<GQ*GQ;c++)cnt[c+1]+=cnt[c];var pos=cnt.slice(),idx=new Int32Array(n);");
     push_b(buf, b"for(var i=0;i<n;i++){var c=cellOf(i);idx[pos[c]++]=i;}GH=cnt;GS=idx;GDIRTY=0;}");
 
     push_b(buf, b"function nearest(qx,qy){var n=");
@@ -206,10 +206,10 @@ pub fn nearest_grid_js(
     buf.extend_from_slice(bx0);
     push_b(buf, b"),ly=qy-(");
     buf.extend_from_slice(by0);
-    push_b(buf, b");var gx=lx/GcW|0;if(gx<0)gx=0;if(gx>=GC)gx=GC-1;var gy=ly/GcH|0;if(gy<0)gy=0;if(gy>=GC)gy=GC-1;");
+    push_b(buf, b");var gx=lx/GcW|0;if(gx<0)gx=0;if(gx>=GQ)gx=GQ-1;var gy=ly/GcH|0;if(gy<0)gy=0;if(gy>=GQ)gy=GQ-1;");
     push_b(buf, b"var bd=1e18,bi=-1;");
-    push_b(buf, b"for(var ring=0;ring<=GC;ring++){var x0=gx-ring;if(x0<0)x0=0;var x1=gx+ring;if(x1>=GC)x1=GC-1;var y0=gy-ring;if(y0<0)y0=0;var y1=gy+ring;if(y1>=GC)y1=GC-1;");
-    push_b(buf, b"for(var ny=y0;ny<=y1;ny++)for(var nx=x0;nx<=x1;nx++){var c=ny*GC+nx,s=GH[c],e=GH[c+1];");
+    push_b(buf, b"for(var ring=0;ring<=GQ;ring++){var x0=gx-ring;if(x0<0)x0=0;var x1=gx+ring;if(x1>=GQ)x1=GQ-1;var y0=gy-ring;if(y0<0)y0=0;var y1=gy+ring;if(y1>=GQ)y1=GQ-1;");
+    push_b(buf, b"for(var ny=y0;ny<=y1;ny++)for(var nx=x0;nx<=x1;nx++){var c=ny*GQ+nx,s=GH[c],e=GH[c+1];");
     push_b(buf, b"for(var k=s;k<e;k++){var i=GS[k];");
     if !skip_expr.is_empty() {
         push_b(buf, b"if(");
@@ -221,8 +221,8 @@ pub fn nearest_grid_js(
     push_b(buf, b")-qx,dy=(");
     buf.extend_from_slice(y_expr);
     push_b(buf, b")-qy,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}}");
-    push_b(buf, b"if(x0===0&&y0===0&&x1===GC-1&&y1===GC-1)break;");
-    push_b(buf, b"if(bi>=0){var eL=x0>0?lx-x0*GcW:1e18,eR=x1<GC-1?(x1+1)*GcW-lx:1e18,eT=y0>0?ly-y0*GcH:1e18,eB=y1<GC-1?(y1+1)*GcH-ly:1e18;");
+    push_b(buf, b"if(x0===0&&y0===0&&x1===GQ-1&&y1===GQ-1)break;");
+    push_b(buf, b"if(bi>=0){var eL=x0>0?lx-x0*GcW:1e18,eR=x1<GQ-1?(x1+1)*GcW-lx:1e18,eT=y0>0?ly-y0*GcH:1e18,eB=y1<GQ-1?(y1+1)*GcH-ly:1e18;");
     push_b(buf, b"var em=Math.min(eL,eR,eT,eB);if(em*em>=bd)break;}}");
     push_b(buf, b"return bi;}");
 }
@@ -607,6 +607,15 @@ mod tests {
 
     fn i16_at(raw: &[u8], i: usize) -> i16 {
         i16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]])
+    }
+
+    #[test]
+    fn the_point_lookup_leaves_the_colours_of_the_groups_alone() {
+        let mut buf = Vec::new();
+        nearest_grid_js(&mut buf, b"N", b"x", b"y", b"0", b"0", b"pW", b"pH", b"", b"");
+
+        let script = String::from_utf8(buf).expect("the lookup is text");
+        assert!(!script.contains("GC"));
     }
 
     #[test]
