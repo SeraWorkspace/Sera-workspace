@@ -1,11 +1,13 @@
 use super::resolve;
 use crate::bindings::fn_registry::{find, invoke};
+#[cfg(not(feature = "audit"))]
 use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
 const NO_SURFACE_IN_A_FLAT_FIELD: [&str; 2] = ["build_volume_chart", "build_isosurface_chart"];
 const STRUCTURE: [&str; 4] = ["edges_i", "edges_j", "palette", "priority"];
+
 fn resolved(builder: &str, payload: Value) -> Value {
     let Value::Object(mut payload) = payload else {
         panic!("a payload is an object");
@@ -52,12 +54,45 @@ fn zero_all(items: &mut Vec<Value>) {
     items.fill(json!(0));
 }
 
+type Demo = (String, String, String);
+
+#[cfg(feature = "audit")]
+fn demos() -> Vec<Demo> {
+    crate::core::audit::catalog::families()
+        .into_iter()
+        .filter(|family| family.resolved)
+        .flat_map(|family| {
+            let builder = family.builder;
+
+            family.variants.into_iter().filter_map(move |variant| {
+                let demo = variant.demo?;
+
+                Some((builder.clone(), variant.key, demo))
+            })
+        })
+        .collect()
+}
+
+#[cfg(not(feature = "audit"))]
+fn demos() -> Vec<Demo> {
+    iter_entries()
+        .filter_map(demo_payload)
+        .flat_map(|payload| {
+            let twin = format!("build_{}3d_chart", payload.family);
+
+            [payload.builder, twin].map(|builder| {
+                (builder, payload.variant.clone(), payload.json.clone())
+            })
+        })
+        .collect()
+}
+
 fn payloads(edit: fn(&mut Vec<Value>)) -> Vec<(String, String, Value)> {
     let mut seen = BTreeSet::new();
     let mut found = Vec::new();
 
-    for payload in iter_entries().filter_map(demo_payload) {
-        let Ok(Value::Object(kwargs)) = serde_json::from_str::<Value>(&payload.json) else {
+    for (builder, variant, demo) in demos() {
+        let Ok(Value::Object(kwargs)) = serde_json::from_str::<Value>(&demo) else {
             continue;
         };
 
@@ -72,14 +107,10 @@ fn payloads(edit: fn(&mut Vec<Value>)) -> Vec<(String, String, Value)> {
             .collect::<serde_json::Map<_, _>>()
             .into();
 
-        let twin = format!("build_{}3d_chart", payload.family);
+        let known = find(&builder).is_some();
 
-        for builder in [payload.builder.clone(), twin] {
-            let known = find(&builder).is_some();
-
-            if known && seen.insert((builder.clone(), payload.variant.clone())) {
-                found.push((builder, payload.variant.clone(), changed.clone()));
-            }
+        if known && seen.insert((builder.clone(), variant.clone())) {
+            found.push((builder, variant, changed));
         }
     }
 
