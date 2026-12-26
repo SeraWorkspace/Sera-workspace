@@ -45,11 +45,12 @@ jobs:
       - name: Regenerate the binding glue
         run: cargo check --lib --no-default-features --features ffi,sysmon
 
-      - name: The committed glue matches the generator
+      - name: The committed glue and doc registries match the generator
         shell: bash
         run: |
-          git status --porcelain -- v2
-          test -z "$(git status --porcelain -- v2)"
+          generated="v2 docs/theme/js/doc-registry.js docs/theme/js/ml-registry.js"
+          git status --porcelain -- $generated
+          test -z "$(git status --porcelain -- $generated)"
 
       - name: Unchanged sources rebuild nothing
         shell: bash
