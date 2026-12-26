@@ -27,10 +27,17 @@ class Smoke(ABC):
     def __init_subclass__(cls) -> None:
         SMOKES[cls.language] = cls
 
-    def __init__(self, package: Path, room: Path, version: Version) -> None:
+    def __init__(
+        self,
+        package: Path,
+        room: Path,
+        version: Version,
+        samples: Path = SAMPLES,
+    ) -> None:
         self.package = package
         self.room = room
         self.version = version
+        self.samples = samples
 
     @property
     def variables(self) -> dict[str, str]:
@@ -57,13 +64,16 @@ class Smoke(ABC):
         )
 
     def copy_sample(self) -> None:
-        shutil.copytree(SAMPLES / self.language, self.room, dirs_exist_ok=True)
+        shutil.copytree(self.samples / self.language, self.room, dirs_exist_ok=True)
 
     @abstractmethod
     def install(self) -> None: ...
 
     @abstractmethod
-    def draw(self) -> None: ...
+    def sample(self) -> None: ...
+
+    def draw(self) -> None:
+        self.sample()
 
 
 class PythonSmoke(Smoke):
@@ -80,9 +90,12 @@ class PythonSmoke(Smoke):
         venv.create(self.room / "venv", with_pip=True)
         self.run(self.python, "-m", "pip", "install", self.package)
 
+    def sample(self) -> None:
+        self.run(self.python, "sample.py")
+
     def draw(self) -> None:
         self.run(self.python, ROOT / "tools" / "release" / "smoke.py")
-        self.run(self.python, "sample.py")
+        self.sample()
 
 
 class NpmSmoke(Smoke):
@@ -93,7 +106,7 @@ class NpmSmoke(Smoke):
         self.run("npm", "init", "--yes")
         self.run("npm", "install", self.package)
 
-    def draw(self) -> None:
+    def sample(self) -> None:
         self.run("node", "sample.js")
 
 
@@ -117,7 +130,7 @@ class NugetSmoke(Smoke):
 
         self.run("dotnet", "restore")
 
-    def draw(self) -> None:
+    def sample(self) -> None:
         self.run("dotnet", "run", "--no-restore")
 
 
@@ -138,7 +151,7 @@ class JavaSmoke(Smoke):
         self.copy_sample()
         self.maven("install:install-file", f"-Dfile={self.package}")
 
-    def draw(self) -> None:
+    def sample(self) -> None:
         self.maven("compile", "exec:java")
 
 
@@ -176,7 +189,7 @@ class CppSmoke(Smoke):
             "sample",
         )
 
-    def draw(self) -> None:
+    def sample(self) -> None:
         self.run(self.room / ("build/sample.exe" if WINDOWS else "sample"))
 
 
