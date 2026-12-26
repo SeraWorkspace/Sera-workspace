@@ -8,7 +8,7 @@ P/Invoke bindings over the same Rust core that ships to PyPI, generated from the
 
 ## Layout
 
-- `SeraPlot/SeraPlot.g.cs` -- generated on every `cargo build`/`cargo check` in `v2/src` (see `docs/gen/bindings.rs`, `gen_csharp`). One `SeraPlot.Api.<PascalName>(string input)` per registered function, all JSON in, JSON or HTML string out, matching the Python API's own kwargs shape.
+- `SeraPlot/SeraPlot.g.cs` -- generated in place by `build.rs` on every `cargo build`/`cargo check` (see `bindings/codegen/csharp.rs`, `gen_csharp`), committed, and checked by the `Workspace` workflow. One `SeraPlot.Api.<PascalName>(string input)` per registered function, all JSON in, JSON or HTML string out, matching the Python API's own kwargs shape.
 - `SeraPlot/Chart.cs` -- hand-written convenience wrapper (`.Html`, `.Save(path)`) around the raw HTML string a chart builder returns.
 - `SeraPlot/runtimes/win-x64/native/seraplot.dll` -- the compiled Rust `cdylib`, built with `--features ffi`. Packed into `runtimes/win-x64/native/` inside the `.nupkg` per the standard NuGet native-asset convention, and copied to this project's own build output for local testing via `ProjectReference`.
 

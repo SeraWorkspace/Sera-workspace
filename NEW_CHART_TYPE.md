@@ -66,7 +66,7 @@ up, not written from a template.
   variant entry point. Those two markers attach the `#[sera_audit]` probe; there is nothing else to
   add.
 - Run `SERA_AUDIT_ONLY=<family> cargo test --release --no-default-features --features
-  audit,ffi,sysmon,telemetry-http --test audit` and read `target/tmp/audit/report.md`. Every
+  audit,ffi,sysmon --test audit` and read `target/tmp/audit/report.md`. Every
   `fail`-level check must pass for each variant on its demo data, on the default demo data with the
   variant named, and at 1k points: valid SVG, a plot area, data marks, finite values, a light
   `sp-bg` background, and generation time and size within budget.

@@ -9,7 +9,6 @@ dist/
 .env
 secret/
 licensing/
-src/telemetry/
 .DS_Store
 
 __pycache__/
@@ -30,7 +29,6 @@ python/seraplot/*.pdb
 
 v2/cpp/lib/
 v2/cpp/build/
-v2/cpp/include/seraplot.g.h
 v2/csharp/**/bin/
 v2/csharp/**/obj/
 
