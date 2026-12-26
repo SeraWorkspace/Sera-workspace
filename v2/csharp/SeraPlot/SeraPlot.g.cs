@@ -28,7 +28,16 @@ namespace SeraPlot {
 
         [DllImport("seraplot", EntryPoint = "sera_call", CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr _call_by_name([MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string json);
-        public static Chart CallByName(string name, string json) => new Chart(Call(_call_by_name(name, json)));
+        public static Chart CallByName(string name, string json) => new Chart(Checked(_call_by_name(name, json)));
+
+        [DllImport("seraplot", EntryPoint = "sera_last_error", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr _last_error();
+        public static string LastError() => Call(_last_error());
+
+        private static string Checked(IntPtr ptr) {
+            if (ptr == IntPtr.Zero) throw SeraPlotException.Last();
+            return Call(ptr);
+        }
 
         [DllImport("seraplot", EntryPoint = "sera_list", CallingConvention = CallingConvention.Cdecl)]
         private static extern IntPtr _list();
@@ -67,7 +76,11 @@ namespace SeraPlot {
         public static string Themes() => Call(_themes_list());
 
         [DllImport("seraplot", EntryPoint = "sera_set_theme", CallingConvention = CallingConvention.Cdecl)]
-        public static extern void SetTheme([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+        private static extern void _set_theme([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+        public static void SetTheme(string name) {
+            _set_theme(name);
+            if (LastError().Length > 0) throw SeraPlotException.Last();
+        }
 
         [DllImport("seraplot", EntryPoint = "sera_set_bg", CallingConvention = CallingConvention.Cdecl)]
         public static extern void SetBackground([MarshalAs(UnmanagedType.LPUTF8Str)] string color);
