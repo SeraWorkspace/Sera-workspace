@@ -1,3 +1,4 @@
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::truncate;
 use crate::plot::{apply_bg3d, parse_all};
 pub struct Scatter;
@@ -986,6 +987,13 @@ pub fn render_scatter_html(
     }
     let inv_rx = plot_w as f64 / range_x;
     let inv_ry = plot_h as f64 / range_y;
+    if has_groups {
+        Drawn::scaled(Scale::Both)
+            .rigid()
+            .framed([pad_l, pad_t, plot_w, plot_h])
+            .declare(&mut buf);
+    }
+
     let mut di = 0i32;
     for i in 0..n {
         let cx = pad_l + ((x_values[i] - min_x) * inv_rx) as i32;
@@ -1028,7 +1036,13 @@ pub fn render_scatter_html(
         push_b(&mut buf, b"\" class=\"sp\"/>");
         di += 1;
         if show_text && i < labels.len() && !labels[i].is_empty() {
-            push_b(&mut buf, b"<text x=\"");
+            push_b(&mut buf, b"<text");
+
+            if has_groups {
+                drawn::item(&mut buf, group_map[i]);
+            }
+
+            push_b(&mut buf, b" x=\"");
             push_i(&mut buf, cx);
             push_b(&mut buf, b"\" y=\"");
             push_i(&mut buf, cy - r - 3);
@@ -1051,7 +1065,9 @@ pub fn render_scatter_html(
             plot_w,
             plot_h,
         ) {
-            push_b(&mut buf, b"<polyline points=\"");
+            push_b(&mut buf, b"<polyline data-rigid=\"0\"");
+            drawn::shared(&mut buf, group_names.len());
+            push_b(&mut buf, b" points=\"");
             for (k, &(px, py)) in curve.iter().enumerate() {
                 if k > 0 {
                     buf.push(b' ');
