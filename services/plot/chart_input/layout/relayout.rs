@@ -412,3 +412,90 @@ pub(super) fn relayout(html: &str, size: &Size) -> Option<String> {
 
     Some(apply(html, edits))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bindings::fn_registry::{find, invoke};
+    use crate::bindings::method_registry::apply_by_name;
+    use serde_json::{json, Value};
+
+    const BARS: &str = r#"{"labels": ["Alpha", "Beta", "Gamma"], "values": [24, 38, 17]}"#;
+    const SHAPES_OF: [(&str, &str); 6] = [
+        ("build_bar", BARS),
+        ("build_line", BARS),
+        ("build_lollipop_chart", BARS),
+        ("build_scatter_chart", r#"{"x": [1, 2, 3], "y": [4, 6, 5]}"#),
+        ("build_heatmap", r#"{"labels": ["a", "b"], "values": [1, 2, 3, 4]}"#),
+        ("build_boxplot", r#"{"labels": ["a", "b"], "series": [[1, 2, 3], [2, 4, 5]]}"#),
+    ];
+
+    fn build(builder: &str, payload: &str, extra: &[(&str, i32)]) -> String {
+        let mut payload: Value = serde_json::from_str(payload).expect("a payload");
+
+        for (key, value) in extra {
+            payload[*key] = json!(value);
+        }
+
+        invoke(find(builder).expect(builder), &payload.to_string())
+    }
+
+    fn numbers_of(html: &str, tag: &str, names: [&str; 2]) -> Vec<Point> {
+        nodes(html)
+            .iter()
+            .filter(|node| node.is(tag))
+            .filter_map(|node| node.point(names[0], names[1]))
+            .collect()
+    }
+
+    fn sizes(html: &str) -> Vec<String> {
+        nodes(html)
+            .iter()
+            .filter_map(|node| node.attr("font-size").map(str::to_string))
+            .collect()
+    }
+
+    #[test]
+    fn a_method_size_keeps_every_text_at_its_size() {
+        for (builder, payload) in SHAPES_OF {
+            let html = build(builder, payload, &[]);
+            let resized = relayout(&html, &Size(Some(640), Some(380))).expect(builder);
+
+            assert!(resized.contains("width=\"640\""), "{builder}");
+            assert_eq!(sizes(&html), sizes(&resized), "{builder}");
+        }
+    }
+
+    #[test]
+    fn a_method_size_puts_the_marks_where_the_keyword_does() {
+        for (tag, names) in [("rect", ["x", "y"]), ("text", ["x", "y"])] {
+            let keyword = build("build_bar", BARS, &[("width", 640), ("height", 380)]);
+            let method = relayout(&build("build_bar", BARS, &[]), &Size(Some(640), Some(380)));
+            let wanted = numbers_of(&keyword, tag, names);
+            let drawn = numbers_of(&method.expect("a layout"), tag, names);
+
+            assert_eq!(wanted.len(), drawn.len(), "{tag}");
+
+            for (a, b) in wanted.iter().zip(&drawn) {
+                let near = (a.0 - b.0).abs() <= 3.0 && (a.1 - b.1).abs() <= 3.0;
+
+                assert!(near, "{tag}: {a:?} and {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_size_too_small_for_the_plot_is_left_to_the_scaling_path() {
+        let html = build("build_bar", BARS, &[]);
+
+        assert!(relayout(&html, &Size(Some(60), None)).is_none());
+    }
+
+    #[test]
+    fn the_width_method_reaches_the_layout() {
+        let html = build("build_bar", BARS, &[]);
+        let sized = apply_by_name(&html, "width", r#"{"px": 640}"#);
+
+        assert!(sized.is_some_and(|sized| sized.contains("viewBox=\"0 0 640 ")));
+    }
+}
