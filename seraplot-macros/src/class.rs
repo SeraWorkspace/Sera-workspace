@@ -188,6 +188,60 @@ fn js_method_blocks(
                 });
                 call_args.push(quote! { #var.as_deref() });
             }
+            "Vec<usize>" => {
+                decls.push(quote! {
+                    let #var: Vec<usize> = __args
+                        .get(#name)
+                        .and_then(|v| v.as_array())
+                        .map(|a| a.iter().filter_map(|x| x.as_u64().map(|y| y as usize)).collect())
+                        .unwrap_or_default();
+                });
+                call_args.push(quote! { #var });
+            }
+            "Vec<Vec<f64>>" => {
+                decls.push(quote! {
+                    let #var: Vec<Vec<f64>> = __args
+                        .get(#name)
+                        .and_then(|v| v.as_array())
+                        .map(|rows| {
+                            rows.iter()
+                                .filter_map(|row| row.as_array())
+                                .map(|row| row.iter().filter_map(|x| x.as_f64()).collect())
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                });
+                call_args.push(quote! { #var });
+            }
+            "Option<bool>" => {
+                let d = optional_default(default);
+                decls.push(quote! {
+                    let #var: Option<bool> = __args.get(#name).and_then(|v| v.as_bool()).or(#d);
+                });
+                call_args.push(quote! { #var });
+            }
+            "Option<Vec<f64>>" => {
+                decls.push(quote! {
+                    let #var: Option<Vec<f64>> = __args
+                        .get(#name)
+                        .and_then(|v| v.as_array())
+                        .map(|a| a.iter().filter_map(|x| x.as_f64()).collect());
+                });
+                call_args.push(quote! { #var });
+            }
+            "&Chart" | "&crate::Chart" => {
+                decls.push(quote! {
+                    let #var = crate::Chart {
+                        html: __args
+                            .get(#name)
+                            .and_then(|v| v.as_str())
+                            .unwrap_or_default()
+                            .to_string(),
+                        doc_str: "",
+                    };
+                });
+                call_args.push(quote! { &#var });
+            }
             _ => return Vec::new(),
         }
     }
@@ -324,6 +378,16 @@ pub fn gen_py_protocol(html_display: bool, pickle: bool, export: bool) -> (TS2, 
     (items, docs)
 }
 
+fn has_chart_receiver(method: &syn::ImplItemFn, doc_args: &DocArgs) -> bool {
+    let has_self = method
+        .sig
+        .inputs
+        .iter()
+        .any(|a| matches!(a, syn::FnArg::Receiver(_)));
+
+    doc_args.category == "chart_method" && has_self && returns_chart(&method.sig)
+}
+
 fn returns_chart(sig: &syn::Signature) -> bool {
     match &sig.output {
         syn::ReturnType::Type(_, ty) => quote!(#ty).to_string().replace(' ', "").ends_with("Chart"),
@@ -403,6 +467,7 @@ pub fn sera_impl_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
     let mut doc_submits: Vec<TS2> = Vec::new();
     let mut py_blocks: Vec<TS2> = Vec::new();
     let mut js_blocks: Vec<TS2> = Vec::new();
+    let mut sig_blocks: Vec<TS2> = Vec::new();
     for impl_item in &mut impl_block.items {
         if let syn::ImplItem::Fn(ref mut method) = impl_item {
             let method_name = method.sig.ident.to_string();
@@ -440,12 +505,21 @@ pub fn sera_impl_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
                         }
                     });
                     py_blocks.extend(build_pymethods_blocks(method, &doc_args, &reg_name));
-                    js_blocks.extend(js_method_blocks(method, &doc_args, &reg_name));
+                    let dispatched = js_method_blocks(method, &doc_args, &reg_name);
+                    if has_chart_receiver(method, &doc_args) {
+                        sig_blocks.push(crate::sig::method_sig_block(
+                            method,
+                            &doc_args,
+                            &reg_name,
+                            !dispatched.is_empty(),
+                        ));
+                    }
+                    js_blocks.extend(dispatched);
                 }
             }
         }
     }
-    let js_impl = quote! { #(#js_blocks)* };
+    let js_impl = quote! { #(#js_blocks)* #(#sig_blocks)* };
     let py_impl = if py_blocks.is_empty() {
         quote! {}
     } else {
