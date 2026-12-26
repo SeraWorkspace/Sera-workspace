@@ -88,7 +88,7 @@ fn a_wrong_typed_keyword_never_empties_the_chart() {
 
 #[test]
 fn nested_values_are_read_as_series() {
-    let nested = json!({"labels": ["a", "b"], "x_labels": ["a", "b"], "values": [[1, 2], [2, 1]], "variant": "multi"});
+    let nested = json!({"labels": ["a", "b"], "x_labels": ["a", "b"], "values": [[1, 2], [2, 1]]});
     let (html, _) = render("build_line", &nested);
 
     assert_eq!(html.matches("<polyline").count(), 2);
