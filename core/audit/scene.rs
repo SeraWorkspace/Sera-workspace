@@ -47,6 +47,13 @@ impl Digest {
         }
     }
 
+    fn of(blocks: &BTreeSet<String>) -> String {
+        let mut digest = Digest::new();
+
+        blocks.iter().for_each(|block| digest.feed(block));
+        digest.hex()
+    }
+
     fn hex(self) -> String {
         format!("{:016x}", self.0)
     }
@@ -122,7 +129,7 @@ struct Painter {
     geometry: Digest,
     data: Digest,
     css: BTreeSet<String>,
-    code: Digest,
+    code: BTreeSet<String>,
 }
 
 impl Painter {
@@ -137,7 +144,7 @@ impl Painter {
             geometry: Digest::new(),
             data: Digest::new(),
             css: BTreeSet::new(),
-            code: Digest::new(),
+            code: BTreeSet::new(),
         }
     }
 
@@ -224,7 +231,7 @@ impl Painter {
             self.color(color.as_str());
         }
 
-        self.code.feed(&without_ids(&arrays().replace_all(body, "[]")));
+        self.code.insert(without_ids(&arrays().replace_all(body, "[]")));
     }
 
     fn walk(&mut self, html: &str) {
@@ -240,11 +247,6 @@ impl Painter {
 
     fn finish(mut self) -> Scene {
         let mut colors = Digest::new();
-        let mut css = Digest::new();
-
-        for rules in &self.css {
-            css.feed(rules);
-        }
 
         for (color, count) in &self.scene.colors {
             colors.feed(&format!("{color}{count}"));
@@ -262,8 +264,8 @@ impl Painter {
         self.scene.bounds = self.bounds.rounded();
         self.scene.geometry = self.geometry.hex();
         self.scene.data = self.data.hex();
-        self.scene.css = css.hex();
-        self.scene.code = self.code.hex();
+        self.scene.css = Digest::of(&self.css);
+        self.scene.code = Digest::of(&self.code);
         self.scene
     }
 }
@@ -442,6 +444,16 @@ mod tests {
 
         assert!(diff(&twice).is_empty());
         assert_eq!(diff(&other), vec![Change::Code("stylesheet changed".to_string())]);
+    }
+
+    #[test]
+    fn the_order_of_two_scripts_is_not_a_change() {
+        let page = |a: &str, b: &str| format!("{CHART}<script>{a}</script><script>{b}</script>");
+
+        let old = Scene::of(&page("one()", "two()"));
+
+        assert!(old.changes(&Scene::of(&page("two()", "one()"))).is_empty());
+        assert!(!old.changes(&Scene::of(&page("two()", "six()"))).is_empty());
     }
 
     #[test]
