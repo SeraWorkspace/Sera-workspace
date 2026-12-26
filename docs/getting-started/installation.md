@@ -210,5 +210,3 @@ function spInst(lang, pane, btn) {
   btn.classList.add('on');
 }
 </script>
-
-</div>

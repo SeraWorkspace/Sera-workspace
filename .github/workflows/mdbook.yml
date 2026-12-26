@@ -68,6 +68,12 @@ jobs:
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: python3 tools/docs_seo.py book/html
 
+      - name: Check the English and French pages
+        env:
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+        run: python3 tests/docs/test_locales.py
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

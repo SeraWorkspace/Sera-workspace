@@ -44,21 +44,83 @@
   // Group naming convention: EN = "<name>", FR = "<name>-fr".
   var _tabIdx = {};
 
-  function getLang() { return localStorage.getItem(LANG_KEY) || "en"; }
-  function setLang(lang) { localStorage.setItem(LANG_KEY, lang); applyLang(lang); }
+  var LANG_BUTTONS = {
+    en: { label: "\uD83C\uDDEB\uD83C\uDDF7 Fran\u00E7ais", title: "Passer en fran\u00E7ais", target: "fr" },
+    fr: { label: "\uD83C\uDDEC\uD83C\uDDE7 English", title: "Switch to English", target: "en" }
+  };
+
+  var LANG_ROOTS = { en: "../", fr: "fr/" };
+
+  function hasOwnUrl(lang) {
+    return !!document.querySelector('link[rel="alternate"][hreflang="' + lang + '"]');
+  }
+
+  function getPageLang() {
+    return hasOwnUrl("en") && hasOwnUrl("fr") ? document.documentElement.lang : null;
+  }
+
+  function getLang() {
+    return getPageLang() || localStorage.getItem(LANG_KEY) || "en";
+  }
+
+  function setLang(lang) {
+    localStorage.setItem(LANG_KEY, lang);
+    applyLang(lang);
+  }
+
+  function languageUrl(lang) {
+    var root = new URL(path_to_root || "./", location.href);
+    var page = location.pathname.slice(root.pathname.length);
+
+    return new URL(LANG_ROOTS[lang] + page, root).href;
+  }
+
+  function createLangButton(lang) {
+    if (!getPageLang()) return document.createElement("button");
+
+    var link = document.createElement("a");
+    var target = LANG_BUTTONS[lang].target;
+
+    link.href = languageUrl(target);
+    link.hreflang = target;
+
+    return link;
+  }
+
+  function labelLangButton(btn, lang) {
+    btn.textContent = LANG_BUTTONS[lang].label;
+    btn.title = LANG_BUTTONS[lang].title;
+  }
+
+  window.SeraPlotLang = { get: getLang };
 
   function getPageTab() { return localStorage.getItem(PTAB_KEY) || "code"; }
   function setPageTab(tab) { localStorage.setItem(PTAB_KEY, tab); applyPageTab(tab); }
+
+  function isOtherLanguage(element, lang) {
+    var block = element && element.closest(".lang-en, .lang-fr");
+
+    return Boolean(block) && !block.classList.contains("lang-" + lang);
+  }
+
+  function filterPageOutline(lang) {
+    document.querySelectorAll(".header-in-summary").forEach(function (link) {
+      var id = decodeURIComponent(link.getAttribute("href").slice(1));
+      var heading = document.getElementById(id);
+
+      link.parentElement.style.display = isOtherLanguage(heading, lang) ? "none" : "";
+    });
+  }
 
   function applyLang(lang) {
     document.querySelectorAll(".lang-en, .lang-fr").forEach(function (el) {
       el.style.display = el.classList.contains("lang-" + lang) ? "" : "none";
     });
+
+    filterPageOutline(lang);
+
     var btn = document.getElementById("lang-toggle-btn");
-    if (btn) {
-      btn.textContent = lang === "en" ? "\uD83C\uDDEB\uD83C\uDDF7 Fran\u00E7ais" : "\uD83C\uDDEC\uD83C\uDDE7 English";
-      btn.title       = lang === "en" ? "Passer en fran\u00E7ais" : "Switch to English";
-    }
+    if (btn) labelLangButton(btn, lang);
     var algoBtn = document.querySelector(".sp-ptb[data-tab='algo']");
     if (algoBtn) {
       algoBtn.textContent = lang === "en" ? "Algorithmic Functioning" : "Fonctionnement algorithmique";
@@ -184,15 +246,20 @@
 
   function injectButton() {
     if (document.getElementById("lang-toggle-btn")) return;
-    var btn = document.createElement("button");
+    var lang = getLang();
+    var btn = createLangButton(lang);
+
     btn.id = "lang-toggle-btn";
     btn.className = "lang-toggle-btn";
-    var lang = getLang();
-    btn.textContent = lang === "en" ? "\uD83C\uDDEB\uD83C\uDDF7 Fran\u00E7ais" : "\uD83C\uDDEC\uD83C\uDDE7 English";
-    btn.title       = lang === "en" ? "Passer en fran\u00E7ais" : "Switch to English";
+    labelLangButton(btn, lang);
+
     btn.addEventListener("click", function () {
-      setLang(getLang() === "en" ? "fr" : "en");
+      var target = LANG_BUTTONS[getLang()].target;
+
+      if (getPageLang()) localStorage.setItem(LANG_KEY, target);
+      else setLang(target);
     });
+
     var menu = document.querySelector(".right-buttons");
     if (menu) menu.insertBefore(btn, menu.firstChild);
     else document.body.appendChild(btn);
