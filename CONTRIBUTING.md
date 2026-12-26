@@ -39,7 +39,7 @@ python -c "import seraplot as sp; sp.bar('Hi', labels=['a', 'b'], values=[1, 2])
 ```
 
 Open `hi.html` in a browser. To work on the JavaScript package, install
-[wasm-pack](https://rustwasm.github.io/wasm-pack/) and run:
+[wasm-pack](https://drager.github.io/wasm-pack/) and run:
 
 ```bash
 wasm-pack build --target nodejs --out-dir v2/npm/pkg --no-default-features --features js
@@ -150,7 +150,7 @@ assert out.html != c.html
 A green test suite proves the code compiles and the units you tested behave as asserted; it does
 not by itself prove a chart method does something meaningful on every chart family and variant.
 When in doubt, check more than one chart family and variant, including at least one 3D family and
-the `joint` family (see [ARCHITECTURE.md § 6](ARCHITECTURE.md#6-three-different-rendering-architectures-know-which-one-youre-editing)).
+the `joint` family (see [ARCHITECTURE.md § 6](ARCHITECTURE.md#6-three-different-rendering-architectures--know-which-one-youre-editing)).
 
 ## Chart audit
 
@@ -249,10 +249,10 @@ This section is for maintainers: the repository it names is private.
 
 Every push to `main` that touches the library builds an unreleased SeraPlot for Python, npm, NuGet,
 Java and C++ (`Internal builds` workflow, also runnable by hand). Nothing is published. Versions
-name the commit, for example `2.9.0.dev20261225230251+g448ca60f`.
+name the commit, in the form `X.Y.Z.dev<date>+g<commit>`.
 
 Packages that pass their smoke test on at least one platform go to the `latest` branch of the private
-[seraplot-builds](https://github.com/SeraWorkspace/seraplot-builds) repository, next to a
+`SeraWorkspace/seraplot-builds` repository, next to a
 `manifest.json` with the commit, version, size, sha256 and test result of each one. The branch holds
 a single commit, replaced by each build:
 
