@@ -1,8 +1,8 @@
-use std::sync::atomic::AtomicUsize;
+use crate::html::ids::Ids;
 
 mod anchors;
 
-static MARKER_ID: AtomicUsize = AtomicUsize::new(0);
+static MARKER_IDS: Ids = Ids::starting_at(0);
 
 mod geometry;
 mod html_util;
