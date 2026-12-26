@@ -7,9 +7,9 @@ mod tests;
 pub use aliases::{canonical, Alias, ALIASES};
 
 use super::diagnostics;
-use shape::{shape_of, shapes};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+use shape::{shape_of, shapes};
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
@@ -25,12 +25,7 @@ const INERT: [Inert; 4] = [
 ];
 
 const READ_ELSEWHERE: [&str; 6] = [
-    "title",
-    "theme",
-    "color",
-    "x_values",
-    "y_values",
-    "z_values",
+    "title", "theme", "color", "x_values", "y_values", "z_values",
 ];
 
 pub fn used_instead_of(name: &str) -> Option<&'static str> {
