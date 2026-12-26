@@ -1,0 +1,13 @@
+svg rect[data-idx]:not([transform]):hover,
+svg rect.bar:hover {
+  transform: scaleY(var(--sp-bar, 1));
+}
+
+svg circle[data-idx]:not([transform]):hover {
+  transform: scale(var(--sp-dot, 1));
+}
+
+svg path[data-idx]:not([transform]):hover,
+svg polygon[data-idx]:not([transform]):hover {
+  transform: scale(var(--sp-bar, 1));
+}

@@ -46,8 +46,17 @@ jobs:
         shell: bash
         env:
           SERA_AUDIT_OUT: ${{ github.workspace }}/audit-report
+          SERA_AUDIT_PAGES: ${{ github.workspace }}/audit-pages
           SERA_AUDIT_TRACE: "1"
         run: cargo test --release --no-default-features --features ${{ env.AUDIT_FEATURES }} --test audit
+
+      - name: Hover every mark in Chromium
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          python3 -m pip install --quiet --break-system-packages playwright pillow
+          python3 -m playwright install --with-deps chromium
+          python3 tests/audit/hover.py audit-pages
 
       - name: Publish the summary
         if: always()
