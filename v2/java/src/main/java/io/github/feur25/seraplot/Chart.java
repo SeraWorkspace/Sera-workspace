@@ -9,7 +9,7 @@ import java.nio.file.Paths;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public final class Chart implements AutoCloseable {
+public final class Chart extends ChartMethods implements AutoCloseable {
 
     private String html;
     private Pointer handle;
@@ -50,6 +50,11 @@ public final class Chart implements AutoCloseable {
 
     public Chart call(String name) {
         return call(name, "{}");
+    }
+
+    @Override
+    protected Chart dispatch(String name, Map<String, Object> args) {
+        return call(name, Json.serialize(args));
     }
 
     public String toSvg() {
