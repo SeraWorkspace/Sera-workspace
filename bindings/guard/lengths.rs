@@ -7,7 +7,14 @@ pub struct Paired(
     pub &'static [&'static str],
 );
 
-const GRIDS: &[&str] = &["mesh3d", "surface3d", "isosurface", "volume", "streamtube", "scatter"];
+const GRIDS: &[&str] = &[
+    "mesh3d",
+    "surface3d",
+    "isosurface",
+    "volume",
+    "streamtube",
+    "scatter",
+];
 
 const LOOSE_LABELS: &[&str] = &[
     "heatmap",
@@ -75,7 +82,9 @@ impl Paired {
             )
             .argument(follower)
             .received(format!("{lead}: {wanted} items, {follower}: {count} items"))
-            .expected(format!("one item of {follower:?} for each item of {lead:?}"))
+            .expected(format!(
+                "one item of {follower:?} for each item of {lead:?}"
+            ))
             .fix(format!(
                 "add {missing} to {short:?} or remove {missing} from the other; \
                  use null for a missing value"
