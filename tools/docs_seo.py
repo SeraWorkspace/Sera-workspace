@@ -2,8 +2,10 @@ import hashlib
 import html
 import json
 import os
+import posixpath
 import re
 import sys
+import tomllib
 from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
@@ -13,6 +15,8 @@ from typing import Callable, ClassVar, Generic, Iterable, Iterator, Mapping, Typ
 T = TypeVar("T")
 
 TEMPLATE_DIR = Path(__file__).with_name("seo_templates")
+
+LOCALE_DIR = Path(__file__).with_name("seo_locales")
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +46,7 @@ class PageRules:
     home: tuple[str, ...] = ("index.html", "introduction.html")
     faq: tuple[str, ...] = ("about/faq.html",)
     showcase: str = "showcase.html"
+    navigation: str = "toc.html"
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,36 +195,36 @@ TITLE_OVERRIDES = {
 }
 
 TEXTS = {
-    "home": Template(
+    "home": (
         "SeraPlot is a free, MIT-licensed Rust charting engine for Python, JavaScript, "
         "C#, Java and C++: $total chart types including 3D and maps, as self-contained HTML."
     ),
-    "showcase": Template(
+    "showcase": (
         "Every SeraPlot chart type in one gallery: $two_d 2D charts, $three_d 3D charts "
         "and $maps maps, each with its own page of variants and examples."
     ),
-    "site_graph": Template(
+    "site_graph": (
         "Rust-native charting engine for Python, JavaScript/WebAssembly, C#, Java and C++: "
         "$total chart types including 3D charts, maps and live Pulse charts, "
         "rendered to self-contained HTML."
     ),
-    "chart_title": Template("$name in $languages — $site"),
-    "map_index_title": Template("Map charts: $count map types in $languages — $site"),
-    "section_index_title": Template(
+    "chart_title": "$name in $languages — $site",
+    "map_index_title": "Map charts: $count map types in $languages — $site",
+    "section_index_title": (
         "$section charts: $count chart types in $languages — $site"
     ),
-    "config_title": Template("$label — $site chart configuration"),
-    "default_title": Template("$label — $site"),
-    "chart_head": Template("$name in $languages with $site: "),
-    "chart_variants": Template("$head$count variants ($shown$more)$tail"),
-    "chart_variants_short": Template("$head$count variants$tail"),
+    "config_title": "$label — $site chart configuration",
+    "default_title": "$label — $site",
+    "chart_head": "$name in $languages with $site: ",
+    "chart_variants": "$head$count variants ($shown$more)$tail",
+    "chart_variants_short": "$head$count variants$tail",
     "chart_variants_tail": ", rendered to interactive, self-contained HTML.",
     "chart_plain_tail": (
         "interactive, self-contained HTML rendered by a Rust engine, free and MIT-licensed."
     ),
-    "card_alt": Template("$name made with SeraPlot"),
-    "chart_share_alt": Template("$name variants drawn with SeraPlot: $variants"),
-    "chart_share_alt_single": Template("$name drawn with SeraPlot"),
+    "card_alt": "$name made with SeraPlot",
+    "chart_share_alt": "$name variants drawn with SeraPlot: $variants",
+    "chart_share_alt_single": "$name drawn with SeraPlot",
 }
 
 LABELS = {
@@ -247,6 +252,10 @@ LABELS = {
 
 LANG_FR_OPEN = '<div class="lang-fr"'
 
+HEAD_START = "<!-- seo:start -->"
+
+HEAD_END = "<!-- seo:end -->"
+
 PATTERNS = {
     "main": re.compile(r"<main\b[^>]*>(.*?)</main>", re.S | re.I),
     "paragraph": re.compile(r"<p\b[^>]*>(.*?)</p>", re.S | re.I),
@@ -262,9 +271,28 @@ PATTERNS = {
     "close_punct": re.compile(r" ([)\],;:!?]|\.(?=\s|$))"),
     "refresh": re.compile(r'<meta\s+http-equiv="refresh"', re.I),
     "already_done": re.compile(r'<link rel="canonical"|<meta name="robots"', re.I),
-    "description_value": re.compile(
-        r'<meta\s+name="description"\s+content="([^"]*)"',
+    "generated_head": re.compile(
+        rf"\n{re.escape(HEAD_START)}.*?{re.escape(HEAD_END)}\n",
+        re.S,
+    ),
+    "generated_table": re.compile(
+        r'(<div data-sp-registry-table="[^"]*"(?: data-family="[^"]*")?>)'
+        r"<table>.*?</table></div>",
+        re.S | re.I,
+    ),
+    "html_lang": re.compile(r'(<html\b[^>]*?\blang=")[^"]*(")', re.I),
+    "relative_link": re.compile(
+        r'(\s(?:href|src|data-src|poster)="|path_to_searchindex_js = ")'
+        r'(?![a-z][a-z\d+.-]*:|/|#)([^"]+)(")',
         re.I,
+    ),
+    "language_block": re.compile(
+        r'<div class="lang-(en|fr)"(?: style="display: ?none;?")?>',
+        re.I,
+    ),
+    "heading": re.compile(
+        r'(<h1\b[^>]*>\s*<a class="header"[^>]*>)(.*?)(</a>\s*</h1>)',
+        re.S | re.I,
     ),
     "title": re.compile(r"(<title>)(.*?)(</title>)", re.S | re.I),
     "h2_block": re.compile(
@@ -302,6 +330,8 @@ META_ATTRIBUTES = {
         "og:title",
         "og:description",
         "og:url",
+        "og:locale",
+        "og:locale:alternate",
         "og:image",
         "og:image:width",
         "og:image:height",
@@ -375,8 +405,8 @@ def shorten(text: str, *, limit: int = SITE.description_limit) -> str:
     return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
 
 
-def page_url(rel: str) -> str:
-    return SITE.url if rel in RULES.home else SITE.url + rel
+def page_url(rel: str, *, prefix: str = "") -> str:
+    return SITE.url + prefix + ("" if rel in RULES.home else rel)
 
 
 def depth_prefix(rel: str) -> str:
@@ -507,6 +537,93 @@ class SitemapEntry:
     url: str
     priority: str
     images: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Locale:
+    code: str
+    region: str
+    prefix: str
+    texts: Mapping[str, str]
+    titles: Mapping[str, str]
+    share_alts: Mapping[str, str]
+
+    def phrase(self, key: str, **values: object) -> str:
+        return Template(self.texts[key]).substitute(values)
+
+    def url(self, rel: str) -> str:
+        return page_url(rel, prefix=self.prefix)
+
+    @property
+    def root(self) -> str:
+        return depth_prefix(self.prefix)
+
+    def heading(self, page: Page) -> str | None:
+        return None
+
+    def label(self, page: Page) -> str:
+        return page.label
+
+    def chart_name(self, page: Page) -> str:
+        return chart_name(page.label)
+
+    def block(self, main: str) -> str:
+        return main
+
+    def language_block(self, main: str) -> str:
+        return lang_blocks(main)[0]
+
+
+@dataclass(frozen=True, slots=True)
+class TranslatedLocale(Locale):
+    pages: Mapping[str, str]
+    charts: Mapping[str, str]
+
+    @classmethod
+    def load(cls, *, code: str, region: str) -> "TranslatedLocale":
+        catalog = json.loads((LOCALE_DIR / f"{code}.json").read_text(encoding="utf-8"))
+        return cls(code=code, region=region, prefix=f"{code}/", **catalog)
+
+    def heading(self, page: Page) -> str | None:
+        if is_chart_page(page.rel):
+            return self.translated_chart(page.rel)
+
+        return self.pages.get(page.rel)
+
+    def label(self, page: Page) -> str:
+        return self.heading(page) or page.label
+
+    def chart_name(self, page: Page) -> str:
+        return self.label(page)
+
+    def translated_chart(self, rel: str) -> str | None:
+        stem = Path(rel).stem.replace("-", "_")
+        name = self.charts.get(PATTERNS["trailing_3d"].sub("", stem))
+
+        if name is None or chart_section(rel).name != "3D":
+            return name
+
+        return f"{name} 3D"
+
+    def block(self, main: str) -> str:
+        return self.language_block(main)
+
+    def language_block(self, main: str) -> str:
+        return lang_blocks(main)[1] or ""
+
+
+DEFAULT_LOCALE = Locale(
+    code="en",
+    region="en_US",
+    prefix="",
+    texts=TEXTS,
+    titles=TITLE_OVERRIDES,
+    share_alts={},
+)
+
+TRANSLATED_LOCALES = (TranslatedLocale.load(code="fr", region="fr_FR"),)
+
+LOCALES = {locale.code: locale for locale in (DEFAULT_LOCALE, *TRANSLATED_LOCALES)}
 
 
 class SummaryReader:
@@ -676,11 +793,17 @@ class PageView:
     book: Book
     source_main: str
     main: str | None
+    locale: Locale = DEFAULT_LOCALE
+    is_translated: bool = False
     title: str | None = None
     meta: dict[str, object] = field(default_factory=dict)
     head: list[str] = field(default_factory=list)
     head_tail: list[str] = field(default_factory=list)
     sitemap: SitemapEntry | None = None
+
+    @property
+    def url(self) -> str:
+        return self.locale.url(self.rel)
 
     @property
     def is_home(self) -> bool:
@@ -796,7 +919,7 @@ DESCRIPTION_RULES: Registry[Rule] = Registry()
 
 @TITLE_RULES.register("override")
 def override_title(view: PageView) -> str | None:
-    return TITLE_OVERRIDES.get(view.rel)
+    return view.locale.titles.get(view.rel)
 
 
 @TITLE_RULES.register("chart")
@@ -804,8 +927,9 @@ def chart_title(view: PageView) -> str | None:
     if not view.is_chart:
         return None
 
-    return TEXTS["chart_title"].substitute(
-        name=chart_name(view.page.label),
+    return view.locale.phrase(
+        "chart_title",
+        name=view.locale.chart_name(view.page),
         languages=SITE.languages_short,
         site=SITE.name,
     )
@@ -816,7 +940,8 @@ def map_index_title(view: PageView) -> str | None:
     if view.section is None or view.section.name != "Map":
         return None
 
-    return TEXTS["map_index_title"].substitute(
+    return view.locale.phrase(
+        "map_index_title",
         count=view.book.counts["Map"],
         languages=SITE.languages_short,
         site=SITE.name,
@@ -828,7 +953,8 @@ def section_index_title(view: PageView) -> str | None:
     if view.section is None:
         return None
 
-    return TEXTS["section_index_title"].substitute(
+    return view.locale.phrase(
+        "section_index_title",
         section=view.section.name,
         count=view.book.counts[view.section.name],
         languages=SITE.languages_short,
@@ -841,7 +967,11 @@ def config_title(view: PageView) -> str | None:
     if not view.rel.startswith("config/") or view.page is None:
         return None
 
-    return TEXTS["config_title"].substitute(label=view.page.label, site=SITE.name)
+    return view.locale.phrase(
+        "config_title",
+        label=view.locale.label(view.page),
+        site=SITE.name,
+    )
 
 
 @TITLE_RULES.register("default")
@@ -849,7 +979,11 @@ def default_title(view: PageView) -> str | None:
     if view.page is None:
         return None
 
-    return TEXTS["default_title"].substitute(label=view.page.label, site=SITE.name)
+    return view.locale.phrase(
+        "default_title",
+        label=view.locale.label(view.page),
+        site=SITE.name,
+    )
 
 
 def page_variants(*, main: str, registry: DocRegistry) -> list[str]:
@@ -876,11 +1010,13 @@ def shown_variants(names: list[str]) -> list[str]:
     return [soft_lower(name) for name in readable if name.lower() not in QUIET_VARIANTS]
 
 
-def variant_phrase(*, names: list[str], head: str, tail: str) -> str:
+def variant_phrase(*, names: list[str], head: str, locale: Locale) -> str:
     shown = shown_variants(names)
+    tail = locale.phrase("chart_variants_tail")
 
     for keep in range(min(len(shown), 4), 0, -1):
-        text = TEXTS["chart_variants"].substitute(
+        text = locale.phrase(
+            "chart_variants",
             head=head,
             count=len(names),
             shown=", ".join(shown[:keep]),
@@ -891,7 +1027,12 @@ def variant_phrase(*, names: list[str], head: str, tail: str) -> str:
         if len(text) <= SITE.description_limit:
             return text
 
-    return TEXTS["chart_variants_short"].substitute(head=head, count=len(names), tail=tail)
+    return locale.phrase(
+        "chart_variants_short",
+        head=head,
+        count=len(names),
+        tail=tail,
+    )
 
 
 def first_paragraph(main: str) -> str:
@@ -910,7 +1051,7 @@ def home_description(view: PageView) -> str | None:
     if not view.is_home:
         return None
 
-    return shorten(TEXTS["home"].substitute(total=view.book.total))
+    return shorten(view.locale.phrase("home", total=view.book.total))
 
 
 @DESCRIPTION_RULES.register("showcase")
@@ -919,7 +1060,8 @@ def showcase_description(view: PageView) -> str | None:
         return None
 
     counts = view.book.counts
-    text = TEXTS["showcase"].substitute(
+    text = view.locale.phrase(
+        "showcase",
         two_d=counts["2D"],
         three_d=counts["3D"],
         maps=counts["Map"],
@@ -933,22 +1075,23 @@ def chart_description(view: PageView) -> str | None:
     if not view.is_chart:
         return None
 
-    head = TEXTS["chart_head"].substitute(
-        name=chart_name(view.page.label),
+    head = view.locale.phrase(
+        "chart_head",
+        name=view.locale.chart_name(view.page),
         languages=SITE.languages_long,
         site=SITE.name,
     )
     variants = page_variants(main=view.source_main, registry=view.book.registry)
 
     if len(variants) > 1:
-        return variant_phrase(names=variants, head=head, tail=TEXTS["chart_variants_tail"])
+        return variant_phrase(names=variants, head=head, locale=view.locale)
 
-    return shorten(head + TEXTS["chart_plain_tail"])
+    return shorten(head + view.locale.phrase("chart_plain_tail"))
 
 
 @DESCRIPTION_RULES.register("paragraph")
 def paragraph_description(view: PageView) -> str | None:
-    text = first_paragraph(view.source_main)
+    text = first_paragraph(view.locale.block(view.source_main))
     return shorten(text) if text else view.book.fallback
 
 
@@ -1022,19 +1165,32 @@ class Showcase(MainEnhancer):
 
     def apply(self, view: PageView) -> None:
         def filled(match: re.Match[str]) -> str:
-            gallery = self.gallery(lang=match.group(1), book=view.book)
+            gallery = self.gallery(
+                locale=LOCALES[match.group(1)],
+                book=view.book,
+                root=view.locale.root,
+            )
+
             return match.group(0)[: -len("</div>")] + gallery + "</div>"
 
         view.main = PATTERNS["showcase_root"].sub(filled, view.main)
 
-    def gallery(self, *, lang: str, book: Book) -> str:
+    def gallery(self, *, locale: Locale, book: Book, root: str) -> str:
         return "".join(
-            self.section(section=section, lang=lang, book=book) for section in CHART_SECTIONS
+            self.section(section=section, locale=locale, book=book, root=root)
+            for section in CHART_SECTIONS
         )
 
-    def section(self, *, section: ChartSection, lang: str, book: Book) -> str:
+    def section(
+        self,
+        *,
+        section: ChartSection,
+        locale: Locale,
+        book: Book,
+        root: str,
+    ) -> str:
         cards = "".join(
-            self.card(rel=rel, page=page)
+            self.card(page=page, locale=locale, root=root)
             for rel, page in book.pages.items()
             if rel.startswith(section.prefix) and has_gallery(rel, out_dir=book.out_dir)
         )
@@ -1044,22 +1200,22 @@ class Showcase(MainEnhancer):
 
         return render(
             "showcase-section.html",
-            title=esc(LABELS[lang]["gallery"][section.name]),
+            title=esc(LABELS[locale.code]["gallery"][section.name]),
             cards=cards,
         )
 
     @staticmethod
-    def card(*, rel: str, page: Page) -> str:
+    def card(*, page: Page, locale: Locale, root: str) -> str:
         width, height = SITE.gallery_size
 
         return render(
             "showcase-card.html",
-            href=rel,
-            src=gallery_path(rel),
-            alt=TEXTS["card_alt"].substitute(name=esc(chart_name(page.label))),
+            href=page.rel,
+            src=root + gallery_path(page.rel),
+            alt=esc(locale.phrase("card_alt", name=locale.chart_name(page))),
             width=width,
             height=height,
-            label=esc(page.label),
+            label=esc(locale.label(page)),
         )
 
 
@@ -1097,13 +1253,14 @@ class ShareImageTags(Enhancer):
         if not variants or not (view.book.out_dir / path).exists():
             return None
 
-        text = TEXTS["chart_share_alt" if len(variants) > 1 else "chart_share_alt_single"]
-        name = chart_name(view.page.label)
+        key = "chart_share_alt" if len(variants) > 1 else "chart_share_alt_single"
+        name = view.locale.chart_name(view.page)
 
         return ShareImage(
             prefix=view.rel,
             path=path,
-            alt=text.substitute(
+            alt=view.locale.phrase(
+                key,
                 name=name[0].upper() + name[1:],
                 variants=", ".join(variants).replace("_", " "),
             ),
@@ -1120,6 +1277,7 @@ class ShareImageTags(Enhancer):
         fallback = (image for image in SHARE_IMAGES if view.rel.startswith(image.prefix))
         image = first((self.chart_image(view), *fallback))
         url = self.image_url(image, out_dir=view.book.out_dir)
+        alt = view.locale.share_alts.get(image.path, image.alt)
         width, height = SITE.share_size
 
         view.meta.update(
@@ -1128,8 +1286,8 @@ class ShareImageTags(Enhancer):
                 "twitter:image": url,
                 "og:image:width": width,
                 "og:image:height": height,
-                "og:image:alt": image.alt,
-                "twitter:image:alt": image.alt,
+                "og:image:alt": alt,
+                "twitter:image:alt": alt,
             }
         )
 
@@ -1149,10 +1307,49 @@ class Canonical(HeadEnhancer):
         return True
 
     def apply(self, view: PageView) -> None:
-        view.meta["og:url"] = page_url(view.rel)
+        view.meta["og:url"] = view.url
 
         if not view.is_noindex:
-            view.head.append(render("canonical.html", url=page_url(view.rel)))
+            view.head.append(render("canonical.html", url=view.url))
+
+
+@register("alternates")
+class Alternates(HeadEnhancer):
+    def applies(self, view: PageView) -> bool:
+        return view.is_translated and not view.is_noindex
+
+    def apply(self, view: PageView) -> None:
+        targets = {code: locale.url(view.rel) for code, locale in LOCALES.items()}
+        targets["x-default"] = DEFAULT_LOCALE.url(view.rel)
+
+        view.head.extend(
+            render("alternate.html", code=code, url=url) for code, url in targets.items()
+        )
+
+
+@register("open_graph_locale")
+class OpenGraphLocale(HeadEnhancer):
+    def applies(self, view: PageView) -> bool:
+        return view.is_translated
+
+    def apply(self, view: PageView) -> None:
+        others = (locale.region for locale in LOCALES.values() if locale != view.locale)
+
+        view.meta["og:locale"] = view.locale.region
+        view.meta["og:locale:alternate"] = next(others)
+
+
+@register("visible_language")
+class VisibleLanguage(HeadEnhancer):
+    def applies(self, view: PageView) -> bool:
+        return view.is_translated and view.has_main
+
+    def apply(self, view: PageView) -> None:
+        view.head.extend(
+            render("visible-language.html", hidden=code)
+            for code in LOCALES
+            if code != view.locale.code
+        )
 
 
 @register("site_graph")
@@ -1165,7 +1362,7 @@ class SiteGraph(HeadEnhancer):
             "site-graph.json",
             site_name=SITE.name,
             site_url=SITE.url,
-            description=TEXTS["site_graph"].substitute(total=view.book.total),
+            description=view.locale.phrase("site_graph", total=view.book.total),
         )
 
         view.head.append(json_ld(json.loads(text)))
@@ -1177,8 +1374,10 @@ class Breadcrumbs(HeadEnhancer):
         return not view.is_noindex and not view.is_home and view.page is not None
 
     def apply(self, view: PageView) -> None:
-        parents = [(parent.label, page_url(parent.rel)) for parent in view.page.parents]
-        trail = [(SITE.name, SITE.url), *parents, (view.page.label, page_url(view.rel))]
+        locale = view.locale
+        home = (SITE.name, locale.url(RULES.home[0]))
+        pages = (*view.page.parents, view.page)
+        trail = [home, *((locale.label(page), locale.url(page.rel)) for page in pages)]
         items = [
             {"@type": "ListItem", "position": position, "name": name, "item": url}
             for position, (name, url) in enumerate(trail, 1)
@@ -1198,10 +1397,10 @@ class FaqSchema(HeadEnhancer):
         return not view.is_noindex and view.rel in RULES.faq
 
     def apply(self, view: PageView) -> None:
-        english, _ = lang_blocks(view.source_main)
+        block = view.locale.language_block(view.source_main)
         pairs = (
             (clean_text(title), clean_text(body))
-            for _, title, body in PATTERNS["h2_block"].findall(english)
+            for _, title, body in PATTERNS["h2_block"].findall(block)
         )
         questions = [
             self.question(name=name, answer=answer)
@@ -1251,7 +1450,7 @@ class SitemapUrl(SitemapEnhancer):
         matching = (value for prefix, value in SITEMAP_PRIORITY if view.rel.startswith(prefix))
         priority = next(matching, DEFAULT_PRIORITY)
 
-        view.sitemap = SitemapEntry(url=page_url(view.rel), priority=priority)
+        view.sitemap = SitemapEntry(url=view.url, priority=priority)
 
 
 @register("image_sitemap")
@@ -1294,10 +1493,10 @@ class DocumentWriter:
 
     @staticmethod
     def add_head(document: str, *, view: PageView) -> str:
-        head = "\n".join(view.head) + "\n" + "".join(view.head_tail)
+        head = "\n".join((HEAD_START, *view.head)) + "\n" + "".join(view.head_tail)
 
         return PATTERNS["title"].sub(
-            lambda match: match.group(0) + "\n" + head,
+            lambda match: match.group(0) + "\n" + head + HEAD_END + "\n",
             document,
             count=1,
         )
@@ -1314,6 +1513,52 @@ class DocumentWriter:
             document = self.set_title(document, title=view.title)
 
         return self.add_head(document, view=view)
+
+
+class Translator:
+    def __init__(self, *, locale: Locale, translated: frozenset[str], pages: Mapping[str, Page]):
+        self.locale = locale
+        self.translated = translated
+        self.pages = pages
+
+    def translate(self, document: str, *, rel: str) -> str:
+        document = PATTERNS["html_lang"].sub(rf"\g<1>{self.locale.code}\g<2>", document, count=1)
+        document = PATTERNS["language_block"].sub(self.language_block, document)
+        document = self.set_heading(document, page=self.pages.get(rel))
+
+        return PATTERNS["relative_link"].sub(
+            lambda match: match.group(1) + self.link(match.group(2), rel=rel) + match.group(3),
+            document,
+        )
+
+    def language_block(self, match: re.Match[str]) -> str:
+        code = match.group(1)
+        hidden = "" if code == self.locale.code else ' style="display:none"'
+
+        return f'<div class="lang-{code}"{hidden}>'
+
+    def set_heading(self, document: str, *, page: Page | None) -> str:
+        heading = self.locale.heading(page) if page else None
+
+        if heading is None:
+            return document
+
+        return PATTERNS["heading"].sub(
+            lambda match: match.group(1) + esc(heading) + match.group(3),
+            document,
+            count=1,
+        )
+
+    def link(self, url: str, *, rel: str) -> str:
+        folder = posixpath.dirname(rel)
+        path = re.split(r"[?#]", url, maxsplit=1)[0]
+        target = posixpath.normpath(posixpath.join(folder, path))
+
+        if not path or target in self.translated:
+            return url
+
+        moved = posixpath.relpath(target, start=self.locale.prefix + folder)
+        return moved + url[len(path) :]
 
 
 class SitemapWriter:
@@ -1356,9 +1601,6 @@ class SeoBuild:
 
     @classmethod
     def load_book(cls, *, out_dir: Path, src_dir: Path) -> Book:
-        index = (out_dir / "index.html").read_text(encoding="utf-8")
-        found = PATTERNS["description_value"].search(index)
-
         pages = SummaryReader(src_dir=src_dir).read()
         home = Page(label=SITE.name, rel="index.html")
         pages["index.html"] = pages.get("introduction.html", home)
@@ -1369,17 +1611,64 @@ class SeoBuild:
             pages=pages,
             registry=DocRegistry(src_dir=src_dir),
             counts=cls.chart_counts(pages),
-            fallback=html.unescape(found.group(1)) if found else SITE.name,
+            fallback=cls.book_description(src_dir),
         )
 
-    def html_files(self) -> Iterator[tuple[str, Path]]:
-        for path in sorted(self.out_dir.rglob("*.html")):
-            rel = path.relative_to(self.out_dir).as_posix()
+    @staticmethod
+    def book_description(src_dir: Path) -> str:
+        path = src_dir.parent / "book.toml"
 
-            if not rel.startswith(RULES.skip_dirs):
-                yield rel, path
+        if not path.exists():
+            return SITE.name
 
-    def view(self, *, rel: str, document: str) -> tuple[PageView, tuple[int, int] | None]:
+        settings = tomllib.loads(path.read_text(encoding="utf-8"))
+        return settings["book"].get("description", SITE.name)
+
+    def sources(self) -> dict[str, str]:
+        skipped = (*RULES.skip_dirs, *(locale.prefix for locale in TRANSLATED_LOCALES))
+        paths = {
+            path.relative_to(self.out_dir).as_posix(): path
+            for path in sorted(self.out_dir.rglob("*.html"))
+        }
+
+        return {
+            rel: self.pristine(path.read_text(encoding="utf-8"))
+            for rel, path in paths.items()
+            if not rel.startswith(skipped)
+        }
+
+    @staticmethod
+    def pristine(document: str) -> str:
+        document = PATTERNS["generated_head"].sub("", document)
+        return PATTERNS["generated_table"].sub(r"\1</div>", document)
+
+    @classmethod
+    def translated_pages(cls, sources: Mapping[str, str]) -> frozenset[str]:
+        return frozenset(
+            rel
+            for rel, document in sources.items()
+            if cls.has_translation(rel=rel, document=document)
+        )
+
+    @classmethod
+    def has_translation(cls, *, rel: str, document: str) -> bool:
+        if rel == RULES.navigation:
+            return True
+
+        return (
+            cls.indexable(rel=rel, document=document)
+            and cls.needs_rewrite(document)
+            and LANG_FR_OPEN in document
+        )
+
+    def view(
+        self,
+        *,
+        rel: str,
+        document: str,
+        locale: Locale,
+        is_translated: bool,
+    ) -> tuple[PageView, tuple[int, int] | None]:
         found = PATTERNS["main"].search(document)
         main = found.group(1) if found else None
 
@@ -1389,6 +1678,8 @@ class SeoBuild:
             book=self.book,
             source_main=main or "",
             main=main,
+            locale=locale,
+            is_translated=is_translated,
         )
 
         return view, found.span(1) if found else None
@@ -1402,14 +1693,37 @@ class SeoBuild:
         return "<title>" in document and not PATTERNS["already_done"].search(document)
 
     def write(self, name: str, text: str) -> None:
-        (self.out_dir / name).write_text(text, encoding="utf-8")
+        path = self.out_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def documents(self) -> Iterator[tuple[Locale, str, str, bool]]:
+        sources = self.sources()
+        translated = self.translated_pages(sources)
+
+        for rel, document in sources.items():
+            yield DEFAULT_LOCALE, rel, document, rel in translated
+
+        for locale in TRANSLATED_LOCALES:
+            translator = Translator(
+                locale=locale,
+                translated=translated,
+                pages=self.book.pages,
+            )
+
+            for rel in sorted(translated):
+                yield locale, rel, translator.translate(sources[rel], rel=rel), True
 
     def run(self) -> int:
         entries: list[SitemapEntry] = []
 
-        for rel, path in self.html_files():
-            document = path.read_text(encoding="utf-8")
-            view, span = self.view(rel=rel, document=document)
+        for locale, rel, document, is_translated in self.documents():
+            view, span = self.view(
+                rel=rel,
+                document=document,
+                locale=locale,
+                is_translated=is_translated,
+            )
 
             if self.indexable(rel=rel, document=document):
                 self.pipeline.run(view, stages=SITEMAP_STAGES)
@@ -1417,10 +1731,12 @@ class SeoBuild:
 
             if self.needs_rewrite(document):
                 self.pipeline.run(view, stages=PAGE_STAGES)
-                path.write_text(
+                self.write(
+                    locale.prefix + rel,
                     self.writer.compose(document, view=view, span=span),
-                    encoding="utf-8",
                 )
+            elif locale is not DEFAULT_LOCALE:
+                self.write(locale.prefix + rel, document)
 
         self.write("sitemap.xml", SitemapWriter().render(entries))
         self.write("robots.txt", render("robots.txt", site_url=SITE.url) + "\n")
