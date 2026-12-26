@@ -6,7 +6,10 @@ import seraplot as sp
 CASES = Path("cases.tsv")
 OUTPUTS = Path("sortie été 東京")
 
-SVG = "@svg"
+EXPORTS = {
+    "@svg": lambda chart: chart.to_svg(),
+    "@info": lambda chart: sp.chart_info(chart),
+}
 
 
 def pairs(steps):
@@ -17,8 +20,8 @@ def draw(function, args, steps):
     chart = getattr(sp, function)(**json.loads(args))
 
     for method, options in pairs(steps):
-        if method == SVG:
-            return chart.to_svg()
+        if method in EXPORTS:
+            return EXPORTS[method](chart)
 
         chart = getattr(chart, method)(**json.loads(options))
 
