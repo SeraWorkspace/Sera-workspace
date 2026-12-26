@@ -114,10 +114,21 @@ pub fn build(input: &str) -> String {
                     )
                 })
                 .collect()
+        } else if matches!(variant, LineVariant::Dashed) {
+            sn.into_iter()
+                .take(1)
+                .map(|name| (name, values.clone()))
+                .collect()
         } else {
             Vec::new()
         }
     };
+    let named_solo = a.series.is_none() && !series.is_empty();
+    let palette = match o.color_hex.filter(|&color| named_solo && color != 0) {
+        Some(color) => vec![color],
+        None => palette,
+    };
+    let x_labels = if named_solo && x_labels.is_empty() { labels.clone() } else { x_labels };
 
     let (labels, values, x_labels, series) = if !series.is_empty() {
         let dec = crate::plot::decimate::Decimator::for_series(o.max_points, &series);
@@ -149,7 +160,7 @@ pub fn build(input: &str) -> String {
         labels: &labels,
         values: &values,
         color_hex: o.color_hex.unwrap_or(0),
-        show_points: o.show_points.unwrap_or(false),
+        show_points: o.show_points.unwrap_or(o.marker_size.is_some()),
         series: &series,
         x_labels: &x_labels,
         step_shape: &step_shape,
