@@ -156,6 +156,7 @@ The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` i
 | `SERA_AUDIT_OUT=dir` | where `report.json`/`report.md` go |
 | `SERA_AUDIT_BLESS=known` | rewrite `tests/audit/known.json` with the current failures, keeping their reasons |
 | `SERA_AUDIT_BLESS=scenes` | accept the current drawings as the new `tests/audit/baseline/scenes.json` |
+| `SERA_AUDIT_BLESS=perf` | accept the current numbers as the new `tests/audit/baseline/perf.json` |
 | `SERA_AUDIT_SUITES=scenes` | run only these suites |
 | `SERA_AUDIT_DEMOS=0` | skip the demo budgets |
 | `SERA_AUDIT_DEPTH=full` | full matrix instead of the fast subset (`fast`, the default) |
