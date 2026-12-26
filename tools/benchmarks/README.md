@@ -1,11 +1,118 @@
-# SeraPlot vs Plotly vs Matplotlib -- benchmark suite
+# SeraPlot benchmarks
 
-Closes #17. A checked-in, Docker-isolated, reproducible benchmark comparing
-SeraPlot against Plotly and Matplotlib on the same chart types, the same
-data, and the same hardware constraints -- run on your own machine, not
-taken on faith.
+Closes #17 and #55. Two suites live here:
 
-## Methodology
+- `run.py` times SeraPlot, Plotly, Matplotlib, Altair and Bokeh stage by
+  stage, then SeraPlot's engine from every language it ships in. One command,
+  described just below.
+- The [Docker suite](#docker-suite-three-libraries-three-resource-tiers)
+  measures cold starts, warm loops and file delivery for SeraPlot, Plotly and
+  Matplotlib under three CPU and memory limits.
+
+## One command
+
+```bash
+python tools/benchmarks/run.py
+```
+
+It creates a virtual environment in `tools/benchmarks/.work`, installs the
+versions pinned in `requirements.txt`, builds SeraPlot from this checkout and
+writes `results/results.json`. Expect more than an hour. `--profile smoke`
+runs every script once on the smallest sizes in a few minutes, and
+`--skip png paint` leaves sections out.
+
+`python tools/benchmarks/report.py` writes the tables of this page and of the
+documentation from that file, and `--check` fails when a page is out of date.
+No figure below is typed by hand.
+
+It needs Python 3.12, Rust and a Chromium that Playwright installs. The
+language section also needs Node with `wasm-pack`, .NET 8, Java 17 with Maven
+and a C++17 compiler. A missing tool is listed under `errors` in the results
+and its column is left out.
+
+## What is timed
+
+| Section | From | To |
+|---|---|---|
+| HTML | the data in memory | the text of a self-contained page |
+| On the page | the data in memory | the first frame that shows the marks, in headless Chromium |
+| Animation finished | the data in memory | the first frame after every entry animation has ended |
+| PNG | the data in memory | the image file on disk |
+| Import | a fresh process | the library is ready to use |
+| Engine | the JSON input | the page, inside Rust, with input reading and page assembly timed apart |
+| Languages | the values in the caller's language | the page, so the binding is included |
+
+- Same data for everyone: one seeded generator per workload, in `suite/data.py`.
+- Same page: 900 x 500, JavaScript inlined, no CDN, and no downsampling in SeraPlot.
+- Every library uses its documented way to draw that many points; Plotly
+  switches to WebGL above 1,000.
+- The libraries take turns in separate processes, so a slow moment of the
+  machine does not land on one of them.
+
+## Results
+
+<!-- benchmark machine en -->
+<!-- /benchmark -->
+
+### Where SeraPlot is slower or tied
+
+A row is here when another library has a lower median. It counts as tied when
+the middle halves of the two series of runs overlap.
+
+<!-- benchmark losses en -->
+<!-- /benchmark -->
+
+SeraPlot writes PNG files from SVG. Above a few thousand points `line` and
+`scatter` are drawn on a canvas, which has no PNG export from Python yet, so
+they count as losses. Entry animations are on by default in SeraPlot, which
+is why its charts settle later than they appear.
+
+### HTML text, ms
+
+<!-- benchmark html en -->
+<!-- /benchmark -->
+
+### Marks on the page, ms
+
+<!-- benchmark drawn en -->
+<!-- /benchmark -->
+
+### Entry animation finished, ms
+
+<!-- benchmark settled en -->
+<!-- /benchmark -->
+
+### PNG file, ms
+
+<!-- benchmark png en -->
+<!-- /benchmark -->
+
+### Size of the page
+
+<!-- benchmark size en -->
+<!-- /benchmark -->
+
+### Import, ms
+
+<!-- benchmark imports en -->
+<!-- /benchmark -->
+
+### Inside the engine, ms
+
+<!-- benchmark engine en -->
+<!-- /benchmark -->
+
+### The same call from each language, ms
+
+<!-- benchmark languages en -->
+<!-- /benchmark -->
+
+## Docker suite: three libraries, three resource tiers
+
+A Docker-isolated comparison of SeraPlot, Plotly and Matplotlib on the same
+chart types, the same data and the same hardware limits.
+
+### Methodology
 
 Two separate regimes are measured, because they give genuinely different
 numbers and conflating them is misleading:
@@ -50,7 +157,7 @@ iterations). Every trial is seeded (`seed = 1000*n + trial` cold,
 timeout (45s cold, 90s warm) is recorded as a failure, never silently
 dropped -- `results/*.csv`'s `success`/`error` columns carry every outcome.
 
-## Running it yourself
+### Running the Docker suite
 
 ```bash
 cd tools/benchmarks
@@ -78,8 +185,9 @@ Repeat for `matplotlib`/`plotly` and the `standard`/`generous` tiers
 reads every CSV in `results/`, writes the merged `raw_cold.csv` /
 `raw_warm.csv` into `report/`, and generates the comparison charts.
 
-## What's in `results/`
+### What's in `results/`
 
+- `results.json` -- the last full run of `run.py`.
 - `{tool}_{tier}.csv` -- cold trials, one row per (chart_type, n, trial).
 - `{tool}_{tier}_env.json` -- the exact environment each cold sweep ran
   in (Python version, platform, CPU count, tool version).
@@ -92,7 +200,7 @@ reads every CSV in `results/`, writes the merged `raw_cold.csv` /
 - `delivery_{tool}_{tier}.csv` -- real-file delivery trials, 1,000
   self-contained files per trial, 10 trials per (tool, tier).
 
-## Issues this benchmark surfaced
+### Issues this benchmark surfaced
 
 - #29 -- chart builders silently dropped positional arguments beyond the
   title instead of raising an error. Fixed.
