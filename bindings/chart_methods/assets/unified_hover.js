@@ -107,6 +107,9 @@
 
   function rows(index) {
     var list = series
+      .filter(function (item, position) {
+        return !svg.__spFlow || !svg.__spFlow.hidden(position);
+      })
       .map(function (item) {
         return { item: item, value: item.values[index] };
       })
@@ -233,6 +236,12 @@
 
   hit.addEventListener("pointermove", function (event) {
     show(indexAt(event.clientX, event.clientY), event.clientX, event.clientY);
+  });
+
+  svg.addEventListener("sp-flow", function () {
+    if (current >= 0) {
+      render(current);
+    }
   });
 
   hit.addEventListener("pointerleave", hide);
