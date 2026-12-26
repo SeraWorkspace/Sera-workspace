@@ -84,6 +84,10 @@ impl Tally {
         self.check(at, metric, f64::from(u8::from(ok)), result.err().unwrap_or_default());
     }
 
+    pub fn count(&mut self, label: &str, amount: usize) {
+        *self.checked.entry(label.to_string()).or_default() += amount;
+    }
+
     fn outcomes(&self, family: &str) -> Vec<Outcome> {
         self.findings
             .iter()

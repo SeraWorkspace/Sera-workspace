@@ -403,6 +403,51 @@ The correctness checks (`output.no_panic`, `xml.valid`, `values.finite`, `marks.
 `variant.by_name` (a variant renders nothing when named on the family's default demo data, which is
 often a data-shape mismatch rather than a bug).
 
+### Suites
+
+A suite is a check that registers itself with `inventory::submit! { Suite { .. } }` in the file that
+owns it. `core/audit/suite.rs` collects them, runs each one per family in its own child process,
+under the same timeout and memory cap as the scaled cases, and reports how many checks each suite
+made. There is no central list: a new family, variant or suite is picked up by the registries.
+
+A suite that crashes, runs out of time or memory (`suite.completed`), or checks nothing at all
+(`suite.checks_something`) fails the run.
+
+| Suite | What it checks |
+|---|---|
+| `scenes` | the normalised drawing of every variant against `tests/audit/baseline/scenes.json`, and that two calls give the same drawing |
+| `presence` | no family or variant of the baseline has disappeared |
+| `methods` | every chart method alone: it never panics, empties or breaks the chart, and it edits every chart it applies to |
+| `method_catalog` | the audit can call every dispatchable method, and each one applies to at least one variant |
+| `chains` | generated pairs of methods and registered chains, in both directions: every step keeps what it adds |
+| `equivalence` | a setting gives one chart as a builder parameter, as a method, in its short form and through its aliases |
+
+`core/audit/scene.rs` reduces a page to a scene: element and mark counts, text, colours, bounds,
+geometry, embedded data, stylesheet and script. Counter ids are removed. Two scenes are compared
+field by field, so a failure reads `colours: #22c55e 0 -> 3` and not "hash differs". A drawing
+change fails (`snapshot.scene`). A change of the shared script or stylesheet alone only warns
+(`snapshot.code`), because it touches every chart at once.
+
+#### Declaring a chart method
+
+A method is covered as soon as it has `#[sera_doc]`. Its arguments are taken from the method census.
+When it only applies to some charts, or needs special arguments, say so beside it:
+
+```rust
+#[sera_audit(on = "points", args = r#"{"n":2,"method":"lttb"}"#)]
+pub fn downsample(&self, n: usize, method: &str) -> Chart {
+```
+
+`on` names a trait registered with `chart_trait!` in `core/audit/traits.rs`, and `a|b` means either.
+The attribute is read by `#[sera_impl]` and leaves nothing behind without the `audit` feature.
+Realistic chains are registered with `chain!` in `bindings/chart_methods/chains.rs`, and the
+parameter/method pairs with `setting!` in `services/plot/chart_input/settings.rs`.
+
+A known failure may use `family/*/case/metric` or `*/*/case/metric`, but only while every checked
+case of that wildcard fails. As soon as one passes, the run fails and asks to narrow it.
+
+Pull requests run the fast depth. The nightly run and `workflow_dispatch` run the full matrix.
+
 ### The runner
 
 `tests/audit/main.rs` is a test target with no harness, and it only exists with the feature on.
