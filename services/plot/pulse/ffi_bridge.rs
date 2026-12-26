@@ -134,6 +134,8 @@ pub fn gif_preview_frame(
 
 pub fn export_video(html: &str, video_path: &str, spls_path: &str, format: &str, fps: u32, args: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
     require_hid(html)?;
+    crate::core::files::require_folder(video_path).map_err(|e| format!("seraplot: {e}"))?;
+
     let video_format = super::studio::parse_video_format(format)?;
     let recording = super::studio::read_recording(spls_path)?;
     let fps = fps.max(1);
