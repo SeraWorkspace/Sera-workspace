@@ -218,6 +218,6 @@ mod tests {
         let entry = fn_registry::find("build_bar").expect("build_bar is registered");
         let html = fn_registry::invoke(entry, r#"{"labels":["a","b"],"values":[1,2]}"#);
 
-        assert!(!html.contains("svg.__spFlow = new"));
+        assert!(!html.contains("svg.__spFlow=new"));
     }
 }
