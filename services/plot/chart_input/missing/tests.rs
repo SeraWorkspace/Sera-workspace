@@ -1,0 +1,266 @@
+use super::resolve;
+use crate::bindings::fn_registry::{find, invoke};
+use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+
+const STRUCTURE: [&str; 4] = ["edges_i", "edges_j", "palette", "priority"];
+fn resolved(builder: &str, payload: Value) -> Value {
+    let Value::Object(mut payload) = payload else {
+        panic!("a payload is an object");
+    };
+
+    assert!(resolve(builder, &mut payload), "the payload holds a missing value");
+
+    Value::Object(payload)
+}
+
+fn render(builder: &str, payload: &Value) -> String {
+    let entry = find(builder).expect(builder);
+
+    invoke(entry, &payload.to_string())
+}
+
+fn is_measure(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|items| !items.is_empty() && items.iter().all(Value::is_number))
+}
+
+fn change(value: &Value, edit: fn(&mut Vec<Value>)) -> Value {
+    let mut changed = value.clone();
+
+    if is_measure(value) {
+        edit(changed.as_array_mut().expect("a list"));
+    } else if let Some(rows) = changed.as_array_mut() {
+        for row in rows.iter_mut().filter(|row| is_measure(row)) {
+            edit(row.as_array_mut().expect("a list"));
+        }
+    }
+
+    changed
+}
+
+fn drop_second(items: &mut Vec<Value>) {
+    if let Some(item) = items.get_mut(1) {
+        *item = Value::Null;
+    }
+}
+
+fn zero_all(items: &mut Vec<Value>) {
+    items.fill(json!(0));
+}
+
+fn payloads(edit: fn(&mut Vec<Value>)) -> Vec<(String, String, Value)> {
+    let mut seen = BTreeSet::new();
+    let mut found = Vec::new();
+
+    for payload in iter_entries().filter_map(demo_payload) {
+        let Ok(Value::Object(kwargs)) = serde_json::from_str::<Value>(&payload.json) else {
+            continue;
+        };
+
+        let changed: Value = kwargs
+            .iter()
+            .map(|(key, value)| {
+                let kept = STRUCTURE.contains(&key.as_str());
+                let value = if kept { value.clone() } else { change(value, edit) };
+
+                (key.clone(), value)
+            })
+            .collect::<serde_json::Map<_, _>>()
+            .into();
+
+        let twin = format!("build_{}3d_chart", payload.family);
+
+        for builder in [payload.builder.clone(), twin] {
+            let known = find(&builder).is_some();
+
+            if known && seen.insert((builder.clone(), payload.variant.clone())) {
+                found.push((builder, payload.variant.clone(), changed.clone()));
+            }
+        }
+    }
+
+    found
+}
+
+fn undrawn(edit: fn(&mut Vec<Value>)) -> Vec<String> {
+    payloads(edit)
+        .into_iter()
+        .filter_map(|(builder, variant, payload)| {
+            let html = render(&builder, &payload);
+
+            let broken = [">NaN<", "\"NaN\"", "NaN,", ",NaN", " NaN "]
+                .iter()
+                .any(|token| html.contains(token));
+
+            match (html.trim().is_empty(), broken) {
+                (true, _) => Some(format!("{builder}/{variant}: empty")),
+                (_, true) => Some(format!("{builder}/{variant}: NaN in the markup")),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn a_missing_number_never_empties_a_chart() {
+    let failures = undrawn(drop_second);
+
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn all_zero_data_never_empties_a_chart() {
+    let failures = undrawn(zero_all);
+
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_single_point_draws_lines_and_areas() {
+    for builder in ["build_line", "build_multiline_chart", "build_area_chart", "build_stackplot"] {
+        let html = render(
+            builder,
+            &json!({"x_labels": ["Jan"], "series": [[12]], "series_names": ["A"]}),
+        );
+
+        assert!(html.contains("<svg"), "{builder} drew nothing for one point");
+    }
+
+    for variant in ["basic", "stepped", "spline", "filled", "sparkline", "dashed", "gapped"] {
+        let payload = json!({"x_labels": ["Jan"], "values": [12], "variant": variant});
+        let html = render("build_line", &payload);
+
+        assert!(html.contains("<circle"), "line/{variant} drew nothing for one point");
+    }
+}
+
+#[test]
+fn a_record_with_a_missing_number_is_skipped_everywhere() {
+    let payload = resolved(
+        "build_bar",
+        json!({"labels": ["a", "b", "c"], "values": [1, null, 3], "color_groups": ["x", "y", "z"]}),
+    );
+
+    assert_eq!(payload["labels"], json!(["a", "c"]));
+    assert_eq!(payload["values"], json!([1, 3]));
+    assert_eq!(payload["color_groups"], json!(["x", "z"]));
+}
+
+#[test]
+fn nan_and_infinity_tokens_count_as_missing() {
+    let entry = find("build_scatter_chart").expect("build_scatter_chart");
+    let with_tokens = r#"{"x": [1, 2, 3, 4], "y": [1, NaN, 3, -Infinity]}"#;
+    let with_nulls = r#"{"x": [1, 2, 3, 4], "y": [1, null, 3, null]}"#;
+    let drawn = |json| invoke(entry, json).matches("<circle").count();
+
+    assert!(drawn(with_tokens) > 0);
+    assert_eq!(drawn(with_tokens), drawn(with_nulls));
+}
+
+#[test]
+fn lines_keep_the_position_of_a_missing_number() {
+    let payload = resolved(
+        "build_line",
+        json!({"x_labels": ["a", "b", "c"], "values": [1, null, 3]}),
+    );
+
+    assert_eq!(payload["x_labels"], json!(["a", "b", "c"]));
+    assert_eq!(payload["values"], json!([1, null, 3]));
+}
+
+#[test]
+fn a_line_breaks_at_a_missing_number() {
+    let values = json!([1, 2, null, 4, 5]);
+
+    for variant in ["basic", "stepped", "spline", "filled", "sparkline", "dashed", "gapped"] {
+        let html = render(
+            "build_line",
+            &json!({"x_labels": ["a", "b", "c", "d", "e"], "values": values, "variant": variant}),
+        );
+
+        let strokes = html.matches("fill=\"none\" stroke=\"#").count();
+
+        assert_eq!(strokes, 2, "line/{variant} must draw one stroke per side of the gap");
+    }
+}
+
+#[test]
+fn stacked_series_count_a_missing_number_as_zero() {
+    let series = json!([[1, null, 3], [2, 2, 2]]);
+
+    for (builder, variant) in [
+        ("build_area_chart", "stacked"),
+        ("build_stackplot", "basic"),
+        ("build_bar", "stacked"),
+    ] {
+        let payload = resolved(builder, json!({"series": series, "variant": variant}));
+
+        assert_eq!(payload["series"], json!([[1, 0, 3], [2, 2, 2]]), "{builder}");
+    }
+}
+
+#[test]
+fn samples_lose_the_missing_observation_only() {
+    let payload = resolved(
+        "build_boxplot",
+        json!({"labels": ["a", "b"], "series": [[1, null, 3], [4, 5, 6]]}),
+    );
+
+    assert_eq!(payload["labels"], json!(["a", "b"]));
+    assert_eq!(payload["series"], json!([[1, 3], [4, 5, 6]]));
+}
+
+#[test]
+fn multivariate_rows_with_a_missing_number_are_skipped() {
+    let payload = resolved(
+        "build_parallel",
+        json!({"axes": ["x", "y"], "series": [[1, 2], [null, 3]], "series_names": ["a", "b"]}),
+    );
+
+    assert_eq!(payload["series"], json!([[1, 2]]));
+    assert_eq!(payload["series_names"], json!(["a"]));
+    assert_eq!(payload["axes"], json!(["x", "y"]));
+}
+
+#[test]
+fn nodes_other_lists_point_to_keep_their_slot() {
+    let graph = resolved(
+        "build_hive",
+        json!({"labels": ["a", "b"], "values": [1, null], "edges_i": [0, 1], "edges_j": [1, 0], "edges_w": [2, null]}),
+    );
+
+    assert_eq!(graph["labels"], json!(["a", "b"]));
+    assert_eq!(graph["values"], json!([1, 0]));
+    assert_eq!(graph["edges_i"], json!([0]));
+    assert_eq!(graph["edges_w"], json!([2]));
+
+    let tree = resolved(
+        "build_treemap",
+        json!({"labels": ["root", "leaf"], "parents": [null, "root"], "values": [null, 4]}),
+    );
+
+    assert_eq!(tree["parents"], json!(["", "root"]));
+    assert_eq!(tree["values"], json!([0, 4]));
+}
+
+#[test]
+fn a_missing_heatmap_cell_stays_blank() {
+    let html = render(
+        "build_heatmap",
+        &json!({"labels": ["a", "b"], "col_labels": ["x", "y"], "values": [1, null, 3, 4]}),
+    );
+
+    assert_eq!(html.matches("<rect data-idx=").count(), 3);
+}
+
+#[test]
+fn complete_data_is_left_untouched() {
+    let Value::Object(mut payload) = json!({"labels": ["a"], "values": [1]}) else {
+        panic!("a payload is an object");
+    };
+
+    assert!(!resolve("build_bar", &mut payload));
+}
