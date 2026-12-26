@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::plot::interaction::emphasis::EMPHASIS_JS;
+use crate::plot::interaction::{runtime, MARKS_CSS};
 
 static CHART_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -471,9 +471,7 @@ pub(crate) const JS_P2: &str =
 
 pub(crate) const JS_P3: &str = r#";
 
-var dpts=Array.prototype.slice.call(svg.querySelectorAll('[data-idx]'));svg.__spData=data;
-dpts.forEach(function(el,i){el.setAttribute('tabindex',i===0?'0':'-1');if(!el.hasAttribute('role'))el.setAttribute('role','img');var lb=el.getAttribute('data-lbl'),v=el.getAttribute('data-v'),dx=el.getAttribute('data-x'),dy=el.getAttribute('data-y');var lbl;if(lb!=null||v!=null)lbl=(lb||'')+(v!=null?' '+v:'');else if(dx!=null||dy!=null)lbl='x '+(dx||'')+', y '+(dy||'');else lbl='Data point '+(i+1);el.setAttribute('aria-label',lbl.trim());});
-if(dpts.length)svg.addEventListener('keydown',function(ev){var cur=document.activeElement;var i=dpts.indexOf(cur);if(i<0)return;var ni=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')ni=(i+1)%dpts.length;else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')ni=(i-1+dpts.length)%dpts.length;else if(ev.key==='Home')ni=0;else if(ev.key==='End')ni=dpts.length-1;if(ni===null)return;ev.preventDefault();dpts[i].setAttribute('tabindex','-1');dpts[ni].setAttribute('tabindex','0');dpts[ni].focus();});
+var marks=window.__spMarks.of(svg);svg.__spData=data;
 
 var tip=document.getElementById('sp-tip');
 if(!tip){tip=document.createElement('div');tip.id='sp-tip';document.body.appendChild(tip);}
@@ -548,15 +546,11 @@ function renderTip(){
   btn.onclick=function(ev){ev.stopPropagation();
    var nd=tipPos+parseInt(btn.getAttribute('data-d'),10);
    if(nd>=0&&nd<tipIdxs.length){tipPos=nd;renderTip();}};});}
-dpts.forEach(function(el){
- el.addEventListener('focus',function(){
-  var idx=parseInt(el.getAttribute('data-idx'),10);
+marks.onFocus(function(el,idx){
   var r=el.getBoundingClientRect();
   tipIdxs=[idx];tipPos=0;renderTip();
   placeTip({pageX:r.left+r.width/2+(window.scrollX||0),pageY:r.top+(window.scrollY||0)});
- });
- el.addEventListener('blur',function(){tip.classList.remove('sp-vis');tipIdxs=[];});
-});
+ },function(){tip.classList.remove('sp-vis');tipIdxs=[];});
 var dragging=false,dsx=0,dsy=0,moved=false,pinned=false;
 
 wrap.addEventListener('mouseleave',function(e){
@@ -573,18 +567,7 @@ wrap.addEventListener('mousemove',function(e){
  requestAnimationFrame(function(){
   mmPending=false;
   var ev=mmEvt;if(!ev)return;
-  var hits=[];
-  document.elementsFromPoint(ev.clientX,ev.clientY).forEach(function(el){
-   if(el===tip||tip.contains(el))return;
-   var found=null;
-   for(var n=el;n&&n!==document.body;n=n.parentElement){
-    if(found===null&&n.getAttribute&&n.getAttribute('data-idx')!==null)found=n;
-    if(n===wrap){
-     if(found!==null){var idx=parseInt(found.getAttribute('data-idx'),10);
-      if(hits.indexOf(idx)===-1)hits.push(idx);}
-     return;}
-   }
-  });
+  var hits=marks.under(wrap,ev.clientX,ev.clientY);
   if(hits.length){
    var same=hits.length===tipIdxs.length&&hits.every(function(v,i){return v===tipIdxs[i];});
    if(!same){tipIdxs=hits;tipPos=0;renderTip();}else placeTip(ev);
@@ -632,9 +615,7 @@ function resetVB(){
  if(origVB)svg.setAttribute('viewBox',origVB);
  restoreTicks();
  setTimeout(function(){svg.style.transition='';},500);}
-function reAnim(){var els=svg.querySelectorAll('[data-idx]');els.forEach(function(el){el.style.animation='none';el.style.filter='';});
-requestAnimationFrame(function(){requestAnimationFrame(function(){
-var st=Math.min(14,650/Math.max(els.length,1));els.forEach(function(el,i){el.style.animation='';el.style.animationDelay=(i*st)+'ms';});});});}
+function reAnim(){marks.replay();}
 var ov=wrap.querySelector('.sp-sel-ov');var panel=wrap.querySelector('.sp-cpanel');
 wrap.addEventListener('mousedown',function(e){
  if(window.__sp_no_select__)return;
@@ -653,7 +634,7 @@ document.addEventListener('mousemove',function(e){if(!dragging)return;
  ov.style.width=Math.abs(cx-dsx)+'px';ov.style.height=Math.abs(cy-dsy)+'px';});
 document.addEventListener('mouseup',function(e){if(!dragging)return;dragging=false;
  ov.style.display='none';if(!moved){
- var ch=[];document.elementsFromPoint(e.clientX,e.clientY).forEach(function(el){if(el===tip||tip.contains(el))return;var fd=null;for(var n2=el;n2&&n2!==document.body;n2=n2.parentElement){if(fd===null&&n2.getAttribute&&n2.getAttribute('data-idx')!==null)fd=n2;if(n2===wrap){if(fd!==null){var idx=parseInt(fd.getAttribute('data-idx'),10);if(ch.indexOf(idx)===-1)ch.push(idx);}return;}}});
+ var ch=marks.under(wrap,e.clientX,e.clientY);
  if(ch.length){pinned=true;tipIdxs=ch;tipPos=0;lastE=e;renderTip();}else{pinned=false;tip.classList.remove('sp-vis');tipIdxs=[];}return;}
  var r=wrap.getBoundingClientRect();var cx=e.clientX-r.left,cy=e.clientY-r.top;
  var rx1=Math.min(dsx,cx),ry1=Math.min(dsy,cy),rx2=Math.max(dsx,cx),ry2=Math.max(dsy,cy);
@@ -760,7 +741,7 @@ function spRescale(){
  var tks=svg.querySelectorAll('.sp-yt'),nT=tks.length;if(nT>1)for(var i=0;i<nT;i++){var f=i/(nT-1);var v=mn+f*rg;tks[i].textContent=v>=1000?Math.round(v)+'':v.toFixed(2);tks[i].setAttribute('y',pT+Math.round((1-f)*pH)+3);}
  var gls=svg.querySelectorAll('.sp-gl');if(gls.length&&nT>1)for(var j=0;j<gls.length;j++){var f=(j+1)/(nT-1);var gy=pT+Math.round((1-f)*pH);gls[j].setAttribute('y1',gy);gls[j].setAttribute('y2',gy);}
 }
-var _dpe=svg.querySelectorAll('[data-idx]');var _dst=Math.min(18,650/Math.max(_dpe.length,1));_dpe.forEach(function(el,i){el.style.animationDelay=(i*_dst)+'ms';});
+marks.stagger(18);
 })();</script>"#;
 
 #[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
@@ -829,7 +810,9 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(b"</title>");
     buf.extend_from_slice(CSS.as_bytes());
-    buf.extend_from_slice(b"<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}.sp-bg{fill:#ffffff}</style></head><body>");
+    buf.extend_from_slice(b"<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}");
+    buf.extend_from_slice(MARKS_CSS.text().as_bytes());
+    buf.extend_from_slice(b".sp-bg{fill:#ffffff}</style></head><body>");
     buf.extend_from_slice(b"<div role=\"main\"><h1 class=\"sp-sr-only\">");
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(b"</h1><div id=\"");
@@ -838,7 +821,7 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     buf.extend_from_slice(svg.as_bytes());
     buf.extend_from_slice(b"<div class=\"sp-sel-ov\" style=\"display:none\"></div>");
     buf.extend_from_slice(b"<div class=\"sp-cpanel\"></div>");
-    buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
+    buf.extend_from_slice(runtime().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
     push_pid(&mut buf, id);
     buf.extend_from_slice(JS_P2.as_bytes());
@@ -940,16 +923,8 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
         ".sp-cls-x:hover{color:#f87171}",
         "</style>",
         "<style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}",
-        "@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}",
-        "@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}",
-        "@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}",
-        "@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}",
-        "@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}",
-        "svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}",
-        "svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}",
-        "svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}",
-        "svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}",
-        "svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}",
+    ).as_bytes();
+    const TPL2A: &[u8] = concat!(
         ".sp-bg{fill:#ffffff}",
         "@media (prefers-contrast: more){.sp-xt,.sp-yt,.sp-xl,.sp-yl{fill:#1f2937!important}",
           ".sp-ax-x,.sp-ax-y{stroke:#000000!important;stroke-width:1.5!important}",
@@ -963,6 +938,8 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
     buf.extend_from_slice(TPL);
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(TPL2);
+    buf.extend_from_slice(MARKS_CSS.text().as_bytes());
+    buf.extend_from_slice(TPL2A);
     buf.extend_from_slice(html_attr_esc(display_title).as_bytes());
     buf.extend_from_slice(TPL2B);
     push_pid(buf, id);
@@ -974,7 +951,7 @@ pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     const SUFF1: &[u8] =
         b"<div class=\"sp-sel-ov\" style=\"display:none\"></div><div class=\"sp-cpanel\"></div>";
     buf.extend_from_slice(SUFF1);
-    buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
+    buf.extend_from_slice(runtime().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
     push_pid(buf, id);
     buf.extend_from_slice(JS_P2.as_bytes());
