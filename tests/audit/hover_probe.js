@@ -1,6 +1,6 @@
 window.__spHover = (function () {
   var SHAPES = 'path,rect,circle,ellipse,polygon,polyline,line';
-  var MARKS = '[data-idx],rect.bar';
+  var MARKS = '[data-idx],rect.bar,[data-series]:not([data-legend])';
 
   function hide() {
     var style = document.createElement('style');
@@ -17,12 +17,17 @@ window.__spHover = (function () {
   function markAt(x, y) {
     return document.elementsFromPoint(x, y)
       .map(function (el) { return el.closest(MARKS); })
-      .filter(Boolean)[0];
+      .filter(function (el) { return el && el.closest('svg') && solid(el); })[0];
   }
 
   function spot(el) {
     var shape = el.tagName === 'g' ? el.querySelector(SHAPES) : el;
     if (!shape || !solid(shape)) return null;
+
+    if (shape.getPointAtLength && shape.getTotalLength()) {
+      var on = shape.getPointAtLength(shape.getTotalLength() * 0.4).matrixTransform(shape.getScreenCTM());
+      if (markAt(on.x, on.y) === el) return [on.x, on.y];
+    }
 
     var box = shape.getBoundingClientRect();
     for (var i = 1; i < 12; i++) {
@@ -36,7 +41,9 @@ window.__spHover = (function () {
   }
 
   function targets(limit) {
-    var marks = document.querySelectorAll('svg [data-idx],svg rect.bar');
+    var marks = Array.prototype.filter.call(document.querySelectorAll(MARKS), function (el) {
+      return el.closest('svg');
+    });
     var step = Math.max(1, Math.floor(marks.length / 40));
     var found = [];
 
@@ -86,8 +93,23 @@ window.__spHover = (function () {
     var mark = markAt(x, y);
     if (!mark) return null;
 
-    var r = mark.getBoundingClientRect();
-    return [r.x, r.y, r.width, r.height];
+    var idx = mark.getAttribute('data-idx');
+    var parts = idx === null ? [mark] : Array.prototype.filter.call(
+      mark.closest('svg').querySelectorAll('[data-idx="' + idx + '"]'),
+      function (el) { return el.getAttribute('data-series') === mark.getAttribute('data-series'); }
+    );
+    var edges = parts.filter(solid).map(function (el) {
+      var r = el.getBoundingClientRect();
+      var pad = parseFloat(getComputedStyle(el).strokeWidth) / 2 + 1;
+      return [r.left - pad, r.top - pad, r.right + pad, r.bottom + pad];
+    });
+    var pick = function (at, choose) {
+      return choose.apply(null, edges.map(function (e) { return e[at]; }));
+    };
+    var left = pick(0, Math.min);
+    var top = pick(1, Math.min);
+
+    return [left, top, pick(2, Math.max) - left, pick(3, Math.max) - top];
   }
 
   return { hide: hide, targets: targets, tipped: tipped, canvas: canvas, scan: scan, box: box };
