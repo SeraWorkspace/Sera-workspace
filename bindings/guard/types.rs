@@ -24,10 +24,7 @@ fn describe(call: &Call, arg: &Arg, misfit: Misfit) -> Fault {
 
     let (kind, problem) = match misfit.expected.is_color() {
         true => (&fault::INVALID_COLOR, format!("{place:?} is not a colour")),
-        false => (
-            &fault::WRONG_TYPE,
-            format!("{place:?} has the wrong type"),
-        ),
+        false => (&fault::WRONG_TYPE, format!("{place:?} has the wrong type")),
     };
 
     call.fault(kind, problem)
