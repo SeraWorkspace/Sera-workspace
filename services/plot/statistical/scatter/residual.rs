@@ -1,6 +1,6 @@
 use super::common::{draw_marker, make_frame};
 use super::config::ScatterConfig;
-use super::fit::fit;
+use crate::plot::curve_fit::fit;
 use crate::html::hover::slots_to_json;
 use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
