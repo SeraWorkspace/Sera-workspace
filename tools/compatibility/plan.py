@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,10 +15,37 @@ from catalog import PLATFORMS, Platform  # noqa: E402
 SCHEDULED = ("schedule", "workflow_dispatch")
 QUICK = ("linux-x64",)
 
+COMPLETE = (
+    "tools/compatibility/",
+    ".github/actions/compatibility/",
+    ".github/workflows/compatibility.yml",
+    "v2/cpp/",
+)
+
+
+def changed() -> tuple[str, ...]:
+    done = subprocess.run(
+        ["git", "diff", "--name-only", "HEAD^1", "HEAD"],
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+    )
+
+    return tuple(done.stdout.splitlines())
+
+
+def complete(event: str) -> bool:
+    if event in SCHEDULED:
+        return True
+
+    return any(path.startswith(COMPLETE) for path in changed())
+
 
 def platforms(event: str) -> Iterator[Platform]:
+    every = complete(event)
+
     for platform in PLATFORMS.values():
-        if platform.name in QUICK or event in SCHEDULED:
+        if every or platform.name in QUICK:
             yield platform
 
 
