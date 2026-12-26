@@ -101,7 +101,7 @@ impl SeraDFrame_ {
         let pos = q * (m - 1) as f64;
         let lo = pos.floor() as usize;
         let hi = pos.ceil() as usize;
-        let cmp = |a: &f64, b: &f64| a.partial_cmp(b).unwrap();
+        let cmp = |a: &f64, b: &f64| a.total_cmp(b);
         sample.select_nth_unstable_by(lo, cmp);
         let lo_val = sample[lo];
         if hi == lo {
