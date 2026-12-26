@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::plot::interaction::emphasis::EMPHASIS_JS;
-use crate::plot::interaction::flow;
+use crate::plot::interaction::runtime;
 
 static CHART_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -633,7 +633,7 @@ function resetVB(){
  if(origVB)svg.setAttribute('viewBox',origVB);
  restoreTicks();
  setTimeout(function(){svg.style.transition='';},500);}
-function reAnim(){var els=svg.querySelectorAll('[data-idx]');els.forEach(function(el){el.style.animation='none';el.style.filter='';});
+function reAnim(){if(svg.__spFlow)svg.__spFlow.refresh();var els=svg.querySelectorAll('[data-idx]');els.forEach(function(el){el.style.animation='none';el.style.filter='';});
 requestAnimationFrame(function(){requestAnimationFrame(function(){
 var st=Math.min(14,650/Math.max(els.length,1));els.forEach(function(el,i){el.style.animation='';el.style.animationDelay=(i*st)+'ms';});});});}
 var ov=wrap.querySelector('.sp-sel-ov');var panel=wrap.querySelector('.sp-cpanel');
@@ -711,6 +711,7 @@ function clearSel(){panel.style.display='none';resetVB();
  reAnim();}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(dblZoomed){dblZoomed=false;resetVB();svg.querySelectorAll('[data-idx]').forEach(function(el){el.style.opacity='';el.style.display='';el.style.transform='';el.style.transition='';});reAnim();}if(pinned){pinned=false;tip.classList.remove('sp-vis');tipIdxs=[];}}});
 var dblZoomed=false;
+svg.addEventListener('sp-flow-before',function(){if(origVB&&svg.getAttribute('viewBox')!==origVB){dblZoomed=false;clearSel();}origTicksX=null;});
 svg.addEventListener('dblclick',function(e){
  if(dblZoomed){dblZoomed=false;resetVB();svg.querySelectorAll('[data-idx]').forEach(function(el){el.style.opacity='';el.style.display='';el.style.transform='';el.style.transition='';el.style.filter='';});reAnim();return;}
  var found=null;
@@ -976,7 +977,7 @@ pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     const SUFF1: &[u8] =
         b"<div class=\"sp-sel-ov\" style=\"display:none\"></div><div class=\"sp-cpanel\"></div>";
 
-    let flowing = flow::declared(buf);
+    let layout = runtime::declared(buf);
 
     buf.extend_from_slice(SUFF1);
     buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
@@ -986,8 +987,8 @@ pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     buf.extend_from_slice(hover_json.as_bytes());
     buf.extend_from_slice(JS_P3.as_bytes());
 
-    if flowing {
-        buf.extend_from_slice(flow::FLOW_JS.script().as_bytes());
+    if let Some(scripts) = layout {
+        buf.extend_from_slice(scripts.as_bytes());
     }
 
     buf.extend_from_slice(b"</div></div></body></html>");
