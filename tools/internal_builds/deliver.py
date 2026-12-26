@@ -14,6 +14,7 @@ from deploy_key import ssh_environment
 
 REMOTE = "git@github.com:SeraWorkspace/seraplot-builds.git"
 BRANCH = "latest"
+DELIVERED = frozenset({"passed", "partial"})
 
 IDENTITY = (
     "-c",
@@ -39,13 +40,13 @@ class Checkout:
             encoding="utf-8",
         ).stdout.strip()
 
-    def delivered_number(self, remote: str) -> int:
+    def delivered(self, remote: str) -> tuple[int, int]:
         if not self.git("ls-remote", remote, f"refs/heads/{BRANCH}"):
-            return 0
+            return 0, 0
 
         self.git("fetch", "--quiet", "--depth=1", remote, BRANCH)
 
-        return json.loads(self.git("show", "FETCH_HEAD:manifest.json"))["number"]
+        return rank(json.loads(self.git("show", "FETCH_HEAD:manifest.json")))
 
     def push(self, remote: str, message: str) -> str:
         self.git("add", "--all")
@@ -61,9 +62,24 @@ class Checkout:
         return head
 
 
+def deliverable(document: dict) -> list[str]:
+    return [item["file"] for item in document["packages"] if item["status"] in DELIVERED]
+
+
+def rank(document: dict) -> tuple[int, int]:
+    return document["number"], len(deliverable(document))
+
+
+def report_settled() -> None:
+    if "GITHUB_OUTPUT" not in os.environ:
+        return
+
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+        output.write("settled=true\n")
+
+
 def fill(folder: Path, manifest: Path, packages: Path) -> list[str]:
-    document = json.loads(manifest.read_text(encoding="utf-8"))
-    files = [item["file"] for item in document["packages"] if item["status"] == "passed"]
+    files = deliverable(json.loads(manifest.read_text(encoding="utf-8")))
 
     shelf = folder / "packages"
     shelf.mkdir()
@@ -80,10 +96,12 @@ def deliver(options: argparse.Namespace, checkout: Checkout) -> int:
     document = json.loads(options.manifest.read_text(encoding="utf-8"))
 
     checkout.git("init", "--quiet", "--initial-branch", BRANCH)
-    delivered = checkout.delivered_number(options.remote)
+    delivered = checkout.delivered(options.remote)
 
-    if delivered > document["number"]:
-        print(f"::warning::{BRANCH} already holds the newer build {delivered}, nothing pushed")
+    if delivered > rank(document):
+        number, count = delivered
+        print(f"::warning::{BRANCH} keeps build {number} with {count} packages, nothing pushed")
+        report_settled()
         return 0
 
     files = fill(checkout.folder, options.manifest, options.packages)
@@ -94,6 +112,7 @@ def deliver(options: argparse.Namespace, checkout: Checkout) -> int:
 
     head = checkout.push(options.remote, f"build: SeraPlot {document['version']}")
     print(f"::notice::{len(files)} packages delivered on {BRANCH} as {head}")
+    report_settled()
 
     return 0
 
