@@ -8,6 +8,7 @@ const SMALLEST_PLOT: f64 = 40.0;
 const CORNER_RADIUS: f64 = 20.0;
 const AXIS_CLASSES: [&str; 4] = ["sp-ax-x", "sp-ax-y", "sp-xt", "sp-yt"];
 const LEGEND_CLASS: &str = "sp-leg";
+const COLOUR_SCALE_CLASS: &str = "sp-cbar";
 
 #[derive(Clone, Copy)]
 struct Axis {
@@ -38,7 +39,7 @@ impl Axis {
     }
 }
 
-trait Frame {
+pub(super) trait Frame {
     fn point(&self, at: Point) -> Point;
 
     fn radius(&self, r: f64) -> f64;
@@ -74,7 +75,7 @@ impl Frame for Centred {
     }
 }
 
-struct Shifted(f64, f64);
+pub(super) struct Shifted(pub f64, pub f64);
 
 impl Frame for Shifted {
     fn point(&self, (x, y): Point) -> Point {
@@ -99,7 +100,7 @@ const SHAPES: [Shape; 6] = [
     Shape(&["text", "tspan"], redraw_text),
 ];
 
-fn px(v: f64) -> String {
+pub(super) fn px(v: f64) -> String {
     let rounded = (v * 100.0).round() / 100.0;
 
     format!("{rounded}")
@@ -286,6 +287,88 @@ fn has_axes(nodes: &[Node]) -> bool {
         .any(|class| AXIS_CLASSES.iter().any(|axis| class.contains(axis)))
 }
 
+fn axis_rect(nodes: &[Node]) -> Option<Rect> {
+    let line = |class: &str| {
+        let axis = nodes.iter().find(|node| node.attr("class") == Some(class))?;
+
+        Some((axis.point("x1", "y1")?, axis.point("x2", "y2")?))
+    };
+
+    let ((left, _), (right, bottom)) = line("sp-ax-x")?;
+    let ((_, top), _) = line("sp-ax-y")?;
+
+    Some((left, top, right - left, bottom - top))
+}
+
+fn arc_centre(from: Point, arc: &[f64]) -> Option<Point> {
+    let (r, large, sweep, to) = (arc[0], arc[3], arc[4], (arc[5], arc[6]));
+    let half = ((from.0 - to.0) / 2.0, (from.1 - to.1) / 2.0);
+    let squared = half.0 * half.0 + half.1 * half.1;
+
+    if squared <= 0.0 {
+        return None;
+    }
+
+    let turn = ((r * r - squared) / squared).max(0.0).sqrt();
+    let turn = if large == sweep { -turn } else { turn };
+
+    Some((
+        (from.0 + to.0) / 2.0 + turn * half.1,
+        (from.1 + to.1) / 2.0 - turn * half.0,
+    ))
+}
+
+fn disc_corners(path: &str) -> Vec<Point> {
+    let mut corners = Vec::new();
+    let mut at = (0.0, 0.0);
+
+    for Command(letter, values) in commands(path).unwrap_or_default() {
+        if letter == 'A' && values.len() == 7 && values[0] > CORNER_RADIUS {
+            if let Some((x, y)) = arc_centre(at, &values) {
+                corners.extend([(x - values[0], y - values[0]), (x + values[0], y + values[0])]);
+            }
+        }
+
+        if let [.., x, y] = values[..] {
+            at = (x, y);
+        }
+    }
+
+    corners
+}
+
+fn mark_corners(node: &Node) -> Vec<Point> {
+    if let Some(path) = node.attr("d") {
+        return disc_corners(path);
+    }
+
+    let (Some((x, y)), Some((width, height))) =
+        (node.point("x", "y"), node.point("width", "height"))
+    else {
+        return Vec::new();
+    };
+
+    vec![(x, y), (x + width, y + height)]
+}
+
+fn marks_rect(nodes: &[Node]) -> Option<Rect> {
+    let corners: Vec<Point> = nodes
+        .iter()
+        .filter(|node| node.attr("data-idx").is_some())
+        .flat_map(mark_corners)
+        .collect();
+
+    let (first, rest) = corners.split_first()?;
+    let (low, high) = rest.iter().fold((*first, *first), |(low, high), at| {
+        (
+            (low.0.min(at.0), low.1.min(at.1)),
+            (high.0.max(at.0), high.1.max(at.1)),
+        )
+    });
+
+    Some((low.0, low.1, high.0 - low.0, high.1 - low.1))
+}
+
 fn frame_for(nodes: &[Node], across: Axis, down: Axis) -> Option<Box<dyn Frame>> {
     if has_wide_arcs(nodes) {
         let scale = (across.new_len / across.len).min(down.new_len / down.len);
@@ -296,7 +379,7 @@ fn frame_for(nodes: &[Node], across: Axis, down: Axis) -> Option<Box<dyn Frame>>
     has_axes(nodes).then(|| -> Box<dyn Frame> { Box::new(Stretched(across, down)) })
 }
 
-fn group_end(nodes: &[Node], from: usize) -> usize {
+pub(super) fn group_end(nodes: &[Node], from: usize) -> usize {
     let mut depth = 0i32;
 
     for (at, node) in nodes.iter().enumerate().skip(from) {
@@ -324,7 +407,10 @@ fn legends(nodes: &[Node]) -> Vec<Range<usize>> {
 
     for (at, node) in nodes.iter().enumerate() {
         let inside = found.last().is_some_and(|range| range.contains(&at));
-        let opens = node.is("g") && node.attr("class").is_some_and(|c| c.contains(LEGEND_CLASS));
+        let opens = node.is("g")
+            && node
+                .attr("class")
+                .is_some_and(|c| c.contains(LEGEND_CLASS) && !c.contains(COLOUR_SCALE_CLASS));
 
         if opens && !inside {
             found.push(at..group_end(nodes, at));
@@ -334,7 +420,7 @@ fn legends(nodes: &[Node]) -> Vec<Range<usize>> {
     found
 }
 
-fn redraw(nodes: &[Node], frame: &dyn Frame) -> Option<Vec<Edit>> {
+pub(super) fn redraw(nodes: &[Node], frame: &dyn Frame) -> Option<Vec<Edit>> {
     let mut edits = Vec::new();
 
     for node in nodes {
@@ -390,7 +476,9 @@ pub(super) fn relayout(html: &str, size: &Size) -> Option<String> {
     let nodes = nodes(html);
     let (root, inner) = nodes.split_first()?;
     let (width, height) = root.point("width", "height")?;
-    let (l, t, w, h) = plot_rect(root.tag)?;
+    let (l, t, w, h) = plot_rect(root.tag)
+        .or_else(|| axis_rect(inner))
+        .or_else(|| marks_rect(inner))?;
     let new_width = size.0.map_or(width, f64::from);
     let new_height = size.1.map_or(height, f64::from);
     let across = Axis { start: l, len: w, new_len: w + new_width - width };
@@ -438,6 +526,55 @@ mod tests {
         }
 
         invoke(find(builder).expect(builder), &payload.to_string())
+    }
+
+    #[test]
+    fn a_method_size_draws_the_same_shapes_as_the_keyword() {
+        let shapes = [
+            ("build_heatmap", "rect", ["x", "y"]),
+            ("build_heatmap", "rect", ["width", "height"]),
+            ("build_boxplot", "rect", ["x", "y"]),
+            ("build_boxplot", "rect", ["width", "height"]),
+            ("build_scatter_chart", "circle", ["cx", "cy"]),
+        ];
+
+        for (builder, tag, names) in shapes {
+            let payload = SHAPES_OF
+                .iter()
+                .find(|(name, _)| *name == builder)
+                .map(|(_, payload)| *payload)
+                .expect(builder);
+
+            let keyword = build(builder, payload, &[("width", 640), ("height", 380)]);
+            let method = relayout(&build(builder, payload, &[]), &Size(Some(640), Some(380)));
+            let wanted = numbers_of(&keyword, tag, names);
+            let drawn = numbers_of(&method.expect(builder), tag, names);
+
+            for (a, b) in wanted.iter().zip(&drawn) {
+                let near = (a.0 - b.0).abs() <= 3.0 && (a.1 - b.1).abs() <= 3.0;
+
+                assert!(near, "{builder} {tag} {names:?}: {a:?} and {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_pie_keeps_round_slices_at_a_new_size() {
+        let html = build("build_pie", BARS, &[]);
+        let resized = relayout(&html, &Size(Some(640), Some(380))).expect("a layout");
+
+        let radii: Vec<f64> = nodes(&resized)
+            .iter()
+            .filter(|node| node.attr("data-idx").is_some())
+            .filter_map(|node| commands(node.attr("d")?))
+            .flatten()
+            .filter(|Command(letter, _)| *letter == 'A')
+            .map(|Command(_, values)| values[0] - values[1])
+            .collect();
+
+        assert!(!radii.is_empty());
+        assert!(radii.iter().all(|gap| gap.abs() < 1e-9));
+        assert_eq!(sizes(&html), sizes(&resized));
     }
 
     fn numbers_of(html: &str, tag: &str, names: [&str; 2]) -> Vec<Point> {
