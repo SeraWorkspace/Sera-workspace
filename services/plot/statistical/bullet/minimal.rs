@@ -1,5 +1,5 @@
 use super::common::{
-    data_value_rect, finalize, label_left, max_for, open_svg, prepare, value_text,
+    data_value_rect, comparison_mark, finalize, label_left, max_for, open_svg, prepare, value_text,
 };
 use super::config::BulletConfig;
 use crate::plot::statistical::common::{palette_color, push_b, push_i};
@@ -39,6 +39,7 @@ pub fn render(cfg: &BulletConfig) -> String {
             bar_h / 2,
             1.0,
         );
+        comparison_mark(&mut b, &p, i, by, bar_h);
         if p.targets[i] > 0.0 {
             let tx = p.pad_l + ((p.targets[i] / max_v).min(1.0) * p.plot_w as f64) as i32;
             push_b(&mut b, b"<line x1=\"");
