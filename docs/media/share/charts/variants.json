@@ -297,9 +297,9 @@
  ],
  "charts/3d/bubble3d.html": [
   "burst",
-  "categorical",
   "radial_rows",
-  "outlined"
+  "categorical",
+  "basic"
  ],
  "charts/3d/bubble_map3d.html": [
   "globe",
@@ -498,9 +498,9 @@
  ],
  "charts/3d/scatter3d.html": [
   "sized",
-  "dual_style",
   "wide_form",
-  "categorical"
+  "facet",
+  "basic"
  ],
  "charts/3d/scatterternary3d.html": [
   "basic",
@@ -543,7 +543,6 @@
  ],
  "charts/3d/vector_field_map3d.html": [
   "arrows",
-  "streamlines",
   "wind_barbs"
  ],
  "charts/3d/venn3d.html": [
