@@ -132,7 +132,10 @@ struct OneField<'a>(&'static str, &'a mut Shape);
 impl<'de> MapAccess<'de> for OneField<'_> {
     type Error = Stop;
 
-    fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, Stop> {
+    fn next_key_seed<K: DeserializeSeed<'de>>(
+        &mut self,
+        seed: K,
+    ) -> Result<Option<K::Value>, Stop> {
         let name: StrDeserializer<'_, Stop> = self.0.into_deserializer();
 
         seed.deserialize(name).map(Some)
