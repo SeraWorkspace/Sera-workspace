@@ -60,6 +60,7 @@ const EDGES: &[Edge] = &[
     Edge("links to unknown nodes", |p| links(p, 10_000)),
     Edge("links to negative nodes", |p| links(p, -5)),
     Edge("a loop of parents", parents_in_a_loop),
+    Edge("leaves under a loop", leaves_under_a_loop),
     Edge("uneven rows", uneven_rows),
     Edge("more texts than numbers", |p| lengthen(p, is_text_list)),
     Edge("more numbers than texts", |p| lengthen(p, is_number_list)),
@@ -144,6 +145,18 @@ fn parents_in_a_loop(payload: &mut Payload) {
     if let (Some(mut labels), true) = (labels, payload.contains_key("parents")) {
         labels.rotate_left(1);
         payload.insert("parents".into(), labels.into());
+    }
+}
+
+fn leaves_under_a_loop(payload: &mut Payload) {
+    let labels = payload.get("labels").and_then(Value::as_array).cloned();
+    let Some([first, second, ..]) = labels.as_deref() else {
+        return;
+    };
+
+    if let Some(parents) = payload.get_mut("parents").and_then(Value::as_array_mut) {
+        parents.fill(first.clone());
+        parents[0] = second.clone();
     }
 }
 
