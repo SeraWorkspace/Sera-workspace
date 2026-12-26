@@ -60,7 +60,7 @@ class Chart {
   }
 
   exportSvg() {
-    return sp.exportSvg(JSON.stringify({ html: this.html }));
+    return sp.call('export_svg', JSON.stringify({ html: this.html }));
   }
 
   toSvg() {
@@ -88,7 +88,7 @@ class Chart {
   }
 
   chartInfo() {
-    return sp.chartInfo(JSON.stringify({ html: this.html }));
+    return sp.call('chart_info', JSON.stringify({ html: this.html }));
   }
 
   save(path) {
