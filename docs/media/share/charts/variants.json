@@ -1,0 +1,614 @@
+{
+ "charts/2d/arc-diagram.html": [
+  "weighted",
+  "bilateral",
+  "directed",
+  "basic"
+ ],
+ "charts/2d/area.html": [
+  "stacked",
+  "gradient",
+  "ribbon",
+  "wave"
+ ],
+ "charts/2d/bar.html": [
+  "grouped",
+  "stacked",
+  "circular",
+  "population_pyramid"
+ ],
+ "charts/2d/boxplot.html": [
+  "notched",
+  "grouped",
+  "violin",
+  "letter_value"
+ ],
+ "charts/2d/bubble.html": [
+  "categorical",
+  "burst",
+  "labeled",
+  "split"
+ ],
+ "charts/2d/bullet.html": [
+  "segmented",
+  "thermo",
+  "progress",
+  "stacked"
+ ],
+ "charts/2d/candlestick.html": [
+  "volume",
+  "milestone",
+  "indicators",
+  "mountain"
+ ],
+ "charts/2d/chord.html": [
+  "ribbon",
+  "directed",
+  "bipartite",
+  "mono"
+ ],
+ "charts/2d/circle-pack.html": [
+  "basic",
+  "bubble",
+  "matrix",
+  "leaf_focus"
+ ],
+ "charts/2d/circos.html": [
+  "basic"
+ ],
+ "charts/2d/correlogram.html": [
+  "circle_legend",
+  "ellipse",
+  "pie_square",
+  "heatmap"
+ ],
+ "charts/2d/dendrogram.html": [
+  "bloom",
+  "radial",
+  "elegant",
+  "compact"
+ ],
+ "charts/2d/dumbbell.html": [
+  "barbell",
+  "delta",
+  "arrow",
+  "basic"
+ ],
+ "charts/2d/eventplot.html": [
+  "basic",
+  "density",
+  "connected"
+ ],
+ "charts/2d/facet.html": [
+  "many_facets",
+  "faceted_histogram",
+  "faceted_lineplot",
+  "multiple_conditional_kde"
+ ],
+ "charts/2d/funnel.html": [
+  "basic",
+  "chevron",
+  "compare",
+  "grouped"
+ ],
+ "charts/2d/gantt.html": [
+  "basic",
+  "progress",
+  "milestone"
+ ],
+ "charts/2d/gauge.html": [
+  "tick",
+  "radial",
+  "concentric",
+  "sparkline"
+ ],
+ "charts/2d/heatmap.html": [
+  "annotated",
+  "density",
+  "radial_cluster",
+  "horizon"
+ ],
+ "charts/2d/hexbin.html": [
+  "voronoi",
+  "bloom",
+  "marginals",
+  "weighted"
+ ],
+ "charts/2d/histogram.html": [
+  "stacked",
+  "normalized",
+  "cumulative",
+  "horizontal"
+ ],
+ "charts/2d/hive.html": [
+  "curved",
+  "weighted",
+  "directed",
+  "basic"
+ ],
+ "charts/2d/icicle.html": [
+  "basic",
+  "radial",
+  "horizontal",
+  "rank"
+ ],
+ "charts/2d/joint.html": [
+  "hexbin_kde",
+  "layered_bivariate",
+  "kde_histogram",
+  "scatter_bar"
+ ],
+ "charts/2d/kde.html": [
+  "basic",
+  "histogram",
+  "stack",
+  "contour"
+ ],
+ "charts/2d/line.html": [
+  "multi",
+  "band",
+  "momentum",
+  "epoch"
+ ],
+ "charts/2d/lollipop.html": [
+  "cleveland",
+  "diverging",
+  "conditional_color",
+  "duel"
+ ],
+ "charts/2d/orbita.html": [
+  "bubble",
+  "trail",
+  "glow",
+  "delta"
+ ],
+ "charts/2d/parallel.html": [
+  "ribbon",
+  "smooth",
+  "lineage",
+  "chronicle"
+ ],
+ "charts/2d/parcats.html": [
+  "basic",
+  "highlight"
+ ],
+ "charts/2d/pie.html": [
+  "donut",
+  "nightingale",
+  "nested",
+  "waffle"
+ ],
+ "charts/2d/plot-web.html": [
+  "scatter",
+  "radial"
+ ],
+ "charts/2d/pulse.html": [
+  "filled",
+  "wave",
+  "dot",
+  "outlined"
+ ],
+ "charts/2d/radar.html": [
+  "filled",
+  "stacked",
+  "polar_bar",
+  "petal"
+ ],
+ "charts/2d/ridgeline.html": [
+  "basic",
+  "heatmap",
+  "lines",
+  "spaced"
+ ],
+ "charts/2d/sankey.html": [
+  "ribbon",
+  "basic",
+  "hourglass",
+  "beacon"
+ ],
+ "charts/2d/scatter.html": [
+  "sized",
+  "regression",
+  "wide_form",
+  "dual_style"
+ ],
+ "charts/2d/scatterternary.html": [
+  "contour",
+  "bubble",
+  "filled",
+  "lines"
+ ],
+ "charts/2d/slope.html": [
+  "bumps",
+  "curved",
+  "diverging",
+  "highlighted"
+ ],
+ "charts/2d/splom.html": [
+  "correlation",
+  "regression",
+  "basic"
+ ],
+ "charts/2d/stackplot.html": [
+  "streamgraph",
+  "ribbon",
+  "radial",
+  "normalized"
+ ],
+ "charts/2d/sunburst.html": [
+  "gapped",
+  "outlined",
+  "donut",
+  "zoomable"
+ ],
+ "charts/2d/treemap.html": [
+  "nested",
+  "heat",
+  "voronoi",
+  "trend"
+ ],
+ "charts/2d/venn.html": [
+  "filled",
+  "euler",
+  "exclusive",
+  "minimal"
+ ],
+ "charts/2d/violin.html": [
+  "quartile",
+  "split",
+  "horizontal",
+  "half"
+ ],
+ "charts/2d/waterfall.html": [
+  "basic",
+  "horizontal",
+  "trend",
+  "delta"
+ ],
+ "charts/2d/wordcloud.html": [
+  "basic",
+  "bubble",
+  "network",
+  "cosmos"
+ ],
+ "charts/3d/arc_diagram3d.html": [
+  "weighted",
+  "bilateral",
+  "directed",
+  "minimal"
+ ],
+ "charts/3d/area3d.html": [
+  "stacked",
+  "gradient",
+  "basic",
+  "leader"
+ ],
+ "charts/3d/bar3d.html": [
+  "grouped",
+  "marimekko",
+  "circular",
+  "spiral"
+ ],
+ "charts/3d/boxplot3d.html": [
+  "basic",
+  "grouped",
+  "violin",
+  "letter_value"
+ ],
+ "charts/3d/bubble3d.html": [
+  "burst",
+  "categorical",
+  "radial_rows",
+  "outlined"
+ ],
+ "charts/3d/bubble_map3d.html": [
+  "globe",
+  "proportional",
+  "pulse",
+  "pie_markers"
+ ],
+ "charts/3d/bullet3d.html": [
+  "segmented",
+  "thermo",
+  "minimal",
+  "dot"
+ ],
+ "charts/3d/candlestick3d.html": [
+  "basic",
+  "mountain",
+  "volume",
+  "hollow"
+ ],
+ "charts/3d/cartogram3d.html": [
+  "dorling"
+ ],
+ "charts/3d/chord3d.html": [
+  "ribbon",
+  "mono",
+  "directed",
+  "basic"
+ ],
+ "charts/3d/choropleth3d.html": [
+  "orthographic",
+  "sequential",
+  "diverging",
+  "polar"
+ ],
+ "charts/3d/circle_pack3d.html": [
+  "basic",
+  "bubble",
+  "flat",
+  "leaf_focus"
+ ],
+ "charts/3d/contour_map3d.html": [
+  "filled",
+  "isolines",
+  "extrema"
+ ],
+ "charts/3d/correlogram3d.html": [
+  "heatmap",
+  "ellipse",
+  "pie_square",
+  "circle_legend"
+ ],
+ "charts/3d/dendrogram3d.html": [
+  "bloom",
+  "genealogy",
+  "radial",
+  "horizontal"
+ ],
+ "charts/3d/dumbbell3d.html": [
+  "barbell",
+  "delta",
+  "arrow",
+  "ranked"
+ ],
+ "charts/3d/eventplot3d.html": [
+  "basic",
+  "density",
+  "connected"
+ ],
+ "charts/3d/flow_map3d.html": [
+  "ribbon",
+  "straight",
+  "range_rings",
+  "track"
+ ],
+ "charts/3d/funnel3d.html": [
+  "stepped",
+  "basic",
+  "inverted",
+  "compare"
+ ],
+ "charts/3d/gantt3d.html": [
+  "basic",
+  "progress",
+  "milestone"
+ ],
+ "charts/3d/gauge3d.html": [
+  "arc270",
+  "radial",
+  "segmented",
+  "sleek"
+ ],
+ "charts/3d/globe3d.html": [
+  "default"
+ ],
+ "charts/3d/graticule_map3d.html": [
+  "globe"
+ ],
+ "charts/3d/heatmap3d.html": [
+  "basic",
+  "temporal",
+  "contour",
+  "moods"
+ ],
+ "charts/3d/hexbin3d.html": [
+  "neural",
+  "log_counts",
+  "weighted",
+  "bloom"
+ ],
+ "charts/3d/histogram3d.html": [
+  "stacked",
+  "normalized",
+  "horizontal",
+  "cumulative"
+ ],
+ "charts/3d/hive3d.html": [
+  "weighted",
+  "curved",
+  "minimal",
+  "directed"
+ ],
+ "charts/3d/icicle3d.html": [
+  "radial",
+  "gapped",
+  "horizontal",
+  "rank"
+ ],
+ "charts/3d/isosurface.html": [
+  "basic"
+ ],
+ "charts/3d/kde3d.html": [
+  "basic",
+  "contour",
+  "stack",
+  "histogram"
+ ],
+ "charts/3d/line3d.html": [
+  "multi",
+  "filled",
+  "band",
+  "stepped"
+ ],
+ "charts/3d/lollipop3d.html": [
+  "basic",
+  "diverging",
+  "circular",
+  "trend"
+ ],
+ "charts/3d/orbita3d.html": [
+  "bubble",
+  "trail",
+  "classic",
+  "delta"
+ ],
+ "charts/3d/parallel3d.html": [
+  "ribbon",
+  "smooth",
+  "density",
+  "lineage"
+ ],
+ "charts/3d/parcats3d.html": [
+  "basic",
+  "highlight"
+ ],
+ "charts/3d/pie3d.html": [
+  "donut",
+  "nightingale",
+  "nested",
+  "waffle"
+ ],
+ "charts/3d/plot_web3d.html": [
+  "scatter",
+  "radial"
+ ],
+ "charts/3d/pulse3d.html": [
+  "radial",
+  "wave"
+ ],
+ "charts/3d/radar3d.html": [
+  "polar_bar",
+  "petal",
+  "filled",
+  "stacked"
+ ],
+ "charts/3d/ridgeline3d.html": [
+  "basic",
+  "heatmap",
+  "quartiles",
+  "lines"
+ ],
+ "charts/3d/sankey3d.html": [
+  "hourglass",
+  "matrix",
+  "beacon",
+  "ribbon"
+ ],
+ "charts/3d/scatter3d.html": [
+  "sized",
+  "dual_style",
+  "wide_form",
+  "categorical"
+ ],
+ "charts/3d/scatterternary3d.html": [
+  "basic",
+  "bubble",
+  "contour",
+  "lines"
+ ],
+ "charts/3d/slope3d.html": [
+  "bumps",
+  "diverging",
+  "monochrome",
+  "stepped"
+ ],
+ "charts/3d/splom3d.html": [
+  "basic",
+  "correlation",
+  "density",
+  "regression"
+ ],
+ "charts/3d/stackplot3d.html": [
+  "basic",
+  "radial",
+  "normalized",
+  "ribbon"
+ ],
+ "charts/3d/streamtube.html": [
+  "basic"
+ ],
+ "charts/3d/sunburst3d.html": [
+  "donut",
+  "gapped",
+  "depth_fade",
+  "mono"
+ ],
+ "charts/3d/treemap3d.html": [
+  "heat",
+  "nested",
+  "trend",
+  "mono"
+ ],
+ "charts/3d/vector_field_map3d.html": [
+  "arrows",
+  "streamlines",
+  "wind_barbs"
+ ],
+ "charts/3d/venn3d.html": [
+  "euler",
+  "exclusive",
+  "basic"
+ ],
+ "charts/3d/violin3d.html": [
+  "basic",
+  "quartile",
+  "horizontal",
+  "strip"
+ ],
+ "charts/3d/volume.html": [
+  "basic",
+  "slices",
+  "dense"
+ ],
+ "charts/3d/waterfall3d.html": [
+  "delta",
+  "trend",
+  "horizontal",
+  "arrowed"
+ ],
+ "charts/3d/wordcloud3d.html": [
+  "basic",
+  "bubble",
+  "network",
+  "cosmos"
+ ],
+ "charts/map/bubble-map.html": [
+  "filled",
+  "globe",
+  "pulse",
+  "pie_markers"
+ ],
+ "charts/map/cartogram.html": [
+  "dorling",
+  "demers"
+ ],
+ "charts/map/choropleth.html": [
+  "sequential",
+  "diverging",
+  "orthographic",
+  "daynight"
+ ],
+ "charts/map/contour-map.html": [
+  "filled",
+  "isolines",
+  "extrema"
+ ],
+ "charts/map/flow-map.html": [
+  "ribbon",
+  "straight",
+  "range_rings",
+  "track"
+ ],
+ "charts/map/graticule-map.html": [
+  "lines",
+  "globe",
+  "tissot"
+ ],
+ "charts/map/vector-field-map.html": [
+  "arrows",
+  "streamlines",
+  "wind_barbs"
+ ]
+}
