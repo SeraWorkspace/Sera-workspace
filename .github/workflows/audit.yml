@@ -68,7 +68,7 @@ jobs:
       - name: Install the browser probe
         if: runner.os == 'Linux'
         run: |
-          npm install --prefix tests/audit/dom --no-audit --no-fund
+          npm ci --prefix tests/audit/dom --no-audit --no-fund
           echo "SERA_AUDIT_BROWSER=$(command -v google-chrome)" >> "$GITHUB_ENV"
 
       - name: Audit unit tests
