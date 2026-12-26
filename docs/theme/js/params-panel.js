@@ -13,7 +13,6 @@
   var COL_KEY    = "sp_params_col";
   var H_KEY      = "sp_params_h";
   var W_KEY      = "sp_params_w";
-  var LANG_KEY   = "seraplot_lang";
   var PANEL_ID   = "sp-params-panel";
 
   // Measures an iframe's actual rendered content size (SVG/canvas + any
@@ -46,7 +45,7 @@
   var lastRailResizeHandler = null;
   var positionRailFn = null;
 
-  function getLang() { return localStorage.getItem(LANG_KEY) || "en"; }
+  function getLang() { return window.SeraPlotLang.get(); }
 
   function findH2(container, texts) {
     var found = null;

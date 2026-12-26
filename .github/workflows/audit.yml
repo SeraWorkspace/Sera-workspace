@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: audit-${{ github.ref }}
+  group: audit-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -29,26 +29,39 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Is there more than documentation
+        id: scope
+        shell: bash
+        run: bash tools/workspace/engine_changed.sh
 
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.scope.outputs.engine == 'true'
 
       - uses: Swatinem/rust-cache@v2
+        if: steps.scope.outputs.engine == 'true'
         with:
           key: audit
 
       - name: Chart builder unit tests
+        if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- statistical::wordcloud statistical::bar::radial_flow
 
       - name: Audit unit tests
+        if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit
 
       - name: Chart method unit tests
+        if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input::layout
 
       - name: Chart method layout tests
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::thin plot::svg_nodes
 
       - name: Run the chart audit
+        if: steps.scope.outputs.engine == 'true'
         shell: bash
         env:
           SERA_AUDIT_OUT: ${{ github.workspace }}/audit-report
@@ -76,17 +89,28 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Is there more than documentation
+        id: scope
+        shell: bash
+        run: bash tools/workspace/engine_changed.sh
 
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.scope.outputs.engine == 'true'
 
       - uses: Swatinem/rust-cache@v2
+        if: steps.scope.outputs.engine == 'true'
         with:
           key: zero-cost
 
       - name: Release library without the audit feature
+        if: steps.scope.outputs.engine == 'true'
         run: cargo build --release --lib --no-default-features --features ffi,sysmon
 
       - name: The audit probes are compiled out
+        if: steps.scope.outputs.engine == 'true'
         shell: bash
         run: |
           lib=target/release/libseraplot.so
