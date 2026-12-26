@@ -60,6 +60,7 @@ claim!("equiv.alias", "bool", Gauge::Holds(Verdict::Fail),
 inventory::submit! {
     Suite {
         id: "equivalence",
+        claims: &["equiv.setting", "equiv.kwarg", "equiv.short", "equiv.alias"],
         covers: "a setting given as a parameter, as a method or through an alias gives one result",
         run: Run::Family(equivalent),
     }
