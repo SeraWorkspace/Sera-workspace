@@ -124,7 +124,7 @@ impl Canvas {
         let tip_js = if has_tips {
             format!(
                 "{}{}spp{}{}{}{}",
-                crate::plot::interaction::emphasis::EMPHASIS_JS.script(),
+                crate::plot::interaction::runtime(),
                 crate::html::hover::JS_P1,
                 tip_id,
                 crate::html::hover::JS_P2,
