@@ -1,4 +1,7 @@
-use super::common::{bar_data_attrs, finalize, label_left, legend, open_frame, prepare, row_color, x_at};
+use super::common::{
+    bar_data_attrs, close_row, finalize, label_left, legend, open_frame, open_row, prepare,
+    row_color, x_at,
+};
 use super::config::GanttConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
@@ -19,6 +22,7 @@ pub fn render(cfg: &GanttConfig) -> String {
         let x1 = x_at(&f, &p, p.start[i]);
         let x2 = x_at(&f, &p, p.end[i]);
         let color = hex6(row_color(&p, cfg, i));
+        open_row(&mut f, &p, i);
         label_left(&mut f, &p, i, cy);
         push_b(&mut f.buf, b"<rect");
         bar_data_attrs(&mut f, &p, i);
@@ -33,6 +37,8 @@ pub fn render(cfg: &GanttConfig) -> String {
         push_b(&mut f.buf, b"\" rx=\"3\" fill=\"#");
         f.buf.extend_from_slice(&color);
         push_b(&mut f.buf, b"\"/>");
+
+        close_row(&mut f);
     }
     legend(&mut f, &p);
     finalize(f, cfg)
