@@ -20,6 +20,24 @@ struct Case {
 
 struct Edge(&'static str, fn(&mut Payload));
 
+const PAGE_IDS: [&str; 3] = ["spp", "c3d", "spmc"];
+
+const LINKS: [&str; 2] = ["edges_i", "edges_j"];
+
+const KEYWORD_VALUES: [&str; 11] = [
+    "-3",
+    "0",
+    "1",
+    "100000",
+    "-0.5",
+    "1e300",
+    "[]",
+    "[-7]",
+    "[1000000000]",
+    "[[]]",
+    "\"\u{1f600}\"",
+];
+
 const EDGES: &[Edge] = &[
     Edge("empty lists", |p| lists(p, Vec::clear)),
     Edge("one item", |p| lists(p, |items| items.truncate(1))),
@@ -39,6 +57,12 @@ const EDGES: &[Edge] = &[
     Edge("a 60 px canvas", |p| canvas(p, 60)),
     Edge("no canvas", |p| canvas(p, 0)),
     Edge("a negative canvas", |p| canvas(p, -50)),
+    Edge("links to unknown nodes", |p| links(p, 10_000)),
+    Edge("links to negative nodes", |p| links(p, -5)),
+    Edge("a loop of parents", parents_in_a_loop),
+    Edge("uneven rows", uneven_rows),
+    Edge("more texts than numbers", |p| lengthen(p, is_text_list)),
+    Edge("more numbers than texts", |p| lengthen(p, is_number_list)),
 ];
 
 fn is_number_list(value: &Value) -> bool {
@@ -100,6 +124,37 @@ fn shorten(payload: &mut Payload, kind: fn(&Value) -> bool) {
     }
 }
 
+fn lengthen(payload: &mut Payload, kind: fn(&Value) -> bool) {
+    for value in payload.values_mut() {
+        each_list(value, kind, &|items| items.extend_from_within(..));
+    }
+}
+
+fn links(payload: &mut Payload, node: i64) {
+    for key in LINKS {
+        if let Some(items) = payload.get_mut(key).and_then(Value::as_array_mut) {
+            items.fill(json!(node));
+        }
+    }
+}
+
+fn parents_in_a_loop(payload: &mut Payload) {
+    let labels = payload.get("labels").and_then(Value::as_array).cloned();
+
+    if let (Some(mut labels), true) = (labels, payload.contains_key("parents")) {
+        labels.rotate_left(1);
+        payload.insert("parents".into(), labels.into());
+    }
+}
+
+fn uneven_rows(payload: &mut Payload) {
+    for rows in payload.values_mut().filter_map(Value::as_array_mut) {
+        for (at, row) in rows.iter_mut().filter_map(Value::as_array_mut).enumerate() {
+            row.truncate(at);
+        }
+    }
+}
+
 fn canvas(payload: &mut Payload, side: i32) {
     payload.insert("width".into(), json!(side));
     payload.insert("height".into(), json!(side));
@@ -132,6 +187,26 @@ fn render(builder: &str, payload: &Payload) -> Result<String, String> {
     let build = std::panic::AssertUnwindSafe(|| invoke(entry, &json));
 
     std::panic::catch_unwind(build).map_err(super::runner::panic_text)
+}
+
+fn without_page_ids(html: &str) -> String {
+    PAGE_IDS.iter().fold(html.to_string(), |html, prefix| {
+        let mut parts = html.split(prefix);
+        let first = parts.next().unwrap_or("").to_string();
+
+        parts.fold(first, |shown, part| {
+            shown + prefix + part.trim_start_matches(|c: char| c.is_ascii_digit())
+        })
+    })
+}
+
+fn keywords_of(case: &Case) -> impl Iterator<Item = &'static str> {
+    let (family, variant) = case.name.split_once('/').unwrap_or((&case.name, "basic"));
+
+    crate::required_params_for(family, variant)
+        .unwrap_or(&[])
+        .iter()
+        .copied()
 }
 
 fn print_of(html: &str) -> String {
@@ -197,6 +272,43 @@ fn every_variant_builds_the_same_bytes_in_every_process() {
 
     assert!(runs[0].len() > 700, "only {} variants were built", runs[0].len());
     assert!(changing.is_empty(), "these variants change: {changing:?}");
+}
+
+#[test]
+fn every_variant_builds_the_same_chart_on_every_call() {
+    let changing: Vec<String> = cases()
+        .into_par_iter()
+        .filter(|case| {
+            let draw = || render(&case.builder, &case.payload).map(|html| without_page_ids(&html));
+
+            draw() != draw()
+        })
+        .map(|case| case.name)
+        .collect();
+
+    assert!(changing.is_empty(), "these variants change: {changing:?}");
+}
+
+#[test]
+fn no_variant_panics_on_a_keyword_value() {
+    let failures: Vec<String> = cases()
+        .into_par_iter()
+        .flat_map_iter(|case| {
+            keywords_of(&case)
+                .flat_map(|key| KEYWORD_VALUES.iter().map(move |value| (key, *value)))
+                .filter_map(|(key, value)| {
+                    let mut payload = case.payload.clone();
+                    payload.insert(key.into(), serde_json::from_str(value).expect("a value"));
+
+                    let panic = render(&case.builder, &payload).err()?;
+
+                    Some(format!("{} with {key}={value}: {panic}", case.name))
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+
+    assert!(failures.is_empty(), "{} panics\n{}", failures.len(), failures.join("\n"));
 }
 
 #[test]
