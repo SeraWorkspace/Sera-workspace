@@ -271,12 +271,19 @@ class Engine:
         return [variant["key"] for variant in entry.get("variants", [])] or ["basic"]
 
     def html(self, family: str, key: str, *, size: tuple[int, int] | None) -> str:
+        chart = self.chart(family, key)
+
+        return (chart.size(*size) if size else chart).html
+
+    def svg(self, family: str, key: str) -> str | None:
+        return self.chart(family, key).to_svg()
+
+    @staticmethod
+    def chart(family: str, key: str) -> sp.Chart:
         scope: dict[str, object] = {}
         exec(FIRST_TITLE.sub(r'\1""', sp.demo(family, key), count=1), scope)
 
-        chart = scope["c"]
-
-        return (chart.size(*size) if size else chart).html
+        return scope["c"]
 
 
 class Browser:
