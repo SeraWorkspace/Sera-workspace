@@ -2,8 +2,9 @@ mod canvas;
 mod engine;
 mod renderers;
 mod resample;
-#[cfg(feature = "sera-report")]
+#[cfg(feature = "resvg")]
 pub(crate) mod replay;
+mod scale;
 mod tween;
 pub(crate) mod video;
 
