@@ -12,12 +12,12 @@ sys.path.insert(0, str(HERE.parent / "internal_builds"))
 from catalog import PLATFORMS, Platform  # noqa: E402
 
 SCHEDULED = ("schedule", "workflow_dispatch")
-RARE = ("macos-arm64",)
+QUICK = ("linux-x64",)
 
 
 def platforms(event: str) -> Iterator[Platform]:
     for platform in PLATFORMS.values():
-        if platform.name not in RARE or event in SCHEDULED:
+        if platform.name in QUICK or event in SCHEDULED:
             yield platform
 
 
