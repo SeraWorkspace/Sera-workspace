@@ -1,5 +1,5 @@
 window.__spToggle = (function () {
-  var ITEMS = 'g.sp-leg-grp [data-leg-se],g[data-legend]';
+  var ITEMS = 'g.sp-leg-grp [data-leg-se],g[data-legend][data-series]';
   var CHROME = 'defs,clipPath,mask,pattern,marker,g[data-legend],g.sp-leg-grp,.sp-ttl,.sp-bg,.sp-uline,.sp-uhit';
   var SHAPES = 'rect,circle,ellipse,path,polygon,polyline,line,text';
   var GEOMETRY = ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'd', 'points', 'x1', 'x2', 'y1', 'y2', 'transform'];
