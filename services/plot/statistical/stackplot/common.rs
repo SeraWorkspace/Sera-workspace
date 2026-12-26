@@ -92,20 +92,6 @@ pub fn open_frame(cfg: &StackplotConfig, p: &Prepared, flow: Flow) -> Frame {
     f
 }
 
-pub fn open_series(f: &mut Frame, cfg: &StackplotConfig, si: usize) {
-    let values = &cfg.series[si].1;
-
-    push_b(&mut f.buf, b"<path data-idx=\"");
-    push_i(&mut f.buf, si as i32);
-    push_b(&mut f.buf, b"\" data-series=\"");
-    push_i(&mut f.buf, si as i32);
-    push_b(&mut f.buf, b"\"");
-    Flow::values(
-        &mut f.buf,
-        (0..cfg.x_labels.len()).map(|i| values.get(i).copied().unwrap_or(0.0).max(0.0)),
-    );
-}
-
 pub fn x_labels_row(f: &mut Frame, cfg: &StackplotConfig, p: &Prepared, step: f64) {
     let tick_step = ((p.n_pts as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..p.n_pts).step_by(tick_step) {
@@ -121,17 +107,21 @@ pub fn x_labels_row(f: &mut Frame, cfg: &StackplotConfig, p: &Prepared, step: f6
 }
 
 pub fn open_series_path(buf: &mut Vec<u8>, cfg: &StackplotConfig, si: usize) {
-    let name = cfg
-        .series
-        .get(si)
-        .map(|(name, _)| name.as_str())
-        .unwrap_or("");
+    let (name, values) = &cfg.series[si];
+    let longest = cfg.series.iter().map(|(_, vals)| vals.len()).max().unwrap_or(0);
+    let count = cfg.x_labels.len().min(longest);
 
     push_b(buf, b"<path data-idx=\"");
+    push_i(buf, si as i32);
+    push_b(buf, b"\" data-series=\"");
     push_i(buf, si as i32);
     push_b(buf, b"\" data-lbl=\"");
     escape_xml(buf, name);
     push_b(buf, b"\"");
+    Flow::values(
+        buf,
+        (0..count).map(|i| values.get(i).copied().unwrap_or(0.0).max(0.0)),
+    );
 }
 
 pub fn y_px(pt: i32, ph: i32, ymin: f64, ymax: f64, v: f64) -> f64 {
