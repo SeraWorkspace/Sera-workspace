@@ -1,4 +1,4 @@
-use super::common::{compute_box, global_range, group_values, sorted_groups};
+use super::common::{compute_box, global_range, group_values, open_group, open_mark, sorted_groups};
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
 use crate::plot::statistical::common::{
@@ -50,11 +50,10 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let box_left = x_q1.min(x_q3);
         let box_right = x_q1.max(x_q3);
 
-        push_b(&mut f.buf, b"<g data-series=\"");
-        push_i(&mut f.buf, ci as i32);
-        push_b(&mut f.buf, b"\">");
+        open_group(&mut f, ci, st, &gr);
 
-        push_b(&mut f.buf, b"<line x1=\"");
+        open_mark(&mut f.buf, "line", &[st.whisker_lo, st.q1]);
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x_wlo);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy);
@@ -63,7 +62,8 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         push_b(&mut f.buf, b"\" y2=\"");
         push_i(&mut f.buf, cy);
         push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
-        push_b(&mut f.buf, b"<line x1=\"");
+        open_mark(&mut f.buf, "line", &[st.q3, st.whisker_hi]);
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, box_right);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy);
@@ -72,7 +72,8 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         push_b(&mut f.buf, b"\" y2=\"");
         push_i(&mut f.buf, cy);
         push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
-        push_b(&mut f.buf, b"<line x1=\"");
+        open_mark(&mut f.buf, "line", &[st.whisker_lo, st.whisker_lo]);
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x_wlo);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy - box_hh / 2);
@@ -81,7 +82,8 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         push_b(&mut f.buf, b"\" y2=\"");
         push_i(&mut f.buf, cy + box_hh / 2);
         push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
-        push_b(&mut f.buf, b"<line x1=\"");
+        open_mark(&mut f.buf, "line", &[st.whisker_hi, st.whisker_hi]);
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x_whi);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy - box_hh / 2);
@@ -91,7 +93,8 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         push_i(&mut f.buf, cy + box_hh / 2);
         push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
 
-        push_b(&mut f.buf, b"<rect data-idx=\"");
+        open_mark(&mut f.buf, "rect", &[st.q1, st.q3]);
+        push_b(&mut f.buf, b" data-idx=\"");
         push_i(&mut f.buf, ci as i32);
         push_b(&mut f.buf, b"\" data-lbl=\"");
         escape_xml(&mut f.buf, cat);
@@ -121,7 +124,8 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         push_f2(&mut f.buf, cfg.stroke_width);
         push_b(&mut f.buf, b"\"/>");
 
-        push_b(&mut f.buf, b"<line x1=\"");
+        open_mark(&mut f.buf, "line", &[st.median, st.median]);
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x_med);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy - box_hh);
@@ -135,7 +139,8 @@ pub fn render(cfg: &BoxplotConfig) -> String {
 
         for &ov in &st.outliers {
             let ox = f.pl + ((ov - gr.y_min) / gr.range_y * f.pw as f64) as i32;
-            push_b(&mut f.buf, b"<circle cx=\"");
+            open_mark(&mut f.buf, "circle", &[ov]);
+            push_b(&mut f.buf, b" cx=\"");
             push_i(&mut f.buf, ox);
             push_b(&mut f.buf, b"\" cy=\"");
             push_i(&mut f.buf, cy);
