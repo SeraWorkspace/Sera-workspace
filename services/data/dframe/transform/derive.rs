@@ -233,7 +233,7 @@ impl SeraDFrame_ {
     fn rank(&self, col: &str) -> PyResult<SeraDFrame_> {
         let vals = self.inner.get(col)?.to_f64_vec();
         let mut idx: Vec<usize> = (0..vals.len()).filter(|&i| !vals[i].is_nan()).collect();
-        idx.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+        idx.sort_by(|&a, &b| vals[a].total_cmp(&vals[b]));
         let mut ranks = vec![f64::NAN; vals.len()];
         let mut i = 0;
         while i < idx.len() {
@@ -332,9 +332,9 @@ impl SeraDFrame_ {
         let mut idx: Vec<usize> = (0..total).collect();
         let cmp = |a: &usize, b: &usize| {
             if largest {
-                vals[*b].partial_cmp(&vals[*a]).unwrap()
+                vals[*b].total_cmp(&vals[*a])
             } else {
-                vals[*a].partial_cmp(&vals[*b]).unwrap()
+                vals[*a].total_cmp(&vals[*b])
             }
         };
         if n > 0 && n < total {
