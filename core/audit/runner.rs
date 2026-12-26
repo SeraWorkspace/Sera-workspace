@@ -63,6 +63,28 @@ impl Outcome {
         }
     }
 
+    pub fn single(
+        key: (&str, &str, &str),
+        metric: &'static str,
+        value: f64,
+        note: String,
+    ) -> Outcome {
+        let mut outcome = Outcome::new(key.0, key.1, key.2);
+
+        outcome.check(metric, value, note);
+        outcome
+    }
+
+    pub fn held(
+        key: (&str, &str, &str),
+        metric: &'static str,
+        result: Result<(), String>,
+    ) -> Outcome {
+        let value = f64::from(u8::from(result.is_ok()));
+
+        Outcome::single(key, metric, value, result.err().unwrap_or_default())
+    }
+
     fn check(&mut self, metric: &'static str, value: f64, note: impl Into<String>) {
         let verdict = judge(metric, value);
         self.checks.push(Check { metric, value, verdict, note: note.into() });
@@ -215,10 +237,12 @@ fn through_binding(entry: Entry, json: &str) -> (String, Record) {
     probe::observe(entry.name, json, || crate::bindings::fn_registry::invoke(entry, json))
 }
 
-fn guarded(entry: Entry, json: &str) -> Result<(String, Record), String> {
-    let call = std::panic::AssertUnwindSafe(|| through_binding(entry, json));
+pub fn guard<T>(call: impl FnOnce() -> T) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)).map_err(panic_text)
+}
 
-    std::panic::catch_unwind(call).map_err(panic_text)
+fn guarded(entry: Entry, json: &str) -> Result<(String, Record), String> {
+    guard(|| through_binding(entry, json))
 }
 
 pub fn quiet_panics() {
@@ -460,16 +484,30 @@ pub fn mem_cap_mb() -> u64 {
     std::env::var("SERA_AUDIT_MEM_MB").ok().and_then(|v| v.parse().ok()).filter(|&mb| mb > 0).unwrap_or(2048)
 }
 
+fn drained(pipe: Option<std::process::ChildStdout>) -> String {
+    use std::io::Read;
+
+    let mut text = String::new();
+
+    if let Some(mut pipe) = pipe {
+        let _ = pipe.read_to_string(&mut text);
+    }
+
+    text
+}
+
 pub struct Isolate<'a>(pub &'a std::path::Path, pub Duration, pub u64);
 
 impl Isolate<'_> {
-    pub fn run(&self, args: &[String]) -> Result<Option<Sample>, String> {
+    pub fn run<T: serde::de::DeserializeOwned>(&self, args: &[String]) -> Result<T, String> {
         let mut child = Command::new(self.0)
             .args(args)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
             .map_err(|e| e.to_string())?;
+        let pipe = child.stdout.take();
+        let reader = std::thread::spawn(move || drained(pipe));
         let started = Instant::now();
         let pid = sysinfo::Pid::from_u32(child.id());
         let mut sys = sysinfo::System::new();
@@ -491,11 +529,7 @@ impl Isolate<'_> {
                 None => std::thread::sleep(Duration::from_millis(5)),
             }
         }
-        let mut stdout = String::new();
-        if let Some(mut pipe) = child.stdout.take() {
-            use std::io::Read;
-            let _ = pipe.read_to_string(&mut stdout);
-        }
+        let stdout = reader.join().unwrap_or_default();
         let line = stdout.lines().rev().find(|l| !l.trim().is_empty()).ok_or("the case process crashed or printed nothing")?;
         match line.strip_prefix('!') {
             Some(failure) => Err(failure.to_string()),

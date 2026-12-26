@@ -154,7 +154,12 @@ The report is written to `target/tmp/audit/report.md`, or to `$SERA_AUDIT_OUT` i
 | `SERA_AUDIT_ONLY=bar,pie` | audit only these families (demo, scaled, decimation and their contracts) |
 | `SERA_AUDIT_SCALED=0` | skip the 1k/100k/1M runs, demo data only (fast) |
 | `SERA_AUDIT_OUT=dir` | where `report.json`/`report.md` go |
-| `SERA_AUDIT_BLESS=1` | rewrite `tests/audit/known.json` with the current failures |
+| `SERA_AUDIT_BLESS=known` | rewrite `tests/audit/known.json` with the current failures, keeping their reasons |
+| `SERA_AUDIT_BLESS=scenes` | accept the current drawings as the new `tests/audit/baseline/scenes.json` |
+| `SERA_AUDIT_SUITES=scenes` | run only these suites |
+| `SERA_AUDIT_DEMOS=0` | skip the demo budgets |
+| `SERA_AUDIT_DEPTH=full` | full matrix instead of the fast subset (`fast`, the default) |
+| `SERA_AUDIT_JOBS=2` | how many suite processes run at once |
 | `SERA_AUDIT_GATE_TIME=1` | also fail on `gen_ms.*` budgets (off by default: timings depend on the machine) |
 | `SERA_AUDIT_MEM_MB=2048` | memory cap of each isolated scaled case; a case above it is killed and reported as a failure |
 | `SERA_AUDIT_TRACE=1` | print each family and case to stderr as it runs, to find the case a crash or a killed run stopped on |
@@ -166,6 +171,11 @@ Rules:
 - Never add a line to `known.json` to get CI green. That file lists failures that predate the
   audit and are tracked, and it only ever shrinks. When the runner prints "known failures now pass",
   delete those lines in the same pull request.
+- `known.json` maps a reason to the failures it explains. A failure without a reason fails the run.
+- When a drawing changes on purpose, bless the scenes and commit the new baseline in the same pull
+  request. The report says what changed in words (marks, text, colours, bounds), so the reviewer can
+  tell an intended change from a regression. Every run also writes the baseline it would bless to
+  `baseline/` next to the report, so you can take it from the CI artifact.
 - A fix for a chart-specific kwarg (a color, a range, a legend switch) comes with a `Contract` in
   `core/audit/contracts.rs`, so the audit catches it if it regresses.
 - Budgets live in `core/audit/metric.rs` next to the claim they enforce. Change one only together

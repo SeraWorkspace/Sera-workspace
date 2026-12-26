@@ -5,7 +5,31 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      depth:
+        description: default variants only, or the full matrix
+        type: choice
+        options: [full, fast]
+        default: full
+      suites:
+        description: comma separated suites, empty for all
+        type: string
+        default: ""
+      only:
+        description: comma separated families, empty for all
+        type: string
+        default: ""
+      budgets:
+        description: also run the demo and scaled budgets
+        type: boolean
+        default: true
+      linux_only:
+        description: skip Windows
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,9 +48,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(inputs.linux_only && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -47,6 +71,12 @@ jobs:
         env:
           SERA_AUDIT_OUT: ${{ github.workspace }}/audit-report
           SERA_AUDIT_TRACE: "1"
+          SERA_AUDIT_JOBS: "4"
+          SERA_AUDIT_DEPTH: ${{ inputs.depth || (github.event_name == 'schedule' && 'full') || 'fast' }}
+          SERA_AUDIT_SUITES: ${{ inputs.suites }}
+          SERA_AUDIT_ONLY: ${{ inputs.only }}
+          SERA_AUDIT_DEMOS: ${{ inputs.budgets == false && '0' || '1' }}
+          SERA_AUDIT_SCALED: ${{ inputs.budgets == false && '0' || '1' }}
         run: cargo test --release --no-default-features --features ${{ env.AUDIT_FEATURES }} --test audit
 
       - name: Publish the summary
