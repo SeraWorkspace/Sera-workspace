@@ -215,6 +215,20 @@ fn decimate_grid(
     (new_row_labels, new_col_labels, new_matrix, new_x_widths, new_y_heights)
 }
 
+fn bottom_up<T>(cells: Vec<T>, columns: usize, flip: bool) -> Vec<T> {
+    if !flip || columns == 0 || cells.len() % columns != 0 {
+        return cells;
+    }
+
+    let mut rows: Vec<Vec<T>> = Vec::with_capacity(cells.len() / columns);
+    let mut cells = cells.into_iter().peekable();
+    while cells.peek().is_some() {
+        rows.push(cells.by_ref().take(columns).collect());
+    }
+
+    rows.into_iter().rev().flatten().collect()
+}
+
 #[crate::sera_alias("heatmap", "heatmaps", "heatmap_family", "heatmap_unified")]
 #[crate::sera_builder("build_heatmap")]
 pub fn build(input: &str) -> String {
@@ -234,6 +248,12 @@ pub fn build(input: &str) -> String {
     let y_heights: Vec<f64> = o.ranges.clone().unwrap_or_default();
     let (labels, col_lbl, flat_matrix, x_widths, y_heights) =
         decimate_grid(labels, col_lbl, flat_matrix, x_widths, y_heights);
+    let origin_lower = o.origin_lower.unwrap_or(false);
+    let columns = if col_lbl.is_empty() { labels.len() } else { col_lbl.len() };
+    let labels = bottom_up(labels, 1, origin_lower);
+    let y_heights = bottom_up(y_heights, 1, origin_lower);
+    let flat_matrix = bottom_up(flat_matrix, columns, origin_lower);
+    let hover = bottom_up(hover, columns, origin_lower);
     let colorscale = o.colorscale.clone().unwrap_or_default();
     let colorbar_position = o
         .colorbar_position
@@ -260,7 +280,7 @@ pub fn build(input: &str) -> String {
         y_heights: &y_heights,
         colorscale: &colorscale,
         colorbar_position: &colorbar_position,
-        origin_lower: o.origin_lower.unwrap_or(false),
+        origin_lower,
         width: o.w(720),
         height: o.h(440),
         hover: &hover,
