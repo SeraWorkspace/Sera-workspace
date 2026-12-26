@@ -22,6 +22,7 @@ impl Verdict {
 #[serde(rename_all = "snake_case")]
 pub enum Gauge {
     AtMost(f64, f64),
+    AtLeast(f64, f64),
     Advisory(f64),
     Holds(Verdict),
 }
@@ -32,6 +33,9 @@ impl Gauge {
             Gauge::AtMost(pass, _) if value <= pass => Verdict::Pass,
             Gauge::AtMost(_, warn) if value <= warn => Verdict::Warn,
             Gauge::AtMost(..) => Verdict::Fail,
+            Gauge::AtLeast(pass, _) if value >= pass => Verdict::Pass,
+            Gauge::AtLeast(_, warn) if value >= warn => Verdict::Warn,
+            Gauge::AtLeast(..) => Verdict::Fail,
             Gauge::Advisory(pass) if value <= pass => Verdict::Pass,
             Gauge::Advisory(_) => Verdict::Warn,
             Gauge::Holds(_) if value >= 1.0 => Verdict::Pass,
@@ -42,6 +46,7 @@ impl Gauge {
     pub fn describe(self) -> String {
         match self {
             Gauge::AtMost(pass, warn) => format!("pass <= {pass}, warn <= {warn}, fail above"),
+            Gauge::AtLeast(pass, warn) => format!("pass >= {pass}, warn >= {warn}, fail below"),
             Gauge::Advisory(pass) => format!("pass <= {pass}, warn above, never fails"),
             Gauge::Holds(Verdict::Fail) => "must hold, fail otherwise".to_string(),
             Gauge::Holds(_) => "should hold, warn otherwise".to_string(),
@@ -97,6 +102,9 @@ claim!("gen_ms.100k", "ms", Gauge::AtMost(150.0, 300.0),
     "tools/benchmarks/results/*.csv");
 claim!("gen_ms.1m", "ms", Gauge::AtMost(1000.0, 2000.0),
     "handles 1,000,000 points (Plotly 1.35-2.4 s; SeraPlot published 0.8-1.4 s through Python)",
+    "tools/benchmarks/results/*.csv");
+claim!("gen_ms.10k", "ms", Gauge::AtMost(20.0, 80.0),
+    "10,000-point charts build in tens of milliseconds, between the 1k and 100k budgets",
     "tools/benchmarks/results/*.csv");
 claim!("kb.demo.2d", "KB", Gauge::AtMost(40.0, 80.0),
     "self-contained 19-39 KB HTML per 2D chart, no CDN",
@@ -171,6 +179,34 @@ claim!("contract", "bool", Gauge::Holds(Verdict::Fail),
     "chart-specific kwargs contracts registered in core/audit/contracts.rs",
     "core/audit/contracts.rs");
 
+const FLUIDITY: &str = "tests/audit/browser.py";
+
+claim!("ready_ms.10k", "ms", Gauge::AtMost(300.0, 1000.0),
+    "a 10,000-point chart is drawn and interactive in under 300 ms",
+    FLUIDITY);
+claim!("tbt_ms.10k", "ms", Gauge::AtMost(50.0, 300.0),
+    "opening a 10,000-point chart does not block the page",
+    FLUIDITY);
+claim!("hover_fps.10k", "fps", Gauge::AtLeast(55.0, 30.0),
+    "hovering a 10,000-point chart stays at 60 frames per second",
+    FLUIDITY);
+claim!("hover_ms.10k", "ms", Gauge::AtMost(50.0, 100.0),
+    "the tooltip follows the pointer within 50 ms (95th percentile, pointer move to painted update)",
+    FLUIDITY);
+claim!("drag_fps.10k", "fps", Gauge::AtLeast(55.0, 30.0),
+    "zoom and pan drags on a 10,000-point chart stay at 60 frames per second",
+    FLUIDITY);
+claim!("legend_fps.10k", "fps", Gauge::AtLeast(55.0, 30.0),
+    "toggling a legend entry on a 10,000-point chart stays at 60 frames per second",
+    FLUIDITY);
+claim!("heap_mb.10k", "MB", Gauge::AtMost(16.0, 64.0),
+    "a 10,000-point chart keeps a small JavaScript heap",
+    FLUIDITY);
+claim!("dom_nodes.10k", "count", Gauge::AtMost(3000.0, 15000.0),
+    "large charts draw on canvas instead of one DOM node per point",
+    FLUIDITY);
+
+
 const MEMORY: &str = "ARCHITECTURE.md#memory-breakdown";
 
 claim!("temp_ratio.demo", "x", Gauge::Advisory(16.0),
@@ -192,6 +228,35 @@ claim!("binding_ratio.demo", "x", Gauge::AtMost(1.1, 2.0),
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_floor_gauge_passes_at_its_floor_and_fails_below_its_warn_level() {
+        let fps = Gauge::AtLeast(55.0, 30.0);
+
+        assert_eq!(fps.judge(60.0), Verdict::Pass);
+        assert_eq!(fps.judge(55.0), Verdict::Pass);
+        assert_eq!(fps.judge(40.0), Verdict::Warn);
+        assert_eq!(fps.judge(12.0), Verdict::Fail);
+    }
+
+    #[test]
+    fn every_fluidity_metric_is_registered_with_a_budget() {
+        let ids = [
+            "ready_ms.10k",
+            "tbt_ms.10k",
+            "hover_fps.10k",
+            "hover_ms.10k",
+            "drag_fps.10k",
+            "legend_fps.10k",
+            "heap_mb.10k",
+            "dom_nodes.10k",
+            "gen_ms.10k",
+        ];
+
+        for id in ids {
+            assert!(!matches!(metric(id).gauge, Gauge::Holds(_)), "{id} has no numeric budget");
+        }
+    }
 
     #[test]
     fn advisory_budgets_warn_above_their_target_but_never_fail() {

@@ -33,10 +33,12 @@ def status_of(size: int, smoke: dict[str, str]) -> str:
     if size >= SIZE_LIMIT:
         return "oversized"
 
-    if any(status != "passed" for status in smoke.values()):
-        return "failed"
+    passed = [status == "passed" for status in smoke.values()]
 
-    return "passed"
+    if all(passed):
+        return "passed"
+
+    return "partial" if any(passed) else "failed"
 
 
 def entry(package: Package, folder: Path, results: dict[tuple[str, str], str]) -> Entry:

@@ -96,10 +96,10 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         let cy = my + dx * bow;
         let d = ribbon_path((e.x1, e.y1), (cx, cy), (e.x2, e.y2), w_start, w_end);
         svg.push_str(&format!(
-            "<path d=\"{d}\" fill=\"rgb({r},{g},{b})\" fill-opacity=\"0.55\" stroke=\"rgb({r},{g},{b})\" stroke-opacity=\"0.8\" stroke-width=\"0.6\" data-index=\"{i}\"/>"
+            "<path d=\"{d}\" fill=\"#{r:02x}{g:02x}{b:02x}\" fill-opacity=\"0.55\" stroke=\"#{r:02x}{g:02x}{b:02x}\" stroke-opacity=\"0.8\" stroke-width=\"0.6\" data-idx=\"{i}\"/>"
         ));
         svg.push_str(&format!(
-            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"rgb({r},{g},{b})\" stroke=\"white\" stroke-width=\"1\"/>",
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"#{r:02x}{g:02x}{b:02x}\" stroke=\"white\" stroke-width=\"1\"/>",
             e.x2, e.y2
         ));
     }

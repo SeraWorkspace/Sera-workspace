@@ -163,6 +163,72 @@ pub fn compute_layout_sorted(
     )
 }
 
+fn out_edges(n: usize, sources: &[i32], targets: &[i32]) -> Vec<Vec<usize>> {
+    let mut out: Vec<Vec<usize>> = vec![Vec::new(); n];
+
+    for (&s, &t) in sources.iter().zip(targets) {
+        let (s, t) = (s as usize, t as usize);
+
+        if s < n && t < n && s != t {
+            out[s].push(t);
+        }
+    }
+
+    out
+}
+
+fn forward_in_edges(n: usize, sources: &[i32], targets: &[i32]) -> Vec<Vec<usize>> {
+    const NEW: u8 = 0;
+    const OPEN: u8 = 1;
+    const DONE: u8 = 2;
+
+    let out = out_edges(n, sources, targets);
+
+    let mut has_input = vec![false; n];
+    for &t in out.iter().flatten() {
+        has_input[t] = true;
+    }
+
+    let roots = (0..n).filter(|&i| !has_input[i]).chain(0..n);
+
+    let mut state = vec![NEW; n];
+    let mut in_edges: Vec<Vec<usize>> = vec![Vec::new(); n];
+
+    for root in roots {
+        if state[root] != NEW {
+            continue;
+        }
+
+        state[root] = OPEN;
+        let mut stack = vec![(root, 0usize)];
+
+        while let Some(top) = stack.last_mut() {
+            let node = top.0;
+
+            let Some(&child) = out[node].get(top.1) else {
+                state[node] = DONE;
+                stack.pop();
+                continue;
+            };
+
+            top.1 += 1;
+
+            if state[child] == OPEN {
+                continue;
+            }
+
+            in_edges[child].push(node);
+
+            if state[child] == NEW {
+                state[child] = OPEN;
+                stack.push((child, 0));
+            }
+        }
+    }
+
+    in_edges
+}
+
 fn compute_layout_impl(
     n: usize,
     sources: &[i32],
@@ -179,14 +245,7 @@ fn compute_layout_impl(
     let e = sources.len().min(targets.len()).min(weights.len());
 
     let mut depth = vec![0usize; n];
-    let mut in_edges: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for k in 0..e {
-        let s = sources[k] as usize;
-        let t = targets[k] as usize;
-        if s < n && t < n && s != t {
-            in_edges[t].push(s);
-        }
-    }
+    let in_edges = forward_in_edges(n, &sources[..e], &targets[..e]);
     let max_depth = n.saturating_sub(1);
     let mut changed = true;
     let mut passes = 0;
@@ -355,6 +414,28 @@ mod tests {
         let layout = compute_layout(3, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
         assert_eq!(layout.layers.len(), 3);
         assert!(layout.layers.iter().all(|&d| d < 3));
+    }
+
+    #[test]
+    fn a_cycle_keeps_its_order_and_spreads_over_every_column() {
+        let sources = vec![0, 1, 2];
+        let targets = vec![1, 2, 0];
+        let weights = vec![5.0, 3.0, 2.0];
+
+        let layout = compute_layout(3, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
+
+        assert_eq!(layout.layers, vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn a_cycle_behind_a_source_starts_from_that_source() {
+        let sources = vec![0, 1, 2, 3];
+        let targets = vec![1, 2, 3, 1];
+        let weights = vec![6.0, 5.0, 4.0, 2.0];
+
+        let layout = compute_layout(4, &sources, &targets, &weights, 0, 0, 600, 600, 18, 10);
+
+        assert_eq!(layout.layers, vec![0, 1, 2, 3]);
     }
 
     #[test]

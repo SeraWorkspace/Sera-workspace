@@ -65,16 +65,16 @@ pub fn render(cfg: &FlowMapConfig) -> String {
         let cx = mx - dy * bow;
         let cy = my + dx * bow;
         svg.push_str(&format!(
-            "<path d=\"M{:.1},{:.1} Q{:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"rgb({r},{g},{b})\" stroke-opacity=\"0.55\" stroke-width=\"{sw:.1}\" stroke-linecap=\"round\"/>",
+            "<path d=\"M{:.1},{:.1} Q{:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"#{r:02x}{g:02x}{b:02x}\" stroke-opacity=\"0.55\" stroke-width=\"{sw:.1}\" stroke-linecap=\"round\"/>",
             e.x1, e.y1, cx, cy, e.x2, e.y2
         ));
         svg.push_str(&format!(
-            "<path class=\"sp-flow-dash\" d=\"M{:.1},{:.1} Q{:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"white\" stroke-opacity=\"0.9\" stroke-width=\"{:.1}\" stroke-linecap=\"round\" data-index=\"{i}\"/>",
+            "<path class=\"sp-flow-dash\" d=\"M{:.1},{:.1} Q{:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"white\" stroke-opacity=\"0.9\" stroke-width=\"{:.1}\" stroke-linecap=\"round\" data-idx=\"{i}\"/>",
             e.x1, e.y1, cx, cy, e.x2, e.y2, (sw * 0.4).max(1.0)
         ));
-        svg.push_str(&format!("<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3\" fill=\"rgb({r},{g},{b})\"/>", e.x1, e.y1));
+        svg.push_str(&format!("<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3\" fill=\"#{r:02x}{g:02x}{b:02x}\"/>", e.x1, e.y1));
         svg.push_str(&format!(
-            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"rgb({r},{g},{b})\" stroke=\"white\" stroke-width=\"1\"/>",
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"#{r:02x}{g:02x}{b:02x}\" stroke=\"white\" stroke-width=\"1\"/>",
             e.x2, e.y2
         ));
     }

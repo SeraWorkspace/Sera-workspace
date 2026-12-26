@@ -186,13 +186,40 @@ build before you open the pull request. Its `zero-cost` job checks that a releas
 build without the feature contains no audit code. See
 [ARCHITECTURE.md § 9](ARCHITECTURE.md#9-the-chart-audit-audit-feature) for how the probes work.
 
+### Browser fluidity
+
+Build time and size do not tell you how a chart feels once it is open. The browser stage opens every
+variant at 10,000 points in headless Chromium and measures what a reader feels:
+
+```bash
+SERA_AUDIT_HTML=target/tmp/audit/html cargo test --release --no-default-features --features audit,ffi,sysmon --test audit
+pip install playwright && python -m playwright install chromium
+SERA_AUDIT_HTML=target/tmp/audit/html python tests/audit/browser.py
+```
+
+`SERA_AUDIT_HTML` adds a 10k tier to the Rust run and keeps its HTML. `browser.py` reads the
+budgets from `report.json` and writes `browser.json` and `browser.md` next to it.
+
+| Metric | What it measures |
+|---|---|
+| `ready_ms.10k` | navigation start to the first frame painted after `load` |
+| `tbt_ms.10k` | total blocking time of the long tasks before that frame |
+| `hover_fps.10k`, `hover_ms.10k` | frame rate during a hover sweep, and 95th-percentile latency from a pointer move to the painted tooltip update |
+| `drag_fps.10k` | frame rate during a drag (zoom box, pan or rotation) and the double-click reset |
+| `legend_fps.10k` | frame rate while legend entries are toggled |
+| `heap_mb.10k`, `dom_nodes.10k` | JavaScript heap and element count once the chart is ready |
+
+`SERA_AUDIT_RUNS` sets the runs per variant (median, 3 by default). `dom_nodes` and `heap_mb` always
+gate against `tests/audit/known_browser.json`; the timing metrics only gate with
+`SERA_AUDIT_GATE_TIME=1`. Measure on an idle machine: no build running, nothing else in the browser.
+
 ## Internal builds
 
 Every push to `main` that touches the library builds an unreleased SeraPlot for Python, npm, NuGet,
 Java and C++ (`Internal builds` workflow, also runnable by hand). Nothing is published. Versions
 name the commit, for example `2.9.0.dev20261225230251+g448ca60f`.
 
-Packages that pass their smoke test go to the `latest` branch of the private
+Packages that pass their smoke test on at least one platform go to the `latest` branch of the private
 [seraplot-builds](https://github.com/SeraWorkspace/seraplot-builds) repository, next to a
 `manifest.json` with the commit, version, size, sha256 and test result of each one. The branch holds
 a single commit, replaced by each build:
@@ -214,7 +241,9 @@ warning. Wheels cover Python 3.11 on Linux x64, Windows x64 and macOS arm64, and
     read-key: ${{ secrets.SERAPLOT_BUILDS_READ_KEY }}
 ```
 
-A red `Internal delivery` run means the packages were built but not pushed.
+The public run keeps only the manifest: its packages are deleted once delivered, and expire after a
+day otherwise. A red `Internal delivery` run means the packages were built but not pushed. To build
+again after a delivery, re-run all jobs, not only the failed ones.
 
 ## Reporting bugs / proposing features
 

@@ -191,8 +191,9 @@ pub fn render_bars_html(
     use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
     use crate::plot::statistical::common::{
         apply_sort, apply_sort_groups, escape_xml, hex6, palette_color, push_b, push_f2, push_i,
-        svg_axis_lines, svg_hgrid_vis, svg_legend_item, svg_open_rescalable, svg_tick_x, svg_tick_y,
-        svg_title, svg_vgrid_vis, svg_x_label, svg_y_label, truncate, PALETTE as DEFAULT_PAL,
+        push_value_label, svg_axis_lines, svg_hgrid_vis, svg_legend_item, svg_open_rescalable,
+        svg_tick_x, svg_tick_y, svg_title, svg_vgrid_vis, svg_x_label, svg_y_label, truncate,
+        PALETTE as DEFAULT_PAL,
     };
     let n = values.len().min(labels.len());
     if n == 0 {
@@ -361,18 +362,7 @@ pub fn render_bars_html(
                     &mut buf,
                     b"\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\">",
                 );
-                if values[i] >= 1000.0 {
-                    let k = values[i] / 1000.0;
-                    if k >= 10.0 {
-                        push_i(&mut buf, k as i32);
-                        push_b(&mut buf, b"k");
-                    } else {
-                        push_f2(&mut buf, k);
-                        push_b(&mut buf, b"k");
-                    }
-                } else {
-                    push_f2(&mut buf, values[i]);
-                }
+                push_value_label(&mut buf, values[i]);
                 push_b(&mut buf, b"</text>");
             }
         }
@@ -447,18 +437,7 @@ pub fn render_bars_html(
                 push_b(&mut buf, b"\" y=\"");
                 push_i(&mut buf, y - 4);
                 push_b(&mut buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" fill=\"#374151\">");
-                if values[i] >= 1000.0 {
-                    let k = values[i] / 1000.0;
-                    if k >= 10.0 {
-                        push_i(&mut buf, k as i32);
-                        push_b(&mut buf, b"k");
-                    } else {
-                        push_f2(&mut buf, k);
-                        push_b(&mut buf, b"k");
-                    }
-                } else {
-                    push_f2(&mut buf, values[i]);
-                }
+                push_value_label(&mut buf, values[i]);
                 push_b(&mut buf, b"</text>");
             }
         }
