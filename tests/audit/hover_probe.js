@@ -63,6 +63,24 @@ window.__spHover = (function () {
     return [box.x, box.y, box.width, box.height];
   }
 
+  function scan() {
+    var frame = canvas();
+    if (!frame) return null;
+
+    for (var row = 2; row < 23; row++) {
+      for (var column = 2; column < 31; column++) {
+        var x = frame[0] + frame[2] * column / 32;
+        var y = frame[1] + frame[3] * row / 24;
+        var target = document.elementFromPoint(x, y);
+        if (!target) continue;
+
+        target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
+        if (tipped()) return [x, y];
+      }
+    }
+    return null;
+  }
+
   function box(x, y) {
     var mark = markAt(x, y);
     if (!mark) return null;
@@ -71,5 +89,5 @@ window.__spHover = (function () {
     return [r.x, r.y, r.width, r.height];
   }
 
-  return { hide: hide, targets: targets, tipped: tipped, canvas: canvas, box: box };
+  return { hide: hide, targets: targets, tipped: tipped, canvas: canvas, scan: scan, box: box };
 })();

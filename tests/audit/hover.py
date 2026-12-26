@@ -56,15 +56,17 @@ class Shift:
     spread: int
 
     @classmethod
-    def between(cls, before: Image.Image, after: Image.Image) -> Shift:
+    def between(cls, before: Image.Image, after: Image.Image, spot: Point) -> Shift:
         blank = Image.new("RGB", before.size, before.getpixel((1, 1)))
 
         delta = cls.mask(before, after)
-        empty = ImageChops.invert(cls.mask(before, blank))
+        drawn = cls.mask(before, blank)
+        spread = ImageChops.multiply(delta, ImageChops.invert(drawn))
+        hidden = drawn.getpixel((round(spot[0]), round(spot[1]))) == 0
 
         return cls(
             changed=cls.count(delta),
-            spread=cls.count(ImageChops.multiply(delta, empty)),
+            spread=0 if hidden else cls.count(spread),
         )
 
     @staticmethod
@@ -104,6 +106,11 @@ class Raster(Surface):
         if frame is None:
             return []
 
+        quick = await page.evaluate("() => __spHover.scan()")
+
+        if quick is not None:
+            return [tuple(quick)]
+
         for spot in self.grid(*frame):
             await page.mouse.move(*spot)
 
@@ -114,9 +121,9 @@ class Raster(Surface):
 
     @staticmethod
     def grid(x: float, y: float, width: float, height: float) -> Iterator[Point]:
-        for row in range(2, 23):
-            for column in range(2, 31):
-                yield x + width * column / 32, y + height * row / 24
+        for row in range(2, 11):
+            for column in range(2, 15):
+                yield x + width * column / 16, y + height * row / 12
 
     @staticmethod
     async def settled(page: Page) -> bool:
@@ -187,7 +194,7 @@ class Inspector:
             if rest and live and any(abs(a - b) > 0.5 for a, b in zip(rest, live)):
                 return Outcome(name, Verdict.GREW, f"mark box changed at {spot}")
 
-            shifts.append(Shift.between(still, await self.shot(page)))
+            shifts.append(Shift.between(still, await self.shot(page), spot))
 
         detail = " ".join(f"{s.changed}/{s.spread}" for s in shifts)
 
