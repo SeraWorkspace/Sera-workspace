@@ -5,6 +5,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -18,6 +19,9 @@ CHECKS: list[Check] = []
 GIF_FRAME = b"\x21\xf9\x04"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 ROOM = "sortie été 東京"
+
+LIVE_ROWS = 600
+PUSH_GAP = 0.2
 
 
 def check(fn: Check) -> Check:
@@ -115,12 +119,14 @@ def the_word_link_opens_a_companion_with_spaces_and_accents(room: Path) -> None:
 
 
 def recorded(room: Path) -> tuple[sp.Chart, str]:
-    chart = sp.scatter("Live", x=[1.0, 2.0, 3.0], y=[4.0, 5.0, 6.0])
+    values = [float(row % 90) for row in range(LIVE_ROWS)]
+    chart = sp.bar("Live", labels=[f"L{row}" for row in range(LIVE_ROWS)], values=values)
     recording = str(room / "session.spls")
 
     chart.record(recording)
-    chart.push([0, 1], [1.5, 2.5], [4.5, 5.5])
-    chart.push([2], [3.5], [6.5])
+    chart.push([0, 1], [40.0, 60.0])
+    time.sleep(PUSH_GAP)
+    chart.push([2], [80.0])
     chart.stop_record()
 
     return chart, recording
