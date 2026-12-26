@@ -1,5 +1,6 @@
 ﻿use crate::{json_str, apply_3d_cfg, extract_c3d_id};
 use super::js::*;
+use crate::plot::interaction::{Emphasis, HoverEffect};
 
 pub(crate) fn apply_3d_wrapper_css(html: &str, css_body: &str) -> Option<String> {
     let cid = extract_c3d_id(html)?.to_string();
@@ -1020,7 +1021,13 @@ pub(crate) fn apply_hover_toggle(html: String, on: bool) -> String {
     if on {
         return html;
     }
-    crate::html::hover::inject_before_head(&html, "<style>#sp-tip{display:none!important}[data-idx]{pointer-events:none!important}[data-idx]:hover{filter:none!important}</style></head>")
+
+    let quiet = crate::html::hover::inject_before_head(
+        &html,
+        "<style>#sp-tip{display:none!important}[data-idx]{pointer-events:none!important}</style></head>",
+    );
+
+    Emphasis(HoverEffect::Off, None).apply(&quiet)
 }
 
 pub(crate) fn apply_texture(html: String, pattern: &str, opacity: f64) -> String {
