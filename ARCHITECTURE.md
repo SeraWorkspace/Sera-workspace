@@ -420,10 +420,12 @@ A suite that crashes, runs out of time or memory (`suite.completed`), or checks 
 | `presence` | no family or variant of the baseline has disappeared |
 
 `core/audit/scene.rs` reduces a page to a scene: element and mark counts, text, colours, bounds,
-geometry, embedded data, stylesheet and script. Counter ids are removed. Two scenes are compared
-field by field, so a failure reads `colours: #22c55e 0 -> 3` and not "hash differs". A drawing
-change fails (`snapshot.scene`). A change of the shared script or stylesheet alone only warns
-(`snapshot.code`), because it touches every chart at once.
+geometry, embedded data, chart settings and the number of scripts and stylesheets. Counter ids are
+removed. Two scenes are compared field by field, so a failure reads `colours: #22c55e 0 -> 3` and
+not "hash differs". `core/audit/embedded.rs` separates the data and the settings of a chart from the
+code it shares with every other chart. The text of that shared code is not in the baseline, because
+one edit would touch hundreds of entries. It is still compared between two calls of the same chart
+(`snapshot.stable`), and the report names the functions that differ.
 
 Pull requests run the fast depth. The nightly run and `workflow_dispatch` run the full matrix.
 
