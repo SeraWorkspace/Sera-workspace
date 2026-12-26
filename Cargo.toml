@@ -58,7 +58,7 @@ egui = "0.27"
 eframe = { version = "0.27", optional = true }
 egui_plot = { version = "0.27", optional = true }
 lazy_static = "1.4"
-image = "0.24"
+image = { version = "0.24", default-features = false, features = ["png", "gif"] }
 reqwest = { version = "0.11", default-features = false, features = ["stream", "blocking", "json", "rustls-tls"], optional = true }
 tokio = { version = "1", features = ["full"], optional = true }
 base64 = "0.22"
@@ -70,6 +70,7 @@ rayon = "1.10"
 sysinfo = { version = "0.30", optional = true }
 matrixmultiply = { version = "0.3", features = ["threading"] }
 candle-core = { version = "0.7", optional = true, default-features = false }
+half = { version = ">=2.3.1, <2.5", optional = true }
 seraplot-macros = { path = "seraplot-macros" }
 inventory = "0.3"
 serde-wasm-bindgen = { version = "0.6", optional = true }
@@ -91,8 +92,9 @@ mimalloc = { version = "0.1", features = ["local_dynamic_tls"] }
 criterion = "0.5"
 
 [features]
-default = ["gui", "sysmon"]
-gui = ["dep:eframe", "dep:egui_plot", "dep:reqwest", "dep:tokio"]
+default = []
+desktop = ["gui", "sysmon"]
+gui = ["dep:eframe", "dep:egui_plot", "dep:reqwest", "dep:tokio", "image/default"]
 js = ["dep:wasm-bindgen", "dep:js-sys", "dep:getrandom", "dep:serde-wasm-bindgen"]
 ffi = ["sera-pulse"]
 webapp = ["dep:tokio"]
@@ -102,6 +104,7 @@ python = [
     "dep:numpy",
     "dep:reqwest",
     "dep:tokio",
+    "image/default",
     "sera-pulse",
     "sera-secure",
     "sera-report",
@@ -109,7 +112,7 @@ python = [
 sera-pulse = ["dep:sha2", "dep:zeroize"]
 sera-secure = ["dep:aes-gcm", "dep:argon2", "dep:zeroize", "dep:sha2"]
 sera-report = ["dep:pdf-writer", "dep:svg2pdf", "dep:resvg", "dep:docx-rs"]
-gpu = ["dep:candle-core"]
+gpu = ["dep:candle-core", "dep:half"]
 cuda = ["gpu", "candle-core/cuda"]
 metal = ["gpu", "candle-core/metal"]
 accelerate = ["gpu", "candle-core/accelerate"]
