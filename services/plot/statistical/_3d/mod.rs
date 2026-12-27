@@ -68,7 +68,7 @@ pub mod zone;
 pub use area3d::build_area3d_chart;
 pub use bar3d::{
     render_bar3d_blocks_html, render_blocks3d_html, render_blocks3d_view_html, render_blocks3d_view_html_labeled,
-    render_blocks3d_view_html_tipped, render_blocks3d_view_html_zoomable, BlockView,
+    render_blocks3d_view_html_tipped, BlockScene, BlockView,
 };
 pub use boxplot3d::build_boxplot3d_chart;
 pub use bubble3d::build_bubble3d_chart;
