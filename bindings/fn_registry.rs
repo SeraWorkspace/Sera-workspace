@@ -301,7 +301,7 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
 
     crate::plot::chart_input::diagnostics::report();
 
-    html
+    crate::plot::dense::leave(&html).into_owned()
 }
 
 pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
@@ -309,7 +309,9 @@ pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
         return (entry.invoke)(json);
     }
 
-    crate::tag_axes(crate::plot::skin::apply_active(invoke_chart(entry, json)))
+    let html = crate::tag_axes(crate::plot::skin::apply_active(invoke_chart(entry, json)));
+
+    crate::plot::dense::tag(entry.name, html)
 }
 
 fn invoke_chart(entry: &FnEntry, json: &str) -> String {
