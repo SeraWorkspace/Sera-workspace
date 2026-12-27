@@ -61,9 +61,9 @@ impl<'a> Packing<'a> {
             if let Some(dot) = self.dot {
                 return dot;
             }
-        }
 
-        if i >= self.epoch_end {
+            self.open = (0..i as u32).collect();
+        } else if i >= self.epoch_end {
             self.start_epoch(i);
         }
 
@@ -423,6 +423,21 @@ mod tests {
                     "{name}, {n} discs"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn an_empty_disc_takes_the_innermost_gap_like_the_scan() {
+        for n in [2, 3, 12, 60, 160] {
+            let mut radii = radii(n, |u| 1.0 + 49.0 * u);
+
+            radii.push(0.0);
+
+            assert_eq!(
+                bits(&pack_positions(&radii)),
+                bits(&pack_by_scan(&radii)),
+                "{n} discs and a dot"
+            );
         }
     }
 
