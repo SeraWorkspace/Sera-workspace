@@ -70,7 +70,6 @@ pub fn build_line3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let view = BlockView::new(layout3d::HEIGHT_RATIO, layout3d::COLORMAP).with_zone(o.zone.as_deref());
     let color_labels: Vec<String> = series.iter().map(|(name, _)| name.clone()).collect();
     let html = render_blocks3d_view_html(
@@ -81,7 +80,7 @@ pub fn build_line3d_chart(input: &str) -> String {
         &color_labels,
         o.w(900),
         o.h(560),
-        bg_default,
+        bg_str.as_deref(),
         env,
     );
     apply_bg3d(html, &o)
