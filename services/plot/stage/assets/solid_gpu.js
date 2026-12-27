@@ -105,12 +105,18 @@ class SolidPainter {
     context.bindVertexArray(this.array);
     this.buffer = gpu.buffer(bytes);
 
-    [[4, context.FLOAT, false, 0], [4, context.FLOAT, false, 16], [4, context.UNSIGNED_BYTE, true, 32], [1, context.FLOAT, false, 36]]
-      .forEach(([size, kind, scaled, offset], slot) => {
-        context.enableVertexAttribArray(slot);
-        context.vertexAttribPointer(slot, size, kind, scaled, SOLID_STRIDE, offset);
-        context.vertexAttribDivisor(slot, 1);
-      });
+    const slots = [
+      [4, context.FLOAT, false, 0],
+      [4, context.FLOAT, false, 16],
+      [4, context.UNSIGNED_BYTE, true, 32],
+      [1, context.FLOAT, false, 36]
+    ];
+
+    slots.forEach(([size, kind, scaled, offset], slot) => {
+      context.enableVertexAttribArray(slot);
+      context.vertexAttribPointer(slot, size, kind, scaled, SOLID_STRIDE, offset);
+      context.vertexAttribDivisor(slot, 1);
+    });
   }
 
   send() {
@@ -126,8 +132,13 @@ class SolidPainter {
     const { eye, forward } = mark.stage.camera;
     const { x, y, high, endHigh } = mark.at;
 
-    const depths = Float64Array.from(x, (across, at) =>
-      (across - eye[0]) * forward[0] + (y[at] - eye[1]) * forward[1] + ((high[at] + endHigh[at]) / 2 - eye[2]) * forward[2]);
+    const depths = Float64Array.from(x, (across, at) => {
+      const roof = (high[at] + endHigh[at]) / 2;
+
+      return (across - eye[0]) * forward[0]
+        + (y[at] - eye[1]) * forward[1]
+        + (roof - eye[2]) * forward[2];
+    });
 
     order.sort((a, b) => depths[b] - depths[a]);
   }
@@ -142,6 +153,8 @@ class SolidPainter {
 
     if (clear || this.concealed !== [...stage.hidden].join()) this.send();
 
+    const glow = rgbOf(stage.hovered < 0 ? '#000000' : mark.ink(stage.hovered));
+
     context.useProgram(program);
     context.bindVertexArray(this.array);
     gpu.view(stage.camera, places);
@@ -149,7 +162,7 @@ class SolidPainter {
     context.uniform1i(places('lit'), stage.hovered < 0 ? -1 : this.order.indexOf(stage.hovered));
     context.uniform1f(places('grain'), mark.grain);
     context.uniform1f(places('growth'), stage.emphasis.growth());
-    context.uniform3fv(places('glow'), rgbOf(stage.hovered < 0 ? '#000000' : mark.ink(stage.hovered)).map(part => part / 255));
+    context.uniform3fv(places('glow'), glow.map(part => part / 255));
     context.uniform1f(places('edge'), mark.count <= FINE_EDGES ? 0.09 : 0);
     context.uniform1f(places('opacity'), opacity);
 
