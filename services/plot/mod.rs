@@ -10,6 +10,7 @@ pub mod controller;
 pub mod dashboard;
 pub mod decimate;
 pub mod default;
+pub mod dense;
 pub mod family_macro;
 pub mod html;
 pub mod interaction;
