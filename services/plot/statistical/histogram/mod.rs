@@ -1,3 +1,4 @@
+use crate::plot::statistical::theme::{dressed, ChartTheme, Dress};
 use crate::plot::{apply, apply_h, parse_all};
 pub mod basic;
 pub mod common;
@@ -18,15 +19,11 @@ pub use variant::HistogramVariant;
 
 pub struct Histogram;
 
+const DRESSES: &[Dress<fn(&HistogramConfig) -> String>] = &[
+    Dress(ChartTheme::Deluxe, deluxe::render),
+];
+
 pub fn render_histogram_html(cfg: &HistogramConfig) -> String {
-    use crate::plot::statistical::theme::ChartTheme;
-    if cfg.theme == ChartTheme::Deluxe {
-        return deluxe::render(cfg);
-    }
-    if matches!(
-        cfg.theme,
-        ChartTheme::Aurora | ChartTheme::Inferno | ChartTheme::Frost | ChartTheme::Prism
-    ) {}
     let v = if cfg.orientation == b'h' && cfg.variant != HistogramVariant::Horizontal {
         HistogramVariant::Horizontal
     } else if cfg.variant == HistogramVariant::Basic && cfg.overlay_values.is_some() {
@@ -34,6 +31,13 @@ pub fn render_histogram_html(cfg: &HistogramConfig) -> String {
     } else {
         cfg.variant
     };
+
+    let plain = v == HistogramVariant::Basic;
+
+    if let Some(render) = dressed(DRESSES, cfg.theme).filter(|_| plain) {
+        return render(cfg);
+    }
+
     match v {
         HistogramVariant::Basic => basic::render(cfg),
         HistogramVariant::Horizontal => horizontal::render(cfg),
@@ -107,10 +111,7 @@ pub fn build(input: &str) -> String {
         height: o.h(380),
         hover: &hover,
         sort_order: &o.srt(),
-        theme: {
-            use crate::plot::statistical::ChartTheme;
-            ChartTheme::from_str(o.theme.as_deref().unwrap_or("none"))
-        },
+        theme: ChartTheme::from_str(o.theme.as_deref().unwrap_or("none")),
         ..HistogramConfig::default()
     });
     use crate::plot::statistical::HistogramVariant::*;
