@@ -48,8 +48,14 @@ pub fn tiers() -> Vec<Tier> {
 }
 
 
-fn keep_html(family: &str, variant: &str, tier: &str, html: &str) {
-    let Some(dir) = html_dir() else {
+fn keep_html(family: &str, variant: &str, n: usize, html: &str) {
+    let tier = TIERS
+        .iter()
+        .chain([&BROWSER_TIER])
+        .find(|tier| tier.1 == n)
+        .map(|tier| tier.0);
+
+    let (Some(dir), Some(tier)) = (html_dir(), tier) else {
         return;
     };
 
@@ -428,8 +434,8 @@ pub fn scaled_case(family: &Family, variant: &str, n: usize, max_points: Option<
     };
     let (sample, html) = sample_with_html(&family.builder, &json, runs)?;
 
-    if n == BROWSER_TIER.1 {
-        keep_html(&family.name, variant, BROWSER_TIER.0, &html);
+    if max_points.is_none() {
+        keep_html(&family.name, variant, n, &html);
     }
 
     Ok(Some(sample))
