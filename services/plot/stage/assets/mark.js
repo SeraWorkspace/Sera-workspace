@@ -6,6 +6,10 @@ const NEAR = 16;
 
 const CROWD = 20000;
 
+const FRAME = 9;
+
+const FEWEST = 200;
+
 class Mark {
   constructor(stage, spec) {
     this.stage = stage;
@@ -18,6 +22,7 @@ class Mark {
       this[name] = column(spec[name] === undefined ? 0 : spec[name], this.count);
     });
 
+    this.quota = this.count;
     this.paint();
   }
 
@@ -60,7 +65,7 @@ class Mark {
     const seen = [];
 
     for (let at = 0; at < this.count; at++) {
-      if (this.hidden(at)) continue;
+      if (this.hidden(at) || !this.kept(at)) continue;
 
       const spot = camera.project(...this.summit(at));
 
@@ -77,12 +82,52 @@ class Mark {
   draw(sheet) {
     const painter = this.gpu && Gpu.shared();
 
-    if (painter) return painter.draw(sheet, this);
+    if (painter) painter.draw(sheet, this);
+    else this.sketch(sheet);
+  }
 
-    this.ordered().forEach(spot => {
+  sketch(sheet) {
+    const start = performance.now();
+    const spots = this.ordered();
+
+    spots.forEach(spot => {
       this.drawOne(sheet, spot);
       this.name(sheet, spot);
     });
+
+    if (this.stage.moving) this.pace(performance.now() - start, spots.length);
+  }
+
+  pace(spent, drawn) {
+    const wanted = Math.min(drawn * FRAME / Math.max(spent, 0.1), this.quota * 1.5);
+
+    this.quota = Math.round(clamp(wanted, Math.min(FEWEST, this.count), this.count));
+  }
+
+  kept(at) {
+    if (!this.stage.moving || this.quota >= this.count) return true;
+
+    this.ranks = this.ranks || this.ranked();
+
+    return this.ranks[at] < this.quota;
+  }
+
+  ranked() {
+    const weights = Float64Array.from({ length: this.count }, (_, at) => this.weight(at));
+    const order = Uint32Array.from(weights, (_, at) => at).sort((a, b) => weights[b] - weights[a]);
+    const ranks = new Uint32Array(this.count);
+
+    order.forEach((at, rank) => { ranks[at] = rank; });
+
+    return ranks;
+  }
+
+  weight(at) {
+    return -at;
+  }
+
+  rest() {
+    if (this.painted.gpu) this.painted.gpu.leave(this);
   }
 
   name(sheet, { at, x, y }) {
