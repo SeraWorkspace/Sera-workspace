@@ -12,6 +12,8 @@ pub mod fast_export_c;
 pub mod fast_render;
 pub mod fn_registry;
 pub mod guard;
+#[cfg(all(feature = "js", target_arch = "wasm32"))]
+pub mod js_error;
 pub mod live_stream;
 pub mod method_registry;
 pub mod model_registry;
