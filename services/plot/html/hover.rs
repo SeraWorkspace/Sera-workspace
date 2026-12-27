@@ -736,7 +736,7 @@ var legs=svg.querySelectorAll('[data-legend]');
 legs.forEach(function(lg){lg.style.cursor='pointer';
 lg.addEventListener('click',function(){
  var s=lg.getAttribute('data-series');if(!s)return;
- if(svg.__spFlow){var off=svg.__spFlow.toggle(s);lg.style.opacity=off?'0.3':'';lg.setAttribute('aria-pressed',off?'true':'false');return;}
+ if(svg.__spFlow)return svg.__spFlow.press(lg,s);
  var h=lg.getAttribute('data-hidden')==='1';
  var els=svg.querySelectorAll('[data-series="'+s+'"]:not([data-legend])');
  if(h){els.forEach(function(el){el.style.display='';el.style.opacity='';el.style.transform='';el.style.transformBox='';el.style.transformOrigin='';el.style.transition='';});lg.style.opacity='';lg.removeAttribute('data-hidden');}
