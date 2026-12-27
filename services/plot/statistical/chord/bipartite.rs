@@ -1,6 +1,7 @@
 use super::common::arc_path;
 use super::config::ChordConfig;
 use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json, HoverSlot};
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open};
 
 #[crate::chart_demo(
@@ -18,20 +19,14 @@ pub fn render(cfg: &ChordConfig) -> String {
     let cx = w * 0.50;
     let cy = h * 0.51;
 
-    let mut group_order: Vec<&str> = Vec::new();
-    for g in cfg.item_groups {
-        if !group_order.contains(&g.as_str()) {
-            group_order.push(g.as_str());
-        }
-    }
-    group_order.reverse();
+    let (group_index, group_slots) = CategoryIndex::assign(cfg.item_groups);
+    let group_order: Vec<&str> = group_index.names().iter().rev().map(String::as_str).collect();
     let n_groups = group_order.len().max(1);
 
-    let mut group_items: Vec<Vec<usize>> = vec![Vec::new(); n_groups];
-    for (i, g) in cfg.item_groups.iter().enumerate() {
-        let gi = group_order.iter().position(|x| *x == g.as_str()).unwrap_or(0);
-        group_items[gi].push(i);
-    }
+    let mut group_items = group_index.members(&group_slots);
+
+    group_items.reverse();
+    group_items.resize(n_groups, Vec::new());
 
     let top_deg = -90.0_f64;
     let ring_span = 191.0_f64.to_radians();

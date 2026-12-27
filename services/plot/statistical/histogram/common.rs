@@ -1,3 +1,5 @@
+use crate::plot::statistical::category_index::CategoryIndex;
+
 pub fn compute_bins(values: &[f64], n_bins: usize) -> (Vec<u64>, Vec<f64>) {
     if values.is_empty() {
         return (vec![], vec![]);
@@ -50,23 +52,11 @@ pub fn bin_to_edges(values: &[f64], edges: &[f64]) -> (Vec<u64>, Vec<f64>) {
 }
 
 pub fn group_indices(categories: &[String], n: usize) -> (Vec<String>, Vec<usize>) {
-    let mut order: Vec<String> = Vec::new();
-    let mut idx: Vec<usize> = vec![0; n];
-    for i in 0..n {
-        let c = if i < categories.len() {
-            categories[i].as_str()
-        } else {
-            ""
-        };
-        let pos = order.iter().position(|x| x == c);
-        let p = match pos {
-            Some(p) => p,
-            None => {
-                order.push(c.to_string());
-                order.len() - 1
-            }
-        };
-        idx[i] = p;
-    }
-    (order, idx)
+    let mut index = CategoryIndex::default();
+
+    let idx: Vec<usize> = (0..n)
+        .map(|i| index.insert(categories.get(i).map_or("", String::as_str)))
+        .collect();
+
+    (index.names().to_vec(), idx)
 }
