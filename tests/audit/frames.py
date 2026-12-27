@@ -16,7 +16,7 @@ from playwright.async_api import Browser, CDPSession, Page, Playwright, async_pl
 
 HERE = Path(__file__).resolve().parent
 
-KNOWN = HERE / "known_frames.json"
+BASELINE = HERE / "frames_baseline.json"
 
 PROBE = (HERE / "frames_probe.js").read_text(encoding="utf-8")
 
@@ -32,6 +32,10 @@ TARGET_FPS = 60
 
 TOLERANCE_FPS = 5
 
+NOISE = 0.35
+
+NOISE_FPS = 2
+
 BUILD_SECONDS = 180
 
 OPEN_SECONDS = 60
@@ -39,6 +43,8 @@ OPEN_SECONDS = 60
 GESTURE_SECONDS = 1.5
 
 TAKES_NO_POINTS = "null"
+
+Rates = list[float] | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,15 +79,65 @@ class Reading:
     def slowest(self) -> float:
         return min((motion.fps for motion in self.motions.values()), default=0.0)
 
-    def failures(self) -> Iterator[str]:
-        key = f"{self.chart.name}/{self.size}"
+    @property
+    def key(self) -> str:
+        return f"{self.chart.name}/{self.size}"
 
+    @property
+    def rates(self) -> Rates:
         if self.problem:
-            yield f"{key}/open"
+            return None
 
-        for name, motion in self.motions.items():
-            if motion.fps < TARGET_FPS - TOLERANCE_FPS:
-                yield f"{key}/{name}"
+        return [round(min(self.motions[name].fps, TARGET_FPS), 1) for name in GESTURES]
+
+
+def usual(rate: float) -> float:
+    return max(rate * (1 - NOISE) - NOISE_FPS, 0.0)
+
+
+def better(before: Rates, after: Rates) -> Rates:
+    if before is None or after is None:
+        return after or before
+
+    return [max(pair) for pair in zip(before, after)]
+
+
+class Baseline:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.rates: dict[str, Rates] = {}
+
+        if path.exists():
+            self.rates = json.loads(path.read_text(encoding="utf-8"))
+
+    def stalled(self, key: str) -> bool:
+        return key in self.rates and self.rates[key] is None
+
+    def floors(self, key: str) -> list[float]:
+        accepted = TARGET_FPS - TOLERANCE_FPS
+        recorded = self.rates.get(key, [TARGET_FPS] * len(GESTURES))
+
+        if recorded is None:
+            return [0.0] * len(GESTURES)
+
+        return [accepted if rate >= accepted else usual(rate) for rate in recorded]
+
+    def losses(self, reading: Reading) -> Iterator[str]:
+        measured = reading.rates or [0.0] * len(GESTURES)
+
+        for name, rate, floor in zip(GESTURES, measured, self.floors(reading.key)):
+            if rate < floor:
+                yield f"{reading.key}/{name}: {rate:.0f} fps, at least {floor:.0f} expected"
+
+    def raise_to(self, readings: list[Reading]) -> None:
+        for reading in readings:
+            self.rates[reading.key] = better(self.rates.get(reading.key), reading.rates)
+
+        lines = (
+            f"  {json.dumps(key)}: {json.dumps(rates)}"
+            for key, rates in sorted(self.rates.items())
+        )
+        self.path.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,7 +315,16 @@ class Session:
 def table(readings: list[Reading]) -> str:
     names = tuple(GESTURES)
 
-    head = ["Chart", "Points", *(f"{name} fps" for name in names), "longest frame", "first frame", "heap", "page", "nodes"]
+    head = [
+        "Chart",
+        "Points",
+        *(f"{name} fps" for name in names),
+        "longest frame",
+        "first frame",
+        "heap",
+        "page",
+        "nodes",
+    ]
     lines = [f"| {' | '.join(head)} |", f"|---|---:{'|---:' * (len(head) - 2)}|"]
 
     for reading in sorted(readings, key=lambda reading: (reading.slowest, reading.chart.name)):
@@ -291,7 +356,16 @@ def options() -> argparse.Namespace:
     parser.add_argument("--every-variant", action="store_true")
     parser.add_argument("--part", default="1/1", help="run one part of the list, for example 2/4")
     parser.add_argument("--out", type=Path, default=Path("target/tmp/frames"))
-    parser.add_argument("--bless", action="store_true", help="rewrite the list of known slow charts")
+    parser.add_argument(
+        "--skip-stalled",
+        action="store_true",
+        help="leave out what the baseline could not open",
+    )
+    parser.add_argument(
+        "--bless",
+        action="store_true",
+        help="raise the baseline to the rates of this run",
+    )
 
     return parser.parse_args()
 
@@ -300,7 +374,7 @@ def chosen(text: str) -> set[str]:
     return {part for part in text.split(",") if part}
 
 
-async def survey(arguments: argparse.Namespace) -> list[Reading]:
+async def survey(arguments: argparse.Namespace, baseline: Baseline) -> list[Reading]:
     readings = []
     kinds = chosen(arguments.kinds)
     part, parts = map(int, arguments.part.split("/"))
@@ -316,6 +390,9 @@ async def survey(arguments: argparse.Namespace) -> list[Reading]:
         async with async_playwright() as playwright:
             for chart in charts[part - 1 :: parts]:
                 for size in arguments.sizes.split(","):
+                    if arguments.skip_stalled and baseline.stalled(f"{chart.name}/{size}"):
+                        continue
+
                     readings.append(await read(playwright, engine, chart, size))
 
     return [reading for reading in readings if reading is not None]
@@ -350,7 +427,8 @@ async def read(playwright: Playwright, engine: Engine, chart: Chart, size: str) 
 
 def main() -> int:
     arguments = options()
-    readings = asyncio.run(survey(arguments))
+    baseline = Baseline(BASELINE)
+    readings = asyncio.run(survey(arguments, baseline))
 
     arguments.out.mkdir(parents=True, exist_ok=True)
     (arguments.out / "frames.md").write_text(table(readings), encoding="utf-8")
@@ -359,20 +437,23 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    failures = sorted(key for reading in readings for key in reading.failures())
-
     if arguments.bless:
-        KNOWN.write_text(json.dumps(failures, indent=2) + "\n", encoding="utf-8")
+        baseline.raise_to(readings)
 
-    known = set(json.loads(KNOWN.read_text(encoding="utf-8"))) if KNOWN.exists() else set()
-    fresh = [key for key in failures if key not in known]
+    slow = sum(reading.slowest < TARGET_FPS - TOLERANCE_FPS for reading in readings)
+    losses = [loss for reading in readings for loss in baseline.losses(reading)]
 
-    print(f"{len(readings)} charts, {len(failures)} below {TARGET_FPS} fps, {len(fresh)} new")
+    print(
+        f"{len(readings)} charts",
+        f"{slow} below {TARGET_FPS - TOLERANCE_FPS} fps, for a target of {TARGET_FPS}",
+        f"{len(losses)} slower than the baseline",
+        sep="\n",
+    )
 
-    for key in fresh:
-        print(f"  new: {key}", file=sys.stderr)
+    for loss in losses:
+        print(f"  slower: {loss}", file=sys.stderr)
 
-    return int(bool(fresh))
+    return int(bool(losses))
 
 
 if __name__ == "__main__":
