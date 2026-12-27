@@ -53,6 +53,23 @@ ships with (family names, short names, anything you register yourself) and
 returns a `Chart` -- chainable, since every call to `.call(...)` re-wraps the
 result. `Chart` also has `.toSvg()`, `.save(path)`, and `.toString()`.
 
+## When a call is wrong
+
+A wrong call throws an `Error` that says what to change. Its `code`, `name`, `function`,
+`argument`, `received`, `expected`, `fix` and `choices` are readable by a program:
+
+```js
+try {
+  seraplot.call('bar', JSON.stringify({ labels: ['A'], values: [1], palete: ['#f00'] }));
+} catch (error) {
+  error.name;      // UnknownArgumentError
+  error.argument;  // palete
+  error.fix;       // rename "palete" to "palette"
+}
+```
+
+`null` in the data is a missing value, not a mistake.
+
 ## Find out what's available
 
 Nothing here is hand-typed into this package -- every name below comes straight

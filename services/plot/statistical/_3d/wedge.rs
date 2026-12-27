@@ -79,7 +79,15 @@ pub fn render_html(
     pattern: bool,
 ) -> String {
     if w.is_empty() {
-        return crate::html::js_3d::render_3d_html_impl(MODE, title, &[0.0], &[0.0], &[0.0], axis_labels, &[], &[], width, height, bg, scene, b"");
+        return crate::html::js_3d::render_blank_3d_html(
+            MODE,
+            title,
+            axis_labels,
+            (width, height),
+            bg,
+            scene,
+            b"",
+        );
     }
     let blocks = bounding_blocks(w);
     let explicit = zone.and_then(|p| <[f64; 3]>::try_from(p).ok());

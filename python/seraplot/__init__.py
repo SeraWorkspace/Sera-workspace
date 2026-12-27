@@ -16,6 +16,7 @@ from .seraplot import (
     config as _config_fn,
     _sera_call,
     _sera_call_fast,
+    _misplaced,
     _take_notes,
     _keyword_aliases,
     _sera_list,
@@ -98,7 +99,14 @@ except ImportError:
 
 import json as _json
 import warnings as _warnings
+from . import errors
+from .errors import *
+from .errors import SeraPlotError, SeraPlotWarning
+from ._methods import explain_methods as _explain_methods
+from difflib import get_close_matches as _get_close_matches
 from functools import lru_cache, singledispatch, singledispatchmethod
+
+_explain_methods(Chart)
 
 
 @lru_cache(maxsize=None)
@@ -240,40 +248,17 @@ def _public_keywords(kwargs):
     return named
 
 
-def _needed_keywords(name, variant):
-    family = name.removeprefix("build_").removesuffix("_chart").replace("_3d", "3d")
-    needed = _json.loads(_true_required_params_json_cached(family, variant or "basic"))
-
-    return needed if isinstance(needed, list) else []
-
-
-def _explain_empty(name, kwargs):
-    given = [key for key, value in kwargs.items() if isinstance(value, list) and value]
-    needed = _needed_keywords(name, kwargs.get("variant"))
-    expected = f"; it needs {', '.join(needed)}" if needed else ""
-
-    if given:
-        raise ValueError(f"{name}() could not draw a chart from {', '.join(given)}{expected}")
-
-    _warnings.warn(f"{name}() got no data, the chart is empty{expected}", stacklevel=3)
-
-
 def _make_fn(name):
     native = name.startswith("build_")
 
     def _fn(*args, **kwargs):
         if len(args) > 1:
-            raise TypeError(
-                f"{name}() only takes the title as a positional argument; "
-                f"pass labels/values/x/y and the rest as keyword arguments "
-                f"(got {len(args)} positional arguments)"
-            )
+            raise _misplaced(name, len(args))
         if args:
             kwargs = _coerce_call_args(args[0], kwargs)
         kwargs = _public_keywords({k: _json_ready(v) for k, v in kwargs.items()})
-        given = dict(kwargs)
         if native:
-            title = kwargs.pop("title", "") or ""
+            title = str(kwargs.pop("title", "") or "")
             labels = kwargs.pop("labels", None)
             values = kwargs.pop("values", None)
             theme = kwargs.pop("theme", None)
@@ -281,10 +266,8 @@ def _make_fn(name):
         else:
             result = _sera_call(name, _json.dumps(kwargs))
         for note in _take_notes():
-            _warnings.warn(f"{name}(): {note}", stacklevel=2)
+            _warnings.warn(note, SeraPlotWarning, stacklevel=2)
         stripped = result.lstrip()
-        if native and not stripped:
-            _explain_empty(name, given)
         if stripped.startswith("{") or stripped.startswith("["):
             try:
                 return _json.loads(result)
@@ -415,4 +398,7 @@ def __getattr__(name):
     target = _alias_resolve(name)
     if target is not None and target in globals():
         return globals()[target]
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    near = _get_close_matches(name, [known for known in globals() if known[0] != "_"], n=1)
+    hint = f"; did you mean {near[0]!r}?" if near else ""
+
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}{hint}")

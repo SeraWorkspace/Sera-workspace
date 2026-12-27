@@ -1,8 +1,13 @@
 #pragma once
+#include <algorithm>
+#include <stdexcept>
 #include <string>
+#include <vector>
 extern "C" {
     void seraplot_free(char* ptr);
     char* sera_call(const char* name, const char* json);
+    char* sera_last_error();
+    char* sera_last_error_field(const char* name);
     char* sera_list();
     char* sera_version();
     char* sera_params_json(const char* chart, const char* variant);
@@ -35,8 +40,41 @@ extern "C" {
 }
 namespace seraplot {
     inline void free_str(char* p) { seraplot_free(p); }
+    inline std::string lastErrorField(const char* name) {
+        char* r = sera_last_error_field(name);
+        std::string out(r ? r : ""); free_str(r); return out;
+    }
+    inline std::vector<std::string> lastErrorLines(const char* name) {
+        const std::string text = lastErrorField(name);
+        std::vector<std::string> lines;
+        std::size_t start = 0;
+        while (start < text.size()) {
+            const std::size_t end = std::min(text.find('\n', start), text.size());
+            lines.push_back(text.substr(start, end - start));
+            start = end + 1;
+        }
+        return lines;
+    }
+    class Error : public std::runtime_error {
+    public:
+        const std::string code = lastErrorField("code");
+        const std::string name = lastErrorField("class");
+        const std::string function = lastErrorField("function");
+        const std::string variant = lastErrorField("variant");
+        const std::string argument = lastErrorField("argument");
+        const std::string problem = lastErrorField("problem");
+        const std::string received = lastErrorField("received");
+        const std::string expected = lastErrorField("expected");
+        const std::string fix = lastErrorField("fix");
+        const std::vector<std::string> choices = lastErrorLines("choices");
+        const std::string others = lastErrorField("others");
+        static Error last() { return Error(lastErrorField("message")); }
+    private:
+        explicit Error(const std::string& message) : std::runtime_error(message) {}
+    };
     inline std::string call_by_name(const std::string& name, const std::string& json) {
         char* r = sera_call(name.c_str(), json.c_str());
+        if (!r) throw Error::last();
         std::string out(r); free_str(r); return out;
     }
     inline std::string list() {
@@ -75,7 +113,10 @@ namespace seraplot {
         char* r = sera_themes_list();
         std::string out(r); free_str(r); return out;
     }
-    inline void setTheme(const std::string& name) { sera_set_theme(name.c_str()); }
+    inline void setTheme(const std::string& name) {
+        sera_set_theme(name.c_str());
+        if (!lastErrorField("code").empty()) throw Error::last();
+    }
     inline void setBackground(const std::string& color) { sera_set_bg(color.c_str()); }
     inline void resetBackground() { sera_reset_bg(); }
     inline std::string demos() {

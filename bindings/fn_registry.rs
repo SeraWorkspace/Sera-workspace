@@ -1,3 +1,8 @@
+use crate::bindings::guard::{self, Call};
+use crate::core::fault::{self, Faults};
+use crate::html::marks::watch;
+use crate::plot::chart_input::keywords::shape::shape_of;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum InputKind {
     Json,
@@ -261,9 +266,9 @@ struct Request {
 
 impl Request {
     #[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
-    fn read(json: &str) -> Option<Self> {
+    fn read(json: &str) -> serde_json::Result<Self> {
         if let Ok(payload) = serde_json::from_str(json) {
-            return Some(Self {
+            return Ok(Self {
                 payload,
                 text: None,
             });
@@ -271,23 +276,31 @@ impl Request {
 
         let text = crate::plot::chart_input::sanitize_non_finite_json(json);
 
-        Some(Self {
-            payload: serde_json::from_str(&text).ok()?,
+        Ok(Self {
+            payload: serde_json::from_str(&text)?,
             text: Some(text),
         })
     }
 
     fn use_public_keywords(&mut self, builder: &str) {
-        let changed = crate::plot::chart_input::keywords::normalize(&mut self.payload);
+        let renamed = crate::plot::chart_input::keywords::normalize(&mut self.payload);
+        let settled = guard::settle(builder, &mut self.payload);
 
-        crate::plot::chart_input::keywords::check(
-            builder,
-            self.payload.keys().map(String::as_str),
-        );
-
-        if changed {
+        if renamed || settled {
             self.rewrite();
         }
+    }
+
+    fn method_only(&self) -> Payload {
+        self.payload
+            .iter()
+            .filter(|(name, _)| shape_of(name).is_none())
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect()
+    }
+
+    fn text_or<'a>(&'a self, given: &'a str) -> &'a str {
+        self.text.as_deref().unwrap_or(given)
     }
 
     fn rewrite(&mut self) {
@@ -304,23 +317,113 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
     html
 }
 
+impl FnEntry {
+    pub fn draws_chart(&self) -> bool {
+        self.input == InputKind::Json
+            && self.output == OutputKind::Html
+            && self.name.starts_with("build_")
+    }
+}
+
 pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
     if entry.input != InputKind::Json || entry.output != OutputKind::Html {
         return (entry.invoke)(json);
     }
 
-    crate::tag_axes(crate::plot::skin::apply_active(invoke_chart(entry, json)))
-}
-
-fn invoke_chart(entry: &FnEntry, json: &str) -> String {
-    let Some(mut request) = Request::read(json) else {
+    let Ok(mut request) = Request::read(json) else {
         return (entry.invoke)(json);
     };
 
     request.use_public_keywords(entry.name);
 
+    if entry.draws_chart() {
+        guard::check_quietly(&Call::from_payload(entry.name, &request.payload));
+    }
+
+    draw(entry, &request, json)
+}
+
+pub fn try_invoke(entry: &FnEntry, json: &str) -> Result<String, Faults> {
+    if !entry.draws_chart() {
+        return attempt(entry.name, || invoke_noting(entry, json));
+    }
+
+    try_draw(entry, json, |request| draw(entry, request, json))
+}
+
+#[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
+fn try_draw(
+    entry: &FnEntry,
+    json: &str,
+    draw: impl FnOnce(&Request) -> String,
+) -> Result<String, Faults> {
+    let mut request =
+        Request::read(json).map_err(|reason| guard::unreadable(entry.name, &reason))?;
+
+    request.use_public_keywords(entry.name);
+
+    let call = Call::from_payload(entry.name, &request.payload);
+
+    guard::check(&call)?;
+
+    let (drawn, is_blank) = watch(|| fault::guard(|| draw(&request)));
+    let html = drawn.map_err(|panic| guard::broken(&call, panic))?;
+    let html = guard::drawn(entry, &call, &request.payload, html, is_blank)?;
+
+    guard::note_unused(entry, &call, &request.payload);
+
+    Ok(html)
+}
+
+fn attempt(name: &str, work: impl FnOnce() -> String) -> Result<String, Faults> {
+    let call = Call::new(name, Vec::new());
+
+    fault::guard(work).map_err(|panic| guard::broken(&call, panic))
+}
+
+struct Setting(&'static str, fn(&str) -> Result<(), Faults>);
+
+const SETTINGS: [Setting; 1] = [Setting("set_theme", guard::check_theme)];
+
+fn check_setting(name: &str, input: &str) -> Result<(), Faults> {
+    SETTINGS
+        .iter()
+        .find(|Setting(known, _)| *known == name)
+        .map_or(Ok(()), |Setting(_, check)| check(input))
+}
+
+pub fn try_invoke_or(
+    name: &str,
+    json: &str,
+    direct: fn(&str) -> String,
+) -> Result<String, Faults> {
+    match find(name) {
+        Some(entry) if entry.draws_chart() => try_draw(entry, json, |request| {
+            apply_method_kwargs(direct(request.text_or(json)), &request.method_only())
+        }),
+        _ => check_setting(name, json).and_then(|()| attempt(name, || direct(json))),
+    }
+}
+
+pub fn try_invoke_named(name: &str, json: &str) -> Result<String, Faults> {
+    let target = crate::bindings::alias_registry::resolve_call_target(name);
+    let entry = find(&target).ok_or_else(|| guard::unknown_function(name))?;
+
+    try_invoke(entry, json)
+}
+
+fn draw(entry: &FnEntry, request: &Request, json: &str) -> String {
+    crate::tag_axes(crate::plot::skin::apply_active(draw_plain(entry, request, json)))
+}
+
+#[cfg(test)]
+pub fn draw_unchecked(entry: &FnEntry, json: &str) -> Option<String> {
+    Some(draw(entry, &Request::read(json).ok()?, json))
+}
+
+fn draw_plain(entry: &FnEntry, request: &Request, json: &str) -> String {
     let html = try_native_fast_path(entry.name, &request.payload)
-        .unwrap_or_else(|| (entry.invoke)(request.text.as_deref().unwrap_or(json)));
+        .unwrap_or_else(|| (entry.invoke)(request.text_or(json)));
 
     apply_method_kwargs(html, &request.payload)
 }

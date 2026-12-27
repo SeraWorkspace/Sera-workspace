@@ -1,4 +1,55 @@
+use serde::de::{Deserializer, Visitor};
 use serde::Deserialize;
+use serde_json::Value;
+
+struct Loose;
+
+impl<'de> Visitor<'de> for Loose {
+    type Value = Value;
+
+    fn expecting(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str("any value")
+    }
+
+    fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Value, D::Error> {
+        Value::deserialize(d)
+    }
+}
+
+fn loose<'de, D: Deserializer<'de>>(d: D, shape: &'static str) -> Result<Value, D::Error> {
+    d.deserialize_newtype_struct(shape, Loose)
+}
+
+pub fn parse_flag(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::Number(n) => n.as_f64().map(|f| f != 0.0),
+        Value::String(s) => match s.trim().to_ascii_lowercase().as_str() {
+            "true" | "1" | "yes" | "on" => Some(true),
+            "false" | "0" | "no" | "off" | "" => Some(false),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+pub fn parse_indices(v: &Value) -> Option<Vec<usize>> {
+    match v {
+        Value::Array(items) => Some(
+            items
+                .iter()
+                .filter_map(|item| item.as_u64().map(|n| n as usize))
+                .collect(),
+        ),
+        Value::Number(n) => n.as_u64().map(|i| vec![i as usize]),
+        Value::String(s) => Some(
+            s.split(|c: char| c == ',' || c.is_whitespace())
+                .filter_map(|tok| tok.trim().parse::<usize>().ok())
+                .collect(),
+        ),
+        _ => None,
+    }
+}
 
 pub fn parse_color_hex(v: &serde_json::Value) -> Option<u32> {
     match v {
@@ -11,7 +62,7 @@ pub fn parse_color_hex(v: &serde_json::Value) -> Option<u32> {
                 .or_else(|| t.strip_prefix("0X"))
                 .unwrap_or(t);
             if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
-                return None;
+                return super::color_names::named_color(t);
             }
             match digits.len() {
                 6 => u32::from_str_radix(digits, 16).ok(),
@@ -27,7 +78,7 @@ fn deser_opt_color_hex<'de, D>(d: D) -> Result<Option<u32>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
+    let v = loose(d, "color")?;
     Ok(parse_color_hex(&v))
 }
 
@@ -35,7 +86,7 @@ fn deser_opt_palette<'de, D>(d: D) -> Result<Option<Vec<u32>>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
+    let v = loose(d, "palette")?;
     Ok(v.as_array()
         .map(|items| items.iter().filter_map(parse_color_hex).collect::<Vec<u32>>())
         .filter(|p| !p.is_empty()))
@@ -45,7 +96,7 @@ fn deser_opt_fill_opacity<'de, D>(d: D) -> Result<Option<i32>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
+    let v = loose(d, "number")?;
     Ok(match &v {
         serde_json::Value::Null => None,
         serde_json::Value::Number(n) => {
@@ -73,41 +124,16 @@ fn deser_opt_usize_vec<'de, D>(d: D) -> Result<Option<Vec<usize>>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
-    Ok(match &v {
-        serde_json::Value::Null => None,
-        serde_json::Value::Array(items) => Some(
-            items
-                .iter()
-                .filter_map(|item| item.as_u64().map(|n| n as usize))
-                .collect(),
-        ),
-        serde_json::Value::Number(n) => n.as_u64().map(|i| vec![i as usize]),
-        serde_json::Value::String(s) => Some(
-            s.split(|c: char| c == ',' || c.is_whitespace())
-                .filter_map(|tok| tok.trim().parse::<usize>().ok())
-                .collect(),
-        ),
-        _ => None,
-    })
+    let v = loose(d, "indices")?;
+    Ok(parse_indices(&v))
 }
 
 fn deser_opt_bool<'de, D>(d: D) -> Result<Option<bool>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    let v: serde_json::Value = serde_json::Value::deserialize(d)?;
-    Ok(match &v {
-        serde_json::Value::Null => None,
-        serde_json::Value::Bool(b) => Some(*b),
-        serde_json::Value::Number(n) => n.as_f64().map(|f| f != 0.0),
-        serde_json::Value::String(s) => match s.trim().to_ascii_lowercase().as_str() {
-            "true" | "1" | "yes" | "on" => Some(true),
-            "false" | "0" | "no" | "off" | "" => Some(false),
-            _ => None,
-        },
-        _ => None,
-    })
+    let v = loose(d, "flag")?;
+    Ok(parse_flag(&v))
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]
@@ -145,6 +171,7 @@ pub struct ChartOpts {
     pub isomin: Option<f64>,
     pub isomax: Option<f64>,
     pub surface_count: Option<usize>,
+    #[serde(default, deserialize_with = "deser_opt_bool")]
     pub caps: Option<bool>,
     pub slices: Option<Vec<String>>,
     pub starts: Option<Seeds>,
@@ -182,14 +209,20 @@ pub struct ChartOpts {
     pub iso_level: Option<f64>,
     #[serde(default, deserialize_with = "deser_opt_bool")]
     pub show_counts: Option<bool>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub overlay_color_hex: Option<u32>,
     #[serde(default, deserialize_with = "deser_opt_bool")]
     pub show_values: Option<bool>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub epoch_pos_color: Option<u32>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub epoch_neg_color: Option<u32>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub epoch_flat_color: Option<u32>,
     pub pace_target: Option<f64>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub pace_ahead_color: Option<u32>,
+    #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub pace_behind_color: Option<u32>,
     #[serde(default, deserialize_with = "deser_opt_color_hex")]
     pub color_low: Option<u32>,

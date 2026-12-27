@@ -62,6 +62,25 @@ try (Chart chart = Api.call("bar", "{\"title\":\"Q1-Q4\",\"labels\":[\"Q1\",\"Q2
 
 `Chart` is `AutoCloseable` -- use try-with-resources so the native handle is freed deterministically.
 
+## When a call is wrong
+
+A wrong call throws a `SeraPlotException` that says what to change. `getCode()`,
+`getName()`, `getFunction()`, `getVariant()`, `getArgument()`, `getProblem()`,
+`getReceived()`, `getExpected()`, `getFix()`, `getChoices()` and `getOthers()`
+are the same in every language SeraPlot ships for:
+
+```java
+try {
+    Api.call("bar", "{\"labels\":[\"A\"],\"values\":[1],\"palete\":[\"#f00\"]}");
+} catch (SeraPlotException error) {
+    error.getCode();      // unknown_argument
+    error.getArgument();  // palete
+    error.getFix();       // rename "palete" to "palette"
+}
+```
+
+`null` in the data is a missing value, not a mistake.
+
 ## Linux: a required JVM environment variable
 
 glibc only reserves a small surplus for thread-local storage requested by libraries loaded after process startup (which is how JNA loads native libraries, via `dlopen`). This `cdylib`'s TLS usage exceeds that default surplus, so loading it on Linux fails with:

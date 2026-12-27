@@ -3,6 +3,7 @@ pub mod asset_pack;
 #[cfg(feature = "audit")]
 pub mod audit;
 pub mod dispatch;
+pub mod fault;
 pub mod files;
 #[cfg(any(feature = "resvg", feature = "sera-report"))]
 pub(crate) mod fonts;

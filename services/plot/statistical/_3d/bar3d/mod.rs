@@ -65,6 +65,8 @@ fn column(blocks: &[Bar3DBlock], value: impl Fn(&Bar3DBlock) -> String) -> Strin
 }
 
 fn block_script(blocks: &[Bar3DBlock], view: &BlockView) -> String {
+    crate::html::marks::drew(blocks.len());
+
     let coords = |pick: fn(&Bar3DBlock) -> f64| column(blocks, move |b| format!("{:.4}", pick(b)));
     let mut js = format!(
         "var BN={},BX=[{}],BY=[{}],BZ0=[{}],BZ1=[{}],BHW=[{}],BHD=[{}],BCI=[{}]",

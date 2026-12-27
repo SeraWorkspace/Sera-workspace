@@ -41,7 +41,7 @@ public final class Chart implements AutoCloseable {
         String resolved = Api.chartMethodNames().getOrDefault(name, name);
         if (handle == null) handle = Api.chartFromHtml(html == null ? "" : html);
         Pointer updated = Api.chartCall(handle, resolved, argsJson);
-        if (updated == null) throw new IllegalStateException("Methode chart inconnue : " + name);
+        if (updated == null) throw SeraPlotException.last();
         Api.chartFree(handle);
         handle = updated;
         html = null;

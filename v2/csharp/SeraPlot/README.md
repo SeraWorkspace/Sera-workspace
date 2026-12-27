@@ -56,6 +56,27 @@ var chart = Api.Call("Bar", json)
 chain on a large chart costs one round-trip in, one out, not five of each.
 `Chart` implements `IDisposable`; wrap it in `using` for anything long-lived.
 
+## When a call is wrong
+
+A wrong call throws a `SeraPlotException` that says what to change. Its `Code`,
+`Name`, `Function`, `Variant`, `Argument`, `Problem`, `Received`, `Expected`,
+`Fix`, `Choices` and `Others` are the same in every language SeraPlot ships for:
+
+```csharp
+try
+{
+    Api.Call("Bar", """{"labels":["A"],"values":[1],"palete":["#f00"]}""");
+}
+catch (SeraPlotException error)
+{
+    Console.WriteLine(error.Code);      // unknown_argument
+    Console.WriteLine(error.Argument);  // palete
+    Console.WriteLine(error.Fix);       // rename "palete" to "palette"
+}
+```
+
+`null` in the data is a missing value, not a mistake.
+
 ## Find out what's available
 
 Nothing here is hand-typed into this package -- every name below comes straight

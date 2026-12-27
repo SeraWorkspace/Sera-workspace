@@ -58,7 +58,10 @@ pub fn build(input: &str) -> String {
         let mut labels_flat = Vec::with_capacity(flat_len);
         let mut values_flat = Vec::with_capacity(flat_len);
         for (i, s) in series.iter().enumerate() {
-            let cat = category_labels.get(i).cloned().unwrap_or_default();
+            let cat = category_labels
+                .get(i)
+                .cloned()
+                .unwrap_or_else(|| (i + 1).to_string());
             for &v in s {
                 labels_flat.push(cat.clone());
                 values_flat.push(v);

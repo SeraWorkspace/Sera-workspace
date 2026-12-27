@@ -55,7 +55,7 @@ jobs:
 
       - name: Chart method unit tests
         if: steps.scope.outputs.engine == 'true'
-        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input core::fault bindings::guard bindings::chart_ffi bindings::fn_registry html::ids
 
       - name: Run the chart audit
         if: steps.scope.outputs.engine == 'true'

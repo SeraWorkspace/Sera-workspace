@@ -9,4 +9,21 @@ export declare class Chart {
   toString(): string;
 }
 
+export interface SeraPlotFault {
+  code: string;
+  class: string;
+  function: string;
+  variant: string | null;
+  argument: string | null;
+  problem: string;
+  received: string;
+  expected: string;
+  fix: string;
+  choices: string[];
+}
+
+export interface SeraPlotError extends Error, SeraPlotFault {
+  others: SeraPlotFault[];
+}
+
 export declare function call(name: string, json: string): Chart;

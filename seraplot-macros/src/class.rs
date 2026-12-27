@@ -68,6 +68,7 @@ fn js_method_blocks(
         .collect();
     let mut decls: Vec<TS2> = Vec::new();
     let mut call_args: Vec<TS2> = Vec::new();
+    let mut params: Vec<TS2> = Vec::new();
     for pt in &typed_params {
         let name = match &*pt.pat {
             syn::Pat::Ident(pi) => pi.ident.to_string(),
@@ -81,6 +82,10 @@ fn js_method_blocks(
             .replace(' ', "");
         let var = syn::Ident::new(&format!("__v_{}", name), method_ident.span());
         let default = defaults.get(&name).cloned();
+        let required = default.is_none() && !ty_str.starts_with("Option<");
+        params.push(quote! {
+            crate::bindings::method_registry::MethodParam(#name, #ty_str, #required)
+        });
         match ty_str.as_str() {
             "f64" => {
                 let d = default.unwrap_or_else(|| quote! { 0.0 });
@@ -219,6 +224,7 @@ fn js_method_blocks(
                     inventory::submit! {
                         crate::bindings::method_registry::MethodEntry {
                             name: #name,
+                            params: &[#(#params),*],
                             apply: |c: &crate::Chart, args_json: &str| -> crate::Chart {
                                 let __args: serde_json::Value = serde_json::from_str(args_json).unwrap_or(serde_json::Value::Null);
                                 #(#decls)*

@@ -1,4 +1,5 @@
 mod annotate;
+pub mod color_names;
 pub mod diagnostics;
 mod html;
 pub mod keywords;

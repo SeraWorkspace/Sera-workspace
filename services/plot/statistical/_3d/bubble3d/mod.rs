@@ -28,7 +28,15 @@ fn render_bubble_spheres_html(
     always_label: bool,
 ) -> String {
     if blocks.is_empty() {
-        return crate::html::js_3d::render_3d_html_impl(16, title, &[0.0], &[0.0], &[0.0], axis_labels, &[], &[], w, h, bg, scene, b"var S=[];");
+        return crate::html::js_3d::render_blank_3d_html(
+            16,
+            title,
+            axis_labels,
+            (w, h),
+            bg,
+            scene,
+            b"var S=[];",
+        );
     }
     let x: Vec<f64> = blocks.iter().map(|b| b.cx).collect();
     let y: Vec<f64> = blocks.iter().map(|b| b.cy).collect();

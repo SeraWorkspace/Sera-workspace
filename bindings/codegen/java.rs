@@ -8,6 +8,7 @@ pub(super) fn gen_java_native() -> String {
     s.push_str("interface SeraPlotNative extends Library {\n\n");
     s.push_str("    void seraplot_free(Pointer ptr);\n\n");
     s.push_str("    Pointer sera_call(String name, String json);\n");
+    s.push_str("    Pointer sera_last_error();\n");
     s.push_str("    Pointer sera_list();\n");
     s.push_str("    Pointer sera_version();\n");
     s.push_str("    Pointer sera_params_json(String chart, String variant);\n");
@@ -87,7 +88,12 @@ pub(super) fn gen_java_api() -> String {
 fn gen_java_introspection() -> String {
     let mut s = String::new();
     s.push_str("    public static Chart callByName(String name, String json) {\n");
-    s.push_str("        return new Chart(call(N.sera_call(name, json)));\n");
+    s.push_str("        Pointer drawn = N.sera_call(name, json);\n");
+    s.push_str("        if (drawn == null) throw SeraPlotException.last();\n");
+    s.push_str("        return new Chart(call(drawn));\n");
+    s.push_str("    }\n\n");
+    s.push_str("    public static String lastError() {\n");
+    s.push_str("        return call(N.sera_last_error());\n");
     s.push_str("    }\n\n");
     s.push_str("    public static String list() {\n");
     s.push_str("        return call(N.sera_list());\n");
@@ -118,6 +124,7 @@ fn gen_java_introspection() -> String {
     s.push_str("    }\n\n");
     s.push_str("    public static void setTheme(String name) {\n");
     s.push_str("        N.sera_set_theme(name);\n");
+    s.push_str("        if (!lastError().isEmpty()) throw SeraPlotException.last();\n");
     s.push_str("    }\n\n");
     s.push_str("    public static void setBackground(String color) {\n");
     s.push_str("        N.sera_set_bg(color);\n");

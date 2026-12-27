@@ -125,6 +125,22 @@ thread_local! {
     static DONE: RefCell<Vec<Record>> = const { RefCell::new(Vec::new()) };
 }
 
+pub trait Drawn {
+    fn chart(&self) -> Option<&String>;
+}
+
+impl Drawn for String {
+    fn chart(&self) -> Option<&String> {
+        Some(self)
+    }
+}
+
+impl<E> Drawn for Result<String, E> {
+    fn chart(&self) -> Option<&String> {
+        self.as_ref().ok()
+    }
+}
+
 pub struct Probe(bool, bool);
 
 impl Probe {
@@ -193,15 +209,18 @@ impl Probe {
         Probe::enter(phase.key(), "", Some(phase), |_| {})
     }
 
-    pub fn close(self, out: String) -> String {
-        if self.0 || self.1 {
+    pub fn close<T: Drawn>(self, out: T) -> T {
+        let chart = out.chart().filter(|_| self.0 || self.1);
+
+        if let Some(chart) = chart {
             OPEN.with(|cell| {
                 if let Some(open) = cell.borrow_mut().as_mut() {
-                    open.record.output_bytes = out.len();
-                    open.record.chart_bytes = out.capacity() as u64;
+                    open.record.output_bytes = chart.len();
+                    open.record.chart_bytes = chart.capacity() as u64;
                 }
             });
         }
+
         out
     }
 }

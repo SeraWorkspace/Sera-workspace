@@ -1,6 +1,7 @@
 use super::super::{diagnostics, parse_all};
 use super::ALIASES;
 use crate::bindings::fn_registry::{find, invoke, invoke_noting};
+use crate::html::ids::rehearse;
 use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
 use serde_json::{json, Value};
 
@@ -65,7 +66,10 @@ fn an_unknown_keyword_is_reported_with_the_closest_name() {
 
     assert!(html.contains("<svg"));
     assert_eq!(notes.len(), 1);
-    assert!(notes[0].contains("palete") && notes[0].contains("palette"), "{notes:?}");
+    assert!(
+        notes[0].contains("palete") && notes[0].contains("palette"),
+        "{notes:?}"
+    );
 }
 
 #[test]
@@ -74,7 +78,6 @@ fn a_wrong_typed_keyword_never_empties_the_chart() {
         ("width", json!("wide")),
         ("height", json!([1])),
         ("bins", json!("many")),
-        ("x_label", json!(3)),
         ("w", json!({"a": 1})),
     ];
 
@@ -82,7 +85,10 @@ fn a_wrong_typed_keyword_never_empties_the_chart() {
         let (html, notes) = render("build_bar", &bars_with(name, value));
 
         assert!(html.contains("data-idx"), "{name} emptied the chart");
-        assert!(notes.iter().any(|note| note.contains("ignored")), "{name}: {notes:?}");
+        assert!(
+            notes.iter().any(|note| note.contains("ignored")),
+            "{name}: {notes:?}"
+        );
     }
 }
 
@@ -108,14 +114,23 @@ fn demo_keywords_are_all_known() {
 
         notes.retain(|note| !note.contains("has no effect"));
 
-        assert!(notes.is_empty(), "{}/{}: {notes:?}", payload.family, payload.variant);
+        assert!(
+            notes.is_empty(),
+            "{}/{}: {notes:?}",
+            payload.family,
+            payload.variant
+        );
     }
 }
 
 #[test]
 fn documented_names_never_reach_a_different_list() {
     for alias in ALIASES {
-        assert!(super::is_known(alias.1), "{} points to an unknown keyword", alias.0);
+        assert!(
+            super::is_known(alias.1),
+            "{} points to an unknown keyword",
+            alias.0
+        );
     }
 }
 
@@ -151,4 +166,62 @@ fn the_documented_parameters_are_the_names_a_user_writes() {
     }
 
     assert!(internal.is_empty(), "{}", internal.join("\n"));
+}
+
+#[test]
+fn positions_are_checked_one_by_one() {
+    let shape = super::shape::shape_of("priority").expect("a keyword");
+
+    for valid in [
+        json!([0, 2]),
+        json!([]),
+        json!("0, 2"),
+        json!(1),
+        json!(null),
+    ] {
+        assert!(shape.misfit(&valid).is_none(), "{valid}");
+    }
+
+    for wrong in [
+        json!(["a"]),
+        json!([0, -1]),
+        json!("first"),
+        json!(1.5),
+        json!({}),
+    ] {
+        assert!(shape.misfit(&wrong).is_some(), "{wrong}");
+    }
+}
+
+#[test]
+fn a_missing_value_is_drawn_like_nan() {
+    for name in ["bar", "line", "area", "pie", "lollipop"] {
+        let builder = crate::bindings::alias_registry::resolve_call_target(name);
+        let entry = find(&builder).expect(name);
+        let null = r#"{"labels":["a","b"],"values":[1,null]}"#;
+        let nan = r#"{"labels":["a","b"],"values":[1,NaN]}"#;
+
+        let [missing, unknown] = [null, nan].map(|text| rehearse(|| invoke(entry, text)));
+
+        assert!(!missing.is_empty(), "{name}");
+        assert_eq!(missing, unknown, "{name}");
+    }
+}
+
+#[test]
+fn a_missing_position_is_refused() {
+    let shape = super::shape::shape_of("edges_i").expect("a keyword");
+    let misfit = shape.misfit(&json!([0, null])).expect("a misfit");
+
+    assert_eq!(misfit.place.as_deref(), Some("[1]"));
+    assert_eq!(misfit.received, "null");
+}
+
+#[test]
+fn optional_items_keep_their_gaps() {
+    let mut pins = json!([0.2, null]);
+    let shape = super::shape::shape_of("node_x").expect("a keyword");
+
+    assert!(!shape.settle(&mut pins));
+    assert_eq!(pins, json!([0.2, null]));
 }

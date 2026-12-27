@@ -28,7 +28,7 @@ In the repository's benchmark suite, SeraPlot builds charts with a median speed-
 
 ## My chart renders empty / blank
 
-The most common cause is a parameter shape mismatch — check the exact kwarg names and array shapes in that chart's doc page's `## Signature` section. A close second: `NaN`/`Infinity` values in a Python list are sanitized to `0` automatically rather than crashing, so an all-`NaN` column produces a technically-valid but visually empty chart. Call `.dropna()`/`.fillna()` on a `SeraDFrame` before charting if that's the cause. Empty input lists (`labels=[]`, `values=[]`) intentionally render nothing — that's a documented convention, not a bug.
+The most common cause is a parameter shape mismatch — check the exact kwarg names and array shapes in that chart's doc page's `## Signature` section. A close second: `None`/`NaN`/`Infinity` values in a Python list are sanitized to `0` automatically rather than crashing, so an all-`NaN` column produces a technically-valid but visually empty chart. Call `.dropna()`/`.fillna()` on a `SeraDFrame` before charting if that's the cause. An empty input list (`labels=[]`, `values=[]`) raises an error that names the chart, the empty argument and the correction.
 
 ## A method I see in the source isn't callable from Python
 
@@ -82,7 +82,7 @@ Dans la suite de benchmarks du dépôt, SeraPlot construit les graphiques avec u
 
 ## Mon chart s'affiche vide / blanc
 
-La cause la plus fréquente est un décalage de forme de paramètre — vérifiez les noms de kwargs exacts et les formes de tableaux dans la section `## Signature` de la page de doc de ce chart. Deuxième cause fréquente : les valeurs `NaN`/`Infinity` dans une liste Python sont assainies en `0` automatiquement plutôt que de faire planter — une colonne entièrement `NaN` produit donc un chart techniquement valide mais visuellement vide. Appelez `.dropna()`/`.fillna()` sur un `SeraDFrame` avant de tracer si c'est la cause. Les listes vides en entrée (`labels=[]`, `values=[]`) rendent intentionnellement rien — c'est une convention documentée, pas un bug.
+La cause la plus fréquente est un décalage de forme de paramètre — vérifiez les noms de kwargs exacts et les formes de tableaux dans la section `## Signature` de la page de doc de ce chart. Deuxième cause fréquente : les valeurs `None`/`NaN`/`Infinity` dans une liste Python sont assainies en `0` automatiquement plutôt que de faire planter — une colonne entièrement `NaN` produit donc un chart techniquement valide mais visuellement vide. Appelez `.dropna()`/`.fillna()` sur un `SeraDFrame` avant de tracer si c'est la cause. Une liste vide en entrée (`labels=[]`, `values=[]`) lève une erreur qui nomme le graphique, l'argument vide et la correction.
 
 ## Une méthode que je vois dans le code source n'est pas appelable depuis Python
 

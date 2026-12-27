@@ -1,6 +1,63 @@
+use crate::core::fault::Faults;
 use crate::Chart;
+use std::cell::RefCell;
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
+
+thread_local! {
+    static LAST_ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+fn c_text(text: String) -> *mut c_char {
+    CString::new(text).unwrap_or_default().into_raw()
+}
+
+pub(crate) fn settle_error<T>(outcome: Result<T, Faults>) -> Option<T> {
+    let (value, error) = match outcome {
+        Ok(value) => (Some(value), None),
+        Err(faults) => (None, Some(faults.to_json().to_string())),
+    };
+
+    LAST_ERROR.set(error);
+    value
+}
+
+pub(crate) fn text_or_error(outcome: Result<String, Faults>) -> *mut c_char {
+    settle_error(outcome).map_or(std::ptr::null_mut(), c_text)
+}
+
+#[no_mangle]
+pub extern "C" fn sera_last_error() -> *mut c_char {
+    LAST_ERROR
+        .with_borrow(Clone::clone)
+        .map_or(std::ptr::null_mut(), c_text)
+}
+
+fn lines(items: &[serde_json::Value]) -> Option<String> {
+    let texts: Option<Vec<&str>> = items.iter().map(serde_json::Value::as_str).collect();
+
+    texts.map(|texts| texts.join("\n"))
+}
+
+fn error_field(error: &str, name: &str) -> Option<String> {
+    let fields: serde_json::Value = serde_json::from_str(error).ok()?;
+
+    match fields.get(name)? {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(text) => Some(text.clone()),
+        serde_json::Value::Array(items) => lines(items).or_else(|| Some(fields[name].to_string())),
+        other => Some(other.to_string()),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn sera_last_error_field(name: *const c_char) -> *mut c_char {
+    let name = opt_str(name).unwrap_or_default();
+
+    LAST_ERROR
+        .with_borrow(|error| error_field(error.as_deref()?, name))
+        .map_or(std::ptr::null_mut(), c_text)
+}
 
 #[no_mangle]
 pub extern "C" fn sera_chart_from_html(html: *const c_char) -> *mut Chart {
@@ -91,7 +148,8 @@ pub unsafe extern "C" fn sera_chart_call(
         unsafe { CStr::from_ptr(args_json) }.to_str().unwrap_or("{}")
     };
     let html = &unsafe { &*chart }.html;
-    match crate::bindings::method_registry::apply_by_name(html, method, args) {
+
+    match settle_error(crate::bindings::guard::apply_method(html, method, args)) {
         Some(html) => Box::into_raw(Box::new(Chart { html, doc_str: "" })),
         None => std::ptr::null_mut(),
     }
@@ -115,14 +173,10 @@ pub unsafe extern "C" fn sera_call(
 ) -> *mut c_char {
     let name = unsafe { CStr::from_ptr(name) }.to_str().unwrap_or("");
     let json = unsafe { CStr::from_ptr(json) }.to_str().unwrap_or("{}");
-    let target = crate::bindings::alias_registry::resolve_call_target(name);
-    match crate::bindings::fn_registry::find(&target) {
-        Some(entry) => {
-            let result = crate::bindings::fn_registry::invoke(entry, json);
-            CString::new(result).unwrap_or_default().into_raw()
-        }
-        None => std::ptr::null_mut(),
-    }
+    let outcome = crate::bindings::fn_registry::try_invoke_named(name, json);
+
+    crate::plot::chart_input::diagnostics::report();
+    text_or_error(outcome)
 }
 
 #[no_mangle]
@@ -230,7 +284,10 @@ pub extern "C" fn sera_themes_list() -> *mut c_char {
 #[no_mangle]
 pub unsafe extern "C" fn sera_set_theme(name: *const c_char) {
     let name = unsafe { CStr::from_ptr(name) }.to_str().unwrap_or("");
-    if let Some(preset) = crate::resolve_theme(name) {
+    let preset = crate::resolve_theme(name)
+        .ok_or_else(|| crate::bindings::guard::unknown_theme(name));
+
+    if let Some(preset) = settle_error(preset) {
         if let Ok(mut bg) = crate::GLOBAL_BACKGROUND.lock() {
             *bg = preset.bg.map(|v| v.to_string());
         }
@@ -309,4 +366,60 @@ pub unsafe extern "C" fn sera_alias_save(path: *const c_char) -> *mut c_char {
 pub unsafe extern "C" fn sera_alias_load(path: *const c_char) -> bool {
     let path = opt_str(path);
     crate::bindings::alias_registry::load_from_disk(path).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn c(text: &str) -> CString {
+        CString::new(text).expect("no inner null")
+    }
+
+    fn owned(text: *mut c_char) -> Option<String> {
+        (!text.is_null()).then(|| unsafe { CString::from_raw(text) }.into_string().expect("utf-8"))
+    }
+
+    fn call(name: &str, json: &str) -> Option<String> {
+        owned(unsafe { sera_call(c(name).as_ptr(), c(json).as_ptr()) })
+    }
+
+    fn field(name: &str) -> Option<String> {
+        owned(unsafe { sera_last_error_field(c(name).as_ptr()) })
+    }
+
+    #[test]
+    fn a_refused_call_returns_null_and_keeps_the_error() {
+        let refused = call("bar", r#"{"labels":["a"],"values":[1],"palete":[1]}"#);
+
+        assert_eq!(refused, None);
+        assert_eq!(field("code").as_deref(), Some("unknown_argument"));
+        assert_eq!(field("argument").as_deref(), Some("palete"));
+        assert!(field("fix").is_some_and(|fix| fix.contains("palette")));
+        assert_eq!(field("choices").and_then(|names| names.lines().next().map(str::to_string)).as_deref(), Some("palette"));
+        assert!(owned(sera_last_error()).is_some_and(|error| error.contains("palete")));
+    }
+
+    #[test]
+    fn a_drawn_chart_clears_the_last_error() {
+        assert_eq!(call("nope", "{}"), None);
+        assert!(call("bar", r#"{"labels":["a"],"values":[1]}"#).is_some());
+        assert_eq!(owned(sera_last_error()), None);
+        assert_eq!(field("code"), None);
+    }
+
+    #[test]
+    fn a_refused_method_leaves_the_chart_usable() {
+        let chart = sera_chart_from_html(c("<html><body></body></html>").as_ptr());
+        let refused = unsafe { sera_chart_call(chart, c("hline").as_ptr(), c("{}").as_ptr()) };
+        let updated = unsafe {
+            sera_chart_call(chart, c("hline").as_ptr(), c(r#"{"value":1}"#).as_ptr())
+        };
+
+        assert!(refused.is_null());
+        assert!(!updated.is_null());
+
+        sera_chart_free(chart);
+        sera_chart_free(updated);
+    }
 }

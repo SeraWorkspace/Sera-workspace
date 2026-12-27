@@ -8,6 +8,7 @@ interface SeraPlotNative extends Library {
     void seraplot_free(Pointer ptr);
 
     Pointer sera_call(String name, String json);
+    Pointer sera_last_error();
     Pointer sera_list();
     Pointer sera_version();
     Pointer sera_params_json(String chart, String variant);

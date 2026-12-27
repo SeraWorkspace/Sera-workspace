@@ -1,5 +1,5 @@
-pub(super) fn next_mid() -> usize {
-    super::MARKER_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+pub(super) fn next_mid() -> u64 {
+    super::MARKER_IDS.next()
 }
 
 pub(super) fn parse_pts(pts: Vec<Vec<f64>>) -> Vec<(f64, f64)> {

@@ -45,7 +45,14 @@ fn gen_csharp_introspection() -> String {
     let mut s = String::new();
     s.push_str("\n        [DllImport(\"seraplot\", EntryPoint = \"sera_call\", CallingConvention = CallingConvention.Cdecl)]\n");
     s.push_str("        private static extern IntPtr _call_by_name([MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string json);\n");
-    s.push_str("        public static Chart CallByName(string name, string json) => new Chart(Call(_call_by_name(name, json)));\n\n");
+    s.push_str("        public static Chart CallByName(string name, string json) => new Chart(Checked(_call_by_name(name, json)));\n\n");
+    s.push_str("        [DllImport(\"seraplot\", EntryPoint = \"sera_last_error\", CallingConvention = CallingConvention.Cdecl)]\n");
+    s.push_str("        private static extern IntPtr _last_error();\n");
+    s.push_str("        public static string LastError() => Call(_last_error());\n\n");
+    s.push_str("        private static string Checked(IntPtr ptr) {\n");
+    s.push_str("            if (ptr == IntPtr.Zero) throw SeraPlotException.Last();\n");
+    s.push_str("            return Call(ptr);\n");
+    s.push_str("        }\n\n");
     s.push_str("        [DllImport(\"seraplot\", EntryPoint = \"sera_list\", CallingConvention = CallingConvention.Cdecl)]\n");
     s.push_str("        private static extern IntPtr _list();\n");
     s.push_str("        public static string List() => Call(_list());\n\n");
@@ -74,7 +81,11 @@ fn gen_csharp_introspection() -> String {
     s.push_str("        private static extern IntPtr _themes_list();\n");
     s.push_str("        public static string Themes() => Call(_themes_list());\n\n");
     s.push_str("        [DllImport(\"seraplot\", EntryPoint = \"sera_set_theme\", CallingConvention = CallingConvention.Cdecl)]\n");
-    s.push_str("        public static extern void SetTheme([MarshalAs(UnmanagedType.LPUTF8Str)] string name);\n\n");
+    s.push_str("        private static extern void _set_theme([MarshalAs(UnmanagedType.LPUTF8Str)] string name);\n");
+    s.push_str("        public static void SetTheme(string name) {\n");
+    s.push_str("            _set_theme(name);\n");
+    s.push_str("            if (LastError().Length > 0) throw SeraPlotException.Last();\n");
+    s.push_str("        }\n\n");
     s.push_str("        [DllImport(\"seraplot\", EntryPoint = \"sera_set_bg\", CallingConvention = CallingConvention.Cdecl)]\n");
     s.push_str("        public static extern void SetBackground([MarshalAs(UnmanagedType.LPUTF8Str)] string color);\n\n");
     s.push_str("        [DllImport(\"seraplot\", EntryPoint = \"sera_reset_bg\", CallingConvention = CallingConvention.Cdecl)]\n");
