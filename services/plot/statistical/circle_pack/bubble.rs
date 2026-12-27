@@ -1,5 +1,6 @@
 use super::config::CirclePackConfig;
 use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
+use crate::plot::spatial::packing::pack_positions;
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo("labels=[\"Alpha\",\"Beta\",\"Gamma\",\"Delta\",\"Epsilon\",\"Zeta\",\"Eta\"], values=[40,30,25,20,15,12,10]")]
@@ -108,89 +109,4 @@ pub fn render(cfg: &CirclePackConfig) -> String {
     push_b(&mut buf, b"</svg>");
     html_suffix(&mut buf, hid, &slots_to_json(cfg.hover));
     unsafe { String::from_utf8_unchecked(buf) }
-}
-
-fn pack_positions(radii: &[f64]) -> Vec<(f64, f64)> {
-    let n = radii.len();
-    let mut pos = vec![(0.0, 0.0); n];
-    if n <= 1 {
-        return pos;
-    }
-    pos[1] = (radii[0] + radii[1], 0.0);
-    if n == 2 {
-        return pos;
-    }
-
-    for i in 2..n {
-        let ri = radii[i];
-        let mut best: Option<(f64, f64)> = None;
-        let mut best_dist = f64::MAX;
-
-        for a in 0..i {
-            for b in (a + 1)..i {
-                let (ax, ay) = pos[a];
-                let (bx, by) = pos[b];
-                let ra = radii[a] + ri;
-                let rb = radii[b] + ri;
-                let dx = bx - ax;
-                let dy = by - ay;
-                let d = (dx * dx + dy * dy).sqrt();
-                if d < 1e-9 || d > ra + rb || d < (ra - rb).abs() {
-                    continue;
-                }
-                let aa = (ra * ra - rb * rb + d * d) / (2.0 * d);
-                let h2 = ra * ra - aa * aa;
-                if h2 < 0.0 {
-                    continue;
-                }
-                let h = h2.sqrt();
-                let mx = ax + aa * dx / d;
-                let my = ay + aa * dy / d;
-                let ox = -dy / d * h;
-                let oy = dx / d * h;
-                for &(px, py) in &[(mx + ox, my + oy), (mx - ox, my - oy)] {
-                    let mut ok = true;
-                    for (j, &(jx, jy)) in pos.iter().enumerate().take(i) {
-                        if j == a || j == b {
-                            continue;
-                        }
-                        let dd = ((jx - px).powi(2) + (jy - py).powi(2)).sqrt();
-                        if dd < radii[j] + ri - 1e-6 {
-                            ok = false;
-                            break;
-                        }
-                    }
-                    if ok {
-                        let dist = (px * px + py * py).sqrt();
-                        if dist < best_dist {
-                            best_dist = dist;
-                            best = Some((px, py));
-                        }
-                    }
-                }
-            }
-        }
-
-        pos[i] = best.unwrap_or_else(|| spiral_fallback(&pos[..i], &radii[..i], ri));
-    }
-
-    pos
-}
-
-fn spiral_fallback(placed: &[(f64, f64)], placed_r: &[f64], ri: f64) -> (f64, f64) {
-    let mut angle = 0.0f64;
-    let mut radius = ri + 5.0;
-    for _ in 0..4000 {
-        let px = radius * angle.cos();
-        let py = radius * angle.sin();
-        let ok = placed.iter().zip(placed_r.iter()).all(|(&(jx, jy), &jr)| {
-            ((jx - px).powi(2) + (jy - py).powi(2)).sqrt() >= jr + ri
-        });
-        if ok {
-            return (px, py);
-        }
-        angle += 0.28;
-        radius += 0.7;
-    }
-    (radius, 0.0)
 }
