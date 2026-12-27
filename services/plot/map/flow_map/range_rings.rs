@@ -1,4 +1,5 @@
 use super::config::FlowMapConfig;
+use crate::plot::map::outline;
 use crate::plot::map::world_data;
 
 const EARTH_RADIUS_KM: f64 = 6371.0;
@@ -40,23 +41,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
     let mut svg = String::with_capacity(n * sorted_rings.len() * 900 + 4096);
     svg.push_str(&crate::plot::map::inset::svg_open(cfg.width, cfg.height, 0));
 
-    for shape in world_data::all_countries() {
-        for poly in world_data::normalized_polygons(shape) {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * cfg.width as f32;
-                let py = pt[1] * cfg.height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(&mut svg, outline::world(), (cfg.width, cfg.height));
 
     let (red, green, blue) = cfg.color(0);
     for hub in 0..n {
