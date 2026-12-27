@@ -46,7 +46,9 @@ class Mark {
     const tone = cached(step => rampHex(step / this.steps, ramp));
 
     this.inks = Array.from({ length: this.count }, (_, at) => {
-      if (this.spec.tone !== undefined && this.tone[at] >= 0) return tone(Math.round(this.tone[at] * this.steps));
+      if (this.spec.tone !== undefined && this.tone[at] >= 0) {
+        return tone(Math.round(this.tone[at] * this.steps));
+      }
 
       return palette[this.series[at] % palette.length];
     });
