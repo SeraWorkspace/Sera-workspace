@@ -18,10 +18,19 @@ jobs:
     timeout-minutes: 60
     env:
       CARGO_INCREMENTAL: 0
+    strategy:
+      matrix:
+        include:
+          - side: base
+            ref: main
+          - side: hover
+            ref: fix/hover-million
+          - side: dense
+            ref: perf/dense-marks
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: perf/frame-rate
+          ref: ${{ matrix.ref }}
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -30,42 +39,85 @@ jobs:
           mkdir out
           cp "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)" out/engine
           strip out/engine
-          cp -r tests/audit out/
-          ls -l out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: engine
+          name: engine-${{ matrix.side }}
           path: out
           retention-days: 3
 
   frames:
     needs: engine
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        include:
+          - name: hover
+            after: hover
+            only: scatter,bubble,line,area
+            sizes: 100k,1m
+          - name: pie
+            after: dense
+            only: pie
+            sizes: 10k,100k,1m
+          - name: lollipop
+            after: dense
+            only: lollipop
+            sizes: 10k,100k,1m
+          - name: funnel
+            after: dense
+            only: funnel
+            sizes: 10k,100k,1m
+          - name: rest
+            after: base
+            only: arc_diagram,boxplot,bullet,chord,circos,dendrogram3d,flow_map3d,hexbin,icicle,line_3d,parallel3d,plot_web3d,ridgeline3d,scatterternary,stacked_bar3d,treemap3d,violin3d
+            sizes: 10k,100k,1m
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/frame-rate
+          path: tool
+
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/hover-million
+          path: fix
+
       - uses: actions/download-artifact@v4
         with:
-          name: engine
+          path: engines
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - run: |
+      - name: Measure
+        run: |
           lscpu | grep "Model name"
-          chmod +x engine
-          pip install -q playwright
+          chmod +x engines/*/engine
+          pip install -q playwright pillow
           playwright install --with-deps chromium > /dev/null
-          python audit/frames.py engine --part ${{ matrix.part }}/6 --out frames || true
+          rounds=3
+          sides="base control ${{ matrix.after }}"
+          if [ "${{ matrix.name }}" = rest ]; then rounds=1; sides=base; fi
+          for round in $(seq $rounds); do
+            for side in $sides; do
+              echo "== $side $round"
+              python tool/tests/audit/frames.py engines/engine-${side/control/base}/engine --only "${{ matrix.only }}" --sizes ${{ matrix.sizes }} --out out/$side-$round 2>&1 | grep -v slower: || true
+            done
+          done
+          if [ "${{ matrix.name }}" = hover ]; then
+            for side in base hover base hover; do
+              echo "== lookup $side"
+              python fix/tests/audit/lookup.py engines/engine-$side/engine || true
+            done
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frames-${{ matrix.part }}
-          path: frames
+          name: frames-${{ matrix.name }}
+          path: out
           retention-days: 7
