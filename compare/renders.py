@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -29,9 +30,23 @@ SHAPES = {
 }
 
 
+START, MOTION, END = "var N=X.length,uc=", "var FACES_IN_MOTION", "})();</script></body></html>"
+
+
+def without_engine(html):
+    if not os.environ.get("WITHOUT_ENGINE") or START not in html:
+        return html
+
+    start = html.index(START)
+    motion = html.find(MOTION)
+    start = motion if 0 <= motion < start else start
+
+    return html[:start] + html[html.rindex(END):]
+
+
 def digest(family, variant, kwargs):
     try:
-        html = demos.build(family, variant, kwargs)
+        html = without_engine(demos.build(family, variant, kwargs))
     except BaseException as error:
         return f"error {type(error).__name__}: {error}"[:140]
 
