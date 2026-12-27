@@ -227,6 +227,26 @@ budgets from `report.json` and writes `browser.json` and `browser.md` next to it
 gate against `tests/audit/known_browser.json`; the timing metrics only gate with
 `SERA_AUDIT_GATE_TIME=1`. Measure on an idle machine: no build running, nothing else in the browser.
 
+### Charts with many marks
+
+An SVG chart with more than 2,000 marks draws them on a canvas. Axes, titles, legend and tooltip stay
+in the SVG, and a chart below the limit is written exactly as before. The layer is
+`services/plot/dense`; a family joins it with one line in `dense/mod.rs`:
+
+```rust
+inventory::submit! { DenseChart(&["build_funnel"]) }
+```
+
+A mark is a direct child of the `<svg>` with a `data-idx`. `Chart` keeps the full SVG, so chart
+methods and exports need nothing special: the page is packed when it leaves the library (`leave`)
+and unpacked when it comes back (`open`). A page whose scripts reach the marks stays in SVG. Compare
+both forms in a browser with:
+
+```bash
+SERA_DENSE_PAGES=pages cargo test --lib --no-default-features --features audit,ffi,sysmon -- plot::dense --include-ignored
+python tests/audit/dense.py pages
+```
+
 ## Public API
 
 [`tools/api/public_api.json`](tools/api/public_api.json) records every public name, signature,
