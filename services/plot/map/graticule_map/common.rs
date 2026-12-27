@@ -1,28 +1,17 @@
 use super::config::GraticuleMapConfig;
-use crate::plot::map::world_data;
+use crate::plot::map::outline;
 
 pub fn svg_open(width: i32, height: i32) -> String {
     crate::plot::map::inset::svg_open(width, height, 8192)
 }
 
 pub fn push_base_outlines(svg: &mut String, width: i32, height: i32) {
-    for shape in world_data::all_countries() {
-        for poly in world_data::normalized_polygons(shape) {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(" Z\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"0.5\" opacity=\"0.6\"/>");
-        }
-    }
+    outline::push_group(
+        svg,
+        outline::world(),
+        (width, height),
+        "fill=\"none\" stroke=\"#64748b\" stroke-width=\"0.5\" stroke-opacity=\"0.6\"",
+    );
 }
 
 pub fn lat_steps(step: f64) -> Vec<f64> {
