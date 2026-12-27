@@ -289,6 +289,19 @@ impl Request {
         }
     }
 
+    fn use_public_keywords(&mut self, builder: &str) {
+        let changed = crate::plot::chart_input::keywords::normalize(&mut self.payload);
+
+        crate::plot::chart_input::keywords::check(
+            builder,
+            self.payload.keys().map(String::as_str),
+        );
+
+        if changed {
+            self.rewrite();
+        }
+    }
+
     fn rewrite(&mut self) {
         self.text = serde_json::to_string(&self.payload).ok();
     }
@@ -296,6 +309,14 @@ impl Request {
 
 #[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
 pub fn invoke(entry: &FnEntry, json: &str) -> String {
+    let html = invoke_noting(entry, json);
+
+    crate::plot::chart_input::diagnostics::report();
+
+    html
+}
+
+pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
     if entry.input != InputKind::Json || entry.output != OutputKind::Html {
         return (entry.invoke)(json);
     }
@@ -308,6 +329,7 @@ fn invoke_chart(entry: &FnEntry, json: &str) -> String {
         return (entry.invoke)(json);
     };
 
+    request.use_public_keywords(entry.name);
     request.resolve_missing(entry.name);
 
     let html = try_native_fast_path(entry.name, &request.payload)

@@ -66,10 +66,10 @@ pub fn non_finite_as(input: &str, replacement: &[u8]) -> String {
 fn parse_or_default<T: serde::de::DeserializeOwned + Default>(sanitized: &str, what: &str) -> T {
     match serde_json::from_str(sanitized) {
         Ok(v) => v,
-        Err(e) => {
-            eprintln!("seraplot: failed to parse {what} JSON ({e}), using defaults");
+        Err(e) => super::keywords::salvage(sanitized).unwrap_or_else(|| {
+            super::diagnostics::note(format!("failed to parse {what} JSON ({e}), using defaults"));
             T::default()
-        }
+        }),
     }
 }
 

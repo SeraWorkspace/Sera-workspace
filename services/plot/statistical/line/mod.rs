@@ -55,6 +55,7 @@ pub fn render_line_html(cfg: &LineConfig) -> String {
         return html;
     }
     match cfg.variant {
+        Basic if cfg.values.is_empty() && !cfg.series.is_empty() => multi::render(cfg),
         Basic => basic::render(cfg),
         Multi => multi::render(cfg),
         Stepped => stepped::render(cfg),
