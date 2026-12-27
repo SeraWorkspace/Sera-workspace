@@ -6,6 +6,7 @@ pub mod html_export;
 pub mod html_template;
 pub mod ids;
 pub mod js_3d;
+pub mod marks;
 pub mod media_overlay;
 
 pub use assets::*;
