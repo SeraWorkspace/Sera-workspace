@@ -1,6 +1,7 @@
 use super::super::{diagnostics, parse_all};
 use super::ALIASES;
 use crate::bindings::fn_registry::{find, invoke, invoke_noting};
+use crate::html::ids::rehearse;
 use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
 use serde_json::{json, Value};
 
@@ -171,11 +172,56 @@ fn the_documented_parameters_are_the_names_a_user_writes() {
 fn positions_are_checked_one_by_one() {
     let shape = super::shape::shape_of("priority").expect("a keyword");
 
-    for valid in [json!([0, 2]), json!([]), json!("0, 2"), json!(1), json!(null)] {
+    for valid in [
+        json!([0, 2]),
+        json!([]),
+        json!("0, 2"),
+        json!(1),
+        json!(null),
+    ] {
         assert!(shape.misfit(&valid).is_none(), "{valid}");
     }
 
-    for wrong in [json!(["a"]), json!([0, -1]), json!("first"), json!(1.5), json!({})] {
+    for wrong in [
+        json!(["a"]),
+        json!([0, -1]),
+        json!("first"),
+        json!(1.5),
+        json!({}),
+    ] {
         assert!(shape.misfit(&wrong).is_some(), "{wrong}");
     }
+}
+
+#[test]
+fn a_missing_value_is_drawn_like_nan() {
+    for name in ["bar", "line", "area", "pie", "lollipop"] {
+        let builder = crate::bindings::alias_registry::resolve_call_target(name);
+        let entry = find(&builder).expect(name);
+        let null = r#"{"labels":["a","b"],"values":[1,null]}"#;
+        let nan = r#"{"labels":["a","b"],"values":[1,NaN]}"#;
+
+        let [missing, unknown] = [null, nan].map(|text| rehearse(|| invoke(entry, text)));
+
+        assert!(!missing.is_empty(), "{name}");
+        assert_eq!(missing, unknown, "{name}");
+    }
+}
+
+#[test]
+fn a_missing_position_is_refused() {
+    let shape = super::shape::shape_of("edges_i").expect("a keyword");
+    let misfit = shape.misfit(&json!([0, null])).expect("a misfit");
+
+    assert_eq!(misfit.place.as_deref(), Some("[1]"));
+    assert_eq!(misfit.received, "null");
+}
+
+#[test]
+fn optional_items_keep_their_gaps() {
+    let mut pins = json!([0.2, null]);
+    let shape = super::shape::shape_of("node_x").expect("a keyword");
+
+    assert!(!shape.settle(&mut pins));
+    assert_eq!(pins, json!([0.2, null]));
 }
