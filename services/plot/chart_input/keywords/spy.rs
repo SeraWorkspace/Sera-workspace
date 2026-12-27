@@ -40,7 +40,12 @@ impl<'de> Deserializer<'de> for FieldSpy<'_> {
     }
 }
 
-struct ShapeSpy<'a>(&'a mut Shape);
+enum Place {
+    Field,
+    Item,
+}
+
+struct ShapeSpy<'a>(&'a mut Shape, Place);
 
 macro_rules! read_as {
     ($($method:ident => $shape:expr),* $(,)?) => {
@@ -76,7 +81,14 @@ impl<'de> Deserializer<'de> for ShapeSpy<'_> {
     }
 
     fn deserialize_option<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Stop> {
-        visitor.visit_some(self)
+        let Self(shape, place) = self;
+        let read = visitor.visit_some(ShapeSpy(&mut *shape, Place::Field));
+
+        if let Place::Item = place {
+            *shape = shape.clone().gap();
+        }
+
+        read
     }
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(
@@ -123,7 +135,8 @@ impl<'de> SeqAccess<'de> for ItemSpy<'_> {
         &mut self,
         seed: T,
     ) -> Result<Option<T::Value>, Stop> {
-        seed.deserialize(ShapeSpy(&mut *self.0)).map(Some)
+        seed.deserialize(ShapeSpy(&mut *self.0, Place::Item))
+            .map(Some)
     }
 }
 
@@ -142,7 +155,7 @@ impl<'de> MapAccess<'de> for OneField<'_> {
     }
 
     fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, Stop> {
-        seed.deserialize(ShapeSpy(&mut *self.1))
+        seed.deserialize(ShapeSpy(&mut *self.1, Place::Field))
     }
 }
 
