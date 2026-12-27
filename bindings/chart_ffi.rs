@@ -33,12 +33,19 @@ pub extern "C" fn sera_last_error() -> *mut c_char {
         .map_or(std::ptr::null_mut(), c_text)
 }
 
+fn lines(items: &[serde_json::Value]) -> Option<String> {
+    let texts: Option<Vec<&str>> = items.iter().map(serde_json::Value::as_str).collect();
+
+    texts.map(|texts| texts.join("\n"))
+}
+
 fn error_field(error: &str, name: &str) -> Option<String> {
     let fields: serde_json::Value = serde_json::from_str(error).ok()?;
 
     match fields.get(name)? {
         serde_json::Value::Null => None,
         serde_json::Value::String(text) => Some(text.clone()),
+        serde_json::Value::Array(items) => lines(items).or_else(|| Some(fields[name].to_string())),
         other => Some(other.to_string()),
     }
 }
@@ -389,6 +396,7 @@ mod tests {
         assert_eq!(field("code").as_deref(), Some("unknown_argument"));
         assert_eq!(field("argument").as_deref(), Some("palete"));
         assert!(field("fix").is_some_and(|fix| fix.contains("palette")));
+        assert_eq!(field("choices").and_then(|names| names.lines().next().map(str::to_string)).as_deref(), Some("palette"));
         assert!(owned(sera_last_error()).is_some_and(|error| error.contains("palete")));
     }
 
