@@ -126,7 +126,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         scene_tint: "",
         paper_filter: "saturate(1.9) hue-rotate(-20deg)",
         paper_tint: "",
-        sheet: Sheet::Bare,
+        sheet: Sheet::Fade("#eef7f9", "#dde8f0"),
     }),
     (ChartTheme::Prism, ThemeStyle {
         canvas_filter: "saturate(2.2) contrast(1.08) hue-rotate(30deg) brightness(0.9)",
@@ -137,7 +137,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         scene_tint: "",
         paper_filter: "saturate(2.2) hue-rotate(30deg)",
         paper_tint: "",
-        sheet: Sheet::Bare,
+        sheet: Sheet::Fade("#fdf0fa", "#eef3ff"),
     }),
     (ChartTheme::Aurora, ThemeStyle {
         canvas_filter: "url(#sp-tint-aurora) saturate(1.3)",
@@ -159,7 +159,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         scene_tint: "",
         paper_filter: "saturate(2.2)",
         paper_tint: INFERNO_PAPER,
-        sheet: Sheet::Bare,
+        sheet: Sheet::Fade("#fff6ee", "#fde6da"),
     }),
     (ChartTheme::Frost, ThemeStyle {
         canvas_filter: "url(#sp-tint-frost) saturate(1.1)",
@@ -181,7 +181,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         scene_tint: GLOW_TINT,
         paper_filter: "saturate(1.7)",
         paper_tint: GLOW_TINT,
-        sheet: Sheet::Bare,
+        sheet: Sheet::Plain("#fffbea"),
     }),
     (ChartTheme::Glass, ThemeStyle {
         canvas_filter: "url(#sp-tint-glass) saturate(1.35)",
@@ -203,7 +203,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         scene_tint: "",
         paper_filter: "saturate(2.8) contrast(1.08)",
         paper_tint: "",
-        sheet: Sheet::Bare,
+        sheet: Sheet::Fade("#fff0fa", "#eafcff"),
     }),
     (ChartTheme::Cosmic, ThemeStyle {
         canvas_filter: "saturate(1.9) hue-rotate(-8deg) brightness(0.96) contrast(1.12)",
@@ -214,7 +214,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         scene_tint: "",
         paper_filter: "saturate(1.9) hue-rotate(-8deg) contrast(1.08)",
         paper_tint: "",
-        sheet: Sheet::Bare,
+        sheet: Sheet::Fade("#f4f0ff", "#e4e4f8"),
     }),
 ];
 
@@ -864,7 +864,22 @@ mod tests {
         assert!(frost.contains(".sp-bg{fill:#eaf4fc}"));
         assert!(aurora.contains(".sp-bg{fill:url(#aurora-9-s) #e9fbf3}"));
         assert!(aurora.contains("<linearGradient id='aurora-9-s'"));
-        assert!(apply_chart_theme(CARD.to_string(), "neon").contains(WHITE_CARD));
+    }
+
+    #[test]
+    fn every_theme_lays_a_sheet_of_its_own() {
+        let sheets: std::collections::BTreeSet<String> = THEME_STYLES
+            .iter()
+            .filter_map(|(_, style)| style.sheet.fill("s"))
+            .collect();
+
+        assert_eq!(sheets.len(), THEME_STYLES.len());
+
+        for (theme, _) in THEME_STYLES {
+            let html = apply_chart_theme(CARD.to_string(), theme.name());
+
+            assert!(!html.contains(WHITE_CARD), "{}", theme.name());
+        }
     }
 
     #[test]
