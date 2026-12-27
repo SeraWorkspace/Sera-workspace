@@ -298,6 +298,13 @@
       return !!this.off[id];
     },
 
+    press: function (key, id) {
+      var off = this.toggle(id);
+
+      key.style.opacity = off ? '0.3' : '';
+      key.setAttribute('aria-pressed', String(off));
+    },
+
     hidden: function (id) {
       return !!this.off[String(id)];
     },
