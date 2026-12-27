@@ -76,6 +76,7 @@ class Stage {
     this.hovered = -1;
     this.pinned = false;
     this.moving = false;
+    this.serial = 0;
 
     this.marks = marks.map(mark => Mark.of(this, mark));
 
@@ -123,6 +124,7 @@ class Stage {
   draw() {
     const { sheet, width, height } = this;
 
+    this.serial++;
     this.camera.aim(width, height);
     sheet.clear();
 
