@@ -277,12 +277,12 @@ mod tests {
             let html = build_radar3d_chart(json);
             assert!(!html.is_empty(), "{key} must render");
             assert!(html.contains("var A0="), "{key} must render as real wedges");
-            assert!(!html.contains("var BN="), "{key} must not fall back to Bar3DBlock cuboids");
+            assert!(!html.contains("kind:'solid'"), "{key} must not fall back to Bar3DBlock cuboids");
         }
         for (key, json) in &loop_demos() {
             let html = build_radar3d_chart(json);
             assert!(!html.is_empty(), "{key} must render");
-            assert!(!html.contains("var BN="), "{key} must render as a closed loop, not Bar3DBlock cuboids");
+            assert!(!html.contains("kind:'solid'"), "{key} must render as a closed loop, not Bar3DBlock cuboids");
             assert!(html.contains("var yaw="), "{key} must carry the shared drag-to-rotate camera state");
         }
     }
@@ -363,7 +363,7 @@ mod tests {
         let json = r#"{"title":"t","axes":["A","B","C"],"series":[[1,2,3],[4,5,6]],"series_names":["X low","X high"],"variant":"band"}"#;
         let html = build_radar3d_chart(json);
         assert!(html.contains("RVAR='band'"));
-        assert!(!html.contains("var BN="));
+        assert!(!html.contains("kind:'solid'"));
     }
 
     #[test]
