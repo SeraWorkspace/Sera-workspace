@@ -1,4 +1,5 @@
 use super::config::ChoroplethConfig;
+use crate::plot::map::outline;
 use crate::plot::map::regions;
 
 const GRID: [[(u8, u8, u8); 3]; 3] = [
@@ -51,48 +52,22 @@ pub fn render_svg(cfg: &ChoroplethConfig) -> String {
     let mut svg = String::with_capacity(n * 2000 + 4096);
     svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
-    for shape in &visible {
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(&mut svg, outline::rings(cfg.region, &visible), (width, height));
 
     for &(i, a, b) in &matched {
         let Some(shape) = (cfg.region.lookup)(&cfg.labels[i]) else {
             continue;
         };
         let (r, g, bl) = GRID[tercile(b, b_min, b_max)][tercile(a, a_min, a_max)];
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(&format!(
-                " Z\" fill=\"rgb({r},{g},{bl})\" fill-opacity=\"0.92\" stroke=\"rgba(255,255,255,0.25)\" stroke-width=\"0.5\" data-index=\"{i}\"/>"
-            ));
-        }
+        outline::push_paths(
+            &mut svg,
+            (cfg.region.normalize)(shape),
+            (width, height),
+            &format!(
+                "fill=\"rgb({r},{g},{bl})\" fill-opacity=\"0.92\" \
+                 stroke=\"rgba(255,255,255,0.25)\" stroke-width=\"0.5\" data-index=\"{i}\""
+            ),
+        );
     }
 
     for row in 0..3 {
