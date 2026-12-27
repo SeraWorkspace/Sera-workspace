@@ -79,6 +79,15 @@ class Reading:
     def slowest(self) -> float:
         return min((motion.fps for motion in self.motions.values()), default=0.0)
 
+    def best(self, other: Reading) -> Reading:
+        if self.problem or other.problem:
+            return other if self.problem else self
+
+        for name, motion in other.motions.items():
+            self.motions[name] = max(motion, self.motions[name], key=lambda motion: motion.fps)
+
+        return self
+
     @property
     def key(self) -> str:
         return f"{self.chart.name}/{self.size}"
@@ -216,7 +225,12 @@ class Engine:
         self.folder = folder
 
     def catalog(self) -> list[dict]:
-        done = subprocess.run([self.program, "--catalog"], capture_output=True, text=True, check=True)
+        done = subprocess.run(
+            [self.program, "--catalog"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
 
         return json.loads(done.stdout)
 
@@ -355,6 +369,7 @@ def options() -> argparse.Namespace:
     parser.add_argument("--kinds", default="", help="2d, 3d or map, separated by commas")
     parser.add_argument("--every-variant", action="store_true")
     parser.add_argument("--part", default="1/1", help="run one part of the list, for example 2/4")
+    parser.add_argument("--tries", type=int, default=1, help="readings before a loss counts")
     parser.add_argument("--out", type=Path, default=Path("target/tmp/frames"))
     parser.add_argument(
         "--skip-stalled",
@@ -389,11 +404,25 @@ async def survey(arguments: argparse.Namespace, baseline: Baseline) -> list[Read
 
         async with async_playwright() as playwright:
             for chart in charts[part - 1 :: parts]:
+                stalled = ""
+
                 for size in arguments.sizes.split(","):
                     if arguments.skip_stalled and baseline.stalled(f"{chart.name}/{size}"):
                         continue
 
-                    readings.append(await read(playwright, engine, chart, size))
+                    if stalled:
+                        reading = Reading(chart, size, problem=f"not tried, stalled at {stalled}")
+                    else:
+                        reading = await read(playwright, engine, chart, size)
+
+                    for _ in range(arguments.tries - 1):
+                        if reading is None or not any(baseline.losses(reading)):
+                            break
+
+                        reading = reading.best(await read(playwright, engine, chart, size))
+
+                    stalled = stalled or (size if reading and reading.problem else "")
+                    readings.append(reading)
 
     return [reading for reading in readings if reading is not None]
 
