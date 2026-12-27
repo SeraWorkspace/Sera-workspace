@@ -24,9 +24,9 @@ impl Inset {
     }
 }
 
-pub const LAND: &str = "fill=\"#e2e8f0\" stroke=\"#ffffff\" class=\"sp-land\"";
 pub const OCEAN: &str = "fill=\"#f1f5f9\" stroke=\"#cbd5e1\" class=\"sp-ocean\"";
-pub const LAND_CLOSE: &str = " Z\" fill=\"#e2e8f0\" stroke=\"#ffffff\" stroke-width=\"0.3\" class=\"sp-land\"/>";
+pub const LAND_STYLE: &str =
+    "fill=\"#e2e8f0\" stroke=\"#ffffff\" stroke-width=\"0.3\" class=\"sp-land\"";
 
 pub fn svg_open(width: i32, height: i32, capacity: usize) -> String {
     let inset = Inset::new(width, height);
