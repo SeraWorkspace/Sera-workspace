@@ -17,10 +17,13 @@ def show(runs):
     if not runs:
         return f"> {LIMIT} s"
 
-    return f"{statistics.median(runs):,.1f} ({min(runs):,.1f} to {max(runs):,.1f})"
+    middle = statistics.median(runs)
+    digits = 2 if middle < 10 else 1
+
+    return f"{middle:,.{digits}f} ({min(runs):,.{digits}f} to {max(runs):,.{digits}f})"
 
 
-print(f"{ROUNDS} processes per side, interleaved, {REPEAT} calls each after 3 warm-up calls, ms")
+print(f"{ROUNDS} processes per side, interleaved, {REPEAT} calls each (25 up to 1,000 items) after 3 warm-up calls, ms")
 print(platform.platform(), platform.python_version(), "\n")
 print("| Chart | items | before | after | ratio | same bytes |")
 print("|---|---:|---:|---:|---:|---|")
@@ -36,7 +39,7 @@ for case in GROUPS[group]:
                 if side in stalled:
                     continue
 
-                result = run(package, "time", group, case.name, size, REPEAT, timeout=LIMIT)
+                result = run(package, "time", group, case.name, size, REPEAT if size > 1_000 else 25, timeout=LIMIT)
 
                 if result is None:
                     stalled.add(side)
