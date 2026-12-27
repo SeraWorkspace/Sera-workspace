@@ -1,4 +1,5 @@
 use crate::html::hover::{html_id, html_prefix, html_suffix};
+use crate::plot::interaction::Asset;
 use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
 pub struct NativeChartOpts<'a> {
@@ -403,6 +404,8 @@ pub const HOVER_OFF_JS: &[u8] =
 pub const HOVER_CELL_JS: &[u8] =
     b"function spot(p){window.__spEmphasis&&window.__spEmphasis.dot(cv,p[1]+1,p[2]+1,1,GC[p[0]]||GC[0]);}";
 
+static THIN_LINE_JS: Asset = Asset::js(include_str!("interaction/assets/thin_line.js"));
+
 pub const MODE_POINTS: i32 = 0;
 pub const MODE_LINE: i32 = 1;
 
@@ -509,6 +512,13 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     buf.extend_from_slice(packed.as_bytes());
     push_b(&mut buf, b"');");
     push_delta_patch_js(&mut buf, hid, b"PTS");
+    buf.extend_from_slice(
+        format!(
+            "var patch=window['sp_apply_{hid}'];\
+             window['sp_apply_{hid}']=function(idx,pts){{THIN=null;patch(idx,pts);}};"
+        )
+        .as_bytes(),
+    );
 
     push_b(&mut buf, b"var scale=1,offX=0,offY=0,maxScale=200;");
     push_b(&mut buf, HOVER_OFF_JS);
@@ -522,6 +532,9 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"var vy1=maxY-(ly0/pH)*rY,vy0=maxY-(ly1/pH)*rY;");
     push_b(&mut buf, b"return [vx0,vx1,vy0,vy1];}");
 
+    push_b(&mut buf, THIN_LINE_JS.text().as_bytes());
+    push_b(&mut buf, b"var THIN=null,drawing=0;");
+    push_b(&mut buf, b"function redraw(){cancelAnimationFrame(drawing);drawing=requestAnimationFrame(draw);}");
     push_b(&mut buf, b"function draw(){");
     push_b(&mut buf, b"ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);");
     push_b(&mut buf, b"ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);");
@@ -552,7 +565,8 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"ctx.save();ctx.beginPath();ctx.rect(pL,pT,pW,pH);ctx.clip();");
     push_b(&mut buf, b"ctx.translate(pL+offX,pT+offY);ctx.scale(scale,scale);");
     push_b(&mut buf, b"if(MODE===1){ctx.strokeStyle=COLOR;ctx.lineWidth=Math.max(0.6,1.6/scale);ctx.beginPath();");
-    push_b(&mut buf, b"for(var i=0;i<N;i++){var x=PTS[i*2],y=PTS[i*2+1];if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}");
+    push_b(&mut buf, b"if(!THIN)THIN=thin(PTS,N);");
+    push_b(&mut buf, b"for(var i=0;i<THIN.length;i+=2)ctx.lineTo(THIN[i],THIN[i+1]);ctx.stroke();}");
     push_b(&mut buf, b"else{ctx.fillStyle=COLOR;var r2=Math.max(0.8,2.2/scale);");
     push_b(&mut buf, b"for(var i=0;i<N;i++){var x=PTS[i*2],y=PTS[i*2+1];ctx.beginPath();ctx.arc(x,y,r2,0,6.2832);ctx.fill();}}");
     push_b(&mut buf, b"ctx.restore();}");
@@ -561,18 +575,18 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
 
     push_b(&mut buf, b"cv.addEventListener('wheel',function(e){e.preventDefault();var rc=cv.getBoundingClientRect();var mx=e.clientX-rc.left,my=e.clientY-rc.top;");
     push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var f=e.deltaY<0?1.18:1/1.18;");
-    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;draw();off();},{passive:false});");
+    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;redraw();off();},{passive:false});");
     push_b(&mut buf, b"var dragging=false,lastX=0,lastY=0;");
     push_b(&mut buf, b"cv.addEventListener('mousedown',function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;cv.style.cursor='grabbing';});");
     push_b(&mut buf, b"window.addEventListener('mouseup',function(){dragging=false;cv.style.cursor='grab';});");
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var rc=cv.getBoundingClientRect();var mx=e.clientX-rc.left,my=e.clientY-rc.top;");
-    push_b(&mut buf, b"if(dragging){offX+=e.clientX-lastX;offY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;draw();off();return;}");
+    push_b(&mut buf, b"if(dragging){offX+=e.clientX-lastX;offY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;redraw();off();return;}");
     push_b(&mut buf, b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}");
     push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var bi=nearest(lx,ly);if(bi<0){off();return;}");
     push_b(&mut buf, b"var dx=minX+(PTS[bi*2]/pW)*rX,dy=maxY-(PTS[bi*2+1]/pH)*rY;");
     push_b(&mut buf, b"tip.innerHTML='<b>'+fmt(dx)+'</b>, '+fmt(dy);tip.style.left=(mx+12)+'px';tip.style.top=(my-8)+'px';tip.style.opacity=1;spot(bi);});");
     push_b(&mut buf, b"cv.addEventListener('mouseleave',function(){off();});");
-    push_b(&mut buf, b"cv.addEventListener('dblclick',function(){scale=1;offX=0;offY=0;draw();});");
+    push_b(&mut buf, b"cv.addEventListener('dblclick',function(){scale=1;offX=0;offY=0;redraw();});");
 
     push_b(&mut buf, b"var touches={},tDist=0,tLastTap=0,tMoved=false;");
     push_b(&mut buf, b"function touchPos(t){var rc=cv.getBoundingClientRect();return [t.clientX-rc.left,t.clientY-rc.top];}");
@@ -581,14 +595,14 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"if(e.touches.length===1){var p=touchPos(e.touches[0]);dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;}");
     push_b(&mut buf, b"else if(e.touches.length===2){dragging=false;tDist=touchDist(e.touches[0],e.touches[1]);}},{passive:false});");
     push_b(&mut buf, b"cv.addEventListener('touchmove',function(e){e.preventDefault();tMoved=true;");
-    push_b(&mut buf, b"if(e.touches.length===1&&dragging){offX+=e.touches[0].clientX-lastX;offY+=e.touches[0].clientY-lastY;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;draw();off();}");
+    push_b(&mut buf, b"if(e.touches.length===1&&dragging){offX+=e.touches[0].clientX-lastX;offY+=e.touches[0].clientY-lastY;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;redraw();off();}");
     push_b(&mut buf, b"else if(e.touches.length===2){var nd=touchDist(e.touches[0],e.touches[1]);if(tDist>0){var rc=cv.getBoundingClientRect();");
     push_b(&mut buf, b"var mx=(e.touches[0].clientX+e.touches[1].clientX)/2-rc.left,my=(e.touches[0].clientY+e.touches[1].clientY)/2-rc.top;");
     push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var f=nd/tDist;");
-    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;draw();}tDist=nd;}},{passive:false});");
+    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;redraw();}tDist=nd;}},{passive:false});");
     push_b(&mut buf, b"cv.addEventListener('touchend',function(e){dragging=false;tDist=0;");
     push_b(&mut buf, b"if(!tMoved&&e.changedTouches.length===1){var p=touchPos(e.changedTouches[0]);var mx=p[0],my=p[1];");
-    push_b(&mut buf, b"var now=Date.now();if(now-tLastTap<320){scale=1;offX=0;offY=0;draw();tLastTap=0;e.preventDefault();return;}tLastTap=now;");
+    push_b(&mut buf, b"var now=Date.now();if(now-tLastTap<320){scale=1;offX=0;offY=0;redraw();tLastTap=0;e.preventDefault();return;}tLastTap=now;");
     push_b(&mut buf, b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}");
     push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var bi=nearest(lx,ly);if(bi<0){off();return;}");
     push_b(&mut buf, b"var dx=minX+(PTS[bi*2]/pW)*rX,dy=maxY-(PTS[bi*2+1]/pH)*rY;");
@@ -620,6 +634,19 @@ mod tests {
     }
 
     #[test]
+    fn a_line_is_thinned_once_and_again_after_new_values() {
+        let values: Vec<f64> = (0..4000).map(f64::from).collect();
+        let payload = serde_json::json!({ "title": "t", "x": values, "y": values });
+        let entry = crate::bindings::fn_registry::find("build_line_chart")
+            .expect("build_line_chart is registered");
+
+        let html = crate::bindings::fn_registry::invoke(entry, &payload.to_string());
+
+        assert!(html.contains("if(!THIN)THIN=thin(PTS,N);"));
+        assert!(html.contains("{THIN=null;patch(idx,pts);}"));
+    }
+
+    #[test]
     fn zooming_drops_the_hovered_point() {
         let values: Vec<f64> = (0..4000).map(f64::from).collect();
         let payload = serde_json::json!({ "title": "t", "x": values, "y": values });
@@ -628,7 +655,7 @@ mod tests {
 
         let html = crate::bindings::fn_registry::invoke(entry, &payload.to_string());
 
-        assert!(html.contains("offY=my-pT-ly*scale;draw();off();}"));
+        assert!(html.contains("offY=my-pT-ly*scale;redraw();off();}"));
     }
 
     #[test]
