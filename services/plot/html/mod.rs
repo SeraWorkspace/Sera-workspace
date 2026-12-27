@@ -16,3 +16,6 @@ pub use hover::{
 };
 pub use html_export::*;
 pub use html_template::*;
+
+#[cfg(test)]
+mod view_contract;
