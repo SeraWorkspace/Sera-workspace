@@ -85,4 +85,39 @@ mod tests {
         assert_eq!(once.matches(READY).count(), 1);
         assert_eq!(ensure(once.clone()), once);
     }
+
+    fn demos() -> impl Iterator<Item = (String, String)> {
+        use crate::bindings::{alias_registry, fn_registry};
+
+        let registry = crate::chart_variants();
+        let families = registry.as_object().cloned().unwrap_or_default();
+
+        families.into_iter().flat_map(|(family, entry)| {
+            let variants = entry["variants"].as_array().cloned().unwrap_or_default();
+
+            variants.into_iter().filter_map(move |variant| {
+                let key = variant["key"].as_str()?;
+                let kwargs = crate::demo_kwargs(&family, key)?;
+                let json = crate::plot::chart_demo_registry::kwargs_to_json(kwargs);
+
+                let target = alias_registry::resolve_call_target(&family);
+                let html = fn_registry::invoke(fn_registry::find(&target)?, &json);
+
+                Some((format!("{family}/{key}"), html))
+            })
+        })
+    }
+
+    #[test]
+    fn every_page_with_a_live_layout_loads_it() {
+        let live: Vec<(String, String)> = demos().filter(|(_, html)| html.contains(LIVE)).collect();
+        let missing: Vec<&String> = live
+            .iter()
+            .filter(|(_, html)| !html.contains(READY))
+            .map(|(name, _)| name)
+            .collect();
+
+        assert!(live.len() > 60, "{} pages declare a layout", live.len());
+        assert!(missing.is_empty(), "{missing:?}");
+    }
 }
