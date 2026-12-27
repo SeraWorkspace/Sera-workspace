@@ -177,7 +177,7 @@ mod tests {
 
     fn assert_spheres(html: &str, label: &str) {
         assert!(html.contains("var S=["), "{label} must carry real bubble sizes, not Bar3DBlock cuboids");
-        assert!(!html.contains("var BN="), "{label} must not fall back to the generic block renderer");
+        assert!(!html.contains("kind:'solid'"), "{label} must not fall back to the generic block renderer");
     }
 
     #[test]
