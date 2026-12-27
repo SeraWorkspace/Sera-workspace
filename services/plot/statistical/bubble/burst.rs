@@ -1,4 +1,5 @@
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{
     angle_at, colorscale_color, escape_xml, hash01, hex6, lerp_rgb, palette_color, polar_point, push_b, push_f2,
@@ -30,12 +31,9 @@ pub fn render(cfg: &BubbleConfig) -> String {
         return String::new();
     }
 
-    let mut order: Vec<String> = Vec::new();
-    for c in cfg.categories[..n].iter() {
-        if !order.iter().any(|s| s == c) {
-            order.push(c.clone());
-        }
-    }
+    let order_index = CategoryIndex::first_seen(cfg.categories[..n].iter().map(String::as_str));
+    let order = order_index.names();
+
     if order.len() < 2 {
         return String::new();
     }
@@ -70,14 +68,12 @@ pub fn render(cfg: &BubbleConfig) -> String {
     let range_b = (max_b - min_b).max(1e-9);
 
     let has_x_cats = cfg.x_categories.len() >= n;
-    let mut topic_order: Vec<&str> = Vec::new();
-    if has_x_cats {
-        for t in cfg.x_categories[..n].iter() {
-            if !t.is_empty() && !topic_order.iter().any(|s| *s == t.as_str()) {
-                topic_order.push(t.as_str());
-            }
-        }
-    }
+    let topic_index = if has_x_cats {
+        CategoryIndex::first_seen_non_empty(cfg.x_categories[..n].iter().map(String::as_str))
+    } else {
+        CategoryIndex::default()
+    };
+    let topic_order = topic_index.names();
 
     let has_color = cfg.color_values.len() >= n;
     let (cv_min, cv_max) = if has_color {
@@ -184,7 +180,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
         } else {
             let topic = if has_x_cats { cfg.x_categories[i].as_str() } else { "" };
             if !topic.is_empty() {
-                let idx = topic_order.iter().position(|s| *s == topic).unwrap_or(0);
+                let idx = topic_index.slot_or_first(topic);
                 palette_color(cfg.palette, idx)
             } else if has_color {
                 let ct = ((cfg.color_values[i] - cv_min) / cv_range).clamp(0.0, 1.0);

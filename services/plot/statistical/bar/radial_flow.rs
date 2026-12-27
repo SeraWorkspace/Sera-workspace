@@ -1,6 +1,7 @@
 use super::block3d::Bar3DBlock;
 use super::config::BarConfig;
 use crate::plot::statistical::_3d::lineage::{paths, Point};
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open_rescalable, svg_title, truncate};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
@@ -43,15 +44,8 @@ fn ring_angles(runs: &[(usize, usize)], n: usize) -> Vec<f64> {
     angle_of
 }
 
-fn unique_in_order(values: &[String], n: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for i in 0..n {
-        let v = values.get(i).cloned().unwrap_or_default();
-        if !out.contains(&v) {
-            out.push(v);
-        }
-    }
-    out
+fn unique_in_order(values: &[String], n: usize) -> CategoryIndex {
+    CategoryIndex::first_seen((0..n).map(|i| values.get(i).map_or("", String::as_str)))
 }
 
 pub fn layout_3d(cfg: &BarConfig) -> Vec<Bar3DBlock> {
@@ -64,7 +58,7 @@ pub fn layout_3d(cfg: &BarConfig) -> Vec<Bar3DBlock> {
     let n_countries = countries.len().max(1);
     let country_idx = |i: usize| -> usize {
         let c = cfg.offset_groups.get(i).map(|s| s.as_str()).unwrap_or("");
-        countries.iter().position(|x| x == c).unwrap_or(0)
+        countries.slot_or_first(c)
     };
 
     let runs = city_runs(cfg.super_categories, n);
@@ -266,15 +260,12 @@ pub fn render(cfg: &BarConfig) -> String {
     let bar_max = r_city * bar_ratio;
     let half_w = (r_city * (sweep.abs() / n as f64) * 0.30).min(8.0);
 
-    let mut countries: Vec<String> = Vec::new();
-    for oc in cfg.offset_groups.iter().take(n) {
-        if !countries.iter().any(|c| c == oc) {
-            countries.push(oc.clone());
-        }
-    }
+    let country_index =
+        CategoryIndex::first_seen(cfg.offset_groups.iter().take(n).map(String::as_str));
+    let countries = country_index.names();
     let n_countries = countries.len().max(1);
     let color_of = |country: &str| -> u32 {
-        let idx = countries.iter().position(|c| c == country).unwrap_or(0);
+        let idx = country_index.slot_or_first(country);
         palette_color(cfg.palette, idx)
     };
 
@@ -292,7 +283,7 @@ pub fn render(cfg: &BarConfig) -> String {
     push_b(&mut buf, b"<g style=\"isolation:isolate\">");
     for i in 0..n {
         let country = cfg.offset_groups.get(i).map(|s| s.as_str()).unwrap_or("");
-        let Some(country_idx) = countries.iter().position(|c| c == country) else {
+        let Some(country_idx) = country_index.slot(country) else {
             continue;
         };
 
