@@ -473,6 +473,12 @@ pub fn render_core(cfg: &HeatmapConfig) -> String {
 
         for col in 0..n_cols {
             let val = data[row * n_cols + col];
+
+            if !val.is_finite() {
+                idx += 1;
+                continue;
+            }
+
             let color = if cfg.categorical {
                 categorical_color(val, cfg)
             } else {

@@ -3,6 +3,7 @@ pub mod diagnostics;
 mod html;
 pub mod keywords;
 mod layout;
+pub mod missing;
 mod parse;
 mod types;
 
@@ -12,5 +13,5 @@ pub use layout::{
     detect, log_groups, sort_groups, AxisHide, Background, ChartLayout, Font, Note, Size, Surface, SurfaceEntry, TickAngle,
     TitleStyle, LAYOUT_METHODS,
 };
-pub use parse::{parse_all, parse_args, parse_opts, sanitize_non_finite_json};
+pub use parse::{non_finite_as, parse_all, parse_args, parse_opts, sanitize_non_finite_json};
 pub use types::{parse_color_hex, Annotation, ChartArgs, ChartOpts, Seeds};

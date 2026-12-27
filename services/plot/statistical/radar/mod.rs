@@ -33,21 +33,32 @@ pub fn render_radar_html(cfg: &RadarConfig) -> String {
 
 pub use build as build_radar_chart;
 
+const FEWEST_AXES: usize = 3;
+
 #[crate::sera_alias("radar", "radar_chart")]
 #[crate::sera_builder("build_radar_chart")]
 pub fn build(input: &str) -> String {
     let (title_s, a, o) = parse_all(input);
     let title = title_s.as_str();
-    let axes = a.axes.unwrap_or_default();
-    let series_flat = a.series.unwrap_or_default();
+    let mut axes = a.axes.unwrap_or_default();
+    let mut series_flat = a.series.unwrap_or_default();
+
+    widen_axes(&mut axes, &mut series_flat, FEWEST_AXES);
+
+    use crate::plot::statistical::common::{pair_lone_series, widen_axes};
     use crate::plot::statistical::{render_radar_html, RadarConfig, RadarVariant};
     let names: Vec<String> = o
         .series_names
         .clone()
         .unwrap_or_else(|| (0..series_flat.len()).map(|_| String::new()).collect());
     let hover = o.hj();
-    let series: Vec<(String, Vec<f64>)> = names.into_iter().zip(series_flat.into_iter()).collect();
+    let mut series: Vec<(String, Vec<f64>)> = names.into_iter().zip(series_flat.into_iter()).collect();
     let variant = RadarVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
+
+    if matches!(variant, RadarVariant::Band) {
+        pair_lone_series(&mut series);
+    }
+
     let html = render_radar_html(&RadarConfig {
         title,
         variant,
