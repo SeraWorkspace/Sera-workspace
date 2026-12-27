@@ -597,6 +597,7 @@
     );
     show(marks.whole([marks.all.indexOf(mark)]));
     cursor.dispatchEvent(new FocusEvent("focus"));
+    cursor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
   };
 
 
