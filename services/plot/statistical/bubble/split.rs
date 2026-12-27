@@ -1,4 +1,5 @@
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::{
     escape_xml, hex6, push_b, push_f2, push_i, svg_open_rescalable, svg_title,
 };
@@ -18,20 +19,13 @@ pub fn render(cfg: &BubbleConfig) -> String {
         return String::new();
     }
 
-    let mut x_order: Vec<String> = Vec::new();
-    let mut y_order: Vec<String> = Vec::new();
-    let mut split_order: Vec<String> = Vec::new();
-    for i in 0..n {
-        if !x_order.iter().any(|s| s == &cfg.x_categories[i]) {
-            x_order.push(cfg.x_categories[i].clone());
-        }
-        if !y_order.iter().any(|s| s == &cfg.y_categories[i]) {
-            y_order.push(cfg.y_categories[i].clone());
-        }
-        if !split_order.iter().any(|s| s == &cfg.categories[i]) {
-            split_order.push(cfg.categories[i].clone());
-        }
-    }
+    let x_index = CategoryIndex::first_seen(cfg.x_categories[..n].iter().map(String::as_str));
+    let y_index = CategoryIndex::first_seen(cfg.y_categories[..n].iter().map(String::as_str));
+    let split_index = CategoryIndex::first_seen(cfg.categories[..n].iter().map(String::as_str));
+    let x_order = x_index.names();
+    let y_order = y_index.names();
+    let split_order = split_index.names();
+
     let nx = x_order.len().max(1);
     let ny = y_order.len().max(1);
 
@@ -111,9 +105,9 @@ pub fn render(cfg: &BubbleConfig) -> String {
     };
 
     for i in 0..n {
-        let ci = x_order.iter().position(|s| s == &cfg.x_categories[i]).unwrap_or(0);
-        let ri = y_order.iter().position(|s| s == &cfg.y_categories[i]).unwrap_or(0);
-        let si = split_order.iter().position(|s| s == &cfg.categories[i]).unwrap_or(0);
+        let ci = x_index.slot_or_first(&cfg.x_categories[i]);
+        let ri = y_index.slot_or_first(&cfg.y_categories[i]);
+        let si = split_index.slot_or_first(&cfg.categories[i]);
         let cx = col_x(ci);
         let cy = row_y(ri);
         let r = scale(cfg.sizes[i]).max(1.5);

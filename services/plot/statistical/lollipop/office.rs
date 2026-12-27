@@ -57,7 +57,7 @@ pub fn render(cfg: &LollipopConfig) -> String {
 
     let mut group_indices: Vec<Vec<usize>> = vec![Vec::new(); groups.len()];
     for i in 0..p.n {
-        if let Some(pos) = groups.iter().position(|g| *g == p.groups[i]) {
+        if let Some(pos) = p.group_index.slot(&p.groups[i]) {
             group_indices[pos].push(i);
         }
     }

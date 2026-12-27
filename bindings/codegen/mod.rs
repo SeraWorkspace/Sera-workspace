@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::build_common::{read_source, snake_to_camel, source_files, unix_lines, walk};
+use crate::build_common::{read_source, snake_to_camel, source_files, walk};
 
 const VIEWER_FNS: [&str; 3] = ["show_chart_value", "set_chart_kind", "set_chart_orientation"];
 
@@ -10,21 +10,34 @@ const VIEWER_FNS: [&str; 3] = ["show_chart_value", "set_chart_kind", "set_chart_
 struct RegisteredFns {
     exported: HashSet<String>,
     custom_wrapped: HashSet<String>,
-    html_wrapped: HashSet<String>,
+    native: HashSet<String>,
+    charts: HashSet<String>,
 }
 
 impl RegisteredFns {
     fn is_data_util(&self, name: &str) -> bool {
         self.exported.contains(name)
-            && !self.html_wrapped.contains(name)
+            && !self.charts.contains(name)
             && !VIEWER_FNS.contains(&name)
     }
 }
 
-fn attr_block_before(src: &str, pos: usize) -> &str {
-    let prefix = &src[..pos];
-    let start = prefix.rfind("\n\n").map(|i| i + 2).unwrap_or(0);
-    &prefix[start..]
+fn register_flags(src: &str, pos: usize) -> Option<Vec<&str>> {
+    let attribute = src[..pos]
+        .trim_end()
+        .lines()
+        .rev()
+        .map(str::trim)
+        .take_while(|line| line.starts_with("#["))
+        .find(|line| line.contains("sera_register"))?;
+
+    let flags = attribute
+        .split_once('(')
+        .and_then(|(_, rest)| rest.split_once(')'))
+        .map(|(inside, _)| inside.split(',').map(str::trim).collect())
+        .unwrap_or_default();
+
+    Some(flags)
 }
 
 fn split_top_level_csv(input: &str) -> Vec<&str> {
@@ -136,27 +149,29 @@ fn collect_registered_fns(root: &Path) -> RegisteredFns {
         if is_gen_dir || is_book_output || is_codegen_dir {
             continue;
         }
-        let Ok(src) = fs::read_to_string(&file).map(unix_lines) else {
+        let Ok(src) = fs::read_to_string(&file) else {
             continue;
         };
         let mut cur = 0;
         while let Some(rel) = src[cur..].find("pub fn ") {
             let pos = cur + rel;
-            let attr_src = attr_block_before(&src, pos);
             let mut names = Vec::new();
-            if attr_src.contains("sera_register") {
+
+            if let Some(flags) = register_flags(&src, pos) {
                 if let Some(name) = push_input_str_fn(&src, pos, &mut names) {
-                    out.exported.insert(name.clone());
-                    if attr_src.contains("sera_register(custom") {
-                        out.custom_wrapped.insert(name);
-                    } else if attr_src.contains("chart") {
-                        out.html_wrapped.insert(name);
+                    if flags.contains(&"custom") {
+                        out.custom_wrapped.insert(name.clone());
                     }
-                    if attr_src.contains("chart") {
-                        if let Some(name) = names.last() {
-                            out.html_wrapped.insert(name.clone());
-                        }
+
+                    if flags.iter().any(|flag| matches!(*flag, "native" | "chart")) {
+                        out.native.insert(name.clone());
                     }
+
+                    if flags.contains(&"chart") {
+                        out.charts.insert(name.clone());
+                    }
+
+                    out.exported.insert(name);
                 }
             }
             cur = pos + "pub fn ".len();
@@ -485,47 +500,31 @@ pub(crate) fn write_all(
     ml_fns.dedup();
     let mut util_fns: Vec<String> = Vec::new();
     let mut auto_util_fns: Vec<String> = Vec::new();
-    let mut html_util_fns: Vec<String> = Vec::new();
     for n in builder_fns {
         if registered.custom_wrapped.contains(n) {
             util_fns.push(n.clone());
-            if registered.html_wrapped.contains(n) {
-                html_util_fns.push(n.clone());
-            }
         } else {
             chart_fns.push(n.clone());
         }
     }
-    for n in &all_fns {
-        if registered.custom_wrapped.contains(n) {
-            if !util_fns.contains(n) {
-                util_fns.push(n.clone());
-            }
-            if registered.html_wrapped.contains(n) && !html_util_fns.contains(n) {
-                html_util_fns.push(n.clone());
-            }
-        } else {
-            if !util_fns.contains(n) {
-                util_fns.push(n.clone());
-            }
-            if !auto_util_fns.contains(n) {
-                auto_util_fns.push(n.clone());
-            }
+    for n in all_fns.iter().chain(plot_util_fns.iter()) {
+        if util_fns.contains(n) {
+            continue;
+        }
+
+        util_fns.push(n.clone());
+
+        if !registered.custom_wrapped.contains(n) {
+            auto_util_fns.push(n.clone());
         }
     }
-    for n in &plot_util_fns {
-        if !util_fns.contains(n) {
-            if registered.custom_wrapped.contains(n) {
-                util_fns.push(n.clone());
-                if registered.html_wrapped.contains(n) && !html_util_fns.contains(n) {
-                    html_util_fns.push(n.clone());
-                }
-            } else {
-                util_fns.push(n.clone());
-                auto_util_fns.push(n.clone());
-            }
-        }
-    }
+
+    let html_util_fns: Vec<String> = util_fns
+        .iter()
+        .filter(|name| registered.native.contains(*name))
+        .filter(|name| !data_util_fns.contains(name))
+        .cloned()
+        .collect();
 
     let adapters = generate_adapters(&chart_fns, &ml_fns, &auto_util_fns);
     fs::write(out_dir.join("adapters.rs"), adapters).expect("write adapters.rs");

@@ -308,7 +308,7 @@ pub fn build_slideshow(input: &str) -> String {
     )
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn build_hover_json(input: &str) -> String {
     #[derive(Deserialize, Default)]
     struct In {
@@ -341,7 +341,7 @@ pub fn build_hover_json(input: &str) -> String {
     slots_to_json(&slots)
 }
 
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn chart_append(input: &str) -> String {
     #[derive(Deserialize)]
     struct In {
@@ -392,7 +392,7 @@ pub fn chart_append(input: &str) -> String {
     serde_json::json!({"html":html,"x":xs,"y":ys}).to_string()
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn export_svg(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -414,7 +414,7 @@ pub fn export_svg(input: &str) -> String {
     })
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn export_data_url(input: &str) -> String {
     use base64::Engine;
     let svg = export_svg(input);
@@ -425,7 +425,7 @@ pub fn export_data_url(input: &str) -> String {
     format!("data:image/svg+xml;base64,{b64}")
 }
 
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn export_html_file(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -450,7 +450,7 @@ pub fn export_html_file(input: &str) -> String {
     }
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn chart_info(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -471,7 +471,7 @@ pub fn chart_info(input: &str) -> String {
     serde_json::json!({"size":len,"paths":n_paths,"rects":n_rects,"circles":n_circles,"has_svg":has_svg}).to_string()
 }
 
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn validate_input(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -507,7 +507,7 @@ pub fn validate_input(input: &str) -> String {
     serde_json::json!({"ok":true}).to_string()
 }
 
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn downsample_lttb(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -571,7 +571,7 @@ pub fn downsample_lttb(input: &str) -> String {
         .to_string()
 }
 
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn chart_diff(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -621,7 +621,7 @@ fn extract_svg(html: &str) -> String {
     html[start..end].to_string()
 }
 
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn drift_ks(input: &str) -> String {
     #[derive(serde::Deserialize)]
     struct In {
@@ -688,7 +688,7 @@ pub(crate) fn bench_chart_value_inner(s: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(s).is_ok()
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn bench_chart_value(input: &str) -> String {
     bench_chart_value_inner(input).to_string()
 }
@@ -838,7 +838,7 @@ pub(crate) fn bench_pure_rust_raw(n: usize) -> (f64, f64, f64, f64) {
     (hist_ms, bar_ms, scatter_ms, heatmap_ms)
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn bench_pure_rust(input: &str) -> String {
     let n = serde_json::from_str::<serde_json::Value>(input)
         .ok()
@@ -855,7 +855,7 @@ pub fn bench_pure_rust(input: &str) -> String {
 }
 
 #[crate::sera_alias("plan", "cloud_plan")]
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn scale_plan(input: &str) -> String {
     #[derive(serde::Deserialize, Default)]
     struct In {
@@ -873,14 +873,14 @@ pub fn scale_plan(input: &str) -> String {
 }
 
 #[crate::sera_alias("profile", "cloud_profile", "system_info")]
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn system_profile(_input: &str) -> String {
     let r = super::cloud::profile::current();
     super::cloud::profile::to_json(&r)
 }
 
 #[crate::sera_alias("count_rows", "csv_rows")]
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn csv_count_rows(input: &str) -> String {
     #[derive(serde::Deserialize, Default)]
     struct In {
@@ -898,7 +898,7 @@ pub fn csv_count_rows(input: &str) -> String {
 }
 
 #[crate::sera_alias("read_chunk", "csv_chunk")]
-#[crate::sera_register]
+#[crate::sera_register(native)]
 pub fn csv_chunk_read(input: &str) -> String {
     #[derive(serde::Deserialize, Default)]
     struct In {

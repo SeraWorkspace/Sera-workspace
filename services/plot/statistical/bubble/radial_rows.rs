@@ -1,4 +1,5 @@
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{escape_xml, hex6, polar_point, push_b, push_f2, push_i, svg_open};
 use std::f64::consts::PI;
@@ -16,29 +17,23 @@ pub fn render(cfg: &BubbleConfig) -> String {
         return String::new();
     }
 
-    let mut rows: Vec<String> = Vec::new();
-    for c in &cfg.categories[..n] {
-        if !rows.iter().any(|r| r == c) {
-            rows.push(c.clone());
-        }
-    }
+    let row_index = CategoryIndex::first_seen(cfg.categories[..n].iter().map(String::as_str));
+    let rows = row_index.names();
     let n_rows = rows.len();
     if n_rows == 0 {
         return String::new();
     }
-    let row_of = |cat: &str| -> usize { rows.iter().position(|r| r == cat).unwrap_or(0) };
+    let row_of = |cat: &str| -> usize { row_index.slot_or_first(cat) };
 
     let has_x_cats = cfg.x_categories.len() >= n;
-    let mut cols: Vec<String> = Vec::new();
-    if has_x_cats {
-        for c in &cfg.x_categories[..n] {
-            if !cols.iter().any(|x| x == c) {
-                cols.push(c.clone());
-            }
-        }
-    }
+    let col_index = if has_x_cats {
+        CategoryIndex::first_seen(cfg.x_categories[..n].iter().map(String::as_str))
+    } else {
+        CategoryIndex::default()
+    };
+    let cols = col_index.names();
     let n_cols = cols.len();
-    let col_of = |cat: &str| -> usize { cols.iter().position(|c| c == cat).unwrap_or(0) };
+    let col_of = |cat: &str| -> usize { col_index.slot_or_first(cat) };
 
     let mut xmin = f64::INFINITY;
     let mut xmax = f64::NEG_INFINITY;

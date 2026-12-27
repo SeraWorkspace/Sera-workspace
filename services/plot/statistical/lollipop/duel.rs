@@ -118,7 +118,7 @@ pub fn render(cfg: &LollipopConfig) -> String {
         if cfg.palette.is_empty() {
             return cfg.color_hex;
         }
-        match teams.iter().position(|u| u.as_str() == g) {
+        match p.group_index.slot(g) {
             Some(idx) => palette_color(cfg.palette, idx),
             None => cfg.color_hex,
         }
