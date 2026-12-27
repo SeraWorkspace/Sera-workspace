@@ -262,9 +262,29 @@ pub fn build_choropleth3d_chart(input: &str) -> String {
     let bg_str = o.bg_str();
     let group = o.region.as_deref().unwrap_or("");
     let html = if region.key == "world" {
-        render_world_variant(title, &labels, &values, &secondary_values, variant, &o, env, bg_str.as_deref())
+        render_world_variant(
+            title,
+            &labels,
+            &values,
+            &secondary_values,
+            variant,
+            &o,
+            env,
+            bg_str.as_deref(),
+        )
     } else {
-        render_flat_variant(title, region, group, &labels, &values, &secondary_values, variant, &o, env, bg_str.as_deref())
+        render_flat_variant(
+            title,
+            region,
+            group,
+            &labels,
+            &values,
+            &secondary_values,
+            variant,
+            &o,
+            env,
+            bg_str.as_deref(),
+        )
     };
     apply_bg3d(html, &o)
 }
