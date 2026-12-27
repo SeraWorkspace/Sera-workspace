@@ -1,6 +1,7 @@
 use super::landscape::Landscape;
 use super::part::{Layer, Part};
 use super::{Field, Mark};
+use crate::plot::interaction::Asset;
 use crate::plot::statistical::bar::Bar3DBlock;
 
 const DRAWN_ONE_BY_ONE: usize = 500;
@@ -163,10 +164,10 @@ impl Mark for Towers {
     }
 }
 
-inventory::submit! { Part(Layer::Shape, &["solid"], include_str!("assets/solid.js")) }
-inventory::submit! { Part(Layer::Painter, &["tower"], include_str!("assets/tower.js")) }
-inventory::submit! { Part(Layer::Device, &["solid_gpu"], include_str!("assets/gpu.js")) }
-inventory::submit! { Part(Layer::Painter, &["solid_gpu"], include_str!("assets/solid_gpu.js")) }
+inventory::submit! { Part(Layer::Shape, &["solid"], Asset::js(include_str!("assets/solid.js"))) }
+inventory::submit! { Part(Layer::Painter, &["tower"], Asset::js(include_str!("assets/tower.js"))) }
+inventory::submit! { Part(Layer::Device, &["solid_gpu"], Asset::js(include_str!("assets/gpu.js"))) }
+inventory::submit! { Part(Layer::Painter, &["solid_gpu"], Asset::js(include_str!("assets/solid_gpu.js"))) }
 
 #[cfg(test)]
 mod tests {
