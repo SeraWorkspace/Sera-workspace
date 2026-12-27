@@ -13,3 +13,7 @@ runs:
       run: |
         wasm-pack build --target nodejs --out-dir v2/npm/pkg \
           --no-default-features --features js
+
+    - name: Check that a wrong call is explained
+      shell: bash
+      run: node --test tests/node/errors.test.js
