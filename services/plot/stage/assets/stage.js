@@ -75,6 +75,7 @@ class Stage {
     this.titleInk = null;
     this.hovered = -1;
     this.pinned = false;
+    this.moving = false;
 
     this.marks = marks.map(mark => Mark.of(this, mark));
 
@@ -166,8 +167,7 @@ class Stage {
     const left = (LEGEND_LEFT[legend.side] || LEGEND_LEFT.right)(width) - 6;
     const top = (legend.side === 'bottom' ? height - tall - LEGEND.margin : LEGEND.top) - 6;
 
-    pen.beginPath();
-    pen.roundRect(left, top, LEGEND.width, tall, 8);
+    sheet.card(left, top, LEGEND.width, tall, 8);
     pen.fillStyle = sheet.dark ? 'rgba(14,18,30,0.88)' : 'rgba(249,250,251,0.94)';
     pen.fill();
     pen.strokeStyle = sheet.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
