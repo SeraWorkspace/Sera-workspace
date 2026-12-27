@@ -23,7 +23,9 @@ const CANVAS_FALLBACK_THRESHOLD: usize = 3_000;
 
 fn canvas_fallback(cfg: &LineConfig) -> Option<String> {
     use LineVariant::*;
-    if !cfg.series.is_empty() || cfg.values.len() <= CANVAS_FALLBACK_THRESHOLD {
+    let gapped = cfg.values.iter().any(|v| !v.is_finite());
+
+    if !cfg.series.is_empty() || gapped || cfg.values.len() <= CANVAS_FALLBACK_THRESHOLD {
         return None;
     }
     let mode = match cfg.variant {
@@ -82,6 +84,7 @@ pub use build as build_line;
 )]
 #[crate::sera_builder("build_line")]
 pub fn build(input: &str) -> String {
+    use crate::plot::statistical::common::{pair_lone_series, widen_axes};
     use crate::plot::statistical::{render_line_html, LineConfig, LineVariant};
     let (title_s, a, o) = parse_all(input);
     let title = title_s.as_str();
@@ -120,13 +123,21 @@ pub fn build(input: &str) -> String {
         }
     };
 
-    let (labels, values, x_labels, series) = if !series.is_empty() {
+    let (mut labels, mut values, x_labels, mut series) = if !series.is_empty() {
         let dec = crate::plot::decimate::Decimator::for_series(o.max_points, &series);
         (dec.apply(labels), values, dec.apply(x_labels), dec.apply_each(series))
     } else {
         let dec = crate::plot::decimate::Decimator::new(o.max_points, &values);
         (dec.apply(labels), dec.apply(values), dec.apply(x_labels), series)
     };
+
+    match variant {
+        LineVariant::Band => pair_lone_series(&mut series),
+        LineVariant::Momentum | LineVariant::Epoch | LineVariant::Pace => {
+            widen_axes(&mut labels, std::slice::from_mut(&mut values), 2);
+        }
+        _ => {}
+    }
 
     let step_shape = o
         .step_shape

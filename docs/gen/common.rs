@@ -812,6 +812,7 @@ fn scan_let_kwarg_bindings(src: &str) -> std::collections::HashMap<String, Strin
         };
         let ident_part = rest[..eq].trim();
         let ident = ident_part.split(':').next().unwrap_or("").trim();
+        let ident = ident.trim_start_matches("mut ").trim_start();
         let valid_ident = ident
             .chars()
             .next()
