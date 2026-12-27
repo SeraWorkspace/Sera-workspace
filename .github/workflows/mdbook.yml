@@ -60,6 +60,9 @@ jobs:
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: python3 tests/docs/test_locales.py
 
+      - name: Check the scripts each page loads
+        run: python3 tests/docs/test_assets.py
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
