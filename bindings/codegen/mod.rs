@@ -246,7 +246,7 @@ fn generate_adapters(chart_fns: &[String], ml_fns: &[String], util_fns: &[String
     wasm_body.push_str(
         "pub fn wasm_apply_chart_method(html: &str, name: &str, args_json: &str) -> String {\n",
     );
-    wasm_body.push_str("    crate::bindings::method_registry::apply_by_name(html, name, args_json).unwrap_or_else(|| html.to_string())\n");
+    wasm_body.push_str("    crate::bindings::method_registry::apply_by_name(html, name, args_json).map_or_else(|| html.to_string(), |page| crate::plot::dense::leave(&page).into_owned())\n");
     wasm_body.push_str("}\n");
     wasm_body.push_str("#[wasm_bindgen(js_name = \"chartMethods\")]\n");
     wasm_body.push_str("pub fn wasm_chart_methods_json() -> String {\n");
