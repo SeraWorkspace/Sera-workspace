@@ -140,9 +140,15 @@ fn pages_for_the_browser() {
     for builder in BUILDERS {
         let per_point = marks(&raw(builder, 100)) / 100;
         let html = raw(builder, (Limits::default().canvas + 100) / per_point);
+        let dark = method_registry::apply_by_name(&html, "set_bg", r##"{"color":"#101010"}"##)
+            .expect("set_bg");
 
-        for (kind, page) in [("svg", html.as_str()), ("canvas", leave(&html).as_ref())] {
-            std::fs::write(folder.join(format!("{builder}__{kind}.html")), page).expect("page");
+        for (look, html) in [("plain", html), ("dark", dark)] {
+            for (kind, page) in [("svg", html.as_str()), ("canvas", leave(&html).as_ref())] {
+                let name = format!("{builder}_{look}__{kind}.html");
+
+                std::fs::write(folder.join(name), page).expect("page");
+            }
         }
     }
 }
