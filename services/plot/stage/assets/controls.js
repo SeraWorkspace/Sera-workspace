@@ -13,7 +13,9 @@ const KEY_MOVES = {
   e: camera => camera.scaled(0.985)
 };
 
-Object.entries({ a: 'arrowleft', d: 'arrowright', w: 'arrowup', s: 'arrowdown' }).forEach(([key, twin]) => {
+const KEY_TWINS = { a: 'arrowleft', d: 'arrowright', w: 'arrowup', s: 'arrowdown' };
+
+Object.entries(KEY_TWINS).forEach(([key, twin]) => {
   KEY_MOVES[key] = KEY_MOVES[twin];
 });
 
@@ -26,7 +28,10 @@ const KEY_PRESSES = {
   r: controls => controls.home()
 };
 
-const apart = ([first, second]) => Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+const apart = ([first, second]) => Math.hypot(
+  second.clientX - first.clientX,
+  second.clientY - first.clientY
+);
 
 class Controls {
   constructor(stage) {
@@ -61,7 +66,9 @@ class Controls {
 
     this.frame = 0;
 
-    if (this.stage.moving && this.beat) this.stage.marks.forEach(mark => mark.pace(now - this.beat));
+    if (this.stage.moving && this.beat) {
+      this.stage.marks.forEach(mark => mark.pace(now - this.beat));
+    }
 
     this.beat = now;
 
@@ -124,7 +131,9 @@ class Controls {
       camera.panX += dx;
       camera.panY += dy;
     } else {
-      drag.moved = drag.moved || Math.max(Math.abs(clientX - drag.from[0]), Math.abs(clientY - drag.from[1])) > 3;
+      const [farX, farY] = [clientX - drag.from[0], clientY - drag.from[1]].map(Math.abs);
+
+      drag.moved = drag.moved || Math.max(farX, farY) > 3;
       this.glide = [dx * 0.008, dy * 0.008];
       camera.turn(...this.glide);
     }
@@ -263,7 +272,11 @@ class Controls {
     };
 
     if (typeof IntersectionObserver !== 'undefined') {
-      new IntersectionObserver(entries => show(entries[entries.length - 1].isIntersecting)).observe(this.stage.wrap);
+      const observer = new IntersectionObserver(entries => {
+        show(entries[entries.length - 1].isIntersecting);
+      });
+
+      observer.observe(this.stage.wrap);
     }
 
     document.addEventListener('visibilitychange', () => show(!document.hidden));
