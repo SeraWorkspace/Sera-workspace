@@ -148,15 +148,17 @@ class Mark {
 
   front(x, y) {
     const ray = this.stage.camera.ray(x, y);
+    const painted = this.painted.gpu ? null : this.peaks().depth;
     let best = -1;
     let nearest = Infinity;
 
     for (let at = 0; at < this.count; at++) {
       if (this.hidden(at)) continue;
 
-      const reached = this.meet(ray, at);
+      const met = this.meet(ray, at);
+      const reached = painted && met < Infinity ? painted[at] : met;
 
-      if (reached < nearest) {
+      if (painted ? reached <= nearest && met < Infinity : reached < nearest) {
         best = at;
         nearest = reached;
       }
@@ -170,16 +172,17 @@ class Mark {
 
     if (this.seen && this.seen.serial === serial) return this.seen;
 
-    const [across, down] = [new Float32Array(this.count), new Float32Array(this.count)];
+    const [across, down, depth] = [0, 1, 2].map(() => new Float64Array(this.count));
 
     for (let at = 0; at < this.count; at++) {
       const spot = this.hidden(at) ? null : camera.project(...this.summit(at));
 
       across[at] = spot ? spot.x : Infinity;
       down[at] = spot ? spot.y : Infinity;
+      depth[at] = spot ? spot.depth : Infinity;
     }
 
-    this.seen = { serial, across, down };
+    this.seen = { serial, across, down, depth };
 
     return this.seen;
   }
@@ -214,7 +217,9 @@ class Mark {
 
     const over = this.front(beside.x, beside.y);
 
-    if (over < 0 || over === beside.at) return beside.at;
+    const { depth } = this.peaks();
+
+    if (over < 0 || depth[over] >= depth[beside.at]) return beside.at;
 
     return this.count > SPARSE ? over : -1;
   }
