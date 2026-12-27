@@ -5,9 +5,10 @@ import seraplot as sp
 
 CASES = Path("cases.tsv")
 OUTPUTS = Path("sortie été 東京")
+NO_SVG = ""
 
 EXPORTS = {
-    "@svg": lambda chart: chart.to_svg(),
+    "@svg": lambda chart: chart.to_svg() or NO_SVG,
     "@info": lambda chart: sp.chart_info(chart),
 }
 
