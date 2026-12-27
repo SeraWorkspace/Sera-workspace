@@ -242,8 +242,7 @@ pub(crate) fn build_report(hid: u64, baseline_path: &str, current_path: &str, ou
     let report = if format == "html" { render_html(&blocks) } else { render_markdown(&blocks) };
 
     if let Some(path) = output_path {
-        super::atomic_write(path, &report)
-            .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {path}: {e}")))?;
+        super::atomic_write(path, &report)?;
     }
     Ok(report)
 }
