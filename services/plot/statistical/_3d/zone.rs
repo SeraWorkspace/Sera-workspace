@@ -130,6 +130,24 @@ pub fn cube_height(blocks: &[Bar3DBlock], width: f64, height_ratio: f64) -> f64 
 }
 
 impl Zone {
+    pub fn to_spec(&self) -> String {
+        let Extents { x, y, z } = self.extents;
+
+        let numbers = |values: &[f64]| -> String {
+            let texts: Vec<String> = values.iter().map(|v| format!("{v:.6}")).collect();
+
+            format!("[{}]", texts.join(","))
+        };
+
+        [
+            format!("{{scale:{},centre:{}", numbers(&self.scale), numbers(&self.centre)),
+            format!("data:{},dims:{}", numbers(&self.data), numbers(&self.dims)),
+            format!("zoom:{:.4}", self.zoom),
+            format!("extents:[{}]}}", [x, y, z].map(|(low, high)| numbers(&[low, high])).join(",")),
+        ]
+        .join(",")
+    }
+
     pub fn to_js(&self) -> String {
         let e = &self.extents;
         format!(
