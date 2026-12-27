@@ -1,10 +1,12 @@
 use super::lengths::PAIRED;
-use super::{outcome, Call, Variant};
+use super::{outcome, rehearsal, Call, Family, Variant};
 use crate::bindings::fn_registry::{draw_unchecked, find, try_invoke, try_invoke_named};
 use crate::core::fault::{Fault, Faults};
 use crate::html::ids::rehearse;
 use crate::plot::chart_demo_registry::{demo_payload, iter_entries};
+use crate::plot::chart_input::keywords::shape::holds_data;
 use serde_json::{json, Map, Value};
+use std::collections::BTreeSet;
 
 type Payload = Map<String, Value>;
 
@@ -40,7 +42,7 @@ impl Demo {
     }
 }
 
-fn demos() -> Vec<Demo> {
+fn registered_demos() -> impl Iterator<Item = Demo> {
     iter_entries()
         .filter_map(demo_payload)
         .filter(|demo| find(&demo.builder).is_some_and(|entry| entry.draws_chart()))
@@ -51,7 +53,25 @@ fn demos() -> Vec<Demo> {
                 variant: demo.variant,
             })
         })
-        .collect()
+}
+
+fn family_demos() -> impl Iterator<Item = Demo> {
+    super::families()
+        .iter()
+        .filter(|(builder, _)| find(builder).is_some_and(|entry| entry.draws_chart()))
+        .flat_map(|(builder, family)| {
+            family.variants.iter().filter_map(|Variant(variant, _)| {
+                Some(Demo {
+                    payload: rehearsal::demo(&family.name, variant)?,
+                    builder: builder.clone(),
+                    variant: variant.clone(),
+                })
+            })
+        })
+}
+
+fn demos() -> Vec<Demo> {
+    registered_demos().chain(family_demos()).collect()
 }
 
 struct Case(&'static str, &'static str, fn(&Demo) -> Option<Payload>);
@@ -78,6 +98,25 @@ fn is_explicit(fault: &Fault) -> bool {
     let told = [&fault.function, &fault.problem, &fault.fix];
 
     told.iter().all(|text| !text.is_empty())
+}
+
+#[test]
+fn every_registered_variant_has_a_demo() {
+    let drawn: BTreeSet<String> = demos().iter().map(Demo::place).collect();
+
+    let absent: Vec<String> = super::families()
+        .iter()
+        .filter(|(builder, _)| find(builder).is_some_and(|entry| entry.draws_chart()))
+        .flat_map(|(builder, family)| {
+            family
+                .variants
+                .iter()
+                .map(move |Variant(variant, _)| format!("{builder}/{variant}"))
+        })
+        .filter(|place| !drawn.contains(place))
+        .collect();
+
+    assert!(absent.is_empty(), "{}", absent.join("\n"));
 }
 
 #[test]
@@ -261,9 +300,15 @@ fn missing_values_are_data() {
 
 #[test]
 fn no_builder_stays_silent_without_data() {
+    let needs_data = |family: &Family| {
+        rehearsal::demo(&family.name, &family.default)
+            .map_or(true, |payload| payload.keys().any(|name| holds_data(name)))
+    };
+
     let mut silent: Vec<&str> = super::families()
         .iter()
         .filter(|(builder, _)| find(builder).is_some_and(|entry| entry.draws_chart()))
+        .filter(|(_, family)| needs_data(family))
         .filter(|(builder, _)| try_invoke_named(builder, r#"{"title":"t"}"#).is_ok())
         .map(|(_, family)| family.name.as_str())
         .collect();
