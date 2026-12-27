@@ -1,5 +1,6 @@
 use super::common::resolve_edges;
 use super::config::FlowMapConfig;
+use crate::plot::map::outline;
 use crate::plot::map::regions;
 
 const SAMPLES: usize = 20;
@@ -63,24 +64,7 @@ pub fn render(cfg: &FlowMapConfig) -> String {
     let mut svg = String::with_capacity(visible.len() * 400 + edges.len() * 800 + 4096);
     svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
-    for shape in &visible {
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(&mut svg, outline::rings(cfg.region, &visible), (width, height));
 
     for (i, e) in edges.iter().enumerate() {
         let t = (e.weight.abs() / max_w).sqrt();
