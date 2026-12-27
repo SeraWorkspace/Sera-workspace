@@ -63,7 +63,7 @@ mod tests {
         for (key, json) in &demos() {
             let html = build_plot_web3d_chart(json);
             assert!(!html.is_empty(), "{key} must render");
-            assert!(!html.contains("var BN="), "{key} must render as round spheres, not Bar3DBlock cuboids");
+            assert!(!html.contains("kind:'solid'"), "{key} must render as round spheres, not Bar3DBlock cuboids");
             assert!(html.contains("var S="), "{key} must carry per-node sphere sizes");
         }
     }
