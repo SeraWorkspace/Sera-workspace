@@ -20,7 +20,7 @@ type Grow = fn(&[Spot]) -> Vec<Bar3DBlock>;
 
 struct Terrain(Scene3DVariant, bool, Grow);
 
-const TERRAINS: [Terrain; 4] = [
+static TERRAINS: [Terrain; 4] = [
     Terrain(Scene3DVariant::Terrain, false, |spots| square(spots, 28, 0.92, |level| level)),
     Terrain(Scene3DVariant::Tower, true, |spots| square(spots, 15, 0.6, |level| level)),
     Terrain(Scene3DVariant::Podium, false, |spots| square(spots, 26, 0.94, stepped)),
