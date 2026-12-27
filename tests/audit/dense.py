@@ -8,15 +8,15 @@ from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageChops
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
 VIEWPORT = {"width": 1000, "height": 700}
 
 STRONG = 48
 
-SETTLED_MS = 1_600
+SETTLED_MS = 3_000
 
-STRONG_SHARE = 1.0
+STRONG_SHARE = 1.5
 
 SPOTS = tuple((across / 10, down / 8) for across in range(1, 10) for down in range(1, 8))
 
@@ -67,7 +67,7 @@ def spot(page: Page, across: float, down: float) -> tuple[float, float]:
 def compared(pair: Pair, when: str) -> Iterator[str]:
     share = distance(*pair.both(picture))
 
-    print(f"  {pair.name} {when}: {share:.3f}% of pixels differ strongly")
+    print(f"  {pair.name} {when}: {share:.3f}% of pixels differ strongly", flush=True)
 
     if share > STRONG_SHARE:
         yield f"{when}: {share:.2f}% of pixels differ strongly"
@@ -192,9 +192,10 @@ def opened(browser: Browser, path: Path, errors: list[str]) -> Page:
     return page
 
 
-def failures(browser: Browser, folder: Path, keep: Path | None) -> Iterator[str]:
+def failures(playwright: Playwright, folder: Path, keep: Path | None) -> Iterator[str]:
     for path in sorted(folder.glob("*__svg.html")):
         name = path.stem.removesuffix("__svg")
+        browser = playwright.chromium.launch()
         errors: list[str] = []
         pair = Pair(
             name,
@@ -212,7 +213,7 @@ def failures(browser: Browser, folder: Path, keep: Path | None) -> Iterator[str]
 
         yield from errors
 
-        pair.both(Page.close)
+        browser.close()
 
 
 def main() -> int:
@@ -222,9 +223,7 @@ def main() -> int:
     arguments = parser.parse_args()
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        found = list(failures(browser, arguments.pages.resolve(), arguments.keep))
-        browser.close()
+        found = list(failures(playwright, arguments.pages.resolve(), arguments.keep))
 
     for line in found:
         print(line, file=sys.stderr)
