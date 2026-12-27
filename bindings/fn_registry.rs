@@ -1,5 +1,7 @@
 use crate::bindings::guard::{self, Call};
 use crate::core::fault::{self, Faults};
+use crate::html::marks::watch;
+use crate::plot::chart_input::keywords::shape::shape_of;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum InputKind {
@@ -289,6 +291,18 @@ impl Request {
         }
     }
 
+    fn method_only(&self) -> Payload {
+        self.payload
+            .iter()
+            .filter(|(name, _)| shape_of(name).is_none())
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect()
+    }
+
+    fn text_or<'a>(&'a self, given: &'a str) -> &'a str {
+        self.text.as_deref().unwrap_or(given)
+    }
+
     fn rewrite(&mut self) {
         self.text = serde_json::to_string(&self.payload).ok();
     }
@@ -334,6 +348,14 @@ pub fn try_invoke(entry: &FnEntry, json: &str) -> Result<String, Faults> {
         return attempt(entry.name, || invoke_noting(entry, json));
     }
 
+    try_draw(entry, json, |request| draw(entry, request, json))
+}
+
+fn try_draw(
+    entry: &FnEntry,
+    json: &str,
+    draw: impl FnOnce(&Request) -> String,
+) -> Result<String, Faults> {
     let mut request =
         Request::read(json).map_err(|reason| guard::unreadable(entry.name, &reason))?;
 
@@ -343,9 +365,9 @@ pub fn try_invoke(entry: &FnEntry, json: &str) -> Result<String, Faults> {
 
     guard::check(&call)?;
 
-    let html = fault::guard(|| draw(entry, &request, json))
-        .map_err(|panic| guard::broken(&call, panic))?;
-    let html = guard::drawn(&call, html)?;
+    let (drawn, is_blank) = watch(|| fault::guard(|| draw(&request)));
+    let html = drawn.map_err(|panic| guard::broken(&call, panic))?;
+    let html = guard::drawn(&call, html, is_blank)?;
 
     guard::note_unused(entry, &call, &request.payload);
 
@@ -358,14 +380,27 @@ fn attempt(name: &str, work: impl FnOnce() -> String) -> Result<String, Faults> 
     fault::guard(work).map_err(|panic| guard::broken(&call, panic))
 }
 
+struct Setting(&'static str, fn(&str) -> Result<(), Faults>);
+
+const SETTINGS: [Setting; 1] = [Setting("set_theme", guard::check_theme)];
+
+fn check_setting(name: &str, input: &str) -> Result<(), Faults> {
+    SETTINGS
+        .iter()
+        .find(|Setting(known, _)| *known == name)
+        .map_or(Ok(()), |Setting(_, check)| check(input))
+}
+
 pub fn try_invoke_or(
     name: &str,
     json: &str,
     direct: fn(&str) -> String,
 ) -> Result<String, Faults> {
     match find(name) {
-        Some(entry) if entry.draws_chart() => try_invoke(entry, json),
-        _ => attempt(name, || direct(json)),
+        Some(entry) if entry.draws_chart() => try_draw(entry, json, |request| {
+            apply_method_kwargs(direct(request.text_or(json)), &request.method_only())
+        }),
+        _ => check_setting(name, json).and_then(|()| attempt(name, || direct(json))),
     }
 }
 
@@ -387,7 +422,7 @@ pub fn draw_unchecked(entry: &FnEntry, json: &str) -> Option<String> {
 
 fn draw_plain(entry: &FnEntry, request: &Request, json: &str) -> String {
     let html = try_native_fast_path(entry.name, &request.payload)
-        .unwrap_or_else(|| (entry.invoke)(request.text.as_deref().unwrap_or(json)));
+        .unwrap_or_else(|| (entry.invoke)(request.text_or(json)));
 
     apply_method_kwargs(html, &request.payload)
 }
