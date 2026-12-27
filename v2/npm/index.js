@@ -45,4 +45,8 @@ function call(name, json) {
   return new Chart(sp.call(name, json));
 }
 
-module.exports = Object.assign({}, sp, { Chart, call });
+async function init() {
+  return sp;
+}
+
+module.exports = Object.assign({}, sp, { Chart, call, default: init });
