@@ -136,6 +136,10 @@ opt-level = 3
 name = "chart_build"
 harness = false
 
+[[bench]]
+name = "layers"
+harness = false
+
 [[test]]
 name = "audit"
 path = "tests/audit/main.rs"
