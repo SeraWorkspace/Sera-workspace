@@ -1,5 +1,11 @@
-numpy==1.26.4
-seraplot==2.8.8
-matplotlib==3.9.2
-plotly==5.24.1
-pandas
+altair==6.4.0
+bokeh==3.10.2
+kaleido==1.5.2
+matplotlib==3.11.2
+maturin==1.17.0
+numpy==2.5.5
+pandas==3.1.2
+playwright==1.66.1
+plotly==7.3.0
+selenium==4.55.0
+vl-convert-python==1.9.0.post1
