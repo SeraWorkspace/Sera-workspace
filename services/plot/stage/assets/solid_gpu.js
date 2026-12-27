@@ -7,7 +7,7 @@ uniform vec3 eye, right, up, forward;
 uniform vec4 lens;
 uniform vec2 planes;
 uniform int lit;
-uniform float growth;
+uniform float growth, grain;
 uniform vec3 glow;
 flat out vec4 ink;
 out vec2 spread;
@@ -19,7 +19,8 @@ vec3 corner(vec3 side) {
   float level = side.z < 0. ? mix(rise.x, rise.y, share) : mix(rise.z, rise.w, share);
   float reach = side.z * point > 0. ? 0. : 1.;
   float size = gl_InstanceID == lit ? growth : 1.;
-  return vec3(seat.xy + side.xy * seat.zw * reach * size, level);
+  float thin = grain * dot(vec3(seat.xy, (rise.z + rise.w) * .5) - eye, forward);
+  return vec3(seat.xy + side.xy * max(seat.zw, thin) * reach * size, level);
 }
 vec3 facing(int axis, float side, vec2 at) {
   vec2 turn = vec2(at.x * side, at.y);
@@ -146,6 +147,7 @@ class SolidPainter {
     gpu.view(stage.camera, places);
 
     context.uniform1i(places('lit'), stage.hovered < 0 ? -1 : this.order.indexOf(stage.hovered));
+    context.uniform1f(places('grain'), mark.grain);
     context.uniform1f(places('growth'), stage.emphasis.growth());
     context.uniform3fv(places('glow'), rgbOf(stage.hovered < 0 ? '#000000' : mark.ink(stage.hovered)).map(part => part / 255));
     context.uniform1f(places('edge'), mark.count <= FINE_EDGES ? 0.09 : 0);
