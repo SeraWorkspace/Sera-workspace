@@ -921,10 +921,12 @@ impl Chart {
     #[sera_sig(duration = 300)]
     pub fn animate(&self, duration: i32) -> Chart {
         let css = format!("<style>@keyframes sp-in{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}svg rect[data-idx],svg circle[data-idx],svg path.sp-area{{animation:sp-in {}ms ease-out both}}</style></head>", duration);
-        let js = "<script>(function(){if(window.__spa__)return;window.__spa__=1;var els=document.querySelectorAll('svg [data-idx]');for(var i=0;i<els.length;i++)els[i].style.animationDelay=i*30+'ms';})();</script></body>";
+        let js = format!(
+            "<script>(function(){{if(window.__spa__)return;window.__spa__=1;var els=document.querySelectorAll('svg [data-idx]'),step=Math.min(30,{duration}/els.length);for(var i=0;i<els.length;i++)els[i].style.animationDelay=i*step+'ms';}})();</script></body>"
+        );
         self.propagate(crate::html::hover::inject_before_body(
             &crate::html::hover::inject_before_head(&self.html, &css),
-            js,
+            &js,
         ))
     }
 
