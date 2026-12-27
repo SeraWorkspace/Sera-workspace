@@ -27,7 +27,6 @@ pub fn build_arc_diagram3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let view = BlockView::new(0.6, "jet").with_zone(o.zone.as_deref());
     let (blocks, names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
     let html = render_blocks3d_view_html(
@@ -38,7 +37,7 @@ pub fn build_arc_diagram3d_chart(input: &str) -> String {
         &names,
         o.w(900),
         o.h(500),
-        bg_default,
+        bg_str.as_deref(),
         env,
     );
     apply_bg3d(html, &o)
