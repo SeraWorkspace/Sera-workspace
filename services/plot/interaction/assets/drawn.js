@@ -192,7 +192,9 @@
   }
 
   function solid(items) {
-    return items.reduce(function (all, item) { return all.concat(item.parts); }, []).filter(function (part) {
+    var parts = items.reduce(function (all, item) { return all.concat(item.parts); }, []);
+
+    return parts.filter(function (part) {
       return !part.leaf.word && !part.leaf.still;
     });
   }
@@ -400,10 +402,14 @@
       var slot = part.leaf.slot;
       if (!slot) return least;
 
-      var peak = slot.from + slot.size - extent(part.leaf.points.map(function (p) { return p[1]; }))[0];
+      var top = extent(part.leaf.points.map(function (p) { return p[1]; }))[0];
+      var peak = slot.from + slot.size - top;
       var goal = slots[slot.key];
 
-      return Math.min(least, (goal.from + goal.size - home.peak) / Math.max(peak, 1e-6) / (goal.size / slot.size));
+      var room = goal.from + goal.size - home.peak;
+      var grown = goal.size / slot.size;
+
+      return Math.min(least, room / Math.max(peak, 1e-6) / grown);
     }, 1);
   }
 
@@ -446,7 +452,9 @@
     var to = goal.slot;
     var grown = to.size / slot.size;
 
-    if (slotted === 1) return to.from + to.size - (slot.from + slot.size - value) * grown * goal.ease;
+    if (slotted === 1) {
+      return to.from + to.size - (slot.from + slot.size - value) * grown * goal.ease;
+    }
 
     return to.from + (value - slot.from) * grown;
   }
@@ -486,7 +494,9 @@
     return halves.map(function (turn) {
       var end = polar(at[0], at[1], reach, turn);
       var large = halves.length < 2 && size > Math.PI ? 1 : 0;
-      return ' A' + two(reach) + ',' + two(reach) + ' 0 ' + large + ',' + flag + ' ' + joined([end]);
+      var radii = two(reach) + ',' + two(reach);
+
+      return ' A' + radii + ' 0 ' + large + ',' + flag + ' ' + joined([end]);
     }).join('');
   }
 
@@ -517,7 +527,8 @@
     var part = (turn - slot.from) / slot.size;
     if (part > 1.001) part = 0.5;
 
-    var at = polar(now[0], now[1], Math.hypot(p[0] - was[0], p[1] - lift - was[1]), goal.slot.from + part * goal.slot.size);
+    var far = Math.hypot(p[0] - was[0], p[1] - lift - was[1]);
+    var at = polar(now[0], now[1], far, goal.slot.from + part * goal.slot.size);
     return [at[0], at[1] + lift];
   }
 
@@ -549,7 +560,9 @@
         return [p[0] + to[0] - leaf.centre[0], p[1] + to[1] - leaf.centre[1]];
       });
     } else {
-      points = points.map(function (p, i) { return moved(p, leaf, goal, leaf.stops ? leaf.stops[i] : p[0]); });
+      points = points.map(function (p, i) {
+        return moved(p, leaf, goal, leaf.stops ? leaf.stops[i] : p[0]);
+      });
     }
 
     leaf.kind.write(leaf.el, points, leaf);
@@ -592,14 +605,24 @@
     }).forEach(function (el, order) {
       var id = attribute(el, 'data-item') || attribute(el, 'data-series');
       var leaf = leafOf(el, order);
-      var item = found[id] = found[id] || { id: id, needs: id.split(/[\s|]/), any: /\|/.test(id), parts: [] };
+      var item = found[id] = found[id] || {
+        id: id,
+        needs: id.split(/[\s|]/),
+        any: /\|/.test(id),
+        parts: []
+      };
 
       leaves.push(leaf);
       item.parts.push({ el: el, leaf: leaf });
     });
 
     rails = list('[data-rail]').map(function (el) {
-      return { el: el, text: el.textContent, at: +el.getAttribute('x'), end: el.getAttribute('data-end') === 'high' ? 0 : 1 };
+      return {
+        el: el,
+        text: el.textContent,
+        at: +el.getAttribute('x'),
+        end: el.getAttribute('data-end') === 'high' ? 0 : 1
+      };
     });
     stops = rails.map(function (rail) { return rail.at; });
     rings = list('[data-ring]').map(function (el) { return { el: el, text: el.textContent }; });
@@ -672,7 +695,9 @@
     rails.forEach(function (rail) {
       var pair = rails.filter(function (other) { return other.at === rail.at; });
       var values = [0, 1].map(function (end) {
-        return +pair.filter(function (other) { return other.end === end; })[0].el.getAttribute('data-rail');
+        var rail = pair.filter(function (other) { return other.end === end; })[0];
+
+        return +rail.el.getAttribute('data-rail');
       });
       var name = '1:' + rail.at;
       var full = home.windows[name];
