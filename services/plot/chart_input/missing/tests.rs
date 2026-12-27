@@ -341,3 +341,21 @@ fn complete_data_is_left_untouched() {
 
     assert!(!resolve("build_bar", &mut payload));
 }
+
+#[test]
+fn an_all_zero_sunburst_shows_a_total_of_zero() {
+    let html = render(
+        "build_sunburst",
+        &json!({
+            "title": "t",
+            "labels": ["Root", "A", "B"],
+            "parents": ["", "Root", "Root"],
+            "values": [0, 0, 0],
+            "variant": "donut",
+        }),
+    );
+
+    assert!(html.contains("data-lbl=\"A\" "));
+    assert!(html.contains("data-y=\"0.00\""));
+    assert!(!html.contains("data-y=\"2.00\""));
+}
