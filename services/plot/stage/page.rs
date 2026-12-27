@@ -1,6 +1,7 @@
 use super::mark::{list, quoted};
 use super::{part, Mark};
 use crate::html::js_3d::next_id;
+use crate::plot::interaction::emphasis::EMPHASIS_JS;
 use crate::plot::scene3d::{Orientation3D, Scene3DVariant};
 use crate::plot::statistical::_3d::zone::Zone;
 use crate::plot::statistical::common::{escape_xml_s, PALETTE};
@@ -84,6 +85,7 @@ impl<'a> Stage<'a> {
             &format!(".c3w{{background:{}}}", self.frame),
             "</style></head><body>",
             &self.markup(&id),
+            &EMPHASIS_JS.script(),
             "<script>(function(){",
             &self.script(&id),
             "})();</script></body></html>",
