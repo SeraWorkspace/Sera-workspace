@@ -81,8 +81,10 @@ def leaves(trial: Trial) -> bool:
 @rule("the others keep their place")
 def follows(trial: Trial) -> bool:
     home = {tuple(shape) for shape in of(trial.home, "mark")}
+    left = [shape for s in trial.alone for shape in of(s, "mark")]
+    owned = any(shape[1] is not None for shape in left)
 
-    return any(tuple(shape) not in home for s in trial.alone for shape in of(s, "mark"))
+    return not owned or any(tuple(shape) not in home for shape in left)
 
 
 @rule("the result depends on the click order")
