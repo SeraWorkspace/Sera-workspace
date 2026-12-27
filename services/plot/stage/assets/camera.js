@@ -25,7 +25,9 @@ class Camera {
   aim(width, height) {
     const { yaw, pitch, zoom } = this;
     const level = Math.cos(pitch);
-    const eye = [zoom * Math.cos(yaw) * level, zoom * Math.sin(yaw) * level, zoom * Math.sin(pitch)];
+    const eye = [Math.cos(yaw) * level, Math.sin(yaw) * level, Math.sin(pitch)].map(
+      part => zoom * part
+    );
     const [fx, fy, fz] = eye.map(part => -part / Math.hypot(...eye));
     const side = Math.hypot(fx, fy) || 1e-6;
     const [rx, ry] = [-fy / side, fx / side];
@@ -81,7 +83,9 @@ class Camera {
       const inside = corners.every(corner => {
         const spot = this.project(...corner);
 
-        return spot && Math.abs(spot.x - width / 2) <= reachX && Math.abs(spot.y - height / 2) <= reachY;
+        return spot
+          && Math.abs(spot.x - width / 2) <= reachX
+          && Math.abs(spot.y - height / 2) <= reachY;
       });
 
       if (inside) high = this.zoom;
