@@ -28,17 +28,23 @@ svg polygon[data-idx] {
 }
 
 svg:where(:not(.sp-many)) rect[data-idx] {
-  animation: sp-bar .5s cubic-bezier(.22, .61, .36, 1) both;
+  animation: sp-bar 80ms cubic-bezier(.22, .61, .36, 1) both;
 }
 svg:where(:not(.sp-many)) circle[data-idx] {
-  animation: sp-pop .42s cubic-bezier(.34, 1.56, .64, 1) both;
+  animation: sp-pop 80ms cubic-bezier(.34, 1.56, .64, 1) both;
 }
 svg:where(:not(.sp-many)) path[data-idx] {
-  animation: sp-arc .48s cubic-bezier(.22, .61, .36, 1) both;
+  animation: sp-arc 80ms cubic-bezier(.22, .61, .36, 1) both;
 }
 svg:where(:not(.sp-many)) polygon[data-idx] {
-  animation: sp-fn .48s cubic-bezier(.22, .61, .36, 1) both;
+  animation: sp-fn 80ms cubic-bezier(.22, .61, .36, 1) both;
 }
 svg:where(:not(.sp-many)) line[data-idx] {
-  animation: sp-i .45s cubic-bezier(.22, .61, .36, 1) both;
+  animation: sp-i 80ms cubic-bezier(.22, .61, .36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  svg [data-idx] {
+    animation: none !important;
+  }
 }
