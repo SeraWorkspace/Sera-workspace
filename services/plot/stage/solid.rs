@@ -167,7 +167,13 @@ impl Mark for Towers {
 inventory::submit! { Part(Layer::Shape, &["solid"], Asset::js(include_str!("assets/solid.js"))) }
 inventory::submit! { Part(Layer::Painter, &["tower"], Asset::js(include_str!("assets/tower.js"))) }
 inventory::submit! { Part(Layer::Device, &["solid_gpu"], Asset::js(include_str!("assets/gpu.js"))) }
-inventory::submit! { Part(Layer::Painter, &["solid_gpu"], Asset::js(include_str!("assets/solid_gpu.js"))) }
+inventory::submit! {
+    Part(
+        Layer::Painter,
+        &["solid_gpu"],
+        Asset::js(include_str!("assets/solid_gpu.js")),
+    )
+}
 
 #[cfg(test)]
 mod tests {
@@ -186,7 +192,8 @@ mod tests {
 
         assert_eq!(
             js,
-            "{kind:'solid',count:3,x:[0,1,2],y:0,low:0,high:[1,2,3],halfX:0.4,halfY:0.4,series:[0,1,2]}"
+            "{kind:'solid',count:3,x:[0,1,2],y:0,low:0,high:[1,2,3],\
+             halfX:0.4,halfY:0.4,series:[0,1,2]}"
         );
     }
 
