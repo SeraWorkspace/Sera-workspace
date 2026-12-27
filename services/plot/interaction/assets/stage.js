@@ -23,7 +23,9 @@
 
   function blend(from, to, part) {
     if (typeof to === 'number') return typeof from === 'number' ? from + (to - from) * part : to;
-    if (Array.isArray(to)) return to.map(function (v, i) { return blend(from && from[i], v, part); });
+    if (Array.isArray(to)) {
+      return to.map(function (v, i) { return blend(from && from[i], v, part); });
+    }
 
     return Object.keys(to).reduce(function (mixed, key) {
       mixed[key] = blend(from && from[key], to[key], part);
@@ -57,10 +59,14 @@
       var along = this.along;
       var kind = along === 'x' ? '.sp-xt' : '.sp-yt';
 
-      return Array.prototype.filter.call(this.svg.querySelectorAll(kind + ',.sp-gl'), function (el) {
+      var found = this.svg.querySelectorAll(kind + ',.sp-gl');
+
+      return Array.prototype.filter.call(found, function (el) {
         if (el.closest('[data-item],[data-series],[data-ring]')) return false;
         if (el.tagName === 'text') return true;
-        return el.tagName === 'line' && el.getAttribute(along + '1') === el.getAttribute(along + '2');
+
+        return el.tagName === 'line'
+          && el.getAttribute(along + '1') === el.getAttribute(along + '2');
       });
     },
 
