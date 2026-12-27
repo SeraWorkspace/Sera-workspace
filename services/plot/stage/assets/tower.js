@@ -14,13 +14,18 @@ class Tower extends Solid {
     return Array.from({ length: TOWER_SIDES }, (_, side) => {
       const turn = side / TOWER_SIDES * TAU;
 
-      return sheet.place([x[at] + Math.cos(turn) * radius, y[at] + Math.sin(turn) * radius, height]);
+      return sheet.place([
+        x[at] + Math.cos(turn) * radius,
+        y[at] + Math.sin(turn) * radius,
+        height
+      ]);
     });
   }
 
   drawOne(sheet, { at }) {
     const { pen } = sheet;
-    const [foot, head] = [this.at.low, this.at.high].map(height => this.ring(sheet, at, height[at]));
+    const { low, high } = this.at;
+    const [foot, head] = [low, high].map(height => this.ring(sheet, at, height[at]));
 
     if (!foot.concat(head).every(Boolean)) return;
 
