@@ -1,5 +1,6 @@
 use super::common::{lat_steps, lon_steps, svg_open, to_html};
 use super::config::GraticuleMapConfig;
+use crate::plot::map::outline;
 use crate::plot::map::projections::{self, Projection};
 use crate::plot::map::world_data;
 
@@ -74,24 +75,12 @@ pub fn render(cfg: &GraticuleMapConfig) -> String {
         disc.cx, disc.cy, disc.radius, crate::plot::map::inset::OCEAN
     ));
 
-    for (_, polys) in &raw_shapes {
-        for poly in polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, &[x, y]) in poly.iter().enumerate() {
-                let [px, py] = transform.apply(x, y);
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(" Z\" ");
-            svg.push_str(crate::plot::map::inset::LAND);
-            svg.push_str(" stroke-width=\"0.3\"/>");
-        }
-    }
+    let land = raw_shapes
+        .iter()
+        .flat_map(|(_, polys)| polys)
+        .map(|ring| ring.iter().map(|&[x, y]| transform.apply(x, y)).collect());
+
+    outline::push_land(&mut svg, land, outline::PIXELS);
 
     let raw_lines = build_raw_lines(step, center_lat, center_lon);
     for (idx, segs) in &raw_lines {
