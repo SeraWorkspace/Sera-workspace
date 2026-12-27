@@ -1,38 +1,67 @@
-use super::Asset;
+use super::runtime::{SHAPE_JS, STAGE_JS};
+use super::{Asset, Selection};
 
+static AXES_JS: Asset = Asset::js(include_str!("assets/axes.js"));
 static NAVIGATE_JS: Asset = Asset::js(include_str!("assets/navigate.js"));
 
 const SCENE: &str = "class=\"c3w\"";
+const START: &str = "window.__spNavigate&&window.__spNavigate.start();";
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Navigation {
-    unlimited: bool,
+pub(super) fn scripts() -> String {
+    [&SHAPE_JS, &STAGE_JS, &AXES_JS, &NAVIGATE_JS]
+        .map(Asset::text)
+        .join("\n")
 }
 
-impl Navigation {
-    pub fn new(unlimited: bool) -> Self {
-        Self { unlimited }
-    }
+pub trait Gesture {
+    fn code(&self) -> String;
 
-    pub fn code(&self) -> String {
-        format!(
-            "window.__spNavigation={{unlimited:{unlimited}}};\n{script}",
-            unlimited = self.unlimited,
-            script = NAVIGATE_JS.text(),
-        )
-    }
+    fn scene(&self, html: &str) -> String;
 
-    pub fn apply(&self, html: &str) -> String {
+    fn apply(&self, html: &str) -> String {
         if html.contains(SCENE) {
-            return self.camera(html);
+            return self.scene(html);
         }
 
         let script = format!("<script>{}</script></body>", self.code());
 
         crate::html::hover::inject_before_body(html, &script)
     }
+}
 
-    fn camera(&self, html: &str) -> String {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Navigation {
+    unlimited: bool,
+    select: Option<Selection>,
+}
+
+impl Navigation {
+    pub fn new(unlimited: bool) -> Self {
+        Self {
+            unlimited,
+            select: None,
+        }
+    }
+
+    pub fn select(self, wanted: bool) -> Self {
+        Self {
+            select: wanted.then_some(Selection),
+            ..self
+        }
+    }
+}
+
+impl Gesture for Navigation {
+    fn code(&self) -> String {
+        let unlimited = self.unlimited;
+        let view = self
+            .select
+            .map_or_else(scripts, |selection| selection.code());
+
+        format!("window.__spNavigation={{unlimited:{unlimited}}};\n{view}\n{START}")
+    }
+
+    fn scene(&self, html: &str) -> String {
         let options = format!("{{unlimited:{}}}", self.unlimited);
 
         crate::apply_3d_cfg(html.to_owned(), &options)
