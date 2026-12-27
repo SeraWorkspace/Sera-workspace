@@ -1,4 +1,12 @@
-const HINT = 'drag \xb7 scroll \xb7 dblclick reset \xb7 WASD/arrows \xb7 Q/E zoom \xb7 Space=auto \xb7 shift+drag=pan';
+const HINT = [
+  'drag',
+  'scroll',
+  'dblclick reset',
+  'WASD/arrows',
+  'Q/E zoom',
+  'Space=auto',
+  'shift+drag=pan'
+].join(' \xb7 ');
 
 const LEGEND = { width: 140, row: 22, margin: 16, top: 36 };
 
@@ -13,13 +21,22 @@ const escaped = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'
 
 const MEDIA_STYLE = 'max-width:100%;border-radius:6px;margin-top:4px';
 
-const fact = (name, value) => '<span>' + escaped(name) + ':</span> <span class="tv">' + escaped(value) + '</span>';
+const fact = (name, value) => [
+  '<span>' + escaped(name) + ':</span>',
+  '<span class="tv">' + escaped(value) + '</span>'
+].join(' ');
+
+const clip = source => [
+  '<video src="' + escaped(source) + '"',
+  'controls muted playsinline',
+  'style="' + MEDIA_STYLE + '"></video>'
+].join(' ');
 
 const SLOT_PARTS = {
   title: text => '<b>' + escaped(text) + '</b>',
   kv: pairs => pairs.map(pair => fact(...pair) + '<br>').join(''),
   image: source => '<img src="' + escaped(source) + '" alt="" style="' + MEDIA_STYLE + '">',
-  video: source => '<video src="' + escaped(source) + '" controls muted playsinline style="' + MEDIA_STYLE + '"></video>',
+  video: clip,
   html: markup => '<div>' + markup + '</div>'
 };
 
@@ -47,11 +64,22 @@ const SETTINGS = {
   height: (stage, height) => stage.resize(stage.width, height)
 };
 
-const SWITCHES = new Set(['exportBtn', 'titleColor', 'legend', 'legendPos', 'noLegend', 'noTitle', 'noAxes', 'width', 'height']);
+const SWITCHES = new Set([
+  'exportBtn',
+  'titleColor',
+  'legend',
+  'legendPos',
+  'noLegend',
+  'noTitle',
+  'noAxes',
+  'width',
+  'height'
+]);
 
 class Stage {
   constructor(spec) {
-    const { id, width, height, frame, title, axes, series, palette, view, fit, scene, ramp, marks } = spec;
+    const { id, width, height, frame, view, fit, scene, marks } = spec;
+    const { title, axes, series, palette, ramp } = spec;
 
     Object.assign(this, { id, title, axes, series, palette, fit, ramp, width, height });
 
@@ -66,7 +94,11 @@ class Stage {
     this.sheet.resize(width, height);
     this.sheet.dress(frame);
 
-    if (fit) this.camera.home.zoom = Math.max(fit.zoom, this.camera.frame(this.room.corners, width, height));
+    if (fit) {
+      const whole = this.camera.frame(this.room.corners, width, height);
+
+      this.camera.home.zoom = Math.max(fit.zoom, whole);
+    }
 
     this.camera.reset();
 
@@ -133,7 +165,12 @@ class Stage {
     if (this.title && this.titled) {
       const ink = this.titleInk || (sheet.dark ? '#ffffff' : '#1f2937');
 
-      sheet.write(this.title, width / 2, 10, { font: TITLE_FONT, ink, align: 'center', base: 'top' });
+      sheet.write(this.title, width / 2, 10, {
+        font: TITLE_FONT,
+        ink,
+        align: 'center',
+        base: 'top'
+      });
     }
 
     this.room.draw(sheet);
@@ -150,7 +187,10 @@ class Stage {
     const { sheet, width, height } = this;
     const style = { font: '9.5px ' + SMALL_TEXT, align: 'center', base: 'bottom' };
 
-    sheet.write(HINT, width / 2, height - 5, { ...style, ink: sheet.dark ? 'rgba(100,116,139,0.4)' : 'rgba(0,0,0,0.18)' });
+    sheet.write(HINT, width / 2, height - 5, {
+      ...style,
+      ink: sheet.dark ? 'rgba(100,116,139,0.4)' : 'rgba(0,0,0,0.18)'
+    });
 
     if (!this.controls || !this.controls.spinning) return;
 
@@ -193,7 +233,13 @@ class Stage {
       });
 
       pen.globalAlpha = 1;
-      legend.rows.push({ at, left, top: row, right: left + LEGEND.width, bottom: row + LEGEND.row });
+      legend.rows.push({
+        at,
+        left,
+        top: row,
+        right: left + LEGEND.width,
+        bottom: row + LEGEND.row
+      });
     });
   }
 
@@ -207,7 +253,9 @@ class Stage {
   }
 
   legendRow(x, y) {
-    return this.legend.rows.find(row => x >= row.left && x <= row.right && y >= row.top && y <= row.bottom);
+    return this.legend.rows.find(({ left, right, top, bottom }) => {
+      return x >= left && x <= right && y >= top && y <= bottom;
+    });
   }
 
   toggle(series) {
@@ -235,11 +283,17 @@ class Stage {
   card({ mark, at }) {
     const slot = (window['_hs3d_' + this.id] || {})[at];
 
-    if (slot) return Object.keys(SLOT_PARTS).map(part => slot[part] ? SLOT_PARTS[part](slot[part]) : '').join('');
+    if (slot) {
+      const parts = Object.keys(SLOT_PARTS).filter(part => slot[part]);
+
+      return parts.map(part => SLOT_PARTS[part](slot[part])).join('');
+    }
 
     const { series } = this;
     const name = series.length ? series[mark.series[at] % series.length] : 'Block ' + (at + 1);
-    const facts = mark.facts(at).map((value, axis) => fact(this.axes[axis] || 'XYZ'[axis], value.toFixed(3)));
+    const facts = mark.facts(at).map((value, axis) => {
+      return fact(this.axes[axis] || 'XYZ'[axis], value.toFixed(3));
+    });
 
     return `<b>${escaped(name)}</b>` + facts.join('<br>');
   }
