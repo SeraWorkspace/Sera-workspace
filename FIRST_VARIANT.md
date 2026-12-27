@@ -33,8 +33,8 @@ Rounded    => "rounded" | "round" | "pill" | "smooth",
 ```
 
 The first string is the name, the others are aliases. This line alone makes the variant appear in
-`sp.chart_variants()` in every language. An unknown name falls back to the default variant, so a
-typo here shows up as the default chart, not as an error.
+`sp.chart_variants()` in every language. A name that is not listed here is not a variant of
+the family, so check its spelling in that list before you look at the renderer.
 
 ## 2. Write the renderer
 
