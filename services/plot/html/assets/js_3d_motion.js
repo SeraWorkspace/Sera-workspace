@@ -5,10 +5,11 @@ var SPRITES_IN_MOTION = 600;
 var SPRITE_REACH = 1.4;
 var SPRITE_SHEET = 2048;
 
-var FACE_CONTEXTS = [
-  { antialias: true, depth: false, failIfMajorPerformanceCaveat: true },
-  { antialias: false, depth: false }
-];
+var FACE_CONTEXT = {
+  antialias: true,
+  depth: false,
+  failIfMajorPerformanceCaveat: true
+};
 
 var FACE_VERTEX = [
   "attribute vec2 at;",
@@ -34,7 +35,6 @@ function FaceBatch(canvas, gl) {
   this.canvas = canvas;
   this.gl = gl;
   this.alpha = 1;
-  this.smooth = gl.getContextAttributes().antialias;
   this.tints = {};
   this.program = this.link();
   this.scale = gl.getUniformLocation(this.program, "scale");
@@ -44,10 +44,7 @@ function FaceBatch(canvas, gl) {
 
 FaceBatch.open = function () {
   var canvas = document.createElement("canvas");
-
-  var gl = FACE_CONTEXTS.reduce(function (found, options) {
-    return found || canvas.getContext("webgl", options);
-  }, null);
+  var gl = canvas.getContext("webgl", FACE_CONTEXT);
 
   return gl && new FaceBatch(canvas, gl);
 };
@@ -289,21 +286,8 @@ function faceBatch() {
   return MOTION.batch;
 }
 
-function plainAtRest() {
-  var labeled = typeof ALWAYSLABEL !== "undefined" && ALWAYSLABEL;
-  var hatched = typeof PAT !== "undefined" && PAT;
-
-  return LODB > 1 && !labeled && !hatched;
-}
-
 function chooseBatch() {
-  if (MOTION.faces <= FACES_IN_MOTION || !(MOTION.active || plainAtRest())) {
-    return null;
-  }
-
-  var batch = faceBatch();
-
-  return batch && (MOTION.active || batch.smooth) ? batch : null;
+  return MOTION.active && MOTION.faces > FACES_IN_MOTION ? faceBatch() || null : null;
 }
 
 function beginFaces() {
