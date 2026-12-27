@@ -4,8 +4,10 @@ use crate::plot::chart_input::diagnostics;
 use crate::plot::map::projections::{Named, PROJECTIONS};
 use crate::plot::map::regions;
 use crate::plot::scene3d::{Orientation3D, Scene3DVariant};
+use crate::plot::statistical::chart_registry::family_names;
 use crate::plot::statistical::common::colorscales;
 use crate::plot::statistical::gauge::variant::GaugeVariant;
+use crate::plot::statistical::joint::variant::{is_marginal, is_panel};
 use crate::plot::statistical::theme::ChartTheme;
 use crate::plot::statistical::wordcloud::shape::WordCloudShape;
 use serde_json::{Map, Value};
@@ -16,6 +18,7 @@ type Keys = &'static [(&'static str, &'static [&'static str])];
 pub struct Options {
     names: Vec<String>,
     aliases: Vec<String>,
+    known: Option<fn(&str) -> bool>,
 }
 
 pub struct Choice(pub &'static str, pub fn(&Call) -> Option<Options>);
@@ -65,6 +68,13 @@ pub const CHOICES: &[Choice] = &[
 
         Some(words.or(HORIZONTAL.iter().copied()))
     }),
+    Choice("marginal", |call| {
+        call.is_family(JOINT).then(|| {
+            Options::words(family_names().iter().copied())
+                .or(["none"])
+                .known_by(is_marginal)
+        })
+    }),
     Choice("projection", |_| Some(projections())),
     Choice("map", |_| Some(maps())),
     Choice("region", regions_of_map),
@@ -95,12 +105,17 @@ impl Options {
         self
     }
 
+    fn known_by(mut self, known: fn(&str) -> bool) -> Self {
+        self.known = Some(known);
+        self
+    }
+
     fn all(&self) -> impl Iterator<Item = &String> {
         self.names.iter().chain(&self.aliases)
     }
 
     fn accepts(&self, text: &str) -> bool {
-        self.all().any(|name| name == text)
+        self.all().any(|name| name == text) || self.known.is_some_and(|known| known(text))
     }
 
     fn settled(&self, text: &str) -> Option<&String> {
@@ -115,18 +130,29 @@ impl Options {
 }
 
 fn family_options(family: &Family) -> Options {
-    let names = family.variants.iter().map(|Variant(name, _)| name.as_str());
+    let names = family
+        .variants
+        .iter()
+        .map(|Variant(name, _, _)| name.as_str());
     let aliases = family
         .variants
         .iter()
-        .flat_map(|Variant(_, aliases)| aliases.iter().map(String::as_str));
+        .flat_map(|Variant(_, aliases, _)| aliases.iter().map(String::as_str));
 
     Options::words(names).or(aliases).or(["basic", "default"])
 }
 
 fn variants(call: &Call) -> Option<Options> {
-    let family = call.family.filter(|_| !call.is_family(JOINT))?;
+    let family = call.family.filter(|family| !family.variants.is_empty())?;
     let options = family_options(family);
+
+    if call.is_family(JOINT) {
+        return Some(
+            options
+                .or(family_names().iter().copied())
+                .known_by(is_panel),
+        );
+    }
 
     if !family.is_3d {
         return Some(options);
