@@ -67,7 +67,7 @@ You are free to explore the source code and contribute to the project.
 | **Examples** | [Notebook examples](https://github.com/SeraWorkspace/notebook-sera) |
 | **Packages** | [PyPI](https://pypi.org/project/seraplot/) · [npm](https://www.npmjs.com/package/seraplot) · [NuGet](https://www.nuget.org/packages/SeraPlot) · [Maven Central](https://central.sonatype.com/artifact/io.github.feur25/seraplot) · [C++](https://github.com/SeraWorkspace/Sera-workspace/tree/main/v2/cpp) |
 | **Tools** | [Sera Desktop](https://github.com/SeraWorkspace/sera-desktop) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=feur25.seraplot-vscode) |
-| **Community** | [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions) · [Issues](https://github.com/SeraWorkspace/Sera-workspace/issues) · [Contributing](https://github.com/SeraWorkspace/Sera-workspace/blob/main/CONTRIBUTING.md) · [Code of conduct](https://github.com/SeraWorkspace/Sera-workspace/blob/main/CODE_OF_CONDUCT.md) · [Security](https://github.com/SeraWorkspace/Sera-workspace/blob/main/SECURITY.md) |
+| **Community** | [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions) · [Issues](https://github.com/SeraWorkspace/Sera-workspace/issues) · [Contributing](https://github.com/SeraWorkspace/Sera-workspace/blob/main/CONTRIBUTING.md) · [First variant](https://github.com/SeraWorkspace/Sera-workspace/blob/main/FIRST_VARIANT.md) · [Code of conduct](https://github.com/SeraWorkspace/Sera-workspace/blob/main/CODE_OF_CONDUCT.md) · [Security](https://github.com/SeraWorkspace/Sera-workspace/blob/main/SECURITY.md) |
 | **Releases** | [Releases and changelog](https://github.com/SeraWorkspace/Sera-workspace/releases) |
 
 ## Commit History
