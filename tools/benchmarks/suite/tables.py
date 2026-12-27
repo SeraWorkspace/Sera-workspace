@@ -47,15 +47,18 @@ WORDS = {
             "Measured on {date} at commit `{commit}`, {processor}, {cores} logical cores, "
             "{memory}{system}, Python {python} ({host}). Each value is the median of up to "
             "{runs} runs in {rounds} separate processes, after {warmup} warm-up runs per "
-            "process, with the middle half of the runs in brackets. A `*` marks a value whose "
-            "middle half is wider than 25% of the median."
+            "process, with the middle half of the runs in brackets. Browser and import times "
+            "come from {repeat} runs in one pass. A `*` marks a value whose middle half is "
+            "wider than 25% of the median."
         ),
         "fr": (
             "Mesuré le {date} au commit `{commit}`, {processor}, {cores} cœurs logiques, "
             "{memory}{system}, Python {python} ({host}). Chaque valeur est la médiane de "
             "{runs} mesures au plus dans {rounds} processus séparés, après {warmup} mesures "
             "de chauffe par processus, avec la moitié centrale des mesures entre "
-            "parenthèses. Un `*` signale une moitié centrale plus large que 25 % de la médiane."
+            "parenthèses. Les temps du navigateur et d'import viennent de {repeat} mesures "
+            "en une seule passe. Un `*` signale une moitié centrale plus large que 25 % de la "
+            "médiane."
         ),
     },
 }
@@ -191,6 +194,12 @@ def spread(summary: dict) -> tuple[float, float]:
     return summary["low"], summary["high"]
 
 
+def browser_version(results: dict) -> dict:
+    painted = results.get("paint") or {}
+
+    return {name: painted[name] for name in ("chromium",) if name in painted}
+
+
 @block
 def machine(report: Report) -> str:
     meta = report.results["meta"]
@@ -207,12 +216,14 @@ def machine(report: Report) -> str:
         system=host["system"],
         python=host["python"],
         host=HOSTS[host["host"]][report.language],
+        repeat=protocol["repeat"],
         runs=protocol["repeat"] * protocol["rounds"],
         rounds=protocol["rounds"],
         warmup=protocol["warmup"],
     )
 
-    versions = ", ".join(f"{name} {version}" for name, version in meta["versions"].items())
+    installed = meta["versions"] | browser_version(report.results)
+    versions = ", ".join(f"{name} {version}" for name, version in installed.items())
 
     return f"{facts}\n\nVersions: {versions}."
 
