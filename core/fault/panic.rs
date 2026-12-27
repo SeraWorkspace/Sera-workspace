@@ -1,7 +1,10 @@
+use super::attempt::attempt;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::panic::{catch_unwind, set_hook, take_hook, AssertUnwindSafe};
+use std::panic::{set_hook, take_hook};
 use std::sync::Once;
+
+const UNKNOWN: &str = "unknown reason";
 
 thread_local! {
     static GUARDED: Cell<usize> = const { Cell::new(0) };
@@ -31,39 +34,32 @@ fn quiet_guarded_panics() {
                 .unwrap_or_default();
 
             LAST.set(Some(Panic {
-                reason: reason_of(info.payload()),
+                reason: text_of(info.payload()).unwrap_or_else(|| UNKNOWN.to_string()),
                 place,
             }));
         }));
     });
 }
 
-fn reason_of(payload: &(dyn Any + Send)) -> String {
+pub fn text_of(payload: &(dyn Any + Send)) -> Option<String> {
     payload
         .downcast_ref::<String>()
         .cloned()
         .or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string()))
-        .unwrap_or_else(|| "unknown reason".to_string())
 }
 
 pub fn guard<T>(work: impl FnOnce() -> T) -> Result<T, Panic> {
     quiet_guarded_panics();
-    GUARDED.set(GUARDED.get() + 1);
 
-    let done = catch_unwind(AssertUnwindSafe(work));
+    let depth = GUARDED.replace(GUARDED.get() + 1);
+    let done = attempt(work);
 
-    GUARDED.set(GUARDED.get() - 1);
+    GUARDED.set(depth);
 
-    done.map_err(|payload| {
+    done.map_err(|reason| {
         LAST.take().unwrap_or_else(|| Panic {
-            reason: reason_of(payload.as_ref()),
+            reason: reason.unwrap_or_else(|| UNKNOWN.to_string()),
             ..Panic::default()
         })
     })
-}
-
-pub fn last_panic() -> Option<Panic> {
-    GUARDED.set(0);
-
-    LAST.take()
 }
