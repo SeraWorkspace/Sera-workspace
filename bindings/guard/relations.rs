@@ -1,6 +1,7 @@
 use super::sample::{samples, Columns};
 use super::{Call, Family, Rule};
 use crate::core::fault::{self, Fault};
+use crate::plot::chart_input::keywords::shape::{shape_of, Shape};
 
 pub trait Relation {
     fn holds(&self, columns: &dyn Columns) -> Option<bool>;
@@ -125,6 +126,13 @@ fn filled(columns: &dyn Columns, name: &str) -> Option<usize> {
     columns.count(name).filter(|count| *count > 0)
 }
 
+fn gap_advice(name: &str) -> &'static str {
+    match shape_of(name).is_some_and(Shape::has_gaps) {
+        true => "; use null for a missing value",
+        false => "",
+    }
+}
+
 pub fn mismatch(call: &Call, lead: &str, follower: &str) -> Option<Fault> {
     let wanted = filled(call, lead)?;
     let count = filled(call, follower)?;
@@ -145,8 +153,8 @@ pub fn mismatch(call: &Call, lead: &str, follower: &str) -> Option<Fault> {
             "one item of {follower:?} for each item of {lead:?}"
         ))
         .fix(format!(
-            "add {missing} to {short:?} or remove {missing} from the other; \
-             use null for a missing value"
+            "add {missing} to {short:?} or remove {missing} from the other{}",
+            gap_advice(short)
         ));
 
     Some(fault)
