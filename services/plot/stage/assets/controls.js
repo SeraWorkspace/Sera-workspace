@@ -2,6 +2,8 @@ const GLIDE = 0.95;
 
 const PACE = 0.03;
 
+const SETTLED = 160;
+
 const KEY_MOVES = {
   arrowleft: camera => { camera.yaw -= PACE; },
   arrowright: camera => { camera.yaw += PACE; },
@@ -72,7 +74,19 @@ class Controls {
 
     this.due = false;
 
-    if (moving) this.wake();
+    if (moving) this.move();
+  }
+
+  move() {
+    this.stage.moving = true;
+    clearTimeout(this.settling);
+    this.settling = setTimeout(() => this.settle(), SETTLED);
+    this.wake();
+  }
+
+  settle() {
+    this.stage.moving = false;
+    this.wake();
   }
 
   home() {
@@ -109,7 +123,7 @@ class Controls {
       camera.turn(...this.glide);
     }
 
-    this.wake();
+    this.move();
   }
 
   release() {
@@ -157,7 +171,7 @@ class Controls {
 
     wrap.addEventListener('wheel', event => {
       this.camera.scaled(event.deltaY > 0 ? 1.08 : 0.93);
-      this.wake();
+      this.move();
       event.preventDefault();
     }, { passive: false });
 
@@ -187,7 +201,7 @@ class Controls {
 
         this.camera.scaled(wide / this.pinch);
         this.pinch = wide;
-        this.wake();
+        this.move();
       } else if (this.drag && event.touches.length === 1) {
         this.pull(event.touches[0]);
       }
@@ -238,7 +252,8 @@ class Controls {
     const show = seen => {
       this.seen = seen;
 
-      if (seen && this.due) this.wake();
+      if (!seen) this.stage.marks.forEach(mark => mark.rest());
+      else if (this.due) this.wake();
     };
 
     if (typeof IntersectionObserver !== 'undefined') {
