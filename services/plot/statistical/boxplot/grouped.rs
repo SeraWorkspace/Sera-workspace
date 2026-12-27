@@ -32,7 +32,12 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         all_stats.push(row);
     }
 
-    let flat: Vec<BoxStats> = all_stats.iter().flatten().cloned().collect();
+    let flat: Vec<BoxStats> = all_stats
+        .iter()
+        .flatten()
+        .filter(|stats| stats.n > 0)
+        .cloned()
+        .collect();
     let gr = global_range(&flat);
 
     let legend_w: i32 = 140;
@@ -49,6 +54,11 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let center = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         for si in 0..n_series {
             let st = &all_stats[si][ci];
+
+            if st.n == 0 {
+                continue;
+            }
+
             let cx = center - (group_w as i32) / 2 + ((si as f64 + 0.5) * sub_w) as i32;
             let color = palette_color(cfg.palette, si);
             let label = if si < cfg.series_names.len() {
@@ -102,7 +112,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
 }
 
 fn split_series<'a>(s: &'a [f64], n_cats: usize) -> Vec<&'a [f64]> {
-    if n_cats == 0 || s.is_empty() {
+    if n_cats == 0 {
         return Vec::new();
     }
     let chunk = (s.len() + n_cats - 1) / n_cats;
