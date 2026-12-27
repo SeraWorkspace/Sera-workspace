@@ -29,7 +29,15 @@ fn render_wordcloud_text_html(
     zone: Option<&[f64]>,
 ) -> String {
     if blocks.is_empty() {
-        return crate::html::js_3d::render_3d_html_impl(18, title, &[0.0], &[0.0], &[0.0], axis_labels, &[], &[], w, h, bg, scene, b"var S=[];");
+        return crate::html::js_3d::render_blank_3d_html(
+            18,
+            title,
+            axis_labels,
+            (w, h),
+            bg,
+            scene,
+            b"var S=[];",
+        );
     }
     let x: Vec<f64> = blocks.iter().map(|b| b.cx).collect();
     let y: Vec<f64> = blocks.iter().map(|b| b.cy).collect();
