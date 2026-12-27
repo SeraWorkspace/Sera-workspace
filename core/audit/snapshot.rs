@@ -9,6 +9,7 @@ use super::suite::{Bench, Depth, Run, Suite, Tally};
 pub const SCENES: &str = "scenes";
 
 const DEMO: &str = "demo";
+const RECORD: &str = "record it with SERA_AUDIT_BLESS=scenes";
 const SOURCE: &str = "tests/audit/baseline/scenes.json";
 
 claim!("snapshot.scene", "bool", Gauge::Holds(Verdict::Fail),
@@ -17,8 +18,8 @@ claim!("snapshot.scene", "bool", Gauge::Holds(Verdict::Fail),
 claim!("snapshot.stable", "bool", Gauge::Holds(Verdict::Fail),
     "the same input renders the same chart twice",
     "core/audit/snapshot.rs");
-claim!("snapshot.recorded", "bool", Gauge::Holds(Verdict::Warn),
-    "every variant has an entry in the committed baseline",
+claim!("snapshot.recorded", "bool", Gauge::Holds(Verdict::Fail),
+    "every variant has a readable entry in the committed baseline",
     SOURCE);
 claim!("snapshot.present", "bool", Gauge::Holds(Verdict::Fail),
     "no family or variant of the committed baseline disappears, and the baseline is readable",
@@ -47,16 +48,15 @@ fn told(changes: &[String]) -> Result<(), String> {
     }
 }
 
-fn compare(at: (&str, &str), old: Option<Scene>, new: &Scene, tally: &mut Tally) {
-    let Some(old) = old else {
-        let missing = "no baseline entry, record it with SERA_AUDIT_BLESS=scenes";
+fn compare(at: (&str, &str), old: Result<Scene, String>, new: &Scene, tally: &mut Tally) {
+    let changes = old.as_ref().map(|old| old.changes(new));
+    let recorded = old.as_ref().map(|_| ()).map_err(|e| format!("{e}, {RECORD}"));
 
-        tally.holds(at, "snapshot.recorded", Err(missing.to_string()));
-        return;
-    };
+    tally.holds(at, "snapshot.recorded", recorded);
 
-    tally.holds(at, "snapshot.recorded", Ok(()));
-    tally.holds(at, "snapshot.scene", told(&old.changes(new)));
+    if let Ok(changes) = changes {
+        tally.holds(at, "snapshot.scene", told(&changes));
+    }
 }
 
 fn scenes(bench: &Bench, tally: &mut Tally) {
@@ -109,6 +109,9 @@ fn presence(families: &[Family], _: Depth, tally: &mut Tally) {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use super::super::metric::judge;
     use super::*;
 
     const PAGE: &str = "<svg><rect data-idx=\"0\" fill=\"#ff0000\"/><text>a</text></svg>";
@@ -116,7 +119,7 @@ mod tests {
     fn failing(old: &str, new: &str) -> Vec<String> {
         let mut tally = Tally::default();
 
-        compare(("basic", DEMO), Some(Scene::of(old)), &Scene::of(new), &mut tally);
+        compare(("basic", DEMO), Ok(Scene::of(old)), &Scene::of(new), &mut tally);
         tally.findings.into_iter().map(|f| f.metric).collect()
     }
 
@@ -131,11 +134,38 @@ mod tests {
     }
 
     #[test]
-    fn a_variant_without_a_baseline_is_reported() {
+    fn a_variant_that_cannot_be_compared_fails() {
+        let baseline = Baseline::new(BTreeMap::from([
+            ("bar/old".to_string(), serde_json::json!({"marks": 3})),
+        ]));
+
+        for key in ["bar/new", "bar/old"] {
+            let mut tally = Tally::default();
+
+            compare((key, DEMO), baseline.get(key), &Scene::of(PAGE), &mut tally);
+
+            assert_eq!(tally.findings.len(), 1, "{key}");
+            assert_eq!(tally.findings[0].metric, "snapshot.recorded");
+            assert_eq!(judge(&tally.findings[0].metric, 0.0), Verdict::Fail);
+        }
+    }
+
+    #[test]
+    fn a_recorded_scene_reads_back_the_same() {
+        let scene = Scene::of(PAGE);
+        let entries = BTreeMap::from([
+            ("bar/basic".to_string(), serde_json::to_value(&scene).unwrap()),
+        ]);
+        let text = Baseline::new(entries).text();
         let mut tally = Tally::default();
 
-        compare(("new", DEMO), None, &Scene::of(PAGE), &mut tally);
+        compare(
+            ("basic", DEMO),
+            Baseline::parse(&text).unwrap().get("bar/basic"),
+            &scene,
+            &mut tally,
+        );
 
-        assert_eq!(tally.findings[0].metric, "snapshot.recorded");
+        assert!(tally.findings.is_empty());
     }
 }
