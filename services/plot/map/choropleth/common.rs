@@ -1,4 +1,5 @@
 use super::config::ChoroplethConfig;
+use crate::plot::map::outline;
 use crate::plot::map::layers::{self, FlatPlace, ProjectedPlace};
 use crate::plot::map::projections::{self, Projection};
 use crate::plot::map::regions;
@@ -53,48 +54,22 @@ pub fn render_svg(cfg: &ChoroplethConfig, color_for: impl Fn(f64, f64, f64) -> (
     let mut svg = String::with_capacity(n * 2000 + 4096);
     svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
-    for shape in &visible {
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(&mut svg, outline::rings(cfg.region, &visible), (width, height));
 
     for &(i, value) in &matched {
         let Some(shape) = (cfg.region.lookup)(&cfg.labels[i]) else {
             continue;
         };
         let (r, g, b) = color_for(value, min_val, max_val);
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(&format!(
-                " Z\" fill=\"rgb({r},{g},{b})\" fill-opacity=\"0.85\" stroke=\"rgba(255,255,255,0.3)\" stroke-width=\"0.5\" data-index=\"{i}\"/>"
-            ));
-        }
+        outline::push_paths(
+            &mut svg,
+            (cfg.region.normalize)(shape),
+            (width, height),
+            &format!(
+                "fill=\"rgb({r},{g},{b})\" fill-opacity=\"0.85\" \
+                 stroke=\"rgba(255,255,255,0.3)\" stroke-width=\"0.5\" data-index=\"{i}\""
+            ),
+        );
     }
 
     if cfg.region.to_latlon.is_some() {
@@ -174,21 +149,15 @@ pub fn render_svg_projected(
             }
             None => ("#e2e8f0".to_string(), 1.0, " class=\"sp-land\"".to_string()),
         };
-        for poly in polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", pt[0], pt[1]));
-            }
-            svg.push_str(&format!(
-                " Z\" fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#ffffff\" stroke-width=\"0.4\"{data_attr}/>"
-            ));
-        }
+        outline::push_paths(
+            &mut svg,
+            polys.iter().cloned(),
+            outline::PIXELS,
+            &format!(
+                "fill=\"{fill}\" fill-opacity=\"{opacity}\" stroke=\"#ffffff\" \
+                 stroke-width=\"0.4\"{data_attr}"
+            ),
+        );
     }
 
     layers::push_layers(&mut svg, cfg.layers, &ProjectedPlace { projection, center_lat, center_lon, transform: &transform, width: width as f32 });
