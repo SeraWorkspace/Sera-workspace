@@ -55,7 +55,8 @@ SeraPlot follows [Semantic Versioning](https://semver.org/), `MAJOR.MINOR.PATCH`
 packages carry the version of the engine; a PyPI release can add a `.postN` suffix.
 
 - **PATCH**: bug fixes.
-- **MINOR**: additions, such as new charts, variants, aliases and optional keywords.
+- **MINOR**: additions, such as new charts, variants, aliases and optional keywords, and
+  changes to the look or the default values of charts, listed in the release notes.
 - **MAJOR**: may contain breaking changes, with a migration note.
 
 ## Breaking changes
@@ -64,13 +65,14 @@ These are breaking:
 
 - removing or renaming a public name without keeping the old one as an alias;
 - removing a keyword or a parameter, or narrowing the type it accepts;
-- changing a default value or the order of positional parameters;
-- changing what a chart shows for the same input, other than to fix a bug.
+- changing the order of positional parameters.
 
 These are not:
 
 - a new function, variant, alias or optional keyword;
-- a bug fix, including one that changes how a chart looks;
+- a bug fix;
+- a change to how a chart looks or reacts, or to a default value, announced in the release notes
+  of a minor version;
 - a change to anything listed under *Not public*;
 - a performance improvement.
 
@@ -171,7 +173,8 @@ SeraPlot suit le [versionnage sémantique](https://semver.org/lang/fr/),
 une publication PyPI peut y ajouter un suffixe `.postN`.
 
 - **CORRECTIF** : corrections de bugs.
-- **MINEUR** : ajouts, comme de nouveaux graphiques, variantes, alias et mots-clés optionnels.
+- **MINEUR** : ajouts, comme de nouveaux graphiques, variantes, alias et mots-clés optionnels, et
+  changements de l'apparence ou des valeurs par défaut, indiqués dans les notes de version.
 - **MAJEUR** : peut contenir des changements cassants, avec une note de migration.
 
 ## Changements cassants
@@ -180,13 +183,14 @@ Sont cassants :
 
 - supprimer ou renommer un nom public sans garder l'ancien en alias ;
 - supprimer un mot-clé ou un paramètre, ou restreindre le type qu'il accepte ;
-- changer une valeur par défaut ou l'ordre des paramètres positionnels ;
-- changer ce qu'un graphique montre pour les mêmes données, hors correction d'un bug.
+- changer l'ordre des paramètres positionnels.
 
 Ne le sont pas :
 
 - une nouvelle fonction, variante, un nouvel alias ou mot-clé optionnel ;
-- une correction de bug, même si elle change l'apparence d'un graphique ;
+- une correction de bug ;
+- un changement de l'apparence ou des réactions d'un graphique, ou d'une valeur par défaut,
+  annoncé dans les notes d'une version mineure ;
 - un changement de ce qui est listé dans *Ce qui n'est pas public* ;
 - un gain de performance.
 
