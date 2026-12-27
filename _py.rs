@@ -1,57 +1,16 @@
 use std::path::PathBuf;
 
 use pyo3::prelude::*;
-use pyo3::types::{PyAny, PyDict, PyModule};
+use pyo3::types::{PyAny, PyDict, PyList, PyModule, PyTuple};
+
+mod payload;
+
+use payload::{is_plain, CallPayload};
 
 pub struct PyFnEntry {
     pub register: fn(&Bound<'_, PyModule>) -> PyResult<()>,
 }
 inventory::collect!(PyFnEntry);
-
-fn write_json_str(buf: &mut String, s: &str) {
-    buf.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => buf.push_str("\\\""),
-            '\\' => buf.push_str("\\\\"),
-            '\n' => buf.push_str("\\n"),
-            '\r' => buf.push_str("\\r"),
-            '\t' => buf.push_str("\\t"),
-            c if (c as u32) < 0x20 => buf.push_str(&format!("\\u{:04x}", c as u32)),
-            c => buf.push(c),
-        }
-    }
-    buf.push('"');
-}
-
-fn write_f64_array(buf: &mut String, key: &str, nums: &[f64]) {
-    buf.push(',');
-    write_json_str(buf, key);
-    buf.push(':');
-    buf.push('[');
-    for (i, f) in nums.iter().enumerate() {
-        if i > 0 {
-            buf.push(',');
-        }
-        if f.is_finite() {
-            buf.push_str(&f.to_string());
-        } else {
-            buf.push('0');
-        }
-    }
-    buf.push(']');
-}
-
-fn write_json_value(buf: &mut String, key: &str, value: &serde_json::Value) {
-    if !value.is_array() {
-        return;
-    }
-
-    buf.push(',');
-    write_json_str(buf, key);
-    buf.push(':');
-    buf.push_str(&value.to_string());
-}
 
 pub fn python_py_args_to_json(
     title: &str,
@@ -60,68 +19,7 @@ pub fn python_py_args_to_json(
     theme: Option<&str>,
     kwargs: Option<&Bound<'_, PyDict>>,
 ) -> String {
-    let mut buf = String::with_capacity(256);
-    buf.push('{');
-    write_json_str(&mut buf, "title");
-    buf.push(':');
-    write_json_str(&mut buf, title);
-
-    if let Some(v) = values {
-        if let Ok(nums) = v.extract::<Vec<f64>>() {
-            write_f64_array(&mut buf, "values", &nums);
-        } else {
-            write_json_value(&mut buf, "values", &py_any_to_json(v));
-        }
-    }
-
-    if let Some(l) = labels {
-        if let Ok(v) = l.extract::<Vec<String>>() {
-            buf.push(',');
-            write_json_str(&mut buf, "labels");
-            buf.push(':');
-            buf.push('[');
-            for (i, s) in v.iter().enumerate() {
-                if i > 0 {
-                    buf.push(',');
-                }
-                write_json_str(&mut buf, s);
-            }
-            buf.push(']');
-        } else if let Ok(v) = l.extract::<Vec<f64>>() {
-            buf.push(',');
-            write_json_str(&mut buf, "labels");
-            buf.push(':');
-            buf.push('[');
-            for (i, f) in v.iter().enumerate() {
-                if i > 0 {
-                    buf.push(',');
-                }
-                write_json_str(&mut buf, &format_num_label(*f));
-            }
-            buf.push(']');
-        }
-    }
-
-    if let Some(t) = theme {
-        buf.push(',');
-        write_json_str(&mut buf, "theme");
-        buf.push(':');
-        write_json_str(&mut buf, t);
-    }
-
-    if let Some(kw) = kwargs {
-        for (k, v) in kw.iter() {
-            if let Ok(key) = k.extract::<String>() {
-                buf.push(',');
-                write_json_str(&mut buf, &key);
-                buf.push(':');
-                buf.push_str(&py_any_to_json(&v).to_string());
-            }
-        }
-    }
-
-    buf.push('}');
-    buf
+    CallPayload::read(title, labels, values, theme, kwargs).json()
 }
 
 pub fn python_chart_from_html(html: String, doc: &'static str) -> crate::Chart {
@@ -130,37 +28,6 @@ pub fn python_chart_from_html(html: String, doc: &'static str) -> crate::Chart {
     } else {
         crate::Chart::new_doc(html, doc)
     }
-}
-
-#[inline]
-fn format_num_label(f: f64) -> String {
-    if f.fract() == 0.0 && f.abs() < 1e15 {
-        (f as i64).to_string()
-    } else {
-        f.to_string()
-    }
-}
-
-fn py_any_to_json(v: &Bound<'_, PyAny>) -> serde_json::Value {
-    if let Ok(d) = v.downcast::<PyDict>() {
-        let mut map = serde_json::Map::new();
-        for (k, val) in d.iter() {
-            if let Ok(key) = k.extract::<String>() {
-                map.insert(key, py_any_to_json(&val));
-            }
-        }
-        return serde_json::Value::Object(map);
-    }
-    let candidates = [
-        v.extract::<bool>().ok().map(serde_json::Value::Bool),
-        v.extract::<i64>().ok().map(|i| serde_json::json!(i)),
-        v.extract::<f64>().ok().map(|f| serde_json::json!(f)),
-        v.extract::<String>().ok().map(serde_json::Value::String),
-        v.extract::<Vec<Bound<'_, PyAny>>>()
-            .ok()
-            .map(|items| serde_json::Value::Array(items.iter().map(py_any_to_json).collect())),
-    ];
-    candidates.into_iter().flatten().next().unwrap_or(serde_json::Value::Null)
 }
 
 #[cfg_attr(feature = "audit", crate::sera_audit(binding = "python"))]
@@ -275,16 +142,16 @@ fn _sera_call_fast(
             variant: &variant,
         };
         let (html, hid) = (entry.render)(title, x.as_slice(), y.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = CallPayload::read(title, labels, values, theme, kwargs);
         #[cfg(feature = "sera-pulse")]
         {
             let meta = crate::plot::push_registry::PushMeta::from_xy(x.as_slice(), y.as_slice(), opts.width, opts.height);
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register(hid, entry.name, payload.json());
         }
         #[cfg(not(feature = "sera-pulse"))]
         let _ = hid;
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(payload.apply_methods(html));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::LabeledChartEntry>() {
@@ -331,17 +198,17 @@ fn _sera_call_fast(
             variant: &variant,
         };
         let (html, hid) = (entry.render)(title, &lbls, v.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = CallPayload::read(title, labels, values, theme, kwargs);
         #[cfg(feature = "sera-pulse")]
         {
             let axis_px = if opts.cols > 0 { 1000 } else { crate::plot::default::bar::bar_plot_h(opts.height) };
             let meta = crate::plot::push_registry::PushMeta::from_values(v.as_slice(), axis_px);
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register(hid, entry.name, payload.json());
         }
         #[cfg(not(feature = "sera-pulse"))]
         let _ = hid;
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(payload.apply_methods(html));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::OhlcChartEntry>() {
@@ -378,7 +245,7 @@ fn _sera_call_fast(
             variant: "",
         };
         let (html, hid) = (entry.render)(title, &lbls, open.as_slice(), high.as_slice(), low.as_slice(), close.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = CallPayload::read(title, labels, values, theme, kwargs);
         #[cfg(feature = "sera-pulse")]
         {
             let plot_h = (opts.height - 36 - 48).max(10);
@@ -387,11 +254,11 @@ fn _sera_call_fast(
                 plot_h,
             );
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register(hid, entry.name, payload.json());
         }
         #[cfg(not(feature = "sera-pulse"))]
         let _ = hid;
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(payload.apply_methods(html));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::HierarchyChartEntry>() {
@@ -433,7 +300,7 @@ fn _sera_call_fast(
             variant: "",
         };
         let (html, hid, min_val, range_val) = (entry.render)(title, &lbls, &parents, v.as_slice(), &opts);
-        let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
+        let payload = CallPayload::read(title, labels, values, theme, kwargs);
         #[cfg(feature = "sera-pulse")]
         {
             let meta = crate::plot::push_registry::PushMeta::Scalar(crate::plot::push_registry::ScalarMeta {
@@ -442,7 +309,7 @@ fn _sera_call_fast(
                 axis_px: 1000,
             });
             crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, payload.clone());
+            crate::plot::chart_source_registry::register(hid, entry.name, payload.json());
         }
         #[cfg(not(feature = "sera-pulse"))]
         {
@@ -450,7 +317,7 @@ fn _sera_call_fast(
             let _ = min_val;
             let _ = range_val;
         }
-        return Ok(crate::bindings::fn_registry::apply_method_kwargs_from_json(html, &payload));
+        return Ok(payload.apply_methods(html));
     }
 
     for entry in inventory::iter::<crate::plot::canvas_points::SeriesChartEntry>() {
@@ -536,6 +403,17 @@ fn _sera_aliases() -> Vec<(&'static str, &'static str)> {
         .iter()
         .map(|(a, f)| (*a, *f))
         .collect()
+}
+
+#[pyfunction]
+fn _plain_sequence(value: &Bound<'_, PyAny>) -> bool {
+    if let Ok(list) = value.downcast::<PyList>() {
+        return list.iter().all(|item| is_plain(&item));
+    }
+
+    value
+        .downcast::<PyTuple>()
+        .is_ok_and(|tuple| tuple.iter().all(|item| is_plain(&item)))
 }
 
 #[pyfunction]
@@ -951,6 +829,7 @@ pub fn __init(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_keyword_aliases, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_list, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_aliases, m)?)?;
+    m.add_function(wrap_pyfunction!(_plain_sequence, m)?)?;
     m.add_function(wrap_pyfunction!(_themes, m)?)?;
     m.add_function(wrap_pyfunction!(_reset_theme, m)?)?;
     m.add_function(wrap_pyfunction!(_set_global_background, m)?)?;
