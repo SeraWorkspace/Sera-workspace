@@ -42,6 +42,25 @@ const outward = spots => {
   return area > 0;
 };
 
+const ROOM = new Float64Array(6);
+
+const HEADING = new Float64Array(6);
+
+const crossing = () => {
+  let enter = 0;
+  let leave = Infinity;
+
+  for (let side = 0; side < 6; side++) {
+    const reach = -ROOM[side] / HEADING[side];
+
+    if (HEADING[side] > 0) enter = Math.max(enter, reach);
+    else if (HEADING[side] < 0) leave = Math.min(leave, reach);
+    else if (ROOM[side] < 0) return Infinity;
+  }
+
+  return enter <= leave ? enter : Infinity;
+};
+
 class Solid extends Mark {
   static columns = ['x', 'y', 'low', 'high', 'endLow', 'endHigh', 'halfX', 'halfY', 'series', 'tone', 'taper'];
 
@@ -50,10 +69,10 @@ class Solid extends Mark {
 
     if (spec.endLow === undefined) Object.assign(this, { endLow: this.low, endHigh: this.high });
 
-    this.settle(stage.fit);
+    this.seat(stage.fit);
   }
 
-  settle(fit) {
+  seat(fit) {
     const [sizeX, sizeY, sizeZ] = fit ? fit.scale : [1, 1, 1];
     const [middleX, middleY] = fit ? fit.centre : [0, 0];
     const [floor, sunk] = fit ? [fit.extents[2][0], fit.dims[2] / 2] : [0, 0];
@@ -175,32 +194,37 @@ class Solid extends Mark {
 
   meet({ from, to }, at) {
     const place = this.at;
-    const [x, y, halfX, halfY] = [place.x[at], place.y[at], place.halfX[at], place.halfY[at]];
-    const slope = [place.endLow[at] - place.low[at], place.endHigh[at] - place.high[at]].map(rise => rise / (2 * halfX || 1));
+    const halfX = place.halfX[at];
+    const halfY = place.halfY[at];
     const upright = place.low[at] + place.endLow[at] <= place.high[at] + place.endHigh[at];
-    const [floor, roof] = upright ? [place.low[at], place.high[at]] : [place.high[at], place.low[at]];
-    const [floorSlope, roofSlope] = upright ? slope : [slope[1], slope[0]];
 
-    const start = [from[0] - x + halfX, from[1] - y + halfY, from[2]];
+    const floor = upright ? place.low[at] : place.high[at];
+    const roof = upright ? place.high[at] : place.low[at];
+    const floorSlope = ((upright ? place.endLow[at] : place.endHigh[at]) - floor) / (2 * halfX || 1);
+    const roofSlope = ((upright ? place.endHigh[at] : place.endLow[at]) - roof) / (2 * halfX || 1);
 
-    const limits = [
-      [start[0], to[0]],
-      [2 * halfX - start[0], -to[0]],
-      [start[1], to[1]],
-      [2 * halfY - start[1], -to[1]],
-      [start[2] - floor - floorSlope * start[0], to[2] - floorSlope * to[0]],
-      [roof + roofSlope * start[0] - start[2], roofSlope * to[0] - to[2]]
-    ];
+    const x = from[0] - place.x[at] + halfX;
+    const y = from[1] - place.y[at] + halfY;
 
-    let [enter, leave] = [0, Infinity];
+    ROOM.set([
+      x,
+      2 * halfX - x,
+      y,
+      2 * halfY - y,
+      from[2] - floor - floorSlope * x,
+      roof + roofSlope * x - from[2]
+    ]);
 
-    for (const [room, pace] of limits) {
-      if (pace > 0) enter = Math.max(enter, -room / pace);
-      else if (pace < 0) leave = Math.min(leave, -room / pace);
-      else if (room < 0) return Infinity;
-    }
+    HEADING.set([
+      to[0],
+      -to[0],
+      to[1],
+      -to[1],
+      to[2] - floorSlope * to[0],
+      roofSlope * to[0] - to[2]
+    ]);
 
-    return enter <= leave ? enter : Infinity;
+    return crossing();
   }
 
   facts(at) {
