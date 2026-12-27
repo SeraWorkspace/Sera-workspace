@@ -13,7 +13,7 @@ mod tests;
 mod types;
 
 pub use call::{Arg, Call};
-pub use choices::{settle, unknown_theme};
+pub use choices::{check_theme, settle, unknown_theme};
 pub use effect::note_unused;
 pub use family::{families, family_of, Family, Variant};
 pub use method::{apply_method, check_method, unknown_method};
