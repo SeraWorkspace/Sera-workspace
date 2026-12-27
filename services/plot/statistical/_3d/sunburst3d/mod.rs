@@ -52,7 +52,7 @@ mod tests {
         for (key, json) in &demos() {
             let html = build_sunburst3d_chart(json);
             assert!(!html.is_empty(), "{key} must render");
-            assert!(!html.contains("var BN="), "{key} must render as round wedges, not Bar3DBlock cuboids");
+            assert!(!html.contains("kind:'solid'"), "{key} must render as round wedges, not Bar3DBlock cuboids");
             assert!(html.contains("var A0="), "{key} must carry precomputed wedge angles");
             assert!(html.contains("var BFIT="), "{key} must fit its camera to the real wedge geometry like every other 3d chart");
         }
