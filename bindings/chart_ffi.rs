@@ -9,7 +9,7 @@ pub extern "C" fn sera_chart_from_html(html: *const c_char) -> *mut Chart {
     }
     let html_str = unsafe { CStr::from_ptr(html) }.to_string_lossy().into_owned();
     Box::into_raw(Box::new(Chart {
-        html: html_str,
+        html: crate::plot::dense::open(&html_str).into_owned(),
         doc_str: "",
     }))
 }
@@ -19,8 +19,8 @@ pub extern "C" fn sera_chart_html(chart: *const Chart) -> *mut c_char {
     if chart.is_null() {
         return std::ptr::null_mut();
     }
-    let h = &unsafe { &*chart }.html;
-    CString::new(h.as_str())
+    let h = crate::plot::dense::leave(&unsafe { &*chart }.html);
+    CString::new(h.as_ref())
         .map(|s| s.into_raw())
         .unwrap_or(std::ptr::null_mut())
 }
@@ -48,12 +48,12 @@ pub extern "C" fn sera_chart_save(chart: *const Chart, path: *const c_char) -> i
     if chart.is_null() || path.is_null() {
         return -1;
     }
-    let h = &unsafe { &*chart }.html;
+    let h = crate::plot::dense::leave(&unsafe { &*chart }.html);
     let p = match unsafe { CStr::from_ptr(path) }.to_str() {
         Ok(s) => s,
         Err(_) => return -1,
     };
-    match crate::core::files::write(p, h.as_str()) {
+    match crate::core::files::write(p, h.as_ref()) {
         Ok(()) => 0,
         Err(_) => -1,
     }
@@ -134,7 +134,7 @@ pub unsafe extern "C" fn sera_pulse_call(
     let html = unsafe { CStr::from_ptr(html) }.to_str().unwrap_or("");
     let name = unsafe { CStr::from_ptr(name) }.to_str().unwrap_or("");
     let json = unsafe { CStr::from_ptr(json) }.to_str().unwrap_or("{}");
-    let out = match crate::bindings::pulse_registry::invoke(html, name, json) {
+    let out = match crate::bindings::pulse_registry::invoke(&crate::plot::dense::open(html), name, json) {
         Ok(result) => format!("{{\"ok\":true,\"result\":{result}}}"),
         Err(e) => format!("{{\"ok\":false,\"error\":{}}}", serde_json::to_string(&e).unwrap_or_else(|_| "\"error\"".to_string())),
     };
