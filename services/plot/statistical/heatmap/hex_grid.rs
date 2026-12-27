@@ -89,6 +89,11 @@ pub fn render(cfg: &HeatmapConfig) -> String {
 
         for c in 0..n_cols {
             let v = row[c];
+
+            if !v.is_finite() {
+                continue;
+            }
+
             let t = ((v - gmin) / grange).clamp(0.0, 1.0);
             let cx = label_w + 10.0 + cell_w * (c as f64 + 0.5);
             let is_peak = c == peak_c;
