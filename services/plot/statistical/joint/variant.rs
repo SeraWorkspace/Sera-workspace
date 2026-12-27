@@ -1,3 +1,5 @@
+use crate::plot::statistical::chart_registry::dispatch;
+
 crate::plot_family! {
     pub enum JointVariant default Basic family "joint" {
         Basic              => "basic",
@@ -26,6 +28,18 @@ impl JointVariant {
     pub fn preset_named(name: &str) -> Option<Preset> {
         JointVariant::all().iter().find(|v| v.name() == name).map(|v| v.preset())
     }
+}
+
+pub fn is_panel(name: &str) -> bool {
+    let family = resolve_legacy_panel(name).unwrap_or(name);
+
+    JointVariant::preset_named(name).is_some() || dispatch(family).is_some()
+}
+
+pub fn is_marginal(name: &str) -> bool {
+    let family = resolve_legacy_panel(name).unwrap_or(name);
+
+    ["", "none"].contains(&name) || dispatch(family).is_some()
 }
 
 pub fn resolve_legacy_panel(name: &str) -> Option<&'static str> {
