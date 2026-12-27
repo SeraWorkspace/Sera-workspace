@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs, process};
 
-use seraplot::core::audit::{audit, case, Plan};
+use seraplot::core::audit::{audit, case, catalog, Plan};
 
 fn list(var: &str) -> Vec<String> {
     env::var(var)
@@ -21,6 +21,14 @@ fn main() {
         }
         return;
     }
+
+    if args.iter().any(|a| a == "--catalog") {
+        let families = catalog::families();
+
+        println!("{}", serde_json::to_string(&families).expect("serialize the catalog"));
+        return;
+    }
+
     let exe = env::current_exe().ok();
     let only = list("SERA_AUDIT_ONLY");
     let plan = Plan {
