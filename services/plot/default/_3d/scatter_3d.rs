@@ -66,11 +66,7 @@ pub fn render_points_3d(ctx: Scatter3DRenderContext) {
 
             let color = ctx.colors[actual_idx % ctx.colors.len()];
             let is_hovered = ctx.hovered_idx.map(|h| h == actual_idx).unwrap_or(false);
-            let display_color = if is_hovered {
-                egui::Color32::from_rgb(255, 220, 0)
-            } else {
-                color
-            };
+            let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
 
             to_render.push((screen_pos, display_color, actual_idx, point_3d.z));
         }

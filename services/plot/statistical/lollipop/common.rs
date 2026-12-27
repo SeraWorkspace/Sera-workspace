@@ -132,3 +132,26 @@ pub fn dot(buf: &mut Vec<u8>, p: &Prepared, i: usize, cx: i32, cy: i32, r: i32, 
     buf.extend_from_slice(&hx);
     push_b(buf, b"\"/>");
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::bindings::fn_registry;
+
+    #[test]
+    fn the_head_and_the_stem_are_one_mark() {
+        let entry = fn_registry::find("build_lollipop_chart").expect("lollipop is registered");
+
+        for variant in ["office", "circular"] {
+            let payload = serde_json::json!({
+                "title": "t",
+                "labels": ["a", "b", "c"],
+                "values": [1.0, 2.0, 3.0],
+                "variant": variant,
+            });
+            let html = fn_registry::invoke(entry, &payload.to_string());
+
+            assert_eq!(html.matches("<line data-idx=").count(), 3, "{variant}");
+            assert_eq!(html.matches("<circle data-idx=").count(), 3, "{variant}");
+        }
+    }
+}
