@@ -9,6 +9,7 @@ from .seraplot import _error_kinds
 
 class SeraPlotError(ValueError):
     code: str = "error"
+    name: str = "SeraPlotError"
     function: str = ""
     variant: str | None = None
     argument: str | None = None
@@ -27,7 +28,13 @@ class SeraPlotWarning(UserWarning):
 def _declare(code: str, name: str, bases: list[str]) -> type[SeraPlotError]:
     parents = (SeraPlotError, *(getattr(builtins, base) for base in bases))
 
-    return type(name, parents, {"code": code, "__module__": __name__})
+    fields = {
+        "code": code,
+        "name": name,
+        "__module__": __name__,
+    }
+
+    return type(name, parents, fields)
 
 
 ERRORS: dict[str, type[SeraPlotError]] = {
