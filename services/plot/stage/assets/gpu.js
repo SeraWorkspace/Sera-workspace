@@ -27,7 +27,8 @@ class Gpu {
     if (!context) return null;
 
     const details = context.getExtension('WEBGL_debug_renderer_info');
-    const maker = context.getParameter(details ? details.UNMASKED_RENDERER_WEBGL : context.RENDERER);
+    const field = details ? details.UNMASKED_RENDERER_WEBGL : context.RENDERER;
+    const maker = context.getParameter(field);
 
     return SOFTWARE.test(maker) ? null : new Gpu(canvas, context);
   }
