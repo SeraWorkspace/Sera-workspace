@@ -15,11 +15,14 @@ const CANVAS_RULE: &str = ".c3w canvas{filter:";
 type Rule = fn(&Reach, &Signature) -> Result<(), String>;
 
 const RULES: &[(Renderer, Rule)] = &[
+    (Renderer::Empty, drawn),
+    (Renderer::Svg, marks_kept),
     (Renderer::Svg, root_classed),
     (Renderer::Svg, styled),
     (Renderer::Svg, shapes_selected),
     (Renderer::Svg, marks_selected),
     (Renderer::Svg, filters_defined),
+    (Renderer::Composite, frames_classed),
     (Renderer::Scene3d, canvas_filtered),
     (Renderer::Scene3d, filters_defined),
 ];
@@ -90,6 +93,39 @@ fn open_tag_around<'a>(html: &'a str, needle: &str) -> Option<&'a str> {
     let end = at + html[at..].find('>')?;
 
     Some(&html[start..=end])
+}
+
+fn drawn(reach: &Reach, _: &Signature) -> Result<(), String> {
+    match reach.plain.trim().is_empty() {
+        true => Ok(()),
+        false => Err(format!("theme=\"{}\" draws nothing", reach.theme.name())),
+    }
+}
+
+fn marks_kept(reach: &Reach, signature: &Signature) -> Result<(), String> {
+    let expected = Signature::of(reach.plain).marks;
+
+    match signature.marks >= expected {
+        true => Ok(()),
+        false => Err(format!("{} of {expected} marks are drawn", signature.marks)),
+    }
+}
+
+fn frames_classed(reach: &Reach, _: &Signature) -> Result<(), String> {
+    let class = format!("class=&quot;{}&quot;", reach.class());
+
+    let bare = reach
+        .themed
+        .split("srcdoc=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|frame| frame.contains("&lt;svg") && !frame.contains(&class))
+        .count();
+
+    match bare {
+        0 => Ok(()),
+        _ => Err(format!("{bare} nested charts stay unthemed")),
+    }
 }
 
 fn root_classed(reach: &Reach, _: &Signature) -> Result<(), String> {
@@ -187,6 +223,31 @@ mod tests {
     #[test]
     fn a_themed_svg_with_selected_marks_passes() {
         assert_eq!(verdict(PLAIN), Ok(()));
+    }
+
+    #[test]
+    fn a_theme_that_draws_nothing_fails() {
+        let reach = Reach { theme: ChartTheme::Frost, plain: PLAIN, themed: "" };
+
+        assert!(reach.verdict().unwrap_err().contains("draws nothing"));
+    }
+
+    #[test]
+    fn a_theme_that_drops_marks_fails() {
+        let plain = PLAIN.replace("</svg>", "<rect data-idx=\"1\"/></svg>");
+        let themed = apply_chart_theme(PLAIN.to_string(), "frost");
+        let reach = Reach { theme: ChartTheme::Frost, plain: &plain, themed: &themed };
+
+        assert!(reach.verdict().unwrap_err().contains("1 of 2 marks"));
+    }
+
+    #[test]
+    fn a_nested_chart_without_the_theme_fails() {
+        let plain = "<iframe srcdoc=\"&lt;svg&gt;&lt;/svg&gt;\"></iframe>";
+        let themed = format!("{plain}<p></p>");
+        let reach = Reach { theme: ChartTheme::Frost, plain, themed: &themed };
+
+        assert!(reach.verdict().unwrap_err().contains("nested charts"));
     }
 
     #[test]
