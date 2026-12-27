@@ -1,5 +1,7 @@
 mod annotate;
+pub mod diagnostics;
 mod html;
+pub mod keywords;
 mod layout;
 mod parse;
 mod types;
