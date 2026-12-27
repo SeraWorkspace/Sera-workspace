@@ -1,4 +1,5 @@
 use super::config::BubbleMapConfig;
+use crate::plot::map::outline;
 use crate::plot::map::world_data;
 use std::collections::HashMap;
 
@@ -80,23 +81,7 @@ pub fn render(cfg: &BubbleMapConfig) -> String {
     svg.push_str(&cfg.height.to_string());
     svg.push_str("\"><rect width=\"100%\" height=\"100%\" class=\"sp-bg\"/>");
 
-    for shape in world_data::all_countries() {
-        for poly in world_data::normalized_polygons(shape) {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * cfg.width as f32;
-                let py = pt[1] * cfg.height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(&mut svg, outline::world(), (cfg.width, cfg.height));
 
     let mut cells: Vec<(&(i32, i32), &u32)> = counts.iter().collect();
     cells.sort_by_key(|(k, _)| (k.1, k.0));
