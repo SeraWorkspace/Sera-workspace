@@ -4,6 +4,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub const MISSING: &str = "no baseline entry";
+pub const UNREADABLE: &str = "unreadable baseline entry";
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Baseline {
     pub version: String,
@@ -39,8 +42,10 @@ impl Baseline {
             .map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    pub fn get<T: serde::de::DeserializeOwned>(&self, key: &str) -> Option<T> {
-        self.entries.get(key).and_then(|v| serde_json::from_value(v.clone()).ok())
+    pub fn get<T: serde::de::DeserializeOwned>(&self, key: &str) -> Result<T, String> {
+        let entry = self.entries.get(key).ok_or_else(|| MISSING.to_string())?;
+
+        T::deserialize(entry).map_err(|e| format!("{UNREADABLE}: {e}"))
     }
 
     pub fn text(&self) -> String {
@@ -73,5 +78,17 @@ mod tests {
 
         assert_eq!(text.lines().filter(|l| l.contains("marks")).count(), 2);
         assert_eq!(Baseline::parse(&text).unwrap().entries, entries);
+    }
+
+    #[test]
+    fn a_missing_entry_and_an_unreadable_one_are_errors() {
+        let baseline = Baseline::new(BTreeMap::from([
+            ("bar/basic".to_string(), serde_json::json!(3)),
+            ("pie/basic".to_string(), serde_json::json!("old")),
+        ]));
+
+        assert_eq!(baseline.get::<usize>("bar/basic"), Ok(3));
+        assert_eq!(baseline.get::<usize>("map/basic"), Err(MISSING.to_string()));
+        assert!(baseline.get::<usize>("pie/basic").unwrap_err().starts_with(UNREADABLE));
     }
 }
