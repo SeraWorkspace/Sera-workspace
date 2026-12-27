@@ -1764,9 +1764,12 @@ class SeoBuild:
 
 
 def main(argv: list[str]) -> None:
+    from docs_assets import BookAssets, PreviewList
+
     out_dir = Path(argv[1] if len(argv) > 1 else "book/html")
     src_dir = Path(argv[2] if len(argv) > 2 else "docs")
     count = SeoBuild(out_dir=out_dir, src_dir=src_dir).run()
+    BookAssets(out_dir, PreviewList(src_dir)).run()
 
     print(f"SEO tags written, {count} pages in sitemap.xml")
 
