@@ -1,8 +1,9 @@
 use super::js::{
-    SP_BAR_SCALE_JS, SP_EXPORT_PNG_JS, SP_FRAMES_JS, SP_LASSO_JS, SP_RANGE_BUTTONS_JS,
+    SP_BAR_SCALE_JS, SP_EXPORT_PNG_JS, SP_FRAMES_JS, SP_RANGE_BUTTONS_JS,
     SP_RANGE_SLIDER_JS, SP_SECONDARY_Y_JS,
 };
 use super::apply::model_snippet;
+use crate::plot::interaction::{Gesture, Selection};
 use crate::{json_str, Chart};
 #[allow(unused_imports)]
 use seraplot_macros::{sera_doc, sera_impl, sera_sig};
@@ -22,13 +23,24 @@ impl Chart {
 
     #[sera_doc(
         category = "chart_method",
+        aliases("selection", "select_range", "focus_on"),
+        file = "charts/chart.md",
+        en = "Turns on box selection, off by default. Drag a box and the chart is laid out again for that part only: the axes take the new range with round ticks, and the other marks leave the page until the view is reset. A thin box selects one axis. On a chart without axes, the picked marks fill the view. Double-click or Escape restores the whole chart. With zoom(), dragging moves the view and Shift+drag selects.",
+        fr = "Active la sélection rectangulaire, désactivée par défaut. Tracez un cadre et le graphique est redessiné pour cette partie seulement : les axes prennent la nouvelle plage avec des graduations rondes, et les autres éléments quittent la page jusqu'à la réinitialisation. Un cadre très fin sélectionne un seul axe. Sur un graphique sans axes, les éléments choisis remplissent la vue. Double-clic ou Échap rétablit le graphique entier. Avec zoom(), glisser déplace la vue et Maj+glisser sélectionne."
+    )]
+    pub fn select(&self) -> Chart {
+        self.propagate(Selection.apply(&self.html))
+    }
+
+    #[sera_doc(
+        category = "chart_method",
         aliases("box_select", "rect_select", "rubber_band"),
         file = "charts/chart.md",
-        en = "Enables box selection on scatter charts. Shift+drag to select points inside a rectangle; unselected points are dimmed. Shift+click an empty area clears the selection.",
-        fr = "Active la selection rectangulaire sur les nuages de points. Shift+drag selectionne les points dans un rectangle ; les autres points sont attenues. Shift+clic dans une zone vide efface la selection."
+        en = "Turns on box selection. Same method as select(), kept under its first name.",
+        fr = "Active la sélection rectangulaire. Même méthode que select(), conservée sous son premier nom."
     )]
     pub fn lasso(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_LASSO_JS)))
+        self.select()
     }
 
     #[sera_doc(
