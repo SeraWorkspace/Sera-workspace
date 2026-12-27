@@ -227,6 +227,40 @@ budgets from `report.json` and writes `browser.json` and `browser.md` next to it
 gate against `tests/audit/known_browser.json`; the timing metrics only gate with
 `SERA_AUDIT_GATE_TIME=1`. Measure on an idle machine: no build running, nothing else in the browser.
 
+### Frame rates on large data
+
+Every family must stay fluid with 10,000, 100,000 and 1,000,000 points. This measurement opens the
+default variant of each family in headless Chromium and records the frame rate and the longest frame
+while hovering, zooming and dragging (a drag rotates a 3D chart), the time to the first frame, the
+memory and the number of elements:
+
+```bash
+cargo test --release --no-run --no-default-features --features audit,ffi,sysmon --test audit
+pip install playwright && python -m playwright install chromium
+python tests/audit/frames.py target/release/deps/audit-<hash> --only pie,bar --sizes 10k,100k
+```
+
+| Option | Effect |
+|---|---|
+| `--only pie,bar` | only these families |
+| `--kinds 2d,3d,map` | only these kinds of chart |
+| `--sizes 10k,100k,1m` | only these sizes |
+| `--every-variant` | all variants, not only the default one |
+| `--tries 3` | read a chart again before a loss counts |
+| `--bless` | raise `tests/audit/frames_baseline.json` to the rates of this run |
+
+The target is 60 frames per second. 55 is accepted, because a browser that holds 60 loses a few
+frames to the measurement itself. A family that reaches 55 must keep it. A slower one must stay near
+the rate recorded in `frames_baseline.json`: it may read up to 35% and 2 frames lower. Two full runs
+on shared runners stayed within that for 96% of the slow rates, so the workflow reads a chart up to
+three times (`--tries 3`) and counts a loss only if it repeats. The baseline only goes up: `--bless`
+never lowers a rate. `null` stands for a chart that shows no frame within 60 seconds; larger sizes of
+that chart are not tried.
+
+The `Frame rates` workflow measures every family with 100,000 points on a pull request, and all three
+sizes on `main`. GitHub runners have no graphics card, so charts drawn with WebGL are slower there
+than on a reader's machine.
+
 ## Public API
 
 [`tools/api/public_api.json`](tools/api/public_api.json) records every public name, signature,
