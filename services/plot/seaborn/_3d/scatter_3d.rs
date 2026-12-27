@@ -122,10 +122,38 @@ pub fn build_scatter3d_chart(input: &str) -> String {
     let html = match variant {
         ScatterVariant::Regression | ScatterVariant::Rug => {
             let view = BlockView::new(layout3d::HEIGHT_RATIO, layout3d::COLORMAP).with_zone(o.zone.as_deref());
-            render_blocks3d_view_html(title, &blocks, &view, (&axis_labels.0, &axis_labels.1, &axis_labels.2), &names, o.w(900), o.h(560), bg_str.as_deref(), env)
+            render_blocks3d_view_html(
+                title,
+                &blocks,
+                &view,
+                (&axis_labels.0, &axis_labels.1, &axis_labels.2),
+                &names,
+                o.w(900),
+                o.h(560),
+                bg_str.as_deref(),
+                env,
+            )
         }
-        ScatterVariant::Sized => render_scatter_spheres_html(title, &blocks, &names, (&axis_labels.0, &axis_labels.1, &axis_labels.2), o.w(900), o.h(560), bg_str.as_deref(), env),
-        _ => render_scatter_points_html(title, &blocks, &names, (&axis_labels.0, &axis_labels.1, &axis_labels.2), o.w(900), o.h(560), bg_str.as_deref(), env),
+        ScatterVariant::Sized => render_scatter_spheres_html(
+            title,
+            &blocks,
+            &names,
+            (&axis_labels.0, &axis_labels.1, &axis_labels.2),
+            o.w(900),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        ),
+        _ => render_scatter_points_html(
+            title,
+            &blocks,
+            &names,
+            (&axis_labels.0, &axis_labels.1, &axis_labels.2),
+            o.w(900),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        ),
     };
     apply_bg3d(html, &o)
 }
