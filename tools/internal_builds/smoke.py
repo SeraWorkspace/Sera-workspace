@@ -159,6 +159,10 @@ class CppSmoke(Smoke):
     language = "cpp"
 
     @property
+    def program(self) -> Path:
+        return self.room / "build" / ("sample.exe" if WINDOWS else "sample")
+
+    @property
     def variables(self) -> dict[str, str]:
         return {
             **super().variables,
@@ -176,6 +180,7 @@ class CppSmoke(Smoke):
             return
 
         library = self.room / "lib"
+        self.program.parent.mkdir(exist_ok=True)
 
         self.run(
             "c++",
@@ -186,11 +191,11 @@ class CppSmoke(Smoke):
             "-lseraplot",
             f"-Wl,-rpath,{library}",
             "-o",
-            "sample",
+            self.program,
         )
 
     def sample(self) -> None:
-        self.run(self.room / ("build/sample.exe" if WINDOWS else "sample"))
+        self.run(self.program)
 
 
 def verdict(name: str, packages: Path) -> str:
