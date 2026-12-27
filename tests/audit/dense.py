@@ -14,7 +14,9 @@ VIEWPORT = {"width": 1000, "height": 700}
 
 STRONG = 48
 
-SETTLED_MS = 3_000
+SETTLED_MS = 700
+
+STILL = "() => document.getAnimations().every((one) => one.playState !== 'running')"
 
 STRONG_SHARE = 1.5
 
@@ -25,6 +27,14 @@ TIP = """() => {
 
     return tip && tip.classList.contains("sp-vis") ? tip.innerText : "";
 }"""
+
+REPAINT = """() => new Promise((done) => {
+    document.documentElement.style.opacity = "0.999";
+    requestAnimationFrame(() => {
+        document.documentElement.style.opacity = "";
+        requestAnimationFrame(() => requestAnimationFrame(done));
+    });
+})"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +58,15 @@ def register(check: Check) -> Check:
     return check
 
 
+def settle(page: Page) -> None:
+    page.wait_for_timeout(SETTLED_MS)
+    page.wait_for_function(STILL)
+    page.wait_for_timeout(SETTLED_MS)
+
+
 def picture(page: Page) -> Image.Image:
+    page.evaluate(REPAINT)
+
     return Image.open(BytesIO(page.screenshot())).convert("RGB")
 
 
@@ -145,7 +163,7 @@ def select(pair: Pair) -> Iterator[str]:
         page.mouse.down()
         page.mouse.move(*spot(page, 0.5, 0.8), steps=4)
         page.mouse.up()
-        page.wait_for_timeout(SETTLED_MS)
+        settle(page)
 
         return page.locator(".sp-cpanel").inner_text()
 
@@ -160,7 +178,7 @@ def select(pair: Pair) -> Iterator[str]:
         if page.locator(".sp-cls-x").count():
             page.locator(".sp-cls-x").click()
         page.mouse.move(2, 2)
-        page.wait_for_timeout(SETTLED_MS)
+        settle(page)
 
     pair.both(clear)
 
@@ -168,10 +186,29 @@ def select(pair: Pair) -> Iterator[str]:
 
 
 @register
+def legend(pair: Pair) -> Iterator[str]:
+    def press(page: Page) -> bool:
+        entry = page.locator("[data-legend]")
+
+        if not entry.count():
+            return False
+
+        entry.nth(1).click()
+        page.mouse.move(2, 2)
+        settle(page)
+
+        return True
+
+    for when in ("after a legend click", "after a second one"):
+        if any(pair.both(press)):
+            yield from compared(pair, when)
+
+
+@register
 def double_click(pair: Pair) -> Iterator[str]:
     def press(page: Page) -> str:
         page.mouse.dblclick(*spot(page, 0.35, 0.6))
-        page.wait_for_timeout(SETTLED_MS)
+        settle(page)
         page.mouse.move(2, 2)
 
         return page.locator("svg").first.get_attribute("viewBox")
@@ -187,7 +224,7 @@ def opened(browser: Browser, path: Path, errors: list[str]) -> Page:
 
     page.on("pageerror", lambda error: errors.append(f"{path.name}: {error}"))
     page.goto(path.as_uri(), wait_until="load")
-    page.wait_for_timeout(SETTLED_MS)
+    settle(page)
 
     return page
 
