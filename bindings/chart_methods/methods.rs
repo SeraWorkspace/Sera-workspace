@@ -875,7 +875,7 @@ impl Chart {
         );
         let page = crate::html::hover::inject_before_body(&self.html, &snippet);
 
-        self.propagate(runtime::ensure(page))
+        self.propagate(crate::plot::interaction::runtime::ensure(page))
     }
 
     #[sera_doc(
