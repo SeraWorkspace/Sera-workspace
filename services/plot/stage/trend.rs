@@ -1,5 +1,6 @@
 use super::part::{Layer, Part};
 use super::{Field, Mark};
+use crate::plot::interaction::Asset;
 use crate::plot::statistical::bar::Bar3DBlock;
 
 pub struct Trend<'a>(pub &'a [Bar3DBlock], pub &'a [f64]);
@@ -25,4 +26,4 @@ impl Mark for Trend<'_> {
     }
 }
 
-inventory::submit! { Part(Layer::Shape, &["trend"], include_str!("assets/trend.js")) }
+inventory::submit! { Part(Layer::Shape, &["trend"], Asset::js(include_str!("assets/trend.js"))) }
