@@ -1907,7 +1907,7 @@ chart_html_fns! {
     show_grid_html() => show_grid();
     flip_html() => flip();
     crosshair_html() => crosshair();
-    zoom_html() => zoom();
+    zoom_html() => zoom(false);
     export_button_html() => export_button();
     inject_css_html(css: String) => inject_css(&css);
     inject_js_html(js: String) => inject_js(&js);
