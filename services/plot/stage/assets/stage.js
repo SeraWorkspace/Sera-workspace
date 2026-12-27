@@ -11,14 +11,16 @@ const LEGEND_LEFT = {
 
 const escaped = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-const fact = (name, value) => `<span>${escaped(name)}:</span> <span class="tv">${escaped(value)}</span>`;
+const MEDIA_STYLE = 'max-width:100%;border-radius:6px;margin-top:4px';
+
+const fact = (name, value) => '<span>' + escaped(name) + ':</span> <span class="tv">' + escaped(value) + '</span>';
 
 const SLOT_PARTS = {
-  title: text => `<b>${escaped(text)}</b>`,
+  title: text => '<b>' + escaped(text) + '</b>',
   kv: pairs => pairs.map(pair => fact(...pair) + '<br>').join(''),
-  image: source => `<img src="${escaped(source)}" alt="" style="max-width:100%;border-radius:6px;margin-top:4px">`,
-  video: source => `<video src="${escaped(source)}" controls muted playsinline style="max-width:100%;border-radius:6px;margin-top:4px"></video>`,
-  html: markup => `<div>${markup}</div>`
+  image: source => '<img src="' + escaped(source) + '" alt="" style="' + MEDIA_STYLE + '">',
+  video: source => '<video src="' + escaped(source) + '" controls muted playsinline style="' + MEDIA_STYLE + '"></video>',
+  html: markup => '<div>' + markup + '</div>'
 };
 
 const NO_EMPHASIS = { tone: ink => ink, growth: () => 1 };
