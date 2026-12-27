@@ -62,6 +62,8 @@ const EDGES: &[Edge] = &[
     Edge("a loop of parents", parents_in_a_loop),
     Edge("leaves under a loop", leaves_under_a_loop),
     Edge("uneven rows", uneven_rows),
+    Edge("fewer rows than texts", one_row),
+    Edge("rows wider than texts", wide_rows),
     Edge("more texts than numbers", |p| lengthen(p, is_text_list)),
     Edge("more numbers than texts", |p| lengthen(p, is_number_list)),
 ];
@@ -165,6 +167,25 @@ fn uneven_rows(payload: &mut Payload) {
         for (at, row) in rows.iter_mut().filter_map(Value::as_array_mut).enumerate() {
             row.truncate(at);
         }
+    }
+}
+
+fn rows_of(payload: &mut Payload) -> impl Iterator<Item = &mut Vec<Value>> {
+    payload
+        .values_mut()
+        .filter_map(Value::as_array_mut)
+        .filter(|rows| rows.iter().any(Value::is_array))
+}
+
+fn one_row(payload: &mut Payload) {
+    for rows in rows_of(payload) {
+        rows.truncate(1);
+    }
+}
+
+fn wide_rows(payload: &mut Payload) {
+    for row in rows_of(payload).flatten().filter_map(Value::as_array_mut) {
+        row.extend_from_within(..);
     }
 }
 
