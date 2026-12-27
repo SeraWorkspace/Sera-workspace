@@ -41,7 +41,7 @@ static KNOWN: Mutex<Known> = Mutex::new(BTreeMap::new());
 pub fn is_measure(name: &str) -> bool {
     fn holds_numbers(shape: &Shape) -> bool {
         match shape {
-            Shape::List(inner) => holds_numbers(inner),
+            Shape::List(inner) | Shape::Gap(inner) => holds_numbers(inner),
             Shape::Number | Shape::Whole | Shape::Count => true,
             _ => false,
         }
