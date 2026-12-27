@@ -37,6 +37,12 @@
     return part < 0.5 ? 4 * part * part * part : 1 - Math.pow(-2 * part + 2, 3) / 2;
   }
 
+  function whole(step, exact, spots) {
+    var scaled = step * Math.pow(10, exact);
+
+    return spots ? Math.abs(scaled - Math.round(scaled)) < 1e-6 && scaled >= 1 : scaled >= 1;
+  }
+
   function clamp(part) {
     return Math.max(0, Math.min(1, part));
   }
@@ -116,7 +122,39 @@
       return [origin, origin + this.reach * slope];
     },
 
-    draw: function (range, count) {
+    unit: function () {
+      var parts = /\d([kM%])$/.exec(this.named('text').map(function (el) {
+        return el.textContent.trim();
+      }).join(' '));
+      var name = parts ? parts[1] : '';
+
+      return { name: name, size: { k: 1e3, M: 1e6 }[name] || 1 };
+    },
+
+    release: function () {
+      this.home.forEach(function (mark) { mark.seat.remove(); });
+    },
+
+    rounded: function (range) {
+      var rows = Math.max(2, Math.min(8, this.named('text').length - 1));
+      var span = range[1] - range[0];
+      var rough = Math.abs(span) / rows;
+      var power = Math.pow(10, Math.floor(Math.log(rough) / Math.LN10));
+      var step = [1, 2, 2.5, 5, 10].map(function (by) { return by * power; }).filter(function (by) {
+        return by >= rough * 0.999;
+      })[0];
+      var low = Math.min(range[0], range[1]);
+      var high = Math.max(range[0], range[1]);
+      var found = [];
+
+      for (var i = Math.ceil(low / step - 1e-9); i * step <= high + step * 1e-9; i++) {
+        found.push(i * step);
+      }
+
+      return found;
+    },
+
+    draw: function (range, count, spots) {
       var along = this.along;
       var ticks = this.named('text');
       var tick = ticks[0];
@@ -128,21 +166,29 @@
       var hooks = win.__spAxis || [];
       var shift = this.offset();
       var rows = count || (hooks.length ? 6 : ticks.length - 1);
-      var step = Math.abs(range[1] - range[0]) / rows;
+      var unit = this.unit();
+      var gap = spots && spots.length > 1 ? spots[1] - spots[0] : (range[1] - range[0]) / rows;
+      var step = Math.abs(gap) / unit.size;
       var least = Math.max.apply(null, ticks.map(function (el) { return digits(el.textContent); }));
       var exact = hooks.length ? 6 : least;
-      var anchor = this.svg.querySelector('.sp-ax-y,[data-item],[data-series]:not([data-legend])');
+      var anchor = spots
+        ? this.home[0].seat
+        : this.svg.querySelector('.sp-ax-y,[data-item],[data-series]:not([data-legend])');
 
-      while (exact < 6 && step > 0 && step * Math.pow(10, exact) < 1) exact += 1;
+      while (exact < 6 && step > 0 && !whole(step, exact, spots)) exact += 1;
 
-      for (var i = 0; i <= rows; i++) {
-        var part = i / rows;
+      var values = spots || Array.apply(null, { length: rows + 1 }).map(function (_, i) {
+        return range[0] + i / rows * (range[1] - range[0]);
+      });
+
+      for (var i = 0; i < values.length; i++) {
+        var part = (values[i] - range[0]) / (range[1] - range[0]);
         var spot = along === 'x'
           ? this.start + Math.trunc(part * this.reach)
           : this.start + this.reach + Math.trunc(-(1 - part) * this.reach);
         var text = tick.cloneNode(true);
 
-        if (i && line) {
+        if ((i || spots) && line) {
           var rule = line.cloneNode(true);
           rule.setAttribute(along + '1', spot);
           rule.setAttribute(along + '2', spot);
@@ -150,7 +196,7 @@
         }
 
         text.setAttribute(along, spot + shift);
-        text.textContent = (range[0] + part * (range[1] - range[0])).toFixed(exact);
+        text.textContent = (values[i] / unit.size).toFixed(exact) + unit.name;
         anchor.parentNode.insertBefore(text, anchor);
       }
 
@@ -238,6 +284,7 @@
       }, this);
 
       if (shown.length === this.items.length) this.saved.forEach(recall);
+      this.svg.dispatchEvent(new CustomEvent('sp-flow-end'));
     },
 
     run: function () {
@@ -246,7 +293,8 @@
       var self = this;
       var shown = this.shown();
       var goals = this.model.goals(shown);
-      var still = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var calm = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var still = calm || this.svg.__spStill;
       var starts = this.items.map(function (item) {
         var gone = self.gone(item);
         if (!gone && item.alpha === 0) self.draw(item, goals[item.id]);
