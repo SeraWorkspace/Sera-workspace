@@ -3,7 +3,7 @@
 
   var MARK = '[data-idx]';
   var BUDGET = 400;
-  var SPREAD = 650;
+  var SPREAD = 30;
 
   var STEPS = {
     ArrowRight: function (i) { return i + 1; },
@@ -86,10 +86,10 @@
     this.svg.addEventListener('focusout', own(leave));
   };
 
-  Marks.prototype.stagger = function (longest) {
+  Marks.prototype.stagger = function () {
     if (this.many) return;
 
-    var step = Math.min(longest, SPREAD / Math.max(this.all.length, 1));
+    var step = SPREAD / Math.max(this.all.length, 1);
     this.all.forEach(function (el, i) { el.style.animationDelay = i * step + 'ms'; });
   };
 
@@ -102,7 +102,7 @@
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
         marks.all.forEach(function (el) { el.style.animation = ''; });
-        marks.stagger(14);
+        marks.stagger();
       });
     });
   };
