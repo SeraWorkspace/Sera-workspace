@@ -228,6 +228,34 @@ pub(crate) fn render_3d_html_impl(
     unsafe { String::from_utf8_unchecked(buf) }
 }
 
+pub(crate) fn render_blank_3d_html(
+    mode: u8,
+    title: &str,
+    axis_labels: (&str, &str, &str),
+    (width, height): (i32, i32),
+    bg_color: Option<&str>,
+    scene: &str,
+    extra_js: &[u8],
+) -> String {
+    super::marks::drew(0);
+
+    render_3d_html_impl(
+        mode,
+        title,
+        &[0.0],
+        &[0.0],
+        &[0.0],
+        axis_labels,
+        &[],
+        &[],
+        width,
+        height,
+        bg_color,
+        scene,
+        extra_js,
+    )
+}
+
 pub fn render_3d_html(
     mode: u8,
     title: &str,
