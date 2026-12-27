@@ -13,7 +13,7 @@
   var REST = 120;
   var FADED = 340;
   var BLOCK = 64;
-  var STACK = 24;
+  var STACK = 100;
   var GEOMETRY = /^(x|y|width|height|rx|ry|cx|cy|r|x1|x2|y1|y2|d|points)$/;
   var ATTRIBUTE = /([\w:-]+)="([^"]*)"/g;
   var ENTITY = /&(amp|lt|gt|quot|#39);/g;
@@ -57,12 +57,56 @@
     return this;
   };
 
-  Box.prototype.arcs = function (values) {
+  Box.prototype.arcs = function (values, from) {
     for (var i = 0; i + 6 < values.length; i += 7) {
-      this.add(values[i + 5], values[i + 6], 2 * Math.max(values[i], values[i + 1]));
+      var to = [values[i + 5], values[i + 6]];
+
+      this.arc(new Arc(from, values.slice(i, i + 5), to));
+      this.add(to[0], to[1], 0);
+      from = to;
     }
 
     return this;
+  };
+
+  Box.prototype.arc = function (arc) {
+    for (var quarter = -6; quarter <= 6; quarter++) {
+      var angle = quarter * Math.PI / 2;
+
+      if (!arc.passes(angle)) continue;
+
+      this.add(arc.x + arc.rx * Math.cos(angle), arc.y + arc.ry * Math.sin(angle), 0);
+    }
+  };
+
+
+  function Arc(from, shape, to) {
+    var dx = (from[0] - to[0]) / 2 / shape[0];
+    var dy = (from[1] - to[1]) / 2 / shape[1];
+    var half = dx * dx + dy * dy;
+    var grow = Math.max(1, Math.sqrt(half));
+    var off = Math.sqrt(Math.max(0, 1 / half - 1)) * (shape[3] === shape[4] ? -1 : 1);
+
+    this.rx = shape[0] * grow;
+    this.ry = shape[1] * grow;
+    this.x = (from[0] + to[0]) / 2 + off * dy * shape[0];
+    this.y = (from[1] + to[1]) / 2 - off * dx * shape[1];
+    this.start = this.angle(from);
+
+    var turn = 2 * Math.PI;
+    var swept = (this.angle(to) - this.start + turn) % turn;
+
+    this.sweep = shape[4] ? swept : swept - turn;
+  }
+
+  Arc.prototype.angle = function (at) {
+    return Math.atan2((at[1] - this.y) / this.ry, (at[0] - this.x) / this.rx);
+  };
+
+  Arc.prototype.passes = function (angle) {
+    var gone = (angle - this.start) / this.sweep;
+
+    return gone >= 0 && gone <= 1;
   };
 
 
@@ -76,8 +120,13 @@
   var SHAPES = {
     path: {
       box: function (box, a) {
+        var from = [0, 0];
+
         a.d.replace(/([A-Z])([^A-Z]*)/g, function (whole, letter, rest) {
-          box[letter === "A" ? "arcs" : "pairs"](numbers(rest));
+          var values = numbers(rest);
+
+          box[letter === "A" ? "arcs" : "pairs"](values, from);
+          if (values.length > 1) from = values.slice(-2);
         });
       },
       path: function (a) { return new Path2D(a.d); }
@@ -556,6 +605,7 @@
 
     if (!marks || query !== "[data-idx]" && !series) return native(query);
 
+    show([]);
     refresh(0);
     setTimeout(paint, FADED);
 
