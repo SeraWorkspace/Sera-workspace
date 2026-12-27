@@ -60,31 +60,17 @@ pub fn render_lines_3d(ctx: Line3DRenderContext) {
     for i in 0..line_points.len() {
         let (screen, color, actual_idx, _) = line_points[i];
         let is_hovered = ctx.hovered_idx.map(|h| h == actual_idx).unwrap_or(false);
-        let display_color = if is_hovered {
-            egui::Color32::from_rgb(255, 220, 0)
-        } else {
-            color
-        };
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
 
         if i > 0 {
             let (prev_screen, _, _, _) = line_points[i - 1];
-            let line_width = if is_hovered { 4.5_f32 } else { 3.5_f32 };
             ctx.painter.line_segment(
                 [prev_screen, screen],
-                egui::Stroke::new(line_width, display_color),
+                egui::Stroke::new(3.5_f32, display_color),
             );
         }
 
-        let radius = if is_hovered { 8.0 } else { 6.0 };
-        ctx.painter.circle_filled(screen, radius, display_color);
-
-        if is_hovered {
-            ctx.painter.circle_stroke(
-                screen,
-                radius + 2.0,
-                egui::Stroke::new(2.0_f32, egui::Color32::WHITE),
-            );
-        }
+        ctx.painter.circle_filled(screen, 6.0, display_color);
     }
 }
 
