@@ -157,7 +157,7 @@ mod tests {
         for key in ["var BFIT=", "var A0=", "A1=[", "IR=[", "OR=[", "CX=[", "CY=[", "RH=[", "VAL=[", "var NM="] {
             assert!(html.contains(key), "missing {key}");
         }
-        assert!(!html.contains("var BN="));
+        assert!(!html.contains("kind:'solid'"));
     }
 
     #[test]
