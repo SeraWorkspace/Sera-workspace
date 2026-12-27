@@ -108,7 +108,7 @@ pub fn export_gif(html: &str, gif_path: &str, spls_path: &str, args: &serde_json
     let recording = super::studio::read_recording(spls_path)?;
     let opts = gif_options_from_json(args);
     let gif = super::studio::render_gif(&recording, &opts)?;
-    super::frame_codec::atomic_write(gif_path, &gif).map_err(|e| format!("seraplot: failed to write {gif_path}: {e}"))
+    super::frame_codec::atomic_write(gif_path, &gif).map_err(|e| format!("seraplot: {e}"))
 }
 
 pub fn gif_frame_count(html: &str, spls_path: &str) -> Result<usize, String> {
@@ -128,11 +128,14 @@ pub fn gif_preview_frame(
     let recording = super::studio::read_recording(spls_path)?;
     let opts = gif_options_from_json(args);
     let img = super::studio::render_single_frame(&recording, &opts, frame_index)?;
-    img.save(png_path).map_err(|e| format!("seraplot: failed to write {png_path}: {e}"))
+
+    super::studio::save_frame(&img, png_path).map_err(|e| format!("seraplot: {e}"))
 }
 
 pub fn export_video(html: &str, video_path: &str, spls_path: &str, format: &str, fps: u32, args: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
     require_hid(html)?;
+    crate::core::files::require_folder(video_path).map_err(|e| format!("seraplot: {e}"))?;
+
     let video_format = super::studio::parse_video_format(format)?;
     let recording = super::studio::read_recording(spls_path)?;
     let fps = fps.max(1);
@@ -151,7 +154,7 @@ pub fn export_standalone(html: &str, html_path: &str, spls_path: &str) -> Result
         .records;
     let script = build_replay_script(hid, &records);
     let final_html = crate::html::hover::inject_before_body(html, &script);
-    std::fs::write(html_path, final_html).map_err(|e| format!("seraplot: failed to write {html_path}: {e}"))
+    crate::core::files::write(html_path, final_html).map_err(|e| format!("seraplot: {e}"))
 }
 
 pub fn push(html: &str, indices: &[u32], x: &[f64], y: Option<&[f64]>) -> Result<(String, String), String> {
