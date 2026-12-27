@@ -114,7 +114,7 @@ mod tests {
         for (key, json) in &all {
             let html = build_scatterternary3d_chart(json);
             assert!(!html.is_empty(), "{key} must render");
-            assert!(!html.contains("var BN="), "{key} must render as round points, not Bar3DBlock cuboids");
+            assert!(!html.contains("kind:'solid'"), "{key} must render as round points, not Bar3DBlock cuboids");
         }
     }
 
