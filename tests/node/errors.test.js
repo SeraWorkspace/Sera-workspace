@@ -10,7 +10,16 @@ const DATA = { labels: ['a', 'b'], values: [1, 2] };
 
 const FAMILIES = Object.keys(JSON.parse(seraplot.chartVariants()));
 
-const FIELDS = ['code', 'function', 'argument', 'received', 'expected', 'fix'];
+const FIELDS = [
+  'code',
+  'name',
+  'function',
+  'argument',
+  'problem',
+  'received',
+  'expected',
+  'fix',
+];
 
 const draw = (name, extra) => seraplot.call(name, JSON.stringify({ ...DATA, ...extra }));
 
@@ -33,6 +42,8 @@ const CASES = [
   ['unknown_value', 'theme', () => draw('bar', { theme: 'aurorra' })],
   ['unknown_value', 'name', () => seraplot.setTheme('dakr')],
   ['length_mismatch', 'values', () => draw('bar', { values: [1] })],
+  ['missing_argument', 'series', () => seraplot.call('bar', '{"variant":"grouped","labels":["a"]}')],
+  ['empty_data', 'values', () => seraplot.call('bar', '{"labels":["a"],"values":[]}')],
   ['missing_argument', 'value', () => draw('bar').call('hline')],
   ['wrong_type', 'value', () => draw('bar').call('hline', '{"value":"high"}')],
   ['unknown_argument', 'palete', () => seraplot.buildBar('{"labels":["a"],"values":[1],"palete":[1]}')],
