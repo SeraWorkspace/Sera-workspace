@@ -1,4 +1,4 @@
-use super::super::types::{parse_color_hex, parse_flag, parse_indices};
+use super::super::types::{parse_color_hex, parse_flag};
 use super::super::types::{ChartArgs, ChartOpts};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -42,6 +42,12 @@ pub fn sample(value: &Value) -> String {
         Some((end, _)) => format!("{}...", &text[..end]),
         None => text,
     }
+}
+
+fn are_indices(text: &str) -> bool {
+    text.split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|token| !token.is_empty())
+        .all(|token| token.parse::<usize>().is_ok())
 }
 
 fn whole(value: &Value) -> Option<f64> {
@@ -97,6 +103,15 @@ impl Shape {
         }
     }
 
+    fn inner(&self) -> Option<&Shape> {
+        match self {
+            Shape::List(inner) => Some(inner),
+            Shape::Palette => Some(&Shape::Color),
+            Shape::Indices => Some(&Shape::Count),
+            _ => None,
+        }
+    }
+
     fn holds(&self, value: &Value) -> bool {
         match self {
             Shape::Any => true,
@@ -106,7 +121,10 @@ impl Shape {
             Shape::Number => value.is_number() || value.is_boolean(),
             Shape::Text => value.is_string() || value.is_number() || value.is_boolean(),
             Shape::Color => parse_color_hex(value).is_some(),
-            Shape::Indices => parse_indices(value).is_some(),
+            Shape::Indices => match value {
+                Value::String(text) => are_indices(text),
+                _ => value.is_array() || value.is_u64(),
+            },
             Shape::Record => value.is_object(),
             Shape::Palette | Shape::List(_) => value.is_array(),
         }
@@ -125,11 +143,7 @@ impl Shape {
             });
         }
 
-        let inner = match self {
-            Shape::List(inner) => inner.as_ref(),
-            Shape::Palette => &Shape::Color,
-            _ => return None,
-        };
+        let inner = self.inner()?;
 
         value.as_array()?.iter().enumerate().find_map(|(at, item)| {
             let misfit = inner.misfit(item)?;
@@ -160,7 +174,7 @@ impl Shape {
             return true;
         }
 
-        let (Shape::List(inner), Value::Array(items)) = (self, value) else {
+        let (Some(inner), Value::Array(items)) = (self.inner(), value) else {
             return false;
         };
 
