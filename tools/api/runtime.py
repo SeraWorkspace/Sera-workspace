@@ -37,10 +37,16 @@ def classes() -> Iterable[tuple[str, type]]:
     return ((name, value) for name, value in public(engine()) if isinstance(value, type))
 
 
+def described(value: object) -> str:
+    name = getattr(value, "__name__", "object")
+
+    return "function" if name.startswith("_") else name
+
+
 @register("python.module")
 def module_names() -> Iterable[tuple[str, str]]:
     for name, value in public(engine()):
-        yield name, getattr(value, "__name__", "object")
+        yield name, described(value)
 
 
 @register("python.members")
