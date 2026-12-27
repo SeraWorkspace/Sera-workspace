@@ -15,9 +15,7 @@ from .seraplot import (
     theme,
     config as _config_fn,
     _sera_call,
-    _sera_call_fast,
-    _take_notes,
-    _keyword_aliases,
+    _call,
     _sera_list,
     _sera_aliases,
     _alias_add,
@@ -97,8 +95,7 @@ except ImportError:
     SeraDFrameGroupBy = None
 
 import json as _json
-import warnings as _warnings
-from functools import lru_cache, singledispatch, singledispatchmethod
+from functools import lru_cache, singledispatchmethod
 
 
 @lru_cache(maxsize=None)
@@ -191,109 +188,14 @@ def chart_methods():
     return _json.loads(_chart_methods_json_cached())
 
 
-def _json_ready(value):
-    if isinstance(value, Chart):
-        return value.html
-    if isinstance(value, (list, tuple)):
-        return [_json_ready(v) for v in value]
-    if isinstance(value, dict):
-        return {k: _json_ready(v) for k, v in value.items()}
-    if hasattr(value, "tolist"):
-        return value.tolist()
-    return value
-
-
-@singledispatch
-def _coerce_call_args(first, kwargs):
-    kwargs.setdefault("title", first)
-    return kwargs
-
-
-@_coerce_call_args.register(list)
-@_coerce_call_args.register(tuple)
-def _(first, kwargs):
-    if "charts" not in kwargs:
-        kwargs["charts"] = list(first)
-    return kwargs
-
-
-@_coerce_call_args.register(dict)
-def _(first, kwargs):
-    merged = dict(first)
-    merged.update(kwargs)
-    return merged
-
-
-_KEYWORD_ALIASES = dict(_keyword_aliases())
-
-
-def _public_keywords(kwargs):
-    named = {}
-
-    for key, value in kwargs.items():
-        vector_component = key == "w" and isinstance(value, list)
-        public = key if vector_component else _KEYWORD_ALIASES.get(key, key)
-
-        if public == key or public not in kwargs:
-            named[public] = value
-
-    return named
-
-
-def _needed_keywords(name, variant):
-    family = name.removeprefix("build_").removesuffix("_chart").replace("_3d", "3d")
-    needed = _json.loads(_true_required_params_json_cached(family, variant or "basic"))
-
-    return needed if isinstance(needed, list) else []
-
-
-def _explain_empty(name, kwargs):
-    given = [key for key, value in kwargs.items() if isinstance(value, list) and value]
-    needed = _needed_keywords(name, kwargs.get("variant"))
-    expected = f"; it needs {', '.join(needed)}" if needed else ""
-
-    if given:
-        raise ValueError(f"{name}() could not draw a chart from {', '.join(given)}{expected}")
-
-    _warnings.warn(f"{name}() got no data, the chart is empty{expected}", stacklevel=3)
-
-
 def _make_fn(name):
-    native = name.startswith("build_")
-
     def _fn(*args, **kwargs):
-        if len(args) > 1:
-            raise TypeError(
-                f"{name}() only takes the title as a positional argument; "
-                f"pass labels/values/x/y and the rest as keyword arguments "
-                f"(got {len(args)} positional arguments)"
-            )
-        if args:
-            kwargs = _coerce_call_args(args[0], kwargs)
-        kwargs = _public_keywords({k: _json_ready(v) for k, v in kwargs.items()})
-        given = dict(kwargs)
-        if native:
-            title = kwargs.pop("title", "") or ""
-            labels = kwargs.pop("labels", None)
-            values = kwargs.pop("values", None)
-            theme = kwargs.pop("theme", None)
-            result = _sera_call_fast(name, title, labels, values, theme, **kwargs)
-        else:
-            result = _sera_call(name, _json.dumps(kwargs))
-        for note in _take_notes():
-            _warnings.warn(f"{name}(): {note}", stacklevel=2)
-        stripped = result.lstrip()
-        if native and not stripped:
-            _explain_empty(name, given)
-        if stripped.startswith("{") or stripped.startswith("["):
-            try:
-                return _json.loads(result)
-            except ValueError:
-                raise ValueError(f"Failed to parse JSON result from {name!r}: {result!r}")
-        return Chart(result)
+        return _call(name, args, kwargs)
+
     _fn.__name__ = name
     _fn.__qualname__ = name
     return _fn
+
 
 _alias_map = dict(_sera_aliases())
 
