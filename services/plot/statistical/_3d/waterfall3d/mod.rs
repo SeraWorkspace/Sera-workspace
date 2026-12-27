@@ -84,20 +84,20 @@ mod tests {
     fn only_arrowed_marks_its_trailing_blocks_as_real_pyramid_tips() {
         let base = r#"{"title":"t","labels":["Start","Q1","Q2","End"],"values":[100,30,-15,115],"variant":"#;
         let arrowed = build_waterfall3d_chart(&format!("{base}\"arrowed\"}}"));
-        assert!(arrowed.contains("var ARTIP="), "arrowed must mark its tip blocks for pyramid rendering, or it reads as a plain bar with a box on top, not a real arrow");
+        assert!(arrowed.contains(",taper:"), "arrowed must mark its tip blocks for pyramid rendering, or it reads as a plain bar with a box on top, not a real arrow");
         let basic = build_waterfall3d_chart(&format!("{base}\"basic\"}}"));
-        assert!(!basic.contains("var ARTIP="));
+        assert!(!basic.contains(",taper:"));
     }
 
     #[test]
     fn only_trend_overlays_a_dimmed_running_total_line() {
         let base = r#"{"title":"t","labels":["Start","Q1","Q2","End"],"values":[100,30,-15,115],"variant":"#;
         let trend = build_waterfall3d_chart(&format!("{base}\"trend\"}}"));
-        assert!(trend.contains("var TRKZ="), "trend must carry the running-total points for the line overlay");
-        assert!(trend.contains("var BOP="), "trend must dim its bars so the line overlay reads clearly, like the 2D chart");
+        assert!(trend.contains("kind:'trend'"), "trend must carry the running-total points for the line overlay");
+        assert!(trend.contains(",opacity:"), "trend must dim its bars so the line overlay reads clearly, like the 2D chart");
         let basic = build_waterfall3d_chart(&format!("{base}\"basic\"}}"));
-        assert!(!basic.contains("var TRKZ="));
-        assert!(!basic.contains("var BOP="));
+        assert!(!basic.contains("kind:'trend'"));
+        assert!(!basic.contains(",opacity:"));
     }
 
     #[test]
