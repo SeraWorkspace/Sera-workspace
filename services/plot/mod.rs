@@ -28,6 +28,7 @@ pub mod scale_renderer;
 pub mod scene3d;
 pub mod seaborn;
 pub mod skin;
+pub mod spatial;
 pub mod statistical;
 pub mod utils;
 #[cfg(feature = "js")]
