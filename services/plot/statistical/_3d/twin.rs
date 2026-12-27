@@ -1,5 +1,6 @@
 use crate::plot::chart_demo_registry::{iter_entries, kwargs_to_json};
 use crate::plot::scene3d::{Orientation3D, Scene3DVariant};
+use crate::plot::stage;
 use crate::plot::statistical::ChartTheme;
 
 pub type Keys = &'static [(&'static str, &'static [&'static str])];
@@ -46,8 +47,8 @@ pub fn variant_demos(dir: &str, keys: Keys, default_key: &str) -> Demos {
 
 pub fn assert_blocks(html: &str, what: &str) {
     assert!(html.contains("class=\"c3w\""), "{what} must render a 3D canvas");
-    assert!(html.contains("var BN="), "{what} must emit block data");
-    assert!(!html.contains("var BN=0,"), "{what} must emit at least one 3D block");
+    assert!(html.contains("marks:[{kind:"), "{what} must emit block data");
+    assert!(block_count(html) > 0, "{what} must emit at least one 3D block");
 }
 
 pub fn check_variants(build: fn(&str) -> String, demos: &Demos, expected: usize) {
@@ -63,7 +64,7 @@ pub fn check_planes(build: fn(&str) -> String, demos: &Demos) {
             let (yaw, pitch) = Orientation3D::from_str(plane_key).angles();
             let html = build(&set_field(json, "orientation3d", plane_key));
             assert!(
-                html.contains(&format!("var yaw={:.4},pitch={:.4}", yaw, pitch)),
+                html.contains(&format!("var yaw={yaw:.4},pitch={pitch:.4}")),
                 "{variant_key} must honour the {plane_key} plane"
             );
         }
@@ -94,12 +95,12 @@ pub fn check_themes(build: fn(&str) -> String, demos: &Demos) {
 
 pub fn check_zone(build: fn(&str) -> String, demos: &Demos) {
     for (variant_key, json) in demos {
-        assert!(build(json).contains("var BFIT="), "{variant_key} must carry its fitted zone");
+        assert!(build(json).contains("fit:{scale:"), "{variant_key} must carry its fitted zone");
         let mut forced: serde_json::Value = serde_json::from_str(json).expect("demo json");
         forced["zone"] = serde_json::json!([2.0, 1.0, 1.0]);
         let html = build(&forced.to_string());
         assert!(
-            html.contains("\"lx\":1.000000,\"ly\":0.500000,\"lz\":0.500000"),
+            html.contains("dims:[1.000000,0.500000,0.500000]"),
             "{variant_key} must honour an explicit zone"
         );
     }
@@ -133,7 +134,7 @@ fn reshaped(json: &str, len: &dyn Fn(usize) -> usize, keep_outer: bool) -> Strin
 }
 
 pub fn block_count(html: &str) -> usize {
-    html.split("var BN=").nth(1).and_then(|s| s.split(',').next()).and_then(|s| s.parse().ok()).unwrap_or(0)
+    html.split(",count:").nth(1).and_then(|s| s.split(',').next()).and_then(|s| s.parse().ok()).unwrap_or(0)
 }
 
 pub fn point_count(html: &str) -> usize {
@@ -144,24 +145,31 @@ pub fn point_count(html: &str) -> usize {
         .unwrap_or(0)
 }
 
-fn strip_label_arrays(html: &str) -> String {
-    let mut out = html.to_string();
-    for marker in ["CL=[", "NM=["] {
-        while let Some(start) = out.find(marker) {
-            match out[start..].find("];") {
-                Some(rel_end) => out.replace_range(start..start + rel_end + 2, ""),
-                None => break,
-            }
-        }
-    }
-    out
+pub fn columns(html: &str) -> Vec<(String, Vec<f64>)> {
+    let Some((_, rest)) = html.split_once("marks:[{") else {
+        return Vec::new();
+    };
+
+    let spec = rest.split("]});").next().unwrap_or(rest);
+
+    let numbers = regex::Regex::new(r"(\w+):('[bhid][A-Za-z0-9+/=]*'|\[[^'\]]*\]|-?[\d.]+)")
+        .expect("column pattern");
+
+    numbers
+        .captures_iter(spec)
+        .map(|found| (found[1].to_string(), stage::column::read(&found[2], block_count(html))))
+        .collect()
 }
 
-fn scene_script(html: &str) -> String {
-    let cleaned = strip_label_arrays(html);
-    let start = cleaned.find("var BN=").unwrap_or(0);
-    let end = cleaned.find("var N=X.length").unwrap_or(cleaned.len());
-    cleaned[start..end.max(start)].to_string()
+fn check_finite(html: &str, what: &str) {
+    for (name, values) in columns(html) {
+        assert!(values.iter().all(|v| v.is_finite()), "{what} must only emit finite {name}");
+    }
+
+    let zone = html.split_once("fit:{").and_then(|(_, rest)| rest.split_once("}"));
+    let zone = zone.map(|(zone, _)| zone).unwrap_or("");
+
+    assert!(!zone.contains("NaN") && !zone.contains("inf"), "{what} must fit a finite zone");
 }
 
 pub fn check_robust(build: fn(&str) -> String, demos: &Demos) {
@@ -174,8 +182,7 @@ pub fn check_robust(build: fn(&str) -> String, demos: &Demos) {
         ];
         for (case, input) in cases {
             let html = build(&input);
-            let script = scene_script(&html);
-            assert!(!script.contains("NaN") && !script.contains("inf"), "{variant_key} with {case} input must not emit non-finite numbers");
+            check_finite(&html, &format!("{variant_key} with {case} input"));
             assert!(block_count(&html) <= super::budget::HARD_BLOCKS, "{variant_key} with {case} input must respect the hard cap");
         }
         let mut extreme: serde_json::Value = serde_json::from_str(json).expect("demo json");
@@ -192,8 +199,7 @@ pub fn check_robust(build: fn(&str) -> String, demos: &Demos) {
         }
         blow_up(&mut extreme);
         let html = build(&extreme.to_string());
-        let script = scene_script(&html);
-        assert!(!script.contains("NaN") && !script.contains("inf"), "{variant_key} with extreme values must not emit non-finite numbers");
+        check_finite(&html, &format!("{variant_key} with extreme values"));
     }
 }
 
