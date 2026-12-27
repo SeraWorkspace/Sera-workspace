@@ -351,6 +351,7 @@ pub fn try_invoke(entry: &FnEntry, json: &str) -> Result<String, Faults> {
     try_draw(entry, json, |request| draw(entry, request, json))
 }
 
+#[cfg_attr(feature = "audit", crate::sera_audit(call = entry.name))]
 fn try_draw(
     entry: &FnEntry,
     json: &str,
