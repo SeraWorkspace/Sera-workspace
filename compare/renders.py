@@ -41,7 +41,7 @@ def without_engine(html):
     motion = html.find(MOTION)
     start = motion if 0 <= motion < start else start
 
-    return html[:start] + html[html.rindex(END):]
+    return html[:start].rstrip() + html[html.rindex(END):]
 
 
 def digest(family, variant, kwargs):
@@ -75,6 +75,10 @@ def main(out, only):
     json.dump({"source": source, "renders": found}, open(out, "w"), indent=0)
     print(source)
     print(len(found), "renders", sum(v.startswith("error") for v in found.values()), "errors")
+
+    for key, value in found.items():
+        if value.startswith("error") and key.endswith("|demo"):
+            print("raises", key, value)
 
 
 main(sys.argv[1], sys.argv[2:])
