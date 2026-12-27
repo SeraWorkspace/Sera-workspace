@@ -8,9 +8,16 @@
   var ROUNDING = 1.5;
   var HIGHEST = Infinity;
   var LOWEST = -Infinity;
-  var MARKS = 'rect,circle,ellipse,line,polyline,polygon,path,text';
   var CHROME = 'defs,[data-legend],.sp-leg-grp,.sp-ttl,.sp-bg';
   var OWNER = '[data-item],[data-series]';
+
+  var shape = win.__spShape;
+  var KINDS = shape.kinds;
+  var steps = shape.steps;
+  var numbers = shape.numbers;
+  var joined = shape.joined;
+  var two = shape.two;
+  var extent = shape.extent;
 
   var spec = note.dataset;
   var frame = (spec.frame || '0,0,1,1').split(',').map(Number);
@@ -37,116 +44,10 @@
     return held && held.getAttribute(name);
   }
 
-  function numbers(text) {
-    return (String(text).match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []).map(Number);
-  }
-
-  function pairs(values) {
-    return values.reduce(function (found, v, i) {
-      if (i % 2) found[found.length - 1].push(v);
-      else found.push([v]);
-      return found;
-    }, []);
-  }
-
   function near(value, options) {
     return options.reduce(function (best, option) {
       return Math.abs(option - value) < Math.abs(best - value) ? option : best;
     }, options[0]);
-  }
-
-  function two(value) {
-    return value.toFixed(2);
-  }
-
-  function write(el, attrs) {
-    Object.keys(attrs).forEach(function (name) { el.setAttribute(name, two(attrs[name])); });
-  }
-
-  function joined(points) {
-    return points.map(function (p) { return two(p[0]) + ',' + two(p[1]); }).join(' ');
-  }
-
-  function get(el, names) {
-    return names.map(function (name) { return +el.getAttribute(name) || 0; });
-  }
-
-  function box(from, to) {
-    return {
-      x: Math.min(from[0], to[0]),
-      y: Math.min(from[1], to[1]),
-      width: Math.abs(to[0] - from[0]),
-      height: Math.abs(to[1] - from[1])
-    };
-  }
-
-  function centred(names) {
-    return {
-      read: function (el) { return [get(el, names)]; },
-      write: function (el, points) {
-        el.setAttribute(names[0], two(points[0][0]));
-        el.setAttribute(names[1], two(points[0][1]));
-      }
-    };
-  }
-
-  function listed(el) {
-    return pairs(numbers(el.getAttribute('points')));
-  }
-
-  function scribble(el, points) {
-    el.setAttribute('points', joined(points));
-  }
-
-  function steps(el) {
-    return (el.getAttribute('d').match(/[a-zA-Z][^a-zA-Z]*/g) || []).map(function (text) {
-      var values = numbers(text);
-      var lead = text[0] === 'A' ? 5 : 0;
-
-      return { op: text[0], lead: values.slice(0, lead), points: pairs(values.slice(lead)) };
-    });
-  }
-
-  var KINDS = {
-    circle: centred(['cx', 'cy']),
-    ellipse: centred(['cx', 'cy']),
-    text: centred(['x', 'y']),
-    polyline: { read: listed, write: scribble },
-    polygon: { read: listed, write: scribble },
-
-    line: {
-      read: function (el) { return pairs(get(el, ['x1', 'y1', 'x2', 'y2'])); },
-      write: function (el, p) { write(el, { x1: p[0][0], y1: p[0][1], x2: p[1][0], y2: p[1][1] }); }
-    },
-
-    rect: {
-      read: function (el) {
-        var at = get(el, ['x', 'y', 'width', 'height']);
-        return [[at[0], at[1]], [at[0] + at[2], at[1] + at[3]]];
-      },
-      write: function (el, p) { write(el, box(p[0], p[1])); }
-    },
-
-    path: {
-      read: function (el) {
-        return steps(el).reduce(function (all, step) { return all.concat(step.points); }, []);
-      },
-      write: function (el, points, leaf) {
-        var used = 0;
-
-        el.setAttribute('d', leaf.steps.map(function (step) {
-          var own = points.slice(used, used + step.points.length);
-          used += own.length;
-          return step.op + step.lead.concat(own.length ? joined(own) : []).join(' ');
-        }).join(' '));
-      }
-    }
-  };
-
-  function extent(values) {
-    return values.reduce(function (range, v) {
-      return [Math.min(range[0], v), Math.max(range[1], v)];
-    }, [HIGHEST, LOWEST]);
   }
 
   function middle(range) {
@@ -600,7 +501,7 @@
   function capture() {
     var found = {};
 
-    list(MARKS).filter(function (el) {
+    list(shape.MARKS).filter(function (el) {
       return !el.closest(CHROME) && el.closest(OWNER);
     }).forEach(function (el, order) {
       var id = attribute(el, 'data-item') || attribute(el, 'data-series');
