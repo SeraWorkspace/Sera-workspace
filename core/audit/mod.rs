@@ -1,6 +1,7 @@
 pub mod alloc;
 pub mod catalog;
 pub mod contracts;
+pub mod interaction;
 pub mod metric;
 #[cfg(test)]
 mod silent;
@@ -93,6 +94,14 @@ pub fn audit(plan: &Plan) -> report::Report {
         .into_iter()
         .filter(|f| plan.only.is_empty() || plan.only.contains(&f.name))
         .collect();
+
+    if let Some(pages) = interaction::Pages::from_env() {
+        match pages.export(&families) {
+            Ok(count) => eprintln!("audit: {count} pages in {}", pages.dir().display()),
+            Err(e) => eprintln!("audit: pages not written: {e}"),
+        }
+    }
+
     let mut outcomes: Vec<Outcome> = families
         .iter()
         .flat_map(|f| {
