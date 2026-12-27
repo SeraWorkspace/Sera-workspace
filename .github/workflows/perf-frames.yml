@@ -1,0 +1,71 @@
+name: Perf frames
+
+on:
+  push:
+    branches:
+      - scratch/perf-frames
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-frames
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/frame-rate
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - run: |
+          cargo test --release --no-run --no-default-features --features audit,ffi,sysmon --test audit --message-format=json > build.json
+          mkdir out
+          cp "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)" out/engine
+          strip out/engine
+          cp -r tests/audit out/
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: out
+          retention-days: 3
+
+  frames:
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: |
+          lscpu | grep "Model name"
+          chmod +x engine
+          pip install -q playwright
+          playwright install --with-deps chromium > /dev/null
+          python audit/frames.py engine --part ${{ matrix.part }}/6 --out frames || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.part }}
+          path: frames
+          retention-days: 7
