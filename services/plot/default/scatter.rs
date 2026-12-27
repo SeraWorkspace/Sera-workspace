@@ -1,3 +1,4 @@
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::truncate;
 use crate::plot::{apply_bg3d, parse_all};
 pub struct Scatter;
@@ -402,15 +403,9 @@ pub fn render_scatter_canvas_html_id(
     let plot_w = width - pad_l - pad_r_actual;
     let plot_h = height - pad_t - pad_b;
     let (group_names, group_colors, group_color_hex, group_map) = if has_groups {
-        let mut names: Vec<String> = Vec::new();
-        let mut map: Vec<usize> = Vec::with_capacity(n);
-        for g in color_groups.iter().take(n) {
-            let idx = names.iter().position(|x| x == g).unwrap_or_else(|| {
-                names.push(g.clone());
-                names.len() - 1
-            });
-            map.push(idx);
-        }
+        let (index, map) = CategoryIndex::assign(color_groups.iter().take(n));
+        let names = index.into_names();
+
         let colors: Vec<String> = names
             .iter()
             .enumerate()
@@ -825,15 +820,9 @@ pub fn render_scatter_html(
     let has_groups = !color_groups.is_empty();
     let has_sizes = !sizes.is_empty();
     let (legend_w, group_names, group_map) = if has_groups {
-        let mut names: Vec<String> = Vec::new();
-        let mut map: Vec<usize> = Vec::with_capacity(n);
-        for g in color_groups.iter().take(n) {
-            let idx = names.iter().position(|x| x == g).unwrap_or_else(|| {
-                names.push(g.clone());
-                names.len() - 1
-            });
-            map.push(idx);
-        }
+        let (index, map) = CategoryIndex::assign(color_groups.iter().take(n));
+        let names = index.into_names();
+
         (160i32, names, map)
     } else {
         (0i32, Vec::new(), Vec::new())

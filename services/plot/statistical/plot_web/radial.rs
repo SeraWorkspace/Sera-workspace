@@ -1,6 +1,7 @@
 use super::common::{fmt_val, mbar, BAR_CSS};
 use super::config::PlotWebConfig;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
 use std::f64::consts::PI;
 
@@ -29,20 +30,14 @@ pub fn render(cfg: &PlotWebConfig) -> String {
     let inner_r = 44.0f64;
     let outer_r = (w.min(h) / 2.0 - 60.0).max(80.0);
 
-    let mut group_list: Vec<&str> = Vec::new();
-    for g in cfg.groups[..n].iter() {
-        if !group_list.contains(&g.as_str()) {
-            group_list.push(g.as_str());
-        }
-    }
+    let group_index = CategoryIndex::first_seen(cfg.groups[..n].iter().map(String::as_str));
+    let group_list = group_index.names();
     let ng = group_list.len();
     if ng == 0 {
         return String::new();
     }
 
-    let group_idx = |g: &str| -> usize {
-        group_list.iter().position(|&x| x == g).unwrap_or(0)
-    };
+    let group_idx = |g: &str| -> usize { group_index.slot_or_first(g) };
     let axis_angle = |gi: usize| -> f64 { 2.0 * PI * gi as f64 / ng as f64 - PI / 2.0 };
     let group_color = |g: &str| -> u32 { palette_color(cfg.palette, group_idx(g)) };
 
