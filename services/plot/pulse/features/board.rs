@@ -1,6 +1,7 @@
 use crate::Chart;
 use pyo3::prelude::*;
 use seraplot_macros::sera_doc;
+use std::path::PathBuf;
 
 const FRAME_W: i32 = 640;
 const FRAME_H: i32 = 460;
@@ -182,7 +183,7 @@ pub(crate) fn build_board_html(entries: &[(String, String)], live_urls: &[Option
     param(name = "path", ty = "str", en = "Destination .html file path — open it directly in any browser, no server required.", fr = "Chemin du fichier .html de destination — à ouvrir directement dans un navigateur, sans serveur."),
     param(name = "titles", ty = "list[str] | None", en = "Optional per-frame title shown in the sidebar and the frame's title bar; must have exactly one entry per chart if given.", fr = "Titre optionnel par cadre affiché dans la barre latérale et la barre de titre du cadre ; doit avoir exactement une entrée par chart si fourni.")
 )]
-pub fn export_board_html(charts: Vec<PyRef<'_, Chart>>, path: &str, titles: Option<Vec<String>>) -> PyResult<()> {
+pub fn export_board_html(charts: Vec<PyRef<'_, Chart>>, path: PathBuf, titles: Option<Vec<String>>) -> PyResult<()> {
     if charts.is_empty() {
         return Err(pyo3::exceptions::PyValueError::new_err("seraplot: export_board_html() needs at least one chart"));
     }
@@ -205,7 +206,8 @@ pub fn export_board_html(charts: Vec<PyRef<'_, Chart>>, path: &str, titles: Opti
         .collect();
     let live_urls = vec![None; entries.len()];
     let html = build_board_html(&entries, &live_urls);
-    super::atomic_write(path, &html).map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {path}: {e}")))
+
+    Ok(super::atomic_write(path, &html)?)
 }
 
 #[cfg(test)]

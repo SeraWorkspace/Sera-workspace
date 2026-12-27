@@ -78,7 +78,7 @@ jobs:
           cargo check --lib --no-default-features --features ffi,sysmon --verbose --color never 2>&1 \
             | grep "Fresh seraplot v"
 
-      - name: Files, fonts and PNG on this system
+      - name: Files, fonts, PNG and recordings on this system
         run: >-
           cargo test --lib --no-default-features --features ffi,sysmon,resvg --
-          core::files core::fonts png_raster
+          core::files core::fonts png_raster pulse::studio --skip perf_

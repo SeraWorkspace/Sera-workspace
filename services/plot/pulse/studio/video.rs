@@ -1,6 +1,7 @@
 use super::resample::resample_indices;
 use image::RgbaImage;
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 #[derive(Clone, Copy, Debug)]
@@ -55,7 +56,7 @@ pub(crate) fn even(n: u32) -> u32 {
     }
 }
 
-fn spawn_ffmpeg(width: u32, height: u32, fps: u32, format: VideoFormat, out_path: &str) -> Result<std::process::Child, String> {
+fn spawn_ffmpeg(width: u32, height: u32, fps: u32, format: VideoFormat, out_path: &Path) -> Result<std::process::Child, String> {
     Command::new("ffmpeg")
         .args(["-y", "-f", "rawvideo", "-pixel_format", "rgba"])
         .args(["-video_size", &format!("{width}x{height}")])
@@ -76,7 +77,7 @@ fn spawn_ffmpeg(width: u32, height: u32, fps: u32, format: VideoFormat, out_path
         })
 }
 
-pub(crate) fn encode_video(timed_frames: &[(u32, RgbaImage)], fps: u32, format: VideoFormat, out_path: &str) -> Result<(), String> {
+pub(crate) fn encode_video(timed_frames: &[(u32, RgbaImage)], fps: u32, format: VideoFormat, out_path: impl AsRef<Path>) -> Result<(), String> {
     let (width, height) = timed_frames.first().map(|(_, img)| (img.width(), img.height())).ok_or_else(|| "no frames to encode".to_string())?;
     let timestamps: Vec<u32> = timed_frames.iter().map(|(dt, _)| *dt).collect();
     let order = resample_indices(&timestamps, fps);
@@ -84,10 +85,10 @@ pub(crate) fn encode_video(timed_frames: &[(u32, RgbaImage)], fps: u32, format: 
         return Err("no frames to encode".to_string());
     }
 
-    let mut child = spawn_ffmpeg(width, height, fps, format, out_path)?;
+    let mut child = spawn_ffmpeg(width, height, fps, format, out_path.as_ref())?;
     let mut stdin = child.stdin.take().expect("stdin was requested as piped");
 
-    let output = std::thread::scope(|scope| -> Result<std::process::Output, String> {
+    let (output, written) = std::thread::scope(|scope| -> Result<_, String> {
         let writer = scope.spawn(move || -> std::io::Result<()> {
             for &idx in &order {
                 stdin.write_all(timed_frames[idx].1.as_raw())?;
@@ -96,18 +97,16 @@ pub(crate) fn encode_video(timed_frames: &[(u32, RgbaImage)], fps: u32, format: 
             Ok(())
         });
         let output = child.wait_with_output().map_err(|e| format!("failed while waiting for ffmpeg: {e}"))?;
-        match writer.join() {
-            Ok(Ok(())) => {}
-            Ok(Err(e)) => return Err(format!("failed writing frames to ffmpeg: {e}")),
-            Err(_) => return Err("the ffmpeg stdin writer thread panicked".to_string()),
-        }
-        Ok(output)
+        let written = writer.join().map_err(|_| "the ffmpeg stdin writer thread panicked".to_string())?;
+
+        Ok((output, written))
     })?;
 
     if !output.status.success() {
         return Err(format!("ffmpeg exited with an error:\n{}", String::from_utf8_lossy(&output.stderr)));
     }
-    Ok(())
+
+    written.map_err(|e| format!("failed writing frames to ffmpeg: {e}"))
 }
 
 #[cfg(test)]

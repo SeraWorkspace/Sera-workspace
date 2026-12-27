@@ -447,7 +447,7 @@ pub fn export_html_file(input: &str) -> String {
             return serde_json::json!({"ok":false,"error":format!("invalid JSON: {e}")}).to_string()
         }
     };
-    match std::fs::write(&v.path, v.html) {
+    match crate::core::files::write(&v.path, v.html) {
         Ok(_) => format!(
             "{{\"ok\":true,\"path\":{}}}",
             serde_json::to_string(&v.path).unwrap_or_else(|_| "\"\"".into())
