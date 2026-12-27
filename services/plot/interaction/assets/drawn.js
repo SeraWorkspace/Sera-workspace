@@ -5,6 +5,7 @@
 
   var FULL = 2 * Math.PI;
   var LIFT = 3.5;
+  var ROUNDING = 1.5;
   var HIGHEST = Infinity;
   var LOWEST = -Infinity;
   var MARKS = 'rect,circle,ellipse,line,polyline,polygon,path,text';
@@ -209,7 +210,7 @@
   }
 
   function heap(leaf) {
-    var ends = [leaf.points[0][along] - base, leaf.points[1][along] - base];
+    var ends = [leaf.points[0][ground] - base, leaf.points[1][ground] - base];
     var side = ends[0] + ends[1] < 0 ? -1 : 1;
     var range = extent([ends[0] * side, ends[1] * side]);
 
@@ -224,6 +225,50 @@
       (found[name] = found[name] || []).push(pile);
       return found;
     }, {});
+  }
+
+  function agree(a, b) {
+    return Math.abs(a - b) <= ROUNDING;
+  }
+
+  function piles() {
+    if (along === undefined) return solid(home.items).map(function (part) { return [heap(part.leaf)]; });
+
+    var found = heaps();
+    return Object.keys(found).map(function (name) { return found[name]; });
+  }
+
+  function settle(pile, from, size, zero) {
+    var ends = [zero + pile.side * from, zero + pile.side * (from + size)].sort(function (a, b) {
+      return a - b;
+    });
+
+    ends.forEach(function (end, i) { pile.leaf.points[i][ground] = end; });
+  }
+
+  function sharpen() {
+    var entry = rulers.filter(function (known) { return known.axis === ground; })[0];
+    if (base === undefined || !entry) return;
+
+    var unit = entry.ruler.reach / (entry.span[1] - entry.span[0]);
+    var zero = entry.ruler.start - entry.span[0] * unit;
+    if (!agree(zero, base)) return;
+
+    var groups = piles();
+    base = zero;
+
+    groups.forEach(function (group) {
+      var level = 0;
+
+      group.sort(function (a, b) { return a.from - b.from; }).forEach(function (pile) {
+        var value = pile.leaf.el.tagName === 'rect' ? pile.leaf.el.getAttribute('data-v') : null;
+        var size = value === null ? NaN : Math.abs(value * unit);
+        var exact = agree(pile.from, level) && agree(pile.size, size);
+
+        if (exact) settle(pile, level, size, zero);
+        level = exact ? level + size : pile.from + pile.size;
+      });
+    });
   }
 
   function drops(items) {
@@ -557,18 +602,19 @@
     leaves.filter(function (leaf) { return leaf.steps && stops.length; }).forEach(bends);
 
     home.items = Object.keys(found).map(function (id) { return found[id]; });
+    rulers = stops.length ? [] : scaled.map(function (axis) {
+      var ruler = new win.__spStage.Ruler(svg, 'xy'[axis], frame);
+      return { axis: axis, ruler: ruler, span: ruler.home.length ? ruler.span() : null };
+    }).filter(function (entry) { return entry.span; });
+
     if (along !== undefined) home.items.forEach(house);
+    sharpen();
     home.heaps = along === undefined ? {} : heaps();
     home.windows = windows(home.items, {});
     home.radius = radius(home.items);
     home.peak = extent(leaves.filter(function (leaf) { return !leaf.word; }).map(function (leaf) {
       return extent(leaf.points.map(function (p) { return p[1]; }))[0];
     }))[0];
-
-    rulers = stops.length ? [] : scaled.map(function (axis) {
-      var ruler = new win.__spStage.Ruler(svg, 'xy'[axis], frame);
-      return { axis: axis, ruler: ruler, span: ruler.home.length ? ruler.span() : null };
-    }).filter(function (entry) { return entry.span; });
 
     return home.items;
   }
