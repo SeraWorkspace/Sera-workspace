@@ -82,7 +82,17 @@ pub fn build_heatmap3d_chart(input: &str) -> String {
             env,
         )
     } else {
-        render_blocks3d_view_html(title, &blocks, &view, (&o.xl(), &o.yl(), &o.zl()), &[], o.w(900), o.h(560), bg_str.as_deref(), env)
+        render_blocks3d_view_html(
+            title,
+            &blocks,
+            &view,
+            (&o.xl(), &o.yl(), &o.zl()),
+            &[],
+            o.w(900),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        )
     };
     apply_bg3d(html, &o)
 }
