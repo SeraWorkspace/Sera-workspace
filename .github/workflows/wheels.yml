@@ -78,6 +78,12 @@ jobs:
         if: matrix.libc == 'glibc'
         run: '"$RUNNER_TEMP/smoke/bin/python" tools/api/snapshot.py check'
 
+      - name: A chart is one native call, whatever holds the numbers
+        if: matrix.libc == 'glibc'
+        run: |
+          "$RUNNER_TEMP/smoke/bin/pip" install numpy pandas polars
+          "$RUNNER_TEMP/smoke/bin/python" tests/python/test_one_crossing.py
+
       - name: Import in a clean musl venv
         if: matrix.libc == 'musl'
         run: >-
