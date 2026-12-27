@@ -6,7 +6,7 @@ use crate::plot::map::world_data;
 )]
 pub fn render(cfg: &FlowMapConfig) -> String {
     let n = cfg.lats.len().min(cfg.lons.len());
-    if n < 2 {
+    if n == 0 {
         return String::new();
     }
     let values = if cfg.track_values.len() >= n { cfg.track_values } else { &[] };
