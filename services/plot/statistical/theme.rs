@@ -55,6 +55,7 @@ struct ThemeStyle {
     glow: &'static str,
     extra_2d: &'static str,
     tint: &'static str,
+    scene_tint: &'static str,
     paper_filter: &'static str,
     paper_tint: &'static str,
     sheet: Sheet,
@@ -72,6 +73,7 @@ const NONE_STYLE: ThemeStyle = ThemeStyle {
     glow: "",
     extra_2d: "",
     tint: "",
+    scene_tint: "",
     paper_filter: "",
     paper_tint: "",
     sheet: Sheet::Bare,
@@ -81,12 +83,14 @@ const KEEP_ALPHA: &str = "0 0 0 1 0";
 
 const FULL_ALPHA: &str = "0 0 0 255 0";
 
-const AURORA_TINT: &str = "0.77 0.03 0.11 0 0  0.05 0.78 0.17 0 0  0.38 0.08 0.48 0 0";
+const AURORA_TINT: &str = "0.77 0.03 0.11 0 0  0.07 0.88 0.24 0 0.02  0.45 0.15 0.79 0 0.03";
+
+const AURORA_SCENE: &str = "0.78 0.03 0.08 0 0.02  0.05 0.7 0.18 0 0.07  0.3 0.04 0.56 0 0.08";
 
 const FROST_TINT: &str = "0.47 0.33 0.02 0 0.1  0.06 0.68 0.02 0 0.2  0.06 0.2 0.4 0 0.34";
 
 const CURTAIN: &str =
-    "0.7 0.7 0 0 -0.2  0.7 0.7 0 0 -0.2  0.7 0.7 0 0 -0.2  0 0 0 0 1";
+    "0.35 0.35 0 0 0.2  0.35 0.35 0 0 0.2  0.35 0.35 0 0 0.2  0 0 0 0 1";
 
 const GLASS_TINT: &str = "0.84 0 0 0 0.16  0 0.82 0 0 0.18  0 0 0.8 0 0.2";
 
@@ -104,6 +108,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         glow: "0 0 0 1px rgba(0,200,255,0.18),0 0 60px rgba(0,180,255,0.5),0 0 120px rgba(0,80,200,0.25)",
         extra_2d: "saturate(1.3) brightness(1.05) drop-shadow(0 0 8px rgba(0,200,255,0.5))",
         tint: "",
+        scene_tint: "",
         paper_filter: "saturate(1.9) hue-rotate(-20deg)",
         paper_tint: "",
         sheet: Sheet::Bare,
@@ -113,6 +118,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         glow: "0 0 0 1px rgba(200,80,255,0.18),0 0 55px rgba(180,60,255,0.55)",
         extra_2d: "saturate(2) brightness(1.05) drop-shadow(0 0 6px rgba(200,80,255,0.45))",
         tint: "",
+        scene_tint: "",
         paper_filter: "saturate(2.2) hue-rotate(30deg)",
         paper_tint: "",
         sheet: Sheet::Bare,
@@ -120,8 +126,9 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
     (ChartTheme::Aurora, ThemeStyle {
         canvas_filter: "url(#sp-tint-aurora) saturate(1.3)",
         glow: "0 0 0 1px rgba(110,255,190,0.18),0 0 48px rgba(60,230,160,0.42),0 0 110px rgba(150,90,255,0.3)",
-        extra_2d: "saturate(1.35) drop-shadow(0 0 6px rgba(80,240,170,0.38))",
+        extra_2d: "saturate(1.4) drop-shadow(0 0 6px rgba(80,240,170,0.38))",
         tint: AURORA_TINT,
+        scene_tint: AURORA_SCENE,
         paper_filter: "saturate(1.25)",
         paper_tint: AURORA_PAPER,
         sheet: Sheet::Fade("#e9fbf3", "#f1ebfd"),
@@ -131,6 +138,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         glow: "0 0 0 1px rgba(200,50,0,0.22),0 0 55px rgba(180,40,0,0.6),0 0 110px rgba(100,15,0,0.3)",
         extra_2d: "brightness(1.04) drop-shadow(0 0 5px rgba(160,40,0,0.45))",
         tint: "",
+        scene_tint: "",
         paper_filter: "saturate(2.2)",
         paper_tint: INFERNO_PAPER,
         sheet: Sheet::Bare,
@@ -138,17 +146,19 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
     (ChartTheme::Frost, ThemeStyle {
         canvas_filter: "url(#sp-tint-frost) saturate(1.1)",
         glow: "0 0 0 1px rgba(235,248,255,0.65),0 0 18px rgba(200,235,255,0.5),0 0 50px rgba(170,215,245,0.25)",
-        extra_2d: "saturate(1.1) drop-shadow(0 1px 2px rgba(120,160,190,0.35))",
+        extra_2d: "saturate(1.35) drop-shadow(0 1px 2px rgba(120,160,190,0.35))",
         tint: FROST_TINT,
-        paper_filter: "saturate(1.1)",
+        scene_tint: FROST_TINT,
+        paper_filter: "saturate(1.3)",
         paper_tint: FROST_PAPER,
         sheet: Sheet::Plain("#eaf4fc"),
     }),
     (ChartTheme::Glow, ThemeStyle {
         canvas_filter: "url(#sp-tint-glow) saturate(1.7)",
         glow: "0 0 0 1px rgba(255,255,255,0.1),0 0 40px rgba(255,255,255,0.35)",
-        extra_2d: "brightness(1.08) drop-shadow(0 0 6px currentColor)",
+        extra_2d: "brightness(1.08) saturate(1.4) drop-shadow(0 0 6px currentColor)",
         tint: GLOW_TINT,
+        scene_tint: GLOW_TINT,
         paper_filter: "saturate(1.7)",
         paper_tint: GLOW_TINT,
         sheet: Sheet::Bare,
@@ -156,17 +166,19 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
     (ChartTheme::Glass, ThemeStyle {
         canvas_filter: "url(#sp-tint-glass) saturate(1.35)",
         glow: "0 0 0 1px rgba(255,255,255,0.25),0 8px 32px rgba(0,0,0,0.12)",
-        extra_2d: "brightness(1.05) saturate(1.05) drop-shadow(0 2px 6px rgba(0,0,0,0.15))",
+        extra_2d: "brightness(1.08) saturate(1.3) drop-shadow(0 2px 6px rgba(40,70,100,0.35))",
         tint: GLASS_TINT,
+        scene_tint: GLASS_TINT,
         paper_filter: "saturate(1.35)",
         paper_tint: GLASS_TINT,
-        sheet: Sheet::Bare,
+        sheet: Sheet::Fade("#f4f7fa", "#e4ebf2"),
     }),
     (ChartTheme::Neon, ThemeStyle {
         canvas_filter: "saturate(2.8) contrast(1.15) brightness(1.1)",
         glow: "0 0 0 1px rgba(255,255,255,0.3),0 0 20px currentColor,0 0 60px rgba(255,0,180,0.4)",
         extra_2d: "saturate(2.6) brightness(1.15) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px currentColor)",
         tint: "",
+        scene_tint: "",
         paper_filter: "saturate(2.8) contrast(1.08)",
         paper_tint: "",
         sheet: Sheet::Bare,
@@ -176,6 +188,7 @@ const THEME_STYLES: &[(ChartTheme, ThemeStyle)] = &[
         glow: "0 0 0 1px rgba(255,255,255,0.28),0 0 30px rgba(180,120,255,0.55),0 0 70px rgba(120,60,220,0.5),0 0 140px rgba(60,20,140,0.3)",
         extra_2d: "saturate(1.6) brightness(1.04) drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px rgba(170,110,255,0.55))",
         tint: "",
+        scene_tint: "",
         paper_filter: "saturate(1.9) hue-rotate(-8deg) contrast(1.08)",
         paper_tint: "",
         sheet: Sheet::Bare,
@@ -218,7 +231,7 @@ fn before_body_end(html: String, defs: &str) -> String {
 }
 
 fn apply_3d_theme(html: String, t: ChartTheme) -> String {
-    let ThemeStyle { canvas_filter: canvas_f, glow, tint, .. } = theme_style(t);
+    let ThemeStyle { canvas_filter: canvas_f, glow, scene_tint, .. } = theme_style(t);
 
     let extra_css = format!(
         "body{{}}\
@@ -226,7 +239,7 @@ fn apply_3d_theme(html: String, t: ChartTheme) -> String {
          .c3w canvas{{filter:{canvas_f}!important}}"
     );
 
-    let defs = floating_defs(tint_filter(&format!("sp-tint-{}", t.name()), tint, ""));
+    let defs = floating_defs(tint_filter(&format!("sp-tint-{}", t.name()), scene_tint, ""));
     let html = html.replacen("</style>", &format!("{extra_css}</style>"), 1);
 
     before_body_end(html, &defs)
@@ -533,7 +546,7 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
                <feDistantLight azimuth='300' elevation='55'/>\
              </feSpecularLighting>\
              <feComposite in='spec' in2='SourceGraphic' operator='in' result='lit'/>\
-             <feComponentTransfer in='SourceGraphic' result='soft'><feFuncA type='linear' slope='0.88'/></feComponentTransfer>\
+             <feComponentTransfer in='SourceGraphic' result='soft'><feFuncA type='linear' slope='0.78'/></feComponentTransfer>\
              <feBlend in='soft' in2='lit' mode='screen' result='glassed'/>\
              <feMerge><feMergeNode in='glassed'/></feMerge>\
              </filter>"
@@ -707,7 +720,7 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
              <feGaussianBlur in='top-strip' stdDeviation='1' result='top-blur'/>\
              <feFlood flood-color='#ffffff' flood-opacity='0.85' result='wht'/>\
              <feComposite in='wht' in2='top-blur' operator='in' result='top-glow'/>\
-             <feComponentTransfer in='SourceGraphic' result='soft'><feFuncA type='linear' slope='0.9'/></feComponentTransfer>\
+             <feComponentTransfer in='SourceGraphic' result='soft'><feFuncA type='linear' slope='0.8'/></feComponentTransfer>\
              <feBlend in='soft' in2='top-glow' mode='screen'/>\
              </filter>"
         ),
@@ -787,7 +800,7 @@ mod tests {
         let frost = theme_style(ChartTheme::Frost);
         let aurora = theme_style(ChartTheme::Aurora);
 
-        assert_ne!(frost.tint, aurora.tint);
+        assert_ne!(frost.scene_tint, aurora.scene_tint);
         assert_ne!(frost.glow, aurora.glow);
         assert_ne!(themed(SCENE, "frost"), themed(SCENE, "aurora"));
     }
