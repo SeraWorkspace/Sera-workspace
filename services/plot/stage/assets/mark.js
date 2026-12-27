@@ -14,7 +14,7 @@ const LATE = 1.3;
 
 const FEWEST = 150;
 
-const OPENING = 1500;
+const OPENING = 600;
 
 class Mark {
   constructor(stage, spec) {
@@ -148,33 +148,57 @@ class Mark {
 
   front(x, y) {
     const ray = this.stage.camera.ray(x, y);
-    let [best, nearest] = [-1, Infinity];
+    let best = -1;
+    let nearest = Infinity;
 
     for (let at = 0; at < this.count; at++) {
       if (this.hidden(at)) continue;
 
       const reached = this.meet(ray, at);
 
-      if (reached < nearest) [best, nearest] = [at, reached];
+      if (reached < nearest) {
+        best = at;
+        nearest = reached;
+      }
     }
 
     return best;
   }
 
-  closest(x, y) {
-    const { camera } = this.stage;
-    let [best, nearest] = [null, NEAR * NEAR];
+  peaks() {
+    const { camera, serial } = this.stage;
+
+    if (this.seen && this.seen.serial === serial) return this.seen;
+
+    const [across, down] = [new Float32Array(this.count), new Float32Array(this.count)];
 
     for (let at = 0; at < this.count; at++) {
-      if (this.hidden(at)) continue;
+      const spot = this.hidden(at) ? null : camera.project(...this.summit(at));
 
-      const spot = camera.project(...this.summit(at));
-      const away = spot ? (spot.x - x) ** 2 + (spot.y - y) ** 2 : Infinity;
-
-      if (away < nearest) [best, nearest] = [{ at, spot }, away];
+      across[at] = spot ? spot.x : Infinity;
+      down[at] = spot ? spot.y : Infinity;
     }
 
-    return best;
+    this.seen = { serial, across, down };
+
+    return this.seen;
+  }
+
+  closest(x, y) {
+    const { across, down } = this.peaks();
+    let best = -1;
+    let nearest = NEAR * NEAR;
+
+    for (let at = 0; at < this.count; at++) {
+      const away = (across[at] - x) ** 2 + (down[at] - y) ** 2;
+
+      if (away < nearest) {
+        best = at;
+        nearest = away;
+      }
+    }
+
+    return best < 0 ? null : { at: best, x: across[best], y: down[best] };
   }
 
   hit(x, y) {
@@ -188,7 +212,7 @@ class Mark {
 
     if (!beside) return -1;
 
-    const over = this.front(beside.spot.x, beside.spot.y);
+    const over = this.front(beside.x, beside.y);
 
     if (over < 0 || over === beside.at) return beside.at;
 
