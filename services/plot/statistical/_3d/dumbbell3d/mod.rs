@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn the_original_labels_start_end_call_renders_blocks_named_after_both_ends() {
         let html = build_dumbbell3d_chart(r#"{"title":"t","labels":["A","B"],"start":[1,2],"end":[3,1]}"#);
-        assert!(html.contains("var BN="));
+        assert!(html.contains("kind:'solid'"));
         assert!(html.contains("A · Start") && html.contains("B · End"));
     }
 
