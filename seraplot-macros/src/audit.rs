@@ -68,11 +68,15 @@ fn str_input(func: &ItemFn) -> TS2 {
     }
 }
 
-fn returns_string(func: &ItemFn) -> bool {
-    match &func.sig.output {
-        ReturnType::Type(_, ty) => ty.to_token_stream().to_string() == "String",
-        ReturnType::Default => false,
-    }
+fn chart_type(func: &ItemFn) -> Option<&Type> {
+    let ReturnType::Type(_, ty) = &func.sig.output else {
+        return None;
+    };
+
+    let name = ty.to_token_stream().to_string();
+    let holds_chart = name == "String" || name.starts_with("Result < String");
+
+    holds_chart.then_some(ty.as_ref())
 }
 
 fn opener(probe: &Probe, func: &ItemFn) -> TS2 {
@@ -98,16 +102,15 @@ pub fn sera_audit_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
     };
     let open = opener(&probe, &func);
     let ItemFn { attrs, vis, sig, block } = &func;
-    let body = if returns_string(&func) {
-        quote!({
+    let body = match chart_type(&func) {
+        Some(chart) => quote!({
             let __sp_audit = #open;
-            __sp_audit.close((|| -> String #block)())
-        })
-    } else {
-        quote!({
+            __sp_audit.close((|| -> #chart #block)())
+        }),
+        None => quote!({
             let __sp_audit = #open;
             #block
-        })
+        }),
     };
     TokenStream::from(quote! {
         #(#attrs)*
