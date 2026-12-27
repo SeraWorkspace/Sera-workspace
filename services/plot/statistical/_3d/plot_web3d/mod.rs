@@ -23,7 +23,6 @@ pub fn build_plot_web3d_chart(input: &str) -> String {
     let cfg = PlotWebConfig { variant, title, x_values: &x_values, y_values: &y_values, sizes: &sizes, labels: &labels, groups: &groups, ..PlotWebConfig::default() };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let (blocks, names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
     let html = render_scatter_spheres_html(
         title,
@@ -32,7 +31,7 @@ pub fn build_plot_web3d_chart(input: &str) -> String {
         (&o.xl(), &o.yl(), &o.zl()),
         o.w(900),
         o.h(560),
-        bg_default,
+        bg_str.as_deref(),
         env,
     );
     apply_bg3d(html, &o)
