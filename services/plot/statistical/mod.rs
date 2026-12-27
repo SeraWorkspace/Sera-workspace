@@ -34,6 +34,7 @@ pub mod slope;
 pub mod splom;
 pub mod stackplot;
 pub mod sunburst;
+pub mod tally;
 pub mod theme;
 pub mod tree;
 pub mod treemap;
