@@ -5,7 +5,7 @@
 
   var spec = note.dataset;
   var whole = +spec.whole || 100;
-  var frame = (spec.frame || svg.getAttribute('data-sp')).split(',').map(Number);
+  var frame = (spec.frame || svg.getAttribute('data-sp') || '0,0,1,1').split(',').map(Number);
   var left = frame[0];
   var top = frame[1];
   var width = frame[2];
