@@ -14,7 +14,7 @@ for family, variant, kind in demos.catalog():
     kwargs = demos.arguments(family, variant)
 
     for size in sizes:
-        built = kwargs if size == "demo" else demos.scaled(kwargs, int(size))
+        built = kwargs if size == "demo" else demos.scaled({**kwargs, "max_points": int(size)}, int(size))
 
         if built is None:
             continue
