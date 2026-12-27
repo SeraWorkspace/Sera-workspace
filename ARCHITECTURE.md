@@ -459,3 +459,7 @@ before they are compared is listed in `NORMALISERS` (`tools/compatibility/compar
 accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
 page. A pull request that touches a binding covers Linux. The nightly run covers the three systems,
 and so does a pull request that changes the C++ binding or the matrix itself.
+
+GitHub sometimes has no macOS runner to give. `tools/compatibility/verdict.py`, the last step of the
+`matrix` job, tells that apart from a failure: a macOS job that never started gives a warning and
+"not run" in the table, and a macOS job that started and did not pass fails the run.
