@@ -73,6 +73,26 @@ def the_scale_of_a_png_multiplies_its_size(room: Path) -> None:
 
 
 @check
+def a_large_chart_is_a_png_of_its_own_size(room: Path) -> None:
+    for family in (sp.line, sp.scatter):
+        for count in (10_000, 100_000):
+            chart = family(
+                "Mesures",
+                x=[step / 100 for step in range(count)],
+                y=[step % 997 for step in range(count)],
+                width=900,
+                height=420,
+            )
+
+            path = room / f"{count}.png"
+            chart.export_png(path, scale=1.0)
+            png = path.read_bytes()
+
+            assert size(png) == (932, 452), size(png)
+            assert len(png) > 10_000, len(png)
+
+
+@check
 def the_text_of_a_png_is_drawn_with_or_without_system_fonts(room: Path) -> None:
     bar("Revenue").export_png(room / "a.png")
     bar("Margin").export_png(room / "b.png")
