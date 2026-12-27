@@ -211,10 +211,20 @@ mod tests {
     }
 
     #[test]
-    fn leader_render_returns_empty_string_with_fewer_than_two_series() {
+    fn leader_render_draws_a_single_series_without_any_lead_change() {
         let x_labels: Vec<String> = (0..5).map(|i| i.to_string()).collect();
         let series = vec![("solo".to_string(), vec![1.0, 2.0, 3.0, 4.0, 5.0])];
-        assert_eq!(render(&cfg_with(&x_labels, &series)), "");
+        let out = render(&cfg_with(&x_labels, &series));
+
+        assert!(out.contains("solo"));
+        assert!(!out.contains("class=\"sp-val\""));
+    }
+
+    #[test]
+    fn leader_render_returns_empty_string_without_any_series() {
+        let x_labels: Vec<String> = (0..5).map(|i| i.to_string()).collect();
+
+        assert_eq!(render(&cfg_with(&x_labels, &[])), "");
     }
 
     #[test]
