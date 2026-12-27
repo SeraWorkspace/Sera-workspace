@@ -45,7 +45,10 @@
     this.start = along === 'x' ? frame[0] : frame[1] + frame[3];
     this.reach = along === 'x' ? frame[2] : -frame[3];
     this.home = this.marks().map(function (el) {
-      return { el: el, parent: el.parentNode, next: el.nextSibling };
+      var seat = svg.ownerDocument.createTextNode('');
+
+      el.parentNode.insertBefore(seat, el);
+      return { el: el, seat: seat };
     });
   }
 
@@ -67,9 +70,8 @@
 
     restore: function () {
       this.clear();
-      this.home.slice().reverse().forEach(function (mark) {
-        var next = mark.next && mark.next.parentNode === mark.parent ? mark.next : null;
-        mark.parent.insertBefore(mark.el, next);
+      this.home.forEach(function (mark) {
+        mark.seat.parentNode.insertBefore(mark.el, mark.seat.nextSibling);
       });
     },
 
