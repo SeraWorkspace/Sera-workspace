@@ -2,20 +2,34 @@ const NEAR_PLANE = 0.02;
 
 const FAR_PLANE = 60;
 
-const REST = 2000;
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 class Gpu {
   static shared() {
     const kept = window.__spStageGpu;
 
-    if (kept && !kept.context.isContextLost()) return kept;
+    if (kept === null || (kept && !kept.context.isContextLost())) return kept;
 
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
-
-    window.__spStageGpu = context && new Gpu(canvas, context);
+    window.__spStageGpu = Gpu.open();
 
     return window.__spStageGpu;
+  }
+
+  static open() {
+    const canvas = document.createElement('canvas');
+
+    const context = canvas.getContext('webgl2', {
+      antialias: true,
+      failIfMajorPerformanceCaveat: true,
+      powerPreference: 'high-performance'
+    });
+
+    if (!context) return null;
+
+    const details = context.getExtension('WEBGL_debug_renderer_info');
+    const maker = context.getParameter(details ? details.UNMASKED_RENDERER_WEBGL : context.RENDERER);
+
+    return SOFTWARE.test(maker) ? null : new Gpu(canvas, context);
   }
 
   constructor(canvas, context) {
@@ -23,6 +37,16 @@ class Gpu {
     this.context = context;
     this.programs = new Map();
     this.users = new Set();
+  }
+
+  leave(mark) {
+    this.users.delete(mark);
+
+    if (this.users.size) return;
+
+    const release = this.context.getExtension('WEBGL_lose_context');
+
+    if (release) release.loseContext();
   }
 
   program(key, sources) {
@@ -96,6 +120,7 @@ class Gpu {
 
     if (mark.painted.gpu !== this) mark.painted = { gpu: this, by: new Painter(this, mark) };
 
+    this.users.add(mark);
     mark.painted.by.draw(sheet);
     sheet.pen.drawImage(canvas, 0, 0, wide, high, 0, 0, sheet.width, sheet.height);
   }
