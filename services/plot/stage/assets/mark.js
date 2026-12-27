@@ -195,7 +195,7 @@ class Mark {
     for (let at = 0; at < this.count; at++) {
       const away = (across[at] - x) ** 2 + (down[at] - y) ** 2;
 
-      if (away < nearest) {
+      if (away < NEAR * NEAR && away <= nearest) {
         best = at;
         nearest = away;
       }
