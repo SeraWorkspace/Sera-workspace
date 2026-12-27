@@ -1,4 +1,5 @@
 use super::config::ChoroplethConfig;
+use crate::plot::map::outline;
 use crate::plot::map::world_data;
 
 pub fn terminator_lat_deg(lon_deg: f64, sub_lat_deg: f64, sub_lon_deg: f64) -> f64 {
@@ -19,23 +20,12 @@ pub fn render(cfg: &ChoroplethConfig) -> String {
     let mut svg = String::with_capacity(16_384);
     svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
-    for shape in world_data::all_countries() {
-        for poly in world_data::normalized_polygons(shape) {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(" Z\" fill=\"#e2c88a\" stroke=\"#7a6a4a\" stroke-width=\"0.4\"/>");
-        }
-    }
+    outline::push_group(
+        &mut svg,
+        outline::world(),
+        (width, height),
+        "fill=\"#e2c88a\" stroke=\"#7a6a4a\" stroke-width=\"0.4\"",
+    );
 
     const LON_MIN: f64 = -169.110266;
     const LON_MAX: f64 = 190.486279;
