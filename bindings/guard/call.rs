@@ -101,7 +101,7 @@ impl<'a> Call<'a> {
 
         match self.text("variant") {
             Some(variant) => Some(family.canonical(variant).unwrap_or(variant)),
-            None => Some(&family.default),
+            None => Some(family.default.as_str()).filter(|default| !default.is_empty()),
         }
     }
 
