@@ -6,10 +6,19 @@ use crate::plot::statistical::common::{
 };
 
 pub fn layout_3d(cfg: &BarConfig) -> Vec<Bar3DBlock> {
-    if cfg.category_labels.is_empty() || cfg.series.len() < 2 {
+    let [left, others @ ..] = cfg.series else {
+        return Vec::new();
+    };
+
+    if cfg.category_labels.is_empty() {
         return Vec::new();
     }
-    crate::plot::statistical::_3d::generic::two_row_columns(&cfg.series[0].1, &cfg.series[1].1, 0.42, 0.32, 0.32)
+
+    let right = others
+        .first()
+        .map_or_else(|| vec![0.0; left.1.len()], |(_, values)| values.clone());
+
+    crate::plot::statistical::_3d::generic::two_row_columns(&left.1, &right, 0.42, 0.32, 0.32)
 }
 
 #[crate::chart_demo(
@@ -18,12 +27,16 @@ pub fn layout_3d(cfg: &BarConfig) -> Vec<Bar3DBlock> {
 
 pub fn render(cfg: &BarConfig) -> String {
     let n_cats = cfg.category_labels.len();
-    let n_ser = cfg.series.len();
-    if n_cats == 0 || n_ser < 2 {
+    let [left, others @ ..] = cfg.series else {
+        return String::new();
+    };
+
+    if n_cats == 0 {
         return String::new();
     }
-    let left = &cfg.series[0];
-    let right = &cfg.series[1];
+
+    let alone = (String::new(), Vec::new());
+    let right = others.first().unwrap_or(&alone);
 
     let max_val = (0..n_cats)
         .map(|ci| {
@@ -134,37 +147,27 @@ pub fn render(cfg: &BarConfig) -> String {
         push_b(&mut buf, b"</text>");
     }
 
-    let names = [left.0.as_str(), right.0.as_str()];
     if !cfg.legend_position.is_empty() && cfg.legend_position != "none" {
         let ly = pad_t - 18;
-        push_b(&mut buf, b"<circle cx=\"");
-        push_i(&mut buf, cx - 60);
-        push_b(&mut buf, b"\" cy=\"");
-        push_i(&mut buf, ly);
-        push_b(&mut buf, b"\" r=\"5\" fill=\"#");
-        buf.extend_from_slice(&hx_l);
-        push_b(&mut buf, b"\"/>");
-        push_b(&mut buf, b"<text x=\"");
-        push_i(&mut buf, cx - 50);
-        push_b(&mut buf, b"\" y=\"");
-        push_i(&mut buf, ly + 4);
-        push_b(&mut buf, b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\">");
-        escape_xml(&mut buf, names[0]);
-        push_b(&mut buf, b"</text>");
-        push_b(&mut buf, b"<circle cx=\"");
-        push_i(&mut buf, cx + 10);
-        push_b(&mut buf, b"\" cy=\"");
-        push_i(&mut buf, ly);
-        push_b(&mut buf, b"\" r=\"5\" fill=\"#");
-        buf.extend_from_slice(&hx_r);
-        push_b(&mut buf, b"\"/>");
-        push_b(&mut buf, b"<text x=\"");
-        push_i(&mut buf, cx + 20);
-        push_b(&mut buf, b"\" y=\"");
-        push_i(&mut buf, ly + 4);
-        push_b(&mut buf, b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\">");
-        escape_xml(&mut buf, names[1]);
-        push_b(&mut buf, b"</text>");
+        let entries = [(left, cx - 60, &hx_l), (right, cx + 10, &hx_r)];
+
+        for ((name, _), x, hx) in entries.into_iter().filter(|((name, _), ..)| !name.is_empty()) {
+            push_b(&mut buf, b"<circle cx=\"");
+            push_i(&mut buf, x);
+            push_b(&mut buf, b"\" cy=\"");
+            push_i(&mut buf, ly);
+            push_b(&mut buf, b"\" r=\"5\" fill=\"#");
+            buf.extend_from_slice(hx);
+            push_b(&mut buf, b"\"/>");
+
+            push_b(&mut buf, b"<text x=\"");
+            push_i(&mut buf, x + 10);
+            push_b(&mut buf, b"\" y=\"");
+            push_i(&mut buf, ly + 4);
+            push_b(&mut buf, b"\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\">");
+            escape_xml(&mut buf, name);
+            push_b(&mut buf, b"</text>");
+        }
     }
 
     push_b(&mut buf, b"</svg>");
