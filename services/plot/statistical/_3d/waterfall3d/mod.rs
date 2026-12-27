@@ -25,11 +25,6 @@ pub fn build_waterfall3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() {
-        Some("#090d18")
-    } else {
-        bg_str.as_deref()
-    };
     let view = BlockView::new(layout3d::HEIGHT_RATIO, layout3d::COLORMAP)
         .with_zone(o.zone.as_deref())
         .with_fit(layout3d::fit_3d(variant));
@@ -49,7 +44,7 @@ pub fn build_waterfall3d_chart(input: &str) -> String {
         &names,
         o.w(900),
         o.h(560),
-        bg_default,
+        bg_str.as_deref(),
         env,
     );
     apply_bg3d(html, &o)
