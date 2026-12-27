@@ -63,7 +63,16 @@ pub fn build_bubble_map3d_chart(input: &str) -> String {
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
     if matches!(variant, BubbleMapVariant::Globe) {
-        let html = render_globe_variant(title, &labels, &values, &lats, &lons, &o, env, bg_str.as_deref());
+        let html = render_globe_variant(
+            title,
+            &labels,
+            &values,
+            &lats,
+            &lons,
+            &o,
+            env,
+            bg_str.as_deref(),
+        );
         return apply_bg3d(html, &o);
     }
     let mut cfg = BubbleMapConfig::new(region);
