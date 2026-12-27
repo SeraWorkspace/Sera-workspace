@@ -63,7 +63,12 @@ def draw(engine: Path, folder: Path, family: str, variant: str) -> Path:
         check=True,
     )
 
-    return folder / f"{family}__{variant}__1m.html"
+    page = folder / f"{family}__{variant}__1m.html"
+
+    if not page.exists():
+        raise SystemExit(f"{engine.name} wrote no page for {family}")
+
+    return page
 
 
 def hover(browser: Browser, path: Path) -> Pace:
