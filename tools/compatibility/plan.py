@@ -14,6 +14,7 @@ from catalog import PLATFORMS, Platform  # noqa: E402
 
 SCHEDULED = ("schedule", "workflow_dispatch")
 QUICK = ("linux-x64",)
+SCARCE = ("macos-arm64",)
 
 COMPLETE = (
     "tools/compatibility/",
@@ -49,10 +50,11 @@ def platforms(event: str) -> Iterator[Platform]:
             yield platform
 
 
-def row(platform: Platform) -> dict[str, str]:
+def row(platform: Platform) -> dict[str, str | bool]:
     return {
         "platform": platform.name,
         "runner": platform.runner,
+        "scarce": platform.name in SCARCE,
         "wheel": platform.wheel_target,
         "manylinux": platform.manylinux,
         "target": platform.rust_target,
