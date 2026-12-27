@@ -1,0 +1,98 @@
+name: Frame rates
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frames-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.scope.outputs.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Is there more than documentation
+        id: scope
+        run: bash tools/workspace/engine_changed.sh
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.scope.outputs.engine == 'true'
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.scope.outputs.engine == 'true'
+        with:
+          key: audit
+
+      - name: Build the audit program
+        if: steps.scope.outputs.engine == 'true'
+        run: |
+          cargo test --release --no-run --no-default-features --features audit,ffi,sysmon --test audit --message-format=json > build.json
+          mkdir out
+          cp "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)" out/engine
+          cp tests/audit/frames* out/
+
+      - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.engine == 'true'
+        with:
+          name: frames-engine
+          path: out
+          retention-days: 3
+
+  frames:
+    needs: engine
+    if: needs.engine.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.event_name == 'pull_request' && '["1/2", "2/2"]' || '["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]') }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frames-engine
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the browser
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Measure
+        env:
+          SCOPE: ${{ github.event_name == 'pull_request' && '--sizes 100k --skip-stalled' || '' }}
+        run: |
+          chmod +x engine
+          python frames.py engine --part ${{ matrix.part }} --tries 3 --out frames $SCOPE
+
+      - name: Publish the table
+        if: always()
+        run: if [ -f frames/frames.md ]; then cat frames/frames.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ strategy.job-index }}
+          path: frames
+          if-no-files-found: ignore
