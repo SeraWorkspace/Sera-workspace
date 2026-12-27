@@ -28,12 +28,16 @@ class Room {
   constructor(fit) {
     const [x, y, z] = fit ? fit.dims.map(size => size / 2) : [];
 
-    this.walls = fit ? [[-x - MARGIN, x + MARGIN], [-y - MARGIN, y + MARGIN], [-z, z + MARGIN]] : cube(0.5);
+    this.walls = fit
+      ? [[-x - MARGIN, x + MARGIN], [-y - MARGIN, y + MARGIN], [-z, z + MARGIN]]
+      : cube(0.5);
     this.ticks = fit ? fit.data.map(size => [-size / 2, size / 2]) : cube(0.5);
     this.values = fit ? fit.extents : [[0, 1], [0, 1], [0, 1]];
 
     this.longest = Math.max(...this.walls.map(span));
-    this.divisions = this.walls.map(wall => Math.max(2, Math.round(10 * span(wall) / this.longest)));
+    this.divisions = this.walls.map(wall => {
+      return Math.max(2, Math.round(10 * span(wall) / this.longest));
+    });
 
     const [[x0, x1], [y0, y1], heights] = this.walls;
 
@@ -76,7 +80,9 @@ class Room {
   }
 
   fill(sheet, corners) {
-    sheet.polygon(corners.map(at => this.corners[at]), sheet.dark ? 'rgba(148,163,184,0.025)' : 'rgba(0,0,0,0.012)');
+    const ink = sheet.dark ? 'rgba(148,163,184,0.025)' : 'rgba(0,0,0,0.012)';
+
+    sheet.polygon(corners.map(at => this.corners[at]), ink);
   }
 
   glow(sheet, corners) {
@@ -100,10 +106,13 @@ class Room {
     sheet.arrow(origin, [x0, y1 + ARROW, z0], AXES[1].ink);
     sheet.arrow(origin, [x0, y0, z1 + ARROW], AXES[2].ink);
 
+    const below = { tick: [0, 5], title: [0, 17], align: ['center', 'center'] };
+    const beside = { tick: [6, 0], title: [-10, 0], align: ['left', 'right'] };
+
     const lanes = [
-      { spot: at => [at, y0, z0], name: [middleX, y0, z0], tick: [0, 5], title: [0, 17], align: ['center', 'center'] },
-      { spot: at => [x1, at, z0], name: [x1, middleY, z0], tick: [0, 5], title: [0, 17], align: ['center', 'center'] },
-      { spot: at => [x1, y0, at], name: [x0, y0, middleZ], tick: [6, 0], title: [-10, 0], align: ['left', 'right'] }
+      { spot: at => [at, y0, z0], name: [middleX, y0, z0], ...below },
+      { spot: at => [x1, at, z0], name: [x1, middleY, z0], ...below },
+      { spot: at => [x1, y0, at], name: [x0, y0, middleZ], ...beside }
     ];
 
     for (let step = 0; step <= 4; step++) {
