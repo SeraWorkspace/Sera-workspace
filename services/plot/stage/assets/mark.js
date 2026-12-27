@@ -4,6 +4,8 @@ const PAINTERS = new Map();
 
 const NEAR = 16;
 
+const SPARSE = 500;
+
 const CROWD = 20000;
 
 const FRAME = 1000 / 60;
@@ -188,6 +190,8 @@ class Mark {
 
     const over = this.front(beside.spot.x, beside.spot.y);
 
-    return over < 0 || over === beside.at ? beside.at : -1;
+    if (over < 0 || over === beside.at) return beside.at;
+
+    return this.count > SPARSE ? over : -1;
   }
 }
