@@ -10,6 +10,7 @@ static DRAWN_JS: Asset = Asset::js(include_str!("assets/drawn.js"));
 const MARK: &str = "<metadata data-flow=\"";
 const LIVE: &str = "<metadata data-live=\"1\" data-flow=\"";
 const READY: &str = "svg.__spFlow=new";
+const KEY: &str = "data-legend=";
 const HEAD: usize = 1 << 16;
 
 pub(super) const DRAWN: &str = "drawn";
@@ -56,7 +57,9 @@ fn scripts(kind: &[u8]) -> String {
 pub fn declared(buf: &[u8]) -> Option<String> {
     let head = &buf[..buf.len().min(HEAD)];
 
-    find(head, LIVE).map(|at| scripts(&buf[at..]))
+    find(head, LIVE)
+        .filter(|_| std::str::from_utf8(buf).is_ok_and(|page| page.contains(KEY)))
+        .map(|at| scripts(&buf[at..]))
 }
 
 pub fn ensure(html: String) -> String {
@@ -86,6 +89,15 @@ mod tests {
         assert_eq!(ensure(once.clone()), once);
     }
 
+    #[test]
+    fn a_page_without_a_legend_carries_no_layout_script() {
+        let bare = format!("{LIVE}{DRAWN}\"/>");
+        let keyed = format!("{bare}<g data-legend=\"0\"/>");
+
+        assert!(declared(bare.as_bytes()).is_none());
+        assert!(declared(keyed.as_bytes()).is_some());
+    }
+
     fn demos() -> impl Iterator<Item = (String, String)> {
         use crate::bindings::{alias_registry, fn_registry};
 
@@ -110,7 +122,9 @@ mod tests {
 
     #[test]
     fn every_page_with_a_live_layout_loads_it() {
-        let live: Vec<(String, String)> = demos().filter(|(_, html)| html.contains(LIVE)).collect();
+        let live: Vec<(String, String)> = demos()
+            .filter(|(_, html)| html.contains(LIVE) && html.contains(KEY))
+            .collect();
         let missing: Vec<&String> = live
             .iter()
             .filter(|(_, html)| !html.contains(READY))
