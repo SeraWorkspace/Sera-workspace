@@ -96,12 +96,9 @@ pub fn render_lines(ctx: super::PlotRenderContext) {
         }
 
         let is_hovered = ctx.hovered_idx.map(|h| h == actual_idx).unwrap_or(false);
-        let (radius, display_color) = if is_hovered {
-            (6.0, egui::Color32::from_rgb(255, 200, 0))
-        } else {
-            (4.0, color)
-        };
-        ctx.painter.circle_filled(pos, radius, display_color);
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
+
+        ctx.painter.circle_filled(pos, 4.0, display_color);
         prev_pos = Some(pos);
     }
 }

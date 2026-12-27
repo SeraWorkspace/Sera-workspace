@@ -65,23 +65,17 @@ pub fn render_choropleth(ctx: PlotRenderContext) {
 
         let (fill, stroke, is_data) = if let Some(&(idx, value)) = entry {
             let is_hov = ctx.hovered_idx.map(|h| h == idx).unwrap_or(false);
-            if is_hov {
-                (
-                    egui::Color32::from_rgb(255, 220, 50),
-                    egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
-                    true,
-                )
-            } else {
-                let (r, g, b) = crate::core::math::heat_color(value, max_val);
-                (
+            let (r, g, b) = crate::core::math::heat_color(value, max_val);
+            let edge = egui::Color32::from_rgba_premultiplied(255, 255, 255, 60);
+
+            (
+                crate::plot::interaction::Emphasis::native(
+                    is_hov,
                     egui::Color32::from_rgb(r, g, b),
-                    egui::Stroke::new(
-                        0.6_f32,
-                        egui::Color32::from_rgba_premultiplied(255, 255, 255, 60),
-                    ),
-                    true,
-                )
-            }
+                ),
+                egui::Stroke::new(0.6_f32, edge),
+                true,
+            )
         } else {
             (base_fill, border_stroke, false)
         };
