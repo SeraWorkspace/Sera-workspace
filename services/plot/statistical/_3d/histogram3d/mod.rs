@@ -87,13 +87,13 @@ mod tests {
     fn only_normalized_draws_the_kde_curve_and_only_overlay_dims_its_bars() {
         let base = r#"{"title":"t","values":[2.1,2.3,2.7,3.1,3.4,3.6,3.9,4.0,4.2,4.5,4.6,4.8,5.0,5.3],"variant":"#;
         let normalized = build_histogram3d_chart(&format!("{base}\"normalized\"}}"));
-        assert!(normalized.contains("var TRKZ="), "normalized must overlay a KDE curve, like the 2D chart");
-        assert!(!normalized.contains("var BOP="));
+        assert!(normalized.contains("kind:'trend'"), "normalized must overlay a KDE curve, like the 2D chart");
+        assert!(!normalized.contains(",opacity:"));
         let overlay = build_histogram3d_chart(&format!("{base}\"overlay\",\"overlay\":[2.0,3.0,4.0,5.0,6.0]}}"));
-        assert!(overlay.contains("var BOP="), "overlay must dim its bars so both series read through each other, like the 2D chart");
-        assert!(!overlay.contains("var TRKZ="));
+        assert!(overlay.contains(",opacity:"), "overlay must dim its bars so both series read through each other, like the 2D chart");
+        assert!(!overlay.contains("kind:'trend'"));
         let basic = build_histogram3d_chart(&format!("{base}\"basic\"}}"));
-        assert!(!basic.contains("var TRKZ=") && !basic.contains("var BOP="));
+        assert!(!basic.contains("kind:'trend'") && !basic.contains(",opacity:"));
     }
 
     #[test]
