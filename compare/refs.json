@@ -1,6 +1,5 @@
 [
-  {"head": "perf/palette-recolor", "tests": "chart_methods"},
-  {"head": "perf/category-index", "tests": "statistical default::bar default::scatter"},
-  {"head": "perf/spatial-index", "tests": "spatial hexbin cartogram circle_pack"},
-  {"head": "perf/scene-3d", "tests": "js_3d html"}
+  {"head": "perf/spatial-index", "tests": "spatial hexbin cartogram circle_pack", "only": "", "timing": "", "large": "geometry"},
+  {"head": "perf/category-index", "tests": "category_index", "only": "circos", "timing": "", "large": "category"},
+  {"head": "perf/map-outlines", "tests": "plot::map chart_methods flow_map", "only": "", "timing": "maps", "large": ""}
 ]
