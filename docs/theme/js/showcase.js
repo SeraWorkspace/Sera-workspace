@@ -33,6 +33,12 @@
   function resolvePreviewSrc(slug, cb) {
     var plain = PREVIEWS + slug + ".html";
     var basic = PREVIEWS + slug + "-basic.html";
+    var basicOnly = window.SeraPlotBasicPreviews;
+
+    if (basicOnly) {
+      cb(basicOnly.indexOf(slug) === -1 ? plain : basic);
+      return;
+    }
 
     fetch(plain, { method: "HEAD" }).then(function (r) {
       cb(r.ok ? plain : basic);
