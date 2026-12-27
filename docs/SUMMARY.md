@@ -215,4 +215,5 @@
 # About
 
 - [FAQ](about/faq.md)
+- [Stability and compatibility](about/stability.md)
 - [Support & Contact](about/support.md)
