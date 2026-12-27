@@ -104,7 +104,9 @@
     var fill = +spec.fill || (piled ? 0.62 : 0.88);
     var size = piled ? room * fill : room / (count + 0.8) * fill;
 
-    return { from: (room - size * (piled ? 1 : count)) / 2 + (piled ? 0 : rank * size), size: size };
+    var margin = (room - size * (piled ? 1 : count)) / 2;
+
+    return { from: margin + (piled ? 0 : rank * size), size: size };
   }
 
   function at(x, y) {
@@ -209,9 +211,9 @@
       } else if (part.el.tagName === 'path') {
         part.el.setAttribute('d', outline(goal, part.run));
       } else {
-        part.el.setAttribute('points', points(goal.high).slice(part.run[0], part.run[1]).map(function (p) {
-          return at(p[0], p[1]);
-        }).join(' '));
+        var line = points(goal.high).slice(part.run[0], part.run[1]);
+
+        part.el.setAttribute('points', line.map(function (p) { return at(p[0], p[1]); }).join(' '));
       }
     });
   }
@@ -346,7 +348,9 @@
 
       if (ruler) ruler.draw(range, +spec.rows);
       rings.forEach(function (mark) {
-        mark.el.textContent = (range[0] + mark.el.getAttribute('data-ring') * (range[1] - range[0])).toFixed(2);
+        var part = mark.el.getAttribute('data-ring');
+
+        mark.el.textContent = (range[0] + part * (range[1] - range[0])).toFixed(2);
       });
     },
 
