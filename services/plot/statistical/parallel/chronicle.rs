@@ -2,6 +2,7 @@ use super::common::{open, prepare};
 use super::config::ParallelConfig;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
+use crate::plot::statistical::tally::Tally;
 
 #[crate::chart_demo(
     "axes=[\"2000\",\"2001\",\"2002\",\"2003\",\"2004\",\"2005\",\"2006\",\"2007\",\"2008\",\"2009\"], series_names=[\"Paradigm\",\"Society\",\"Finance\",\"Politics\",\"Ecology\",\"Technology\",\"Media\",\"Web\",\"Industrial Design\",\"Architecture\",\"Art\",\"Fashion\",\"Personae\",\"Brands\",\"Tragedy\"], series=[[2,0,0,0,2,0,0,0,0,0],[0,4,0,0,0,0,0,0,1,1],[0,0,0,1,0,0,0,0,0,2],[2,0,0,4,3,0,3,2,0,0],[0,4,0,0,0,1,0,0,3,0],[4,0,0,0,1,4,0,0,0,1],[0,0,0,1,0,1,0,0,2,3],[0,4,0,3,0,0,0,0,0,0],[0,3,1,0,0,2,0,0,2,2],[0,0,1,2,1,3,4,0,0,0],[0,4,0,4,0,4,0,0,0,2],[0,0,4,4,3,2,0,0,0,0],[0,1,0,0,0,0,0,1,2,0],[0,4,0,0,0,0,4,0,0,3],[0,3,0,0,0,0,0,0,3,0]], palette=[14037868,3120708,1087661,7358696,15764480,1667522,14692657,6727695,11419337,15227148,829048,15764480,3559367,12723548,4804695], variant=\"chronicle\", height=640"
@@ -24,10 +25,11 @@ pub fn render(cfg: &ParallelConfig) -> String {
     let col_w = p.plot_w as f64 / n_years as f64;
     let col_left = |yi: usize| -> f64 { p.pad_l as f64 + yi as f64 * col_w };
 
+    let tally = Tally::fitting(1.0, cfg.series_values.iter().flatten().copied());
     let mut year_total = vec![0usize; n_years];
     for yi in 0..n_years {
         for ci in 0..n_cat {
-            year_total[yi] += cfg.series_values[ci].get(yi).copied().unwrap_or(0.0).max(0.0) as usize;
+            year_total[yi] += cfg.series_values[ci].get(yi).map_or(0, |&value| tally.marks(value));
         }
     }
 
@@ -56,7 +58,7 @@ pub fn render(cfg: &ParallelConfig) -> String {
         let width = col_w * 0.84;
         let mut placed = 0usize;
         for ci in 0..n_cat {
-            let count = cfg.series_values[ci].get(yi).copied().unwrap_or(0.0).max(0.0) as usize;
+            let count = cfg.series_values[ci].get(yi).map_or(0, |&value| tally.marks(value));
             if count == 0 {
                 continue;
             }
