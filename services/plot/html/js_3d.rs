@@ -2046,7 +2046,10 @@ window.addEventListener('mouseup',function(e){
   if(wasSh)return;
   if(!mv){var bx=wrap.getBoundingClientRect(),sf=W/bx.width,ex=(e.clientX-bx.left)*sf,ey=(e.clientY-bx.top)*sf;var lci=legHt(ex,ey);if(lci>=0){HIDDEN[lci]=!HIDDEN[lci];recomputeVis();wake();return;}var idx=ht(ex,ey);if(idx>=0){pin=true;piI=idx;sT(idx,e.clientX,e.clientY);doZoomIn(idx);wake();}else{pin=false;piI=-1;tip.className='c3t';wake();}}
 });
-wrap.addEventListener('wheel',function(e){zoomBy(e.deltaY>0?1.08:0.93);e.preventDefault();},{passive:false});
+wrap.addEventListener('wheel',function(e){
+  zoomBy(e.deltaY>0?1.08:0.93);
+  e.preventDefault();
+},{passive:false});
 wrap.addEventListener('dblclick',function(){yaw=yaw0;pitch=pitch0;zoom=zoom0;panX=0;panY=0;pin=false;piI=-1;tip.className='c3t';velY=0;velP=0;zvAnim=null;zvState=null;zvHist=[];zBtn.classList.remove('v');wake();});
 wrap.addEventListener('mouseleave',function(){if(!pin)hT();});
 wrap.addEventListener('contextmenu',function(e){e.preventDefault();});
@@ -2065,7 +2068,13 @@ wrap.addEventListener('touchstart',function(e){
   if(e.touches.length===1){dg=true;mv=false;lx=e.touches[0].clientX;ly=e.touches[0].clientY;dwX=lx;dwY=ly;velY=0;velP=0;e.preventDefault();}
 },{passive:false});
 wrap.addEventListener('touchmove',function(e){
-  if(e.touches.length===2){var nd=Math.hypot(e.touches[1].clientX-e.touches[0].clientX,e.touches[1].clientY-e.touches[0].clientY);if(t0d>0&&nd>0){zoomBy(t0d/nd);t0d=nd;}e.preventDefault();return;}
+  if(e.touches.length===2){
+    var one=e.touches[0],two=e.touches[1];
+    var nd=Math.hypot(two.clientX-one.clientX,two.clientY-one.clientY);
+    if(t0d>0&&nd>0){zoomBy(t0d/nd);t0d=nd;}
+    e.preventDefault();
+    return;
+  }
   if(!dg||e.touches.length!==1)return;var dx=e.touches[0].clientX-lx,dy=e.touches[0].clientY-ly;if(Math.abs(e.touches[0].clientX-dwX)>3||Math.abs(e.touches[0].clientY-dwY)>3)mv=true;velY=dx*0.008;velP=dy*0.008;yaw+=velY;pitch=Math.max(-1.47,Math.min(1.47,pitch+velP));lx=e.touches[0].clientX;ly=e.touches[0].clientY;wake();e.preventDefault();
 },{passive:false});
 wrap.addEventListener('touchend',function(e){if(e.touches.length===0){dg=false;t0d=0;if(!mv){var bx=wrap.getBoundingClientRect(),sf=W/bx.width,ex=(dwX-bx.left)*sf,ey=(dwY-bx.top)*sf;var idx=ht(ex,ey);if(idx>=0){pin=true;piI=idx;sT(idx,dwX,dwY);doZoomIn(idx);wake();}else{pin=false;piI=-1;tip.className='c3t';}}}});
