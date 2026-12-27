@@ -1,4 +1,5 @@
 use super::common::{compute_layout, make_frame, point_px, radius};
+use crate::plot::statistical::category_index::CategoryIndex;
 use super::config::BubbleConfig;
 use crate::html::hover::slots_to_json;
 use crate::plot::statistical::common::{
@@ -19,19 +20,9 @@ pub fn render(cfg: &BubbleConfig) -> String {
     f.axes(cfg.x_label, cfg.y_label);
 
     let use_groups = !cfg.categories.is_empty();
-    let mut cat_order: Vec<String> = Vec::new();
-    if use_groups {
-        for i in 0..layout.n {
-            let c = if i < cfg.categories.len() {
-                &cfg.categories[i]
-            } else {
-                ""
-            };
-            if !c.is_empty() && !cat_order.iter().any(|x| x == c) {
-                cat_order.push(c.to_string());
-            }
-        }
-    }
+    let shown = layout.n.min(cfg.categories.len());
+    let cat_index = CategoryIndex::first_seen_non_empty(cfg.categories[..shown].iter().map(String::as_str));
+
     let fixed_hex = if cfg.color_hex != 0 {
         cfg.color_hex
     } else {
@@ -42,10 +33,10 @@ pub fn render(cfg: &BubbleConfig) -> String {
         let (cx, cy) = point_px(&layout, &f, cfg.x_values[i], cfg.y_values[i]);
         let r = radius(cfg, &layout, i);
         let col = if use_groups {
-            let ci = cat_order
-                .iter()
-                .position(|c| i < cfg.categories.len() && c == &cfg.categories[i])
-                .unwrap_or(0);
+            let ci = cfg
+                .categories
+                .get(i)
+                .map_or(0, |c| cat_index.slot_or_first(c));
             palette_color(cfg.palette, ci)
         } else {
             fixed_hex

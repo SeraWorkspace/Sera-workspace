@@ -12,6 +12,8 @@ from pathlib import Path
 from string import Template
 from typing import Callable, ClassVar, Generic, Iterable, Iterator, Mapping, TypeVar
 
+from docs_outline import Outline
+
 T = TypeVar("T")
 
 TEMPLATE_DIR = Path(__file__).with_name("seo_templates")
@@ -1159,6 +1161,22 @@ class StaticTables(MainEnhancer):
         return PATTERNS["empty_table"].sub(filled, block)
 
 
+@register("outline")
+class TranslatedOutline(MainEnhancer):
+    section: ClassVar[str] = "charts/"
+
+    def applies(self, view: PageView) -> bool:
+        return (
+            view.has_main
+            and view.locale.code != DEFAULT_LOCALE.code
+            and view.rel.startswith(self.section)
+        )
+
+    def apply(self, view: PageView) -> None:
+        english, opening, translated = view.main.partition(LANG_FR_OPEN)
+        view.main = english + opening + Outline.of(view.main).apply(translated)
+
+
 @register("showcase")
 class Showcase(MainEnhancer):
     def applies(self, view: PageView) -> bool:
@@ -1746,9 +1764,12 @@ class SeoBuild:
 
 
 def main(argv: list[str]) -> None:
+    from docs_assets import BookAssets, PreviewList
+
     out_dir = Path(argv[1] if len(argv) > 1 else "book/html")
     src_dir = Path(argv[2] if len(argv) > 2 else "docs")
     count = SeoBuild(out_dir=out_dir, src_dir=src_dir).run()
+    BookAssets(out_dir, PreviewList(src_dir)).run()
 
     print(f"SEO tags written, {count} pages in sitemap.xml")
 

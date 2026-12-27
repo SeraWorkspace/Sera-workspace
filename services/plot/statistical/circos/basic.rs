@@ -1,4 +1,5 @@
 use super::config::CircosConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open};
 
@@ -17,22 +18,23 @@ pub fn render(cfg: &CircosConfig) -> String {
     let cy = h * 0.54;
     let r = 380.0_f64.min(w * 0.4).min(h * 0.36);
 
-    let mut group_order: Vec<&str> = Vec::new();
-    for g in cfg.item_groups {
-        if !group_order.contains(&g.as_str()) {
-            group_order.push(g.as_str());
-        }
-    }
+    let group_index = CategoryIndex::first_seen(cfg.item_groups.iter().map(String::as_str));
+    let group_order = group_index.names();
     let n_groups = group_order.len().max(1);
     let group_of = |i: usize| -> usize {
         cfg.item_groups
             .get(i)
-            .and_then(|g| group_order.iter().position(|x| *x == g.as_str()))
+            .and_then(|g| group_index.slot(g))
             .unwrap_or(0)
     };
-    let group_count = |gi: usize| -> usize {
-        cfg.item_groups.iter().filter(|g| group_order.iter().position(|x| *x == g.as_str()) == Some(gi)).count()
-    };
+
+    let mut group_sizes = vec![0usize; group_order.len()];
+
+    for g in cfg.item_groups {
+        group_sizes[group_index.slot_or_first(g)] += 1;
+    }
+
+    let group_count = |gi: usize| -> usize { group_sizes.get(gi).copied().unwrap_or(0) };
 
     let gap = 0.3_f64.to_radians();
     let avail = std::f64::consts::TAU - gap * n_groups as f64;
@@ -321,12 +323,11 @@ pub fn render(cfg: &CircosConfig) -> String {
     push_b(&mut b, b"</g>");
 
     if has_comp {
-        for i in 0..n {
-            let row = &cfg.heat_matrix[i];
+        for (i, row) in cfg.heat_matrix.iter().enumerate().take(n) {
             let total: f64 = row.iter().sum::<f64>().max(1e-9);
             let a0 = item_angle[i] - item_slot[i] / 2.0;
             let mut ac = a0;
-            for (ci, &v) in row.iter().enumerate() {
+            for (ci, &v) in row.iter().enumerate().take(n_cat) {
                 let seg = item_slot[i] * (v / total);
                 let color = hex6(palette_color(cfg.palette, ci));
                 push_b(&mut b, b"<path fill=\"#");

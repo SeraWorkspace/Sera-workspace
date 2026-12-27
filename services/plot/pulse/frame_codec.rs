@@ -1,17 +1,6 @@
 use crate::plot::canvas_points::{b64_encode, pack_indices_u32_raw};
 
-pub fn atomic_write(path: &str, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    let tmp_path = format!("{path}.tmp");
-
-    let written = std::fs::write(&tmp_path, contents)
-        .and_then(|()| std::fs::rename(&tmp_path, path));
-
-    if written.is_err() {
-        let _ = std::fs::remove_file(&tmp_path);
-    }
-
-    written
-}
+pub use crate::core::files::replace as atomic_write;
 
 pub fn build_binary_frame(hid: u64, idx_raw: &[u8], pts_raw: &[u8], n: u32, vpp: u32) -> Vec<u8> {
     let mut frame = Vec::with_capacity(12 + idx_raw.len() + pts_raw.len());

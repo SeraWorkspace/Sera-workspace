@@ -1,6 +1,6 @@
 use super::Asset;
 
-pub static EMPHASIS_JS: Asset = Asset::new(include_str!("assets/emphasis.js"));
+pub static EMPHASIS_JS: Asset = Asset::js(include_str!("assets/emphasis.js"));
 static GROW_CSS: Asset = Asset::new(include_str!("assets/grow.css"));
 
 const DIM: f64 = 0.78;

@@ -36,10 +36,33 @@ fn write_f64_array(buf: &mut String, key: &str, nums: &[f64]) {
         if f.is_finite() {
             buf.push_str(&f.to_string());
         } else {
-            buf.push('0');
+            buf.push_str("null");
         }
     }
     buf.push(']');
+}
+
+fn write_json_value(buf: &mut String, key: &str, value: &serde_json::Value) {
+    if !value.is_array() {
+        return;
+    }
+
+    buf.push(',');
+    write_json_str(buf, key);
+    buf.push(':');
+    buf.push_str(&value.to_string());
+}
+
+fn py_labels_to_json(labels: &Bound<'_, PyAny>) -> serde_json::Value {
+    let mut value = py_any_to_json(labels);
+
+    for item in value.as_array_mut().into_iter().flatten() {
+        if let Some(number) = item.as_f64() {
+            *item = serde_json::Value::String(format_num_label(number));
+        }
+    }
+
+    value
 }
 
 pub fn python_py_args_to_json(
@@ -58,6 +81,8 @@ pub fn python_py_args_to_json(
     if let Some(v) = values {
         if let Ok(nums) = v.extract::<Vec<f64>>() {
             write_f64_array(&mut buf, "values", &nums);
+        } else {
+            write_json_value(&mut buf, "values", &py_any_to_json(v));
         }
     }
 
@@ -86,6 +111,8 @@ pub fn python_py_args_to_json(
                 write_json_str(&mut buf, &format_num_label(*f));
             }
             buf.push(']');
+        } else {
+            write_json_value(&mut buf, "labels", &py_labels_to_json(l));
         }
     }
 
@@ -155,7 +182,7 @@ fn py_any_to_json(v: &Bound<'_, PyAny>) -> serde_json::Value {
 fn _sera_call(name: &str, json: &str) -> PyResult<String> {
     let target = crate::bindings::alias_registry::resolve_call_target(name);
     match crate::bindings::fn_registry::find(&target) {
-        Some(entry) => Ok(crate::bindings::fn_registry::invoke(entry, json)),
+        Some(entry) => Ok(crate::bindings::fn_registry::invoke_noting(entry, json)),
         None => Err(pyo3::exceptions::PyValueError::new_err(format!(
             "seraplot: unknown function '{}'",
             name
@@ -179,6 +206,10 @@ impl<'py, T: numpy::Element> NumSource<'py, T> {
     pub(crate) fn len(&self) -> usize {
         self.as_slice().len()
     }
+}
+
+fn all_finite(columns: &[&[f64]]) -> bool {
+    columns.iter().all(|values| values.iter().all(|v| v.is_finite()))
 }
 
 fn numpy_already_imported(py: Python<'_>) -> bool {
@@ -222,6 +253,12 @@ fn _sera_call_fast(
 ) -> PyResult<String> {
     let target = crate::bindings::alias_registry::resolve_call_target(name);
 
+    if let Some(kwargs) = kwargs {
+        let names: Vec<String> = kwargs.keys().iter().filter_map(|key| key.extract().ok()).collect();
+
+        crate::plot::chart_input::keywords::check(&target, names.iter().map(String::as_str));
+    }
+
     for entry in inventory::iter::<crate::plot::canvas_points::NativeChartEntry>() {
         if entry.name != target {
             continue;
@@ -232,10 +269,13 @@ fn _sera_call_fast(
         else {
             break;
         };
-        if y.len() <= entry.threshold {
+        if y.len() <= entry.threshold || !all_finite(&[y.as_slice()]) {
             break;
         }
         let x = native_x_values(kwargs, labels, y.len());
+        if !all_finite(&[x.as_slice()]) {
+            break;
+        }
         let categories: Vec<String> = kwargs
             .and_then(|k| k.get_item("categories").ok().flatten())
             .and_then(|v| v.extract::<Vec<String>>().ok())
@@ -278,7 +318,7 @@ fn _sera_call_fast(
         else {
             break;
         };
-        if v.len() <= entry.threshold {
+        if v.len() <= entry.threshold || !all_finite(&[v.as_slice()]) {
             break;
         }
         let Some(lbls) = labels.and_then(|l| l.extract::<Vec<String>>().ok()) else {
@@ -341,7 +381,8 @@ fn _sera_call_fast(
         let Some(close) = kwarg_num_source::<f64>(kwargs, "close") else {
             break;
         };
-        if close.len() <= entry.threshold {
+        let prices = [open.as_slice(), high.as_slice(), low.as_slice(), close.as_slice()];
+        if close.len() <= entry.threshold || !all_finite(&prices) {
             break;
         }
         let lbls: Vec<String> = labels.and_then(|l| l.extract::<Vec<String>>().ok()).unwrap_or_default();
@@ -385,7 +426,7 @@ fn _sera_call_fast(
         else {
             break;
         };
-        if v.len() <= entry.threshold {
+        if v.len() <= entry.threshold || !all_finite(&[v.as_slice()]) {
             break;
         }
         let Some(lbls) = labels.and_then(|l| l.extract::<Vec<String>>().ok()) else {
@@ -452,7 +493,7 @@ fn _sera_call_fast(
         let Some(fe) = crate::bindings::fn_registry::find(&target) else {
             break;
         };
-        let html = crate::bindings::fn_registry::invoke(fe, &payload);
+        let html = crate::bindings::fn_registry::invoke_noting(fe, &payload);
         #[cfg(feature = "sera-pulse")]
         if let Some(hid) = crate::plot::push_registry::extract_hid(&html) {
             let refs: Vec<&[f64]> = series.iter().map(|s| s.as_slice()).collect();
@@ -468,7 +509,7 @@ fn _sera_call_fast(
     match crate::bindings::fn_registry::find(&target) {
         Some(entry) => {
             let payload = python_py_args_to_json(title, labels, values, theme, kwargs);
-            Ok(crate::bindings::fn_registry::invoke(entry, &payload))
+            Ok(crate::bindings::fn_registry::invoke_noting(entry, &payload))
         }
         None => Err(pyo3::exceptions::PyValueError::new_err(format!(
             "seraplot: unknown function '{}'",
@@ -489,6 +530,19 @@ fn native_x_values<'py>(
     kwarg_num_source(kwargs, "x")
         .or_else(|| labels.and_then(extract_num_source))
         .unwrap_or_else(|| NumSource::Owned((0..len).map(|i| i as f64).collect()))
+}
+
+#[pyfunction]
+fn _take_notes() -> Vec<String> {
+    crate::plot::chart_input::diagnostics::take()
+}
+
+#[pyfunction]
+fn _keyword_aliases() -> Vec<(&'static str, &'static str)> {
+    crate::plot::chart_input::keywords::ALIASES
+        .iter()
+        .map(|alias| (alias.0, alias.1))
+        .collect()
 }
 
 #[pyfunction]
@@ -915,6 +969,8 @@ pub fn __init(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(crate::config, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_call, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_call_fast, m)?)?;
+    m.add_function(wrap_pyfunction!(_take_notes, m)?)?;
+    m.add_function(wrap_pyfunction!(_keyword_aliases, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_list, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_aliases, m)?)?;
     m.add_function(wrap_pyfunction!(_themes, m)?)?;

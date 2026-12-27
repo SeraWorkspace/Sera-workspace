@@ -1,5 +1,6 @@
 use super::common::{data_bounds, finalize};
 use super::config::HexbinConfig;
+use crate::plot::spatial::{map_indices, tree::PointTree};
 use crate::plot::statistical::common::{hash01, hex6, lerp_rgb, push_b, push_f2, push_i, Frame};
 
 const RING_STOPS: [u32; 4] = [0xf7d9e6, 0xec4899, 0xd6336c, 0xf4c430];
@@ -44,22 +45,14 @@ pub fn render(cfg: &HexbinConfig) -> String {
         .collect();
     let has_weights = cfg.values.len() >= n;
 
-    let mut nn_dists: Vec<f64> = Vec::with_capacity(n);
-    for i in 0..n {
-        let mut best = f64::MAX;
-        for j in 0..n {
-            if i == j {
-                continue;
-            }
-            let dx = pts[i].0 - pts[j].0;
-            let dy = pts[i].1 - pts[j].1;
-            let d2 = dx * dx + dy * dy;
-            if d2 < best {
-                best = d2;
-            }
-        }
-        nn_dists.push(best.sqrt());
-    }
+    let tree = PointTree::new(&pts);
+
+    let mut nn_dists: Vec<f64> = map_indices(n, |i| {
+        tree.nearest_distance2(pts[i], i)
+            .unwrap_or(f64::MAX)
+            .sqrt()
+    });
+
     nn_dists.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let median_nn = nn_dists[nn_dists.len() / 2].max(1.0);
     let bandwidth = median_nn * 3.5;
@@ -69,25 +62,33 @@ pub fn render(cfg: &HexbinConfig) -> String {
     let ch = f.ph as f64 / rows as f64;
     let two_bw2 = 2.0 * bandwidth * bandwidth;
 
-    let mut grid = vec![0.0_f64; (cols + 1) * (rows + 1)];
-    for gy in 0..=rows {
-        let py = f.pt as f64 + gy as f64 * ch;
-        for gx in 0..=cols {
-            let px = f.pl as f64 + gx as f64 * cw;
-            let mut d = 0.0_f64;
-            for (i, &(sx, sy)) in pts.iter().enumerate() {
-                let dx = px - sx;
-                let dy = py - sy;
+    let reach = (two_bw2 * 5.0).sqrt() * (1.0 + 1e-9);
+
+    let density_at = |(px, py): (f64, f64)| -> f64 {
+        let mut near = Vec::new();
+
+        tree.within((px, py), reach, &mut near);
+
+        near.into_iter()
+            .map(|i| i as usize)
+            .filter_map(|i| {
+                let dx = px - pts[i].0;
+                let dy = py - pts[i].1;
                 let dist2 = dx * dx + dy * dy;
-                if dist2 > two_bw2 * 5.0 {
-                    continue;
-                }
                 let w = if has_weights { cfg.values[i].max(0.1) } else { 1.0 };
-                d += w * (-dist2 / two_bw2).exp();
-            }
-            grid[gy * (cols + 1) + gx] = d;
-        }
-    }
+
+                (!(dist2 > two_bw2 * 5.0)).then(|| w * (-dist2 / two_bw2).exp())
+            })
+            .fold(0.0, |sum, part| sum + part)
+    };
+
+    let (left, top) = (f.pl as f64, f.pt as f64);
+
+    let grid: Vec<f64> = map_indices((cols + 1) * (rows + 1), |k| {
+        let (gx, gy) = (k % (cols + 1), k / (cols + 1));
+
+        density_at((left + gx as f64 * cw, top + gy as f64 * ch))
+    });
     let max_d = grid.iter().cloned().fold(0.0_f64, f64::max).max(1e-9);
 
     let level_of = |v: f64| -> i32 {
@@ -143,18 +144,9 @@ pub fn render(cfg: &HexbinConfig) -> String {
     push_b(&mut f.buf, b"</g>");
 
     push_b(&mut f.buf, b"<g>");
-    for (i, &(sx, sy)) in pts.iter().enumerate() {
-        let mut d = 0.0_f64;
-        for (j, &(ox, oy)) in pts.iter().enumerate() {
-            let dx = sx - ox;
-            let dy = sy - oy;
-            let dist2 = dx * dx + dy * dy;
-            if dist2 > two_bw2 * 5.0 {
-                continue;
-            }
-            let w = if has_weights { cfg.values[j].max(0.1) } else { 1.0 };
-            d += w * (-dist2 / two_bw2).exp();
-        }
+    let densities = map_indices(n, |i| density_at(pts[i]));
+
+    for (i, (&(sx, sy), &d)) in pts.iter().zip(&densities).enumerate() {
         push_b(&mut f.buf, b"<circle data-idx=\"");
         push_i(&mut f.buf, i as i32);
         push_b(&mut f.buf, b"\" data-y=\"");

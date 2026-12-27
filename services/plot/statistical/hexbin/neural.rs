@@ -1,5 +1,6 @@
-use super::common::{data_bounds, finalize, polygon_area, voronoi_cell};
+use super::common::{data_bounds, finalize, polygon_area};
 use super::config::HexbinConfig;
+use crate::plot::spatial::voronoi::voronoi_cells;
 use crate::plot::statistical::common::{
     colorscale_color, hash01, hex6, lerp_rgb, push_b, push_f2, push_i, svg_open_rescalable, svg_title, Frame,
 };
@@ -68,7 +69,7 @@ pub fn render(cfg: &HexbinConfig) -> String {
         .collect();
 
     let rect = (f.pl as f64, f.pt as f64, (f.pl + f.pw) as f64, (f.pt + f.ph) as f64);
-    let cells: Vec<Vec<(f64, f64)>> = (0..n).map(|i| voronoi_cell(i, &pts, rect)).collect();
+    let cells: Vec<Vec<(f64, f64)>> = voronoi_cells(&pts, rect);
     let areas: Vec<f64> = cells.iter().map(|c| polygon_area(c)).collect();
 
     let has_values = cfg.values.len() >= n;
@@ -141,8 +142,8 @@ pub fn render(cfg: &HexbinConfig) -> String {
                 (pts[i].0 + jx, pts[i].1 + jy)
             })
             .collect();
-        let jcells: Vec<Vec<(f64, f64)>> = (0..n).map(|i| voronoi_cell(i, &jpts, rect)).collect();
-        frame_cells.push(jcells);
+
+        frame_cells.push(voronoi_cells(&jpts, rect));
     }
 
     push_b(&mut f.buf, b"<g fill=\"none\" filter=\"url(#nglowSoft)\">");
@@ -464,7 +465,7 @@ mod tests {
             .collect();
         let rect = (f.pl as f64, f.pt as f64, (f.pl + f.pw) as f64, (f.pt + f.ph) as f64);
         let rect_area = (rect.2 - rect.0) * (rect.3 - rect.1);
-        let total: f64 = (0..pts.len()).map(|i| polygon_area(&voronoi_cell(i, &pts, rect))).sum();
+        let total: f64 = voronoi_cells(&pts, rect).iter().map(|cell| polygon_area(cell)).sum();
         assert!((total - rect_area).abs() / rect_area < 1e-6, "cells do not tile the rect: {total} vs {rect_area}");
     }
 

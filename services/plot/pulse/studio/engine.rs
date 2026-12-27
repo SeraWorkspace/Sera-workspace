@@ -113,20 +113,14 @@ fn touched_rows(index: &[u32], values: &[Vec<i16>]) -> Vec<TouchedRow> {
     index.iter().copied().zip(values.iter().cloned()).collect()
 }
 
-#[cfg(feature = "sera-report")]
 fn tracked_value(scale: &PushMeta, touched_index: &[u32], touched_values: &[Vec<i16>], index: u32) -> Option<f64> {
     let pos = touched_index.iter().position(|&i| i == index)?;
     let row = touched_values.get(pos)?;
     match scale {
-        PushMeta::Scalar(m) => row.first().map(|&px| super::replay::invert_scalar(px, m.min_val, m.range_val, m.axis_px)),
-        PushMeta::Point(m) => row.get(1).map(|&py| super::replay::invert_point(0, py, m).1),
-        PushMeta::Vector(m) => row.first().map(|&px| super::replay::invert_scalar(px, m.min_val, m.range_val, m.axis_px)),
+        PushMeta::Scalar(m) => row.first().map(|&px| super::scale::invert_scalar(px, m.min_val, m.range_val, m.axis_px)),
+        PushMeta::Point(m) => row.get(1).map(|&py| super::scale::invert_point(0, py, m).1),
+        PushMeta::Vector(m) => row.first().map(|&px| super::scale::invert_scalar(px, m.min_val, m.range_val, m.axis_px)),
     }
-}
-
-#[cfg(not(feature = "sera-report"))]
-fn tracked_value(_scale: &PushMeta, _touched_index: &[u32], _touched_values: &[Vec<i16>], _index: u32) -> Option<f64> {
-    None
 }
 
 fn due_breakpoints(opts: &GifOptions, fired: &mut [bool], scale: &PushMeta, touched_index: &[u32], touched_values: &[Vec<i16>], record_dt_ms: u32) -> Vec<u32> {
@@ -147,48 +141,48 @@ fn due_breakpoints(opts: &GifOptions, fired: &mut [bool], scale: &PushMeta, touc
     due
 }
 
-#[cfg(feature = "sera-report")]
+#[cfg(feature = "resvg")]
 fn try_replay(recording: &Recording, scale: &PushMeta, rows: &[TouchedRow], width: u32, height: u32, race: bool) -> Option<RgbaImage> {
     let (family, json) = recording.source.as_ref()?;
     super::replay::render_frame(family, json, scale, rows, width, height, race).ok()
 }
 
-#[cfg(not(feature = "sera-report"))]
+#[cfg(not(feature = "resvg"))]
 fn try_replay(_recording: &Recording, _scale: &PushMeta, _rows: &[TouchedRow], _width: u32, _height: u32, _race: bool) -> Option<RgbaImage> {
     None
 }
 
-#[cfg(feature = "sera-report")]
+#[cfg(feature = "resvg")]
 fn try_replay_svg(recording: &Recording, scale: &PushMeta, rows: &[TouchedRow], race: bool) -> Option<(String, Vec<u32>)> {
     let (family, json) = recording.source.as_ref()?;
     let replayed = super::replay::render_svg(family, json, scale, rows, race).ok()?;
     Some((replayed.svg, replayed.order))
 }
 
-#[cfg(not(feature = "sera-report"))]
+#[cfg(not(feature = "resvg"))]
 fn try_replay_svg(_recording: &Recording, _scale: &PushMeta, _rows: &[TouchedRow], _race: bool) -> Option<(String, Vec<u32>)> {
     None
 }
 
-#[cfg(feature = "sera-report")]
+#[cfg(feature = "resvg")]
 fn tween_and_rasterize(from_svg: &str, to_svg: &str, from_order: &[u32], to_order: &[u32], t: f64, ease: &str, width: u32, height: u32) -> Option<RgbaImage> {
     let eased = super::tween::Ease::parse(ease).unwrap_or(super::tween::Ease::Linear).apply(t);
     let svg = super::tween::tween_svg(from_svg, to_svg, from_order, to_order, eased);
     super::replay::rasterize(&svg, width, height).ok()
 }
 
-#[cfg(not(feature = "sera-report"))]
+#[cfg(not(feature = "resvg"))]
 fn tween_and_rasterize(_from_svg: &str, _to_svg: &str, _from_order: &[u32], _to_order: &[u32], _t: f64, _ease: &str, _width: u32, _height: u32) -> Option<RgbaImage> {
     None
 }
 
-#[cfg(feature = "sera-report")]
+#[cfg(feature = "resvg")]
 fn mask_and_rasterize(svg: &str, frac: f64, width: u32, height: u32) -> Option<RgbaImage> {
     let masked = super::replay::mask_svg_from_x_fraction(svg, frac);
     super::replay::rasterize(&masked, width, height).ok()
 }
 
-#[cfg(not(feature = "sera-report"))]
+#[cfg(not(feature = "resvg"))]
 fn mask_and_rasterize(_svg: &str, _frac: f64, _width: u32, _height: u32) -> Option<RgbaImage> {
     None
 }
@@ -621,7 +615,7 @@ mod tests {
         assert_eq!(timed.len(), 2, "without a replay source, smooth must gracefully fall back to one frame per record");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_true_inserts_interpolated_frames_into_a_real_gap() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(200, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -630,7 +624,7 @@ mod tests {
         assert!(timed.len() > 2, "a 200ms gap at a 20ms tick should produce interpolated frames in between, got {} frames", timed.len());
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_true_does_not_subdivide_a_gap_smaller_than_one_tick() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(5, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -639,7 +633,7 @@ mod tests {
         assert_eq!(timed.len(), 2, "a gap smaller than one tick should not be subdivided");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_true_caps_interpolation_steps_for_a_very_large_gap() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(100_000, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -648,7 +642,7 @@ mod tests {
         assert!(timed.len() <= (2 + MAX_SMOOTH_STEPS - 1) as usize, "interpolation steps must be capped even for a huge gap, got {} frames", timed.len());
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_true_first_and_last_interpolated_frame_differ_from_each_other() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(200, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -663,7 +657,7 @@ mod tests {
         a.pixels().zip(b.pixels()).map(|(pa, pb)| pa.0.iter().zip(pb.0.iter()).map(|(&x, &y)| (x as i64 - y as i64).abs()).sum::<i64>()).sum()
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_true_with_a_rank_swap_produces_a_continuously_progressing_transition_with_no_frozen_or_reversed_step() {
         let json = r#"{"title":"t","labels":["a","b","c"],"values":[0.0,0.0,0.0]}"#;
@@ -689,7 +683,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_speed_greater_than_one_produces_fewer_interpolated_frames() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(240, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -698,7 +692,7 @@ mod tests {
         assert!(fast.len() < normal.len(), "a higher smooth_speed must produce fewer interpolated frames for the same gap, got normal={} fast={}", normal.len(), fast.len());
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_speed_less_than_one_produces_more_interpolated_frames() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(80, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -707,7 +701,7 @@ mod tests {
         assert!(slow.len() > normal.len(), "a lower smooth_speed must produce more interpolated frames for the same gap, got normal={} slow={}", normal.len(), slow.len());
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_max_steps_bounds_interpolated_frame_count_independent_of_speed() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(100_000, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -716,7 +710,7 @@ mod tests {
         assert!(timed.len() <= 6, "smooth_max_steps=5 should cap this huge gap to at most 6 frames (5 steps + 1 keyframe boundary handling), got {}", timed.len());
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_ease_changes_the_interpolated_geometry_at_the_same_step() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(200, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -727,7 +721,7 @@ mod tests {
         assert_ne!(linear[mid].1, eased[mid].1, "linear and ease_in must reach different intermediate states at the same step index");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_ease_with_an_unknown_name_falls_back_to_linear_without_erroring() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(200, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -737,7 +731,7 @@ mod tests {
         assert_eq!(unknown[unknown.len() / 2].1, linear[linear.len() / 2].1, "an unrecognized ease name must silently behave exactly like linear");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn smooth_true_produces_a_renderable_gif() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![10]), rec(200, vec![0], vec![90])], "build_bar", BAR_SOURCE_JSON);
@@ -746,7 +740,7 @@ mod tests {
         assert!(gif.starts_with(b"GIF8"));
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_true_produces_exactly_reveal_steps_frames_progressing_from_partial_to_full() {
         let recording =
@@ -757,7 +751,7 @@ mod tests {
         assert_ne!(timed[0].1, timed[timed.len() - 1].1, "the first reveal step should differ from the fully-revealed last step");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_last_frame_matches_a_full_replay_of_every_touched_index() {
         let recording =
@@ -777,7 +771,7 @@ mod tests {
         px
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_fixed_scale_keeps_the_axis_region_pixel_identical_across_steps() {
         let recording = scalar_recording_with_source(
@@ -796,7 +790,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_without_fixed_scale_does_rescale_the_axis_as_the_default_baseline_behavior() {
         let recording = scalar_recording_with_source(
@@ -813,7 +807,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_fixed_scale_last_frame_matches_a_normal_complete_replay() {
         let recording = scalar_recording_with_source(
@@ -834,7 +828,7 @@ mod tests {
         assert_eq!(timed.len(), 5, "without a replay source, reveal_fixed_scale must gracefully fall back to the normal truncated-array reveal rather than failing");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_steps_of_one_still_shows_the_complete_final_state() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![20]), rec(50, vec![1], vec![40])], "build_bar", BAR_SOURCE_JSON);
@@ -870,7 +864,7 @@ mod tests {
         assert_eq!(reveal_count(1, 10, 1), 1, "a dataset with only one touched index has nothing better to clamp up to");
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_of_a_multi_series_line_never_falls_back_to_the_bar_shaped_placeholder_on_its_first_frame() {
         let json = r#"{"title":"t","x_labels":["2000","2001","2002","2003","2004","2005","2006","2007","2008","2009"],"series":[[10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0],[5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0]],"series_names":["A","B"],"variant":"multi"}"#;
@@ -888,7 +882,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn reveal_timeline_is_paced_by_smooth_tick_ms_not_the_recordings_real_elapsed_time() {
         let recording = scalar_recording_with_source(vec![rec(0, vec![0], vec![20]), rec(5, vec![1], vec![40])], "build_bar", BAR_SOURCE_JSON);
@@ -981,7 +975,7 @@ mod tests {
         assert_eq!(interpolate_touched_rows(&from, &to, 1.0), to);
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn race_mode_interpolation_never_collapses_two_rank_swapping_identities_to_identical_geometry() {
         let json = r#"{"title":"t","labels":["a","b","c","d","e","f"],"values":[0.0,0.0,0.0,0.0,0.0,0.0]}"#;
@@ -1019,7 +1013,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn race_mode_interpolation_is_generic_across_every_scalar_shaped_race_eligible_family() {
         let scale = PushMeta::Scalar(ScalarMeta { min_val: 0.0, range_val: 100.0, axis_px: 100 });
@@ -1037,7 +1031,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn perf_render_timed_frames_for_a_six_racer_smooth_battle_at_20ms_ticks() {
         let labels: Vec<String> = (0..6).map(|i| format!("Item {i}")).collect();
@@ -1067,7 +1061,7 @@ mod tests {
         assert!(elapsed.as_secs() < 120, "the new re-rank-and-rerender-per-tick race path got pathologically slow: {elapsed:?} for {} frames (bound is loose to tolerate an unoptimized debug build)", timed.len());
     }
 
-    #[cfg(feature = "sera-report")]
+    #[cfg(feature = "resvg")]
     #[test]
     fn perf_reveal_frames_for_a_300_point_bar_source_over_90_steps() {
         let n = 300;

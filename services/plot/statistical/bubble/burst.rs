@@ -1,4 +1,5 @@
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{
     angle_at, colorscale_color, escape_xml, hash01, hex6, lerp_rgb, palette_color, polar_point, push_b, push_f2,
@@ -20,6 +21,24 @@ fn disc(w: f64, h: f64, pad: f64) -> (f64, f64, f64) {
     (w / 2.0, (top + bottom) / 2.0, r)
 }
 
+fn legend_b(buf: &mut Vec<u8>, w: i32, y: i32, color: u32, name: &str) {
+    push_b(buf, b"<circle cx=\"");
+    push_i(buf, w / 2 + 20);
+    push_b(buf, b"\" cy=\"");
+    push_i(buf, y);
+    push_b(buf, b"\" r=\"6\" fill=\"#");
+    buf.extend_from_slice(&hex6(color));
+    push_b(buf, b"\" fill-opacity=\"0.88\"/>");
+
+    push_b(buf, b"<text x=\"");
+    push_i(buf, w / 2 + 32);
+    push_b(buf, b"\" y=\"");
+    push_i(buf, y + 4);
+    push_b(buf, b"\" font-family=\"system-ui,sans-serif\" font-size=\"9.5\" fill=\"#475569\">");
+    escape_xml(buf, name);
+    push_b(buf, b"</text>");
+}
+
 #[crate::chart_demo(
     "labels=[\"commentaires\",\"ci-cd\",\"theme\",\"push\",\"python\",\"build\",\"pypi\",\"ci\",\"java\",\"inference\",\"metriques\",\"licence\",\"argon2\",\"nuget\",\"perf\",\"rgpd\",\"api\",\"audit\",\"csharp\",\"doc\",\"v1\",\"curseurs\",\"pulse\",\"veille\",\"setup\",\"arbitrage\",\"ring-buffer\",\"vscode\",\"entrainement\",\"v2\",\"axis\",\"runners\",\"dframe\",\"wasm-playground\",\"secure\",\"burst\",\"aes\",\"ml\",\"rust\",\"snapshots\",\"dashboard\",\"duckdb\",\"npm2\",\"orchestration\",\"websocket\",\"indicators\",\"cache\",\"ffi\",\"render\",\"benchmark\",\"stabilite\",\"s3\",\"theme2\",\"presence\",\"svg\",\"scala\",\"pipeline\",\"streaming\",\"test\",\"readme\",\"gantt\",\"wasm\",\"pypi2\",\"live\",\"minio\",\"alerte\",\"npm\",\"tableau-de-bord\",\"notion\",\"board\",\"clean\",\"crates\",\"core\",\"chiffrement\",\"legacy\",\"latence\",\"sessions\",\"firehose\"], categories=[\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"avant\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"apres\",\"apres\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"avant\",\"avant\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"avant\",\"avant\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\",\"apres\",\"apres\",\"avant\",\"apres\",\"avant\",\"apres\",\"apres\",\"apres\"], x_values=[0.625,0.461,0.403,0.568,0.468,0.064,0.481,0.332,0.463,0.498,0.453,0.912,0.4,0.747,0.365,0.471,0.156,0.743,0.286,0.342,0.541,0.218,0.668,0.882,0.071,0.814,0.938,0.337,0.768,0.113,0.148,0.428,0.644,0.361,0.618,0.744,0.629,0.952,0.584,0.572,0.435,0.814,0.705,0.631,0.353,0.639,0.223,0.634,0.311,0.376,0.559,0.819,0.312,0.836,0.375,0.86,0.855,0.97,0.441,0.365,0.753,0.247,0.81,0.244,0.404,0.268,0.412,0.678,0.534,0.332,0.386,0.433,0.172,0.843,0.499,0.371,0.743,0.792], sizes=[45.5,20.8,7.0,13.9,9.1,5.9,11.5,13.1,28.4,37.4,20.0,23.8,22.9,39.2,12.3,41.7,9.9,22.5,31.2,6.4,5.9,38.4,43.8,25.9,8.0,32.9,44.0,24.0,6.2,6.1,8.6,18.2,27.7,33.2,12.8,27.6,38.5,9.1,9.0,24.0,42.0,28.0,15.5,42.7,9.0,27.0,5.9,39.1,12.9,9.7,15.4,34.3,40.7,44.0,9.9,15.9,15.5,21.1,9.6,14.0,25.2,5.6,28.3,22.6,10.3,41.1,11.8,17.7,9.3,45.0,28.4,22.4,10.0,41.8,7.2,10.1,44.9,19.8], x_categories=[\"collab\",\"infra\",\"\",\"temps-reel\",\"\",\"\",\"\",\"\",\"distribution\",\"ia\",\"observabilite\",\"securite\",\"securite\",\"distribution\",\"\",\"securite\",\"\",\"securite\",\"distribution\",\"\",\"\",\"collab\",\"collab\",\"observabilite\",\"\",\"observabilite\",\"temps-reel\",\"ux\",\"ia\",\"\",\"\",\"infra\",\"ia\",\"ux\",\"securite\",\"ux\",\"securite\",\"ia\",\"\",\"ia\",\"observabilite\",\"infra\",\"distribution\",\"infra\",\"temps-reel\",\"ux\",\"\",\"distribution\",\"\",\"\",\"\",\"infra\",\"ux\",\"collab\",\"\",\"distribution\",\"infra\",\"temps-reel\",\"\",\"\",\"ux\",\"\",\"distribution\",\"collab\",\"infra\",\"observabilite\",\"\",\"observabilite\",\"ux\",\"collab\",\"ia\",\"distribution\",\"\",\"securite\",\"\",\"temps-reel\",\"collab\",\"temps-reel\"], variant=\"burst\""
 )]
@@ -30,21 +49,15 @@ pub fn render(cfg: &BubbleConfig) -> String {
         return String::new();
     }
 
-    let mut order: Vec<String> = Vec::new();
-    for c in cfg.categories[..n].iter() {
-        if !order.iter().any(|s| s == c) {
-            order.push(c.clone());
-        }
-    }
-    if order.len() < 2 {
-        return String::new();
-    }
+    let order_index = CategoryIndex::first_seen(cfg.categories[..n].iter().map(String::as_str));
+    let order = order_index.names();
+
     let cat_a = order
         .iter()
         .find(|s| s.eq_ignore_ascii_case("avant") || s.eq_ignore_ascii_case("before"))
         .cloned()
         .unwrap_or_else(|| order[0].clone());
-    let cat_b = order.iter().find(|s| **s != cat_a).cloned().unwrap_or_else(|| order[1].clone());
+    let cat_b = order.iter().find(|s| **s != cat_a).cloned().unwrap_or_default();
 
     let w = cfg.width;
     let h = cfg.height;
@@ -70,14 +83,12 @@ pub fn render(cfg: &BubbleConfig) -> String {
     let range_b = (max_b - min_b).max(1e-9);
 
     let has_x_cats = cfg.x_categories.len() >= n;
-    let mut topic_order: Vec<&str> = Vec::new();
-    if has_x_cats {
-        for t in cfg.x_categories[..n].iter() {
-            if !t.is_empty() && !topic_order.iter().any(|s| *s == t.as_str()) {
-                topic_order.push(t.as_str());
-            }
-        }
-    }
+    let topic_index = if has_x_cats {
+        CategoryIndex::first_seen_non_empty(cfg.x_categories[..n].iter().map(String::as_str))
+    } else {
+        CategoryIndex::default()
+    };
+    let topic_order = topic_index.names();
 
     let has_color = cfg.color_values.len() >= n;
     let (cv_min, cv_max) = if has_color {
@@ -184,7 +195,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
         } else {
             let topic = if has_x_cats { cfg.x_categories[i].as_str() } else { "" };
             if !topic.is_empty() {
-                let idx = topic_order.iter().position(|s| *s == topic).unwrap_or(0);
+                let idx = topic_index.slot_or_first(topic);
                 palette_color(cfg.palette, idx)
             } else if has_color {
                 let ct = ((cfg.color_values[i] - cv_min) / cv_range).clamp(0.0, 1.0);
@@ -243,20 +254,9 @@ pub fn render(cfg: &BubbleConfig) -> String {
     push_b(&mut buf, b"\" font-family=\"system-ui,sans-serif\" font-size=\"9.5\" fill=\"#475569\">");
     escape_xml(&mut buf, &cat_a);
     push_b(&mut buf, b"</text>");
-    push_b(&mut buf, b"<circle cx=\"");
-    push_i(&mut buf, w / 2 + 20);
-    push_b(&mut buf, b"\" cy=\"");
-    push_i(&mut buf, leg_y);
-    push_b(&mut buf, b"\" r=\"6\" fill=\"#");
-    buf.extend_from_slice(&hex6(color_b_fallback));
-    push_b(&mut buf, b"\" fill-opacity=\"0.88\"/>");
-    push_b(&mut buf, b"<text x=\"");
-    push_i(&mut buf, w / 2 + 32);
-    push_b(&mut buf, b"\" y=\"");
-    push_i(&mut buf, leg_y + 4);
-    push_b(&mut buf, b"\" font-family=\"system-ui,sans-serif\" font-size=\"9.5\" fill=\"#475569\">");
-    escape_xml(&mut buf, &cat_b);
-    push_b(&mut buf, b"</text>");
+    if !cat_b.is_empty() {
+        legend_b(&mut buf, w, leg_y, color_b_fallback, &cat_b);
+    }
 
     if !topic_order.is_empty() {
         let tly = h - 16;
@@ -366,12 +366,14 @@ mod tests {
     }
 
     #[test]
-    fn single_category_returns_empty_string_instead_of_a_broken_chart() {
+    fn a_single_category_draws_its_own_bubbles_and_legend() {
         let x = vec![0.1, 0.5, 0.9];
         let sizes = vec![5.0, 10.0, 15.0];
         let cats = vec!["only".to_string(); 3];
-        let colv: Vec<f64> = vec![];
-        assert!(render(&cfg(&x, &sizes, &cats, &colv)).is_empty());
+        let html = render(&cfg(&x, &sizes, &cats, &[]));
+
+        assert_eq!(html.matches("<circle data-idx=").count(), 3);
+        assert_eq!(html.matches("r=\"6\"").count(), 1);
     }
 
     #[test]

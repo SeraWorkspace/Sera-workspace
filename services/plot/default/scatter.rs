@@ -1,3 +1,4 @@
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::truncate;
 use crate::plot::{apply_bg3d, parse_all};
 pub struct Scatter;
@@ -399,15 +400,9 @@ pub fn render_scatter_canvas_html_id(
     let plot_w = width - pad_l - pad_r_actual;
     let plot_h = height - pad_t - pad_b;
     let (group_names, group_colors, group_color_hex, group_map) = if has_groups {
-        let mut names: Vec<String> = Vec::new();
-        let mut map: Vec<usize> = Vec::with_capacity(n);
-        for g in color_groups.iter().take(n) {
-            let idx = names.iter().position(|x| x == g).unwrap_or_else(|| {
-                names.push(g.clone());
-                names.len() - 1
-            });
-            map.push(idx);
-        }
+        let (index, map) = CategoryIndex::assign(color_groups.iter().take(n));
+        let names = index.into_names();
+
         let colors: Vec<String> = names
             .iter()
             .enumerate()
@@ -704,7 +699,10 @@ pub fn render_scatter_canvas_html_id(
         push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
         push_b(&mut buf, b"});");
     }
-    push_b(&mut buf, b"var _hx=-1,_hy=-1,_htimer=0;");
+    push_b(
+        &mut buf,
+        b"var _hframe=0;function calm(){cancelAnimationFrame(_hframe);}cv.addEventListener('mouseleave',calm);",
+    );
     push_b(&mut buf, b"var allPts=[];");
     crate::plot::canvas_points::nearest_grid_js(
         &mut buf,
@@ -723,7 +721,7 @@ pub fn render_scatter_canvas_html_id(
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
     push_b(
         &mut buf,
-        b"var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;",
+        b"var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;calm();",
     );
     push_b(
         &mut buf,
@@ -731,7 +729,7 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(
         &mut buf,
-        b"clearTimeout(_htimer);_htimer=setTimeout(function(){",
+        b"_hframe=requestAnimationFrame(function(){",
     );
     push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){off();return;}");
     push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
@@ -756,7 +754,7 @@ pub fn render_scatter_canvas_html_id(
         &mut buf,
         b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);",
     );
-    push_b(&mut buf, b"},60);});");
+    push_b(&mut buf, b"});});");
     push_b(
         &mut buf,
         b"cv.addEventListener('mouseleave',function(){off();});",
@@ -821,15 +819,9 @@ pub fn render_scatter_html(
     let has_groups = !color_groups.is_empty();
     let has_sizes = !sizes.is_empty();
     let (legend_w, group_names, group_map) = if has_groups {
-        let mut names: Vec<String> = Vec::new();
-        let mut map: Vec<usize> = Vec::with_capacity(n);
-        for g in color_groups.iter().take(n) {
-            let idx = names.iter().position(|x| x == g).unwrap_or_else(|| {
-                names.push(g.clone());
-                names.len() - 1
-            });
-            map.push(idx);
-        }
+        let (index, map) = CategoryIndex::assign(color_groups.iter().take(n));
+        let names = index.into_names();
+
         (160i32, names, map)
     } else {
         (0i32, Vec::new(), Vec::new())
@@ -2430,5 +2422,33 @@ mod dbscan_core_tests {
         let (labels, n_clusters) = dbscan_core(&[1.0, 2.0], &[1.0, 2.0], f64::NAN, 1);
         assert_eq!(n_clusters, 0);
         assert!(labels.iter().all(|&l| l == -1));
+    }
+}
+
+#[cfg(test)]
+mod canvas_hover_tests {
+    fn page() -> String {
+        let points: Vec<f64> = (0..4000).map(|i| (i % 97) as f64).collect();
+        let payload = serde_json::json!({ "title": "t", "x": points, "y": points });
+        let entry = crate::bindings::fn_registry::find("build_scatter_chart")
+            .expect("build_scatter_chart is registered");
+
+        crate::bindings::fn_registry::invoke(entry, &payload.to_string())
+    }
+
+    #[test]
+    fn the_tooltip_follows_the_pointer_frame_by_frame() {
+        let html = page();
+
+        assert!(html.contains("_hframe=requestAnimationFrame("));
+        assert!(!html.contains("},60)"));
+    }
+
+    #[test]
+    fn leaving_the_plot_drops_the_pending_lookup() {
+        let html = page();
+
+        assert!(html.contains("cv.addEventListener('mouseleave',calm)"));
+        assert!(html.contains("my=e.clientY-r.top;calm();"));
     }
 }

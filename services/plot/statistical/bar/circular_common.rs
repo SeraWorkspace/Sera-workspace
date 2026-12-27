@@ -1,19 +1,10 @@
 use super::config::BarConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open_rescalable, svg_title,
     truncate,
 };
 use std::f64::consts::{FRAC_PI_2, TAU};
-
-fn unique_groups(color_groups: &[String], n: usize) -> Vec<String> {
-    let mut uniq: Vec<String> = Vec::new();
-    for g in &color_groups[..color_groups.len().min(n)] {
-        if !uniq.iter().any(|u| u == g) {
-            uniq.push(g.clone());
-        }
-    }
-    uniq
-}
 
 pub(crate) fn render(cfg: &BarConfig, show_labels: bool, show_grid: bool, grouped: bool) -> String {
     let n = cfg.labels.len().min(cfg.values.len());
@@ -22,21 +13,15 @@ pub(crate) fn render(cfg: &BarConfig, show_labels: bool, show_grid: bool, groupe
     }
 
     let use_groups = grouped && cfg.color_groups.len() == n;
-    let groups = if use_groups {
-        unique_groups(cfg.color_groups, n)
+
+    let (groups, group_indices) = if use_groups {
+        let (index, slots) = CategoryIndex::assign(cfg.color_groups);
+        let members = index.members(&slots);
+
+        (index.into_names(), members)
     } else {
-        vec![String::new()]
+        (vec![String::new()], vec![(0..n).collect()])
     };
-    let mut group_indices: Vec<Vec<usize>> = vec![Vec::new(); groups.len()];
-    if use_groups {
-        for i in 0..n {
-            if let Some(gi) = groups.iter().position(|g| *g == cfg.color_groups[i]) {
-                group_indices[gi].push(i);
-            }
-        }
-    } else {
-        group_indices[0] = (0..n).collect();
-    }
 
     let mut buf = Vec::<u8>::with_capacity(n * 220 + 4096);
     svg_open_rescalable(&mut buf, cfg.width, cfg.height, 0, 0, cfg.width, cfg.height);

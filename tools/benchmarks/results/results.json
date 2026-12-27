@@ -1,0 +1,5963 @@
+{
+ "meta": {
+  "date": "2026-12-27",
+  "commit": "b47e04da3b2d7c0feca05809048b8a6915ddf35c",
+  "profile": "full",
+  "protocol": {
+   "warmup": 5,
+   "repeat": 15,
+   "rounds": 3,
+   "imports": 15,
+   "budget_seconds": 6.0
+  },
+  "page": {
+   "width": 900,
+   "height": 500
+  },
+  "machine": {
+   "processor": "AMD EPYC 7763 64-Core Processor",
+   "cores": 4,
+   "memory_gb": 15.6,
+   "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+   "python": "3.12.16",
+   "host": "GitHub-hosted runner"
+  },
+  "versions": {
+   "numpy": "2.5.5",
+   "seraplot": "2.8.9.post5",
+   "plotly": "7.3.0",
+   "kaleido": "1.5.2",
+   "matplotlib": "3.11.2",
+   "altair": "6.4.0",
+   "vl-convert-python": "1.9.0.post1",
+   "pandas": "3.1.2",
+   "bokeh": "3.10.2",
+   "selenium": "4.55.0",
+   "rust": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+   "node": "v22.24.0",
+   "java": "openjdk version \"17.0.21.1\" 2026-11-17",
+   "dotnet": "11.0.101",
+   "c++": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+  }
+ },
+ "import": {
+  "seraplot": {
+   "runs": 15,
+   "median": 6.0258,
+   "low": 5.336,
+   "high": 6.3154,
+   "noisy": false
+  },
+  "plotly": {
+   "runs": 15,
+   "median": 23.4632,
+   "low": 23.2615,
+   "high": 23.744,
+   "noisy": false
+  },
+  "matplotlib": {
+   "runs": 15,
+   "median": 354.8995,
+   "low": 354.4142,
+   "high": 359.5317,
+   "noisy": false
+  },
+  "altair": {
+   "runs": 15,
+   "median": 400.7721,
+   "low": 397.4118,
+   "high": 404.7078,
+   "noisy": false
+  },
+  "bokeh": {
+   "runs": 15,
+   "median": 412.8862,
+   "low": 411.1758,
+   "high": 414.7736,
+   "noisy": false
+  }
+ },
+ "html": [
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 32062,
+   "figure": {
+    "runs": 45,
+    "median": 0.146,
+    "low": 0.1328,
+    "high": 0.1633,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0035,
+    "low": 0.0031,
+    "high": 0.0041,
+    "noisy": true
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.1493,
+    "low": 0.136,
+    "high": 0.1667,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 4723358,
+   "figure": {
+    "runs": 45,
+    "median": 0.9236,
+    "low": 0.9142,
+    "high": 0.9323,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.2644,
+    "low": 25.0581,
+    "high": 25.483,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 26.1882,
+    "low": 25.9766,
+    "high": 26.4102,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 899167,
+   "figure": {
+    "runs": 45,
+    "median": 8.6883,
+    "low": 8.5904,
+    "high": 8.8542,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.2805,
+    "low": 5.2418,
+    "high": 5.4314,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 14.0337,
+    "low": 13.8119,
+    "high": 14.2181,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 1401856,
+   "figure": {
+    "runs": 45,
+    "median": 13.5391,
+    "low": 13.4724,
+    "high": 13.6054,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 32.3056,
+    "low": 32.1191,
+    "high": 32.7866,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 45.7941,
+    "low": 45.5509,
+    "high": 46.3153,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 69777,
+   "figure": {
+    "runs": 45,
+    "median": 0.3697,
+    "low": 0.3342,
+    "high": 0.3925,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0078,
+    "low": 0.0072,
+    "high": 0.0083,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.3781,
+    "low": 0.3411,
+    "high": 0.4003,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 4725288,
+   "figure": {
+    "runs": 45,
+    "median": 1.0848,
+    "low": 1.069,
+    "high": 1.123,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.0613,
+    "low": 24.7819,
+    "high": 26.0425,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 26.1438,
+    "low": 25.8648,
+    "high": 27.2023,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 901935,
+   "figure": {
+    "runs": 45,
+    "median": 8.5847,
+    "low": 8.5362,
+    "high": 8.6526,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.5074,
+    "low": 5.4615,
+    "high": 5.5779,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 14.1034,
+    "low": 14.0124,
+    "high": 14.2021,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 1404201,
+   "figure": {
+    "runs": 45,
+    "median": 13.6972,
+    "low": 13.6119,
+    "high": 13.8441,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 32.2217,
+    "low": 29.5261,
+    "high": 32.6452,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 45.8967,
+    "low": 43.4944,
+    "high": 46.2964,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 106662,
+   "figure": {
+    "runs": 45,
+    "median": 0.8258,
+    "low": 0.8092,
+    "high": 1.1763,
+    "noisy": true
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0079,
+    "low": 0.0075,
+    "high": 0.0103,
+    "noisy": true
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.8358,
+    "low": 0.8168,
+    "high": 1.1862,
+    "noisy": true
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 4745253,
+   "figure": {
+    "runs": 45,
+    "median": 2.653,
+    "low": 2.6352,
+    "high": 2.6761,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.4511,
+    "low": 25.2629,
+    "high": 25.8067,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 28.109,
+    "low": 27.888,
+    "high": 28.4254,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 930547,
+   "figure": {
+    "runs": 45,
+    "median": 8.7018,
+    "low": 8.6046,
+    "high": 8.8226,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 8.5036,
+    "low": 8.379,
+    "high": 8.6466,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 17.2379,
+    "low": 17.007,
+    "high": 17.4623,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 1428198,
+   "figure": {
+    "runs": 45,
+    "median": 14.3949,
+    "low": 14.2329,
+    "high": 14.48,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 33.7677,
+    "low": 33.3453,
+    "high": 34.1505,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 48.198,
+    "low": 47.6714,
+    "high": 48.5973,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 28840,
+   "figure": {
+    "runs": 45,
+    "median": 0.153,
+    "low": 0.1358,
+    "high": 0.1643,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.004,
+    "low": 0.0034,
+    "high": 0.0043,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.1568,
+    "low": 0.139,
+    "high": 0.1691,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 4723271,
+   "figure": {
+    "runs": 45,
+    "median": 0.8997,
+    "low": 0.8907,
+    "high": 0.9154,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 24.8089,
+    "low": 24.4164,
+    "high": 25.1456,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 25.6834,
+    "low": 25.3095,
+    "high": 26.0631,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 899084,
+   "figure": {
+    "runs": 45,
+    "median": 8.6145,
+    "low": 8.5734,
+    "high": 8.67,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.299,
+    "low": 5.2102,
+    "high": 5.3852,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 13.8974,
+    "low": 13.7716,
+    "high": 14.0285,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 1402572,
+   "figure": {
+    "runs": 45,
+    "median": 14.8644,
+    "low": 14.754,
+    "high": 14.919,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 33.0151,
+    "low": 32.9222,
+    "high": 33.3065,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 47.8763,
+    "low": 47.6668,
+    "high": 48.2233,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 37376,
+   "figure": {
+    "runs": 45,
+    "median": 0.1838,
+    "low": 0.1656,
+    "high": 0.2009,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0047,
+    "low": 0.0043,
+    "high": 0.0051,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.1887,
+    "low": 0.1693,
+    "high": 0.2059,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 4723586,
+   "figure": {
+    "runs": 45,
+    "median": 0.9283,
+    "low": 0.9199,
+    "high": 0.9392,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.0545,
+    "low": 24.8745,
+    "high": 25.22,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 25.9961,
+    "low": 25.8056,
+    "high": 26.1604,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 899661,
+   "figure": {
+    "runs": 45,
+    "median": 8.5875,
+    "low": 8.543,
+    "high": 8.641,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.327,
+    "low": 5.2473,
+    "high": 5.4159,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 13.9369,
+    "low": 13.7578,
+    "high": 14.053,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 1403197,
+   "figure": {
+    "runs": 45,
+    "median": 15.1349,
+    "low": 15.0019,
+    "high": 15.2801,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 33.5601,
+    "low": 33.2677,
+    "high": 33.7704,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 48.6188,
+    "low": 48.328,
+    "high": 48.9748,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 68680,
+   "figure": {
+    "runs": 45,
+    "median": 0.3433,
+    "low": 0.2516,
+    "high": 0.3653,
+    "noisy": true
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0068,
+    "low": 0.0051,
+    "high": 0.0076,
+    "noisy": true
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.3509,
+    "low": 0.2568,
+    "high": 0.373,
+    "noisy": true
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 4725298,
+   "figure": {
+    "runs": 45,
+    "median": 1.0694,
+    "low": 1.0602,
+    "high": 1.0841,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 24.7388,
+    "low": 24.5697,
+    "high": 25.0827,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 25.8076,
+    "low": 25.6607,
+    "high": 26.1494,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 902759,
+   "figure": {
+    "runs": 45,
+    "median": 8.5546,
+    "low": 8.4932,
+    "high": 8.6952,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.5686,
+    "low": 5.517,
+    "high": 5.6257,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 14.131,
+    "low": 14.0226,
+    "high": 14.2684,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 1406511,
+   "figure": {
+    "runs": 45,
+    "median": 14.8824,
+    "low": 14.7444,
+    "high": 15.0014,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 30.8995,
+    "low": 29.8835,
+    "high": 33.1468,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 45.8047,
+    "low": 44.6518,
+    "high": 48.1493,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 35783,
+   "figure": {
+    "runs": 45,
+    "median": 0.2024,
+    "low": 0.1771,
+    "high": 0.2591,
+    "noisy": true
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0161,
+    "low": 0.0151,
+    "high": 0.0247,
+    "noisy": true
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.219,
+    "low": 0.1921,
+    "high": 0.2827,
+    "noisy": true
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 4724305,
+   "figure": {
+    "runs": 45,
+    "median": 0.8885,
+    "low": 0.8796,
+    "high": 0.8944,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 24.8928,
+    "low": 24.6316,
+    "high": 25.1927,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 25.7743,
+    "low": 25.505,
+    "high": 26.082,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 900862,
+   "figure": {
+    "runs": 45,
+    "median": 6.1732,
+    "low": 6.0276,
+    "high": 6.3326,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 4.7517,
+    "low": 4.6242,
+    "high": 4.9511,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 10.9466,
+    "low": 10.6848,
+    "high": 11.3158,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 1402677,
+   "figure": {
+    "runs": 45,
+    "median": 13.5514,
+    "low": 13.4518,
+    "high": 13.7202,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 31.8668,
+    "low": 31.5566,
+    "high": 32.1865,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 45.4928,
+    "low": 45.0554,
+    "high": 45.9198,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 35814,
+   "figure": {
+    "runs": 45,
+    "median": 2.2594,
+    "low": 2.2367,
+    "high": 2.3136,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.016,
+    "low": 0.0155,
+    "high": 0.0169,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 2.2759,
+    "low": 2.2521,
+    "high": 2.3298,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 4835830,
+   "figure": {
+    "runs": 45,
+    "median": 0.9117,
+    "low": 0.902,
+    "high": 0.9231,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 14.6105,
+    "low": 14.343,
+    "high": 14.8993,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 15.5317,
+    "low": 15.2449,
+    "high": 15.8426,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 1097756,
+   "figure": {
+    "runs": 45,
+    "median": 6.0865,
+    "low": 6.0332,
+    "high": 6.1877,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.8085,
+    "low": 25.6301,
+    "high": 25.9991,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 31.8932,
+    "low": 31.673,
+    "high": 32.1988,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 1402725,
+   "figure": {
+    "runs": 45,
+    "median": 13.6233,
+    "low": 13.5515,
+    "high": 13.753,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 31.5393,
+    "low": 31.2897,
+    "high": 31.8,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 45.1432,
+    "low": 44.9016,
+    "high": 45.5739,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 35858,
+   "figure": {
+    "runs": 45,
+    "median": 21.3174,
+    "low": 21.1701,
+    "high": 21.6318,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0188,
+    "low": 0.0184,
+    "high": 0.0194,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 21.337,
+    "low": 21.1888,
+    "high": 21.6507,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 5849205,
+   "figure": {
+    "runs": 45,
+    "median": 1.6512,
+    "low": 1.6345,
+    "high": 1.679,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 31.3578,
+    "low": 31.228,
+    "high": 31.5905,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 33.0236,
+    "low": 32.8811,
+    "high": 33.2876,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 2887581,
+   "figure": {
+    "runs": 45,
+    "median": 6.1621,
+    "low": 6.0967,
+    "high": 6.2619,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 220.0694,
+    "low": 217.4999,
+    "high": 222.2992,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 226.2353,
+    "low": 223.6133,
+    "high": 228.3678,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 1402749,
+   "figure": {
+    "runs": 45,
+    "median": 15.2143,
+    "low": 15.0621,
+    "high": 15.2845,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 30.6801,
+    "low": 30.4884,
+    "high": 30.8989,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 45.7964,
+    "low": 45.6431,
+    "high": 46.1738,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "line",
+   "size": 100,
+   "bytes": 30895,
+   "figure": {
+    "runs": 45,
+    "median": 0.2717,
+    "low": 0.231,
+    "high": 0.3388,
+    "noisy": true
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0035,
+    "low": 0.0032,
+    "high": 0.0045,
+    "noisy": true
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.275,
+    "low": 0.234,
+    "high": 0.3446,
+    "noisy": true
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "line",
+   "size": 100,
+   "bytes": 4725539,
+   "figure": {
+    "runs": 45,
+    "median": 0.9779,
+    "low": 0.9714,
+    "high": 0.9982,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 24.8491,
+    "low": 24.5973,
+    "high": 25.2519,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 25.8446,
+    "low": 25.5687,
+    "high": 26.2562,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "line",
+   "size": 100,
+   "bytes": 901532,
+   "figure": {
+    "runs": 45,
+    "median": 11.1532,
+    "low": 11.0921,
+    "high": 11.2123,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.4121,
+    "low": 5.3515,
+    "high": 5.5205,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 16.5674,
+    "low": 16.4317,
+    "high": 16.8052,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "line",
+   "size": 100,
+   "bytes": 1402396,
+   "figure": {
+    "runs": 45,
+    "median": 12.1637,
+    "low": 12.0301,
+    "high": 12.29,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 26.3527,
+    "low": 26.2116,
+    "high": 26.5263,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 38.5403,
+    "low": 38.3005,
+    "high": 38.7553,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 86777,
+   "figure": {
+    "runs": 45,
+    "median": 9.2507,
+    "low": 9.2219,
+    "high": 9.2947,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0067,
+    "low": 0.0065,
+    "high": 0.007,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 9.2569,
+    "low": 9.2283,
+    "high": 9.3017,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 4944576,
+   "figure": {
+    "runs": 45,
+    "median": 1.0381,
+    "low": 1.0287,
+    "high": 1.0805,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 14.9349,
+    "low": 14.7796,
+    "high": 15.3747,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 16.005,
+    "low": 15.821,
+    "high": 16.4098,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 1202739,
+   "figure": {
+    "runs": 45,
+    "median": 11.1118,
+    "low": 11.0584,
+    "high": 11.2035,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 33.7985,
+    "low": 33.6641,
+    "high": 33.9218,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 44.9517,
+    "low": 44.801,
+    "high": 45.1156,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 1479160,
+   "figure": {
+    "runs": 45,
+    "median": 12.0499,
+    "low": 12.0059,
+    "high": 12.1263,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 29.4842,
+    "low": 29.3196,
+    "high": 29.6929,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 41.5499,
+    "low": 41.3587,
+    "high": 41.8644,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 566782,
+   "figure": {
+    "runs": 45,
+    "median": 92.8473,
+    "low": 92.2972,
+    "high": 94.016,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.2058,
+    "low": 0.2008,
+    "high": 0.2162,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 93.0498,
+    "low": 92.4994,
+    "high": 94.2198,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 6949411,
+   "figure": {
+    "runs": 45,
+    "median": 1.3976,
+    "low": 1.3833,
+    "high": 1.4213,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 41.8741,
+    "low": 41.6431,
+    "high": 42.2161,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 43.2662,
+    "low": 43.0617,
+    "high": 43.6347,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 3979504,
+   "figure": {
+    "runs": 45,
+    "median": 11.2499,
+    "low": 11.1741,
+    "high": 11.2983,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 298.9288,
+    "low": 295.8087,
+    "high": 301.7536,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 310.2134,
+    "low": 307.2171,
+    "high": 312.9663,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 2114586,
+   "figure": {
+    "runs": 45,
+    "median": 12.1257,
+    "low": 12.0661,
+    "high": 12.3104,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 50.484,
+    "low": 50.2026,
+    "high": 50.7652,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 62.6495,
+    "low": 62.267,
+    "high": 63.0653,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 39355,
+   "figure": {
+    "runs": 45,
+    "median": 0.2704,
+    "low": 0.2447,
+    "high": 0.3405,
+    "noisy": true
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0039,
+    "low": 0.0035,
+    "high": 0.0052,
+    "noisy": true
+   },
+   "total": {
+    "runs": 45,
+    "median": 0.2742,
+    "low": 0.2482,
+    "high": 0.3458,
+    "noisy": true
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 4725501,
+   "figure": {
+    "runs": 45,
+    "median": 1.0885,
+    "low": 1.0775,
+    "high": 1.1039,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.427,
+    "low": 25.2264,
+    "high": 25.5978,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 26.5097,
+    "low": 26.2891,
+    "high": 26.7341,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 901872,
+   "figure": {
+    "runs": 45,
+    "median": 11.4954,
+    "low": 11.4032,
+    "high": 11.6242,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 5.5927,
+    "low": 5.4679,
+    "high": 5.667,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 17.0954,
+    "low": 16.8841,
+    "high": 17.3015,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 1403702,
+   "figure": {
+    "runs": 45,
+    "median": 13.3215,
+    "low": 13.2291,
+    "high": 13.425,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 32.7438,
+    "low": 32.4995,
+    "high": 33.012,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 46.0555,
+    "low": 45.8035,
+    "high": 46.4157,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 83886,
+   "figure": {
+    "runs": 45,
+    "median": 9.3021,
+    "low": 9.2259,
+    "high": 9.4059,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.0074,
+    "low": 0.0069,
+    "high": 0.0079,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 9.3099,
+    "low": 9.2333,
+    "high": 9.4139,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 4948343,
+   "figure": {
+    "runs": 45,
+    "median": 1.1324,
+    "low": 1.1227,
+    "high": 1.1451,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 25.031,
+    "low": 24.8306,
+    "high": 25.1916,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 26.1707,
+    "low": 25.9472,
+    "high": 26.3306,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 1196636,
+   "figure": {
+    "runs": 45,
+    "median": 11.4635,
+    "low": 11.4093,
+    "high": 11.5106,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 37.545,
+    "low": 37.1598,
+    "high": 37.8168,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 48.9444,
+    "low": 48.6568,
+    "high": 49.2463,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 1522158,
+   "figure": {
+    "runs": 45,
+    "median": 13.3424,
+    "low": 13.2191,
+    "high": 13.519,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 37.3764,
+    "low": 37.0361,
+    "high": 38.0938,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 50.7557,
+    "low": 50.3161,
+    "high": 51.5316,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "seraplot",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 563890,
+   "figure": {
+    "runs": 45,
+    "median": 95.4419,
+    "low": 91.8776,
+    "high": 97.0783,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 0.04,
+    "low": 0.0388,
+    "high": 0.0411,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 95.4835,
+    "low": 91.9221,
+    "high": 97.1196,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "plotly",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 6976118,
+   "figure": {
+    "runs": 45,
+    "median": 1.4796,
+    "low": 1.4687,
+    "high": 1.5101,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 42.6809,
+    "low": 42.3411,
+    "high": 42.9554,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 44.1981,
+    "low": 43.8304,
+    "high": 44.4231,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "altair",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 3876167,
+   "figure": {
+    "runs": 45,
+    "median": 11.4101,
+    "low": 11.3702,
+    "high": 11.4743,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 326.0347,
+    "low": 322.5853,
+    "high": 328.1841,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 337.3511,
+    "low": 333.8915,
+    "high": 339.5919,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "html",
+   "library": "bokeh",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 2571412,
+   "figure": {
+    "runs": 45,
+    "median": 13.2454,
+    "low": 13.1646,
+    "high": 13.3492,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 70.2788,
+    "low": 70.0599,
+    "high": 70.7006,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 83.5419,
+    "low": 83.2741,
+    "high": 84.0213,
+    "noisy": false
+   }
+  }
+ ],
+ "png": [
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 9090,
+   "figure": {
+    "runs": 45,
+    "median": 0.1657,
+    "low": 0.1505,
+    "high": 0.1798,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 6.9771,
+    "low": 6.8889,
+    "high": 7.1032,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 7.1248,
+    "low": 7.0465,
+    "high": 7.2871,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 20593,
+   "figure": {
+    "runs": 45,
+    "median": 0.92,
+    "low": 0.9013,
+    "high": 0.9806,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 125.192,
+    "low": 119.2981,
+    "high": 129.3214,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 126.0909,
+    "low": 120.6144,
+    "high": 130.2102,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 17561,
+   "figure": {
+    "runs": 45,
+    "median": 10.4043,
+    "low": 10.3133,
+    "high": 10.5023,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 58.3176,
+    "low": 57.6701,
+    "high": 60.3905,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 68.8266,
+    "low": 68.14,
+    "high": 70.9027,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 72059,
+   "figure": {
+    "runs": 45,
+    "median": 8.523,
+    "low": 8.4809,
+    "high": 8.6101,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 89.9929,
+    "low": 88.0222,
+    "high": 92.8815,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 98.5511,
+    "low": 96.6374,
+    "high": 101.4405,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "bar",
+   "size": 10,
+   "bytes": 17238,
+   "figure": {
+    "runs": 45,
+    "median": 13.8719,
+    "low": 13.77,
+    "high": 14.0287,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 366.3506,
+    "low": 354.5806,
+    "high": 369.6745,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 380.1756,
+    "low": 368.5867,
+    "high": 383.6695,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 20298,
+   "figure": {
+    "runs": 45,
+    "median": 0.3113,
+    "low": 0.2975,
+    "high": 0.3164,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 21.0906,
+    "low": 21.0118,
+    "high": 21.2978,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 21.4084,
+    "low": 21.3264,
+    "high": 21.6129,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 31379,
+   "figure": {
+    "runs": 45,
+    "median": 1.0935,
+    "low": 1.0748,
+    "high": 1.1272,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 141.9865,
+    "low": 138.3842,
+    "high": 149.3511,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 143.0816,
+    "low": 139.4659,
+    "high": 150.4054,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 25413,
+   "figure": {
+    "runs": 45,
+    "median": 49.0489,
+    "low": 48.7662,
+    "high": 49.3033,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 295.0324,
+    "low": 294.0478,
+    "high": 296.0462,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 344.1365,
+    "low": 342.9725,
+    "high": 345.5444,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 400631,
+   "figure": {
+    "runs": 39,
+    "median": 8.5007,
+    "low": 8.4514,
+    "high": 8.5261,
+    "noisy": false
+   },
+   "output": {
+    "runs": 39,
+    "median": 437.4783,
+    "low": 432.8858,
+    "high": 443.0034,
+    "noisy": false
+   },
+   "total": {
+    "runs": 39,
+    "median": 446.089,
+    "low": 441.3687,
+    "high": 451.5244,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "bar",
+   "size": 100,
+   "bytes": 37985,
+   "figure": {
+    "runs": 44,
+    "median": 13.8696,
+    "low": 13.7803,
+    "high": 13.9522,
+    "noisy": false
+   },
+   "output": {
+    "runs": 44,
+    "median": 372.7488,
+    "low": 371.0782,
+    "high": 384.1784,
+    "noisy": false
+   },
+   "total": {
+    "runs": 44,
+    "median": 386.7793,
+    "low": 385.0078,
+    "high": 398.0435,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 6336,
+   "figure": {
+    "runs": 45,
+    "median": 0.8271,
+    "low": 0.8183,
+    "high": 0.839,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 6.1037,
+    "low": 6.0566,
+    "high": 6.1633,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 6.9328,
+    "low": 6.8756,
+    "high": 7.0041,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 59403,
+   "figure": {
+    "runs": 45,
+    "median": 2.6535,
+    "low": 2.6174,
+    "high": 2.8432,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 198.4766,
+    "low": 193.66,
+    "high": 201.3492,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 201.0965,
+    "low": 196.6563,
+    "high": 204.1391,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 11742,
+   "figure": {
+    "runs": 9,
+    "median": 438.3606,
+    "low": 436.3848,
+    "high": 439.9621,
+    "noisy": false
+   },
+   "output": {
+    "runs": 9,
+    "median": 2836.4796,
+    "low": 2827.2848,
+    "high": 2870.0153,
+    "noisy": false
+   },
+   "total": {
+    "runs": 9,
+    "median": 3273.3537,
+    "low": 3265.6453,
+    "high": 3306.5088,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 1108376,
+   "figure": {
+    "runs": 9,
+    "median": 8.5866,
+    "low": 8.5656,
+    "high": 8.6824,
+    "noisy": false
+   },
+   "output": {
+    "runs": 9,
+    "median": 4312.4188,
+    "low": 4261.3314,
+    "high": 4816.7219,
+    "noisy": false
+   },
+   "total": {
+    "runs": 9,
+    "median": 4320.923,
+    "low": 4270.1633,
+    "high": 4825.2875,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "bar",
+   "size": 1000,
+   "bytes": 36144,
+   "figure": {
+    "runs": 39,
+    "median": 14.4306,
+    "low": 14.3379,
+    "high": 14.514,
+    "noisy": false
+   },
+   "output": {
+    "runs": 39,
+    "median": 436.4372,
+    "low": 434.0661,
+    "high": 450.5485,
+    "noisy": false
+   },
+   "total": {
+    "runs": 39,
+    "median": 450.8109,
+    "low": 448.3918,
+    "high": 464.9519,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 26048,
+   "figure": {
+    "runs": 45,
+    "median": 0.1454,
+    "low": 0.136,
+    "high": 0.1584,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 9.2212,
+    "low": 9.1277,
+    "high": 9.2626,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 9.3631,
+    "low": 9.277,
+    "high": 9.4122,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 33865,
+   "figure": {
+    "runs": 45,
+    "median": 0.9088,
+    "low": 0.8949,
+    "high": 0.9287,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 160.5332,
+    "low": 158.1244,
+    "high": 165.9981,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 161.4392,
+    "low": 159.0616,
+    "high": 166.9003,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 21203,
+   "figure": {
+    "runs": 45,
+    "median": 9.2327,
+    "low": 9.1342,
+    "high": 9.3261,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 27.9554,
+    "low": 27.7589,
+    "high": 28.0512,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 37.0789,
+    "low": 36.9446,
+    "high": 37.3957,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 36717,
+   "figure": {
+    "runs": 45,
+    "median": 8.5817,
+    "low": 8.5437,
+    "high": 8.642,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 41.1069,
+    "low": 39.4158,
+    "high": 43.2431,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 49.6665,
+    "low": 48.1255,
+    "high": 51.7796,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "pie",
+   "size": 5,
+   "bytes": 31689,
+   "figure": {
+    "runs": 42,
+    "median": 15.4314,
+    "low": 15.2579,
+    "high": 15.5553,
+    "noisy": false
+   },
+   "output": {
+    "runs": 42,
+    "median": 384.4317,
+    "low": 381.7788,
+    "high": 391.4938,
+    "noisy": false
+   },
+   "total": {
+    "runs": 42,
+    "median": 399.9647,
+    "low": 397.1479,
+    "high": 407.3653,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 68508,
+   "figure": {
+    "runs": 45,
+    "median": 0.203,
+    "low": 0.1826,
+    "high": 0.2141,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 17.3165,
+    "low": 17.1899,
+    "high": 17.4166,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 17.5233,
+    "low": 17.3523,
+    "high": 17.6307,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 71424,
+   "figure": {
+    "runs": 45,
+    "median": 0.9323,
+    "low": 0.9181,
+    "high": 0.9496,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 225.6313,
+    "low": 220.5371,
+    "high": 231.5123,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 226.6114,
+    "low": 221.443,
+    "high": 232.4389,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 53540,
+   "figure": {
+    "runs": 45,
+    "median": 18.4411,
+    "low": 18.3102,
+    "high": 18.6224,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 52.3543,
+    "low": 52.2012,
+    "high": 52.538,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 70.885,
+    "low": 70.579,
+    "high": 71.1911,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 73590,
+   "figure": {
+    "runs": 45,
+    "median": 8.4526,
+    "low": 8.3854,
+    "high": 8.5989,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 90.9111,
+    "low": 87.4227,
+    "high": 94.545,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 99.6393,
+    "low": 95.8535,
+    "high": 102.9202,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "pie",
+   "size": 20,
+   "bytes": 66492,
+   "figure": {
+    "runs": 42,
+    "median": 15.2692,
+    "low": 15.0797,
+    "high": 15.4032,
+    "noisy": false
+   },
+   "output": {
+    "runs": 42,
+    "median": 409.9288,
+    "low": 400.8522,
+    "high": 414.6027,
+    "noisy": false
+   },
+   "total": {
+    "runs": 42,
+    "median": 425.4945,
+    "low": 416.5333,
+    "high": 429.8386,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 119087,
+   "figure": {
+    "runs": 45,
+    "median": 0.3305,
+    "low": 0.324,
+    "high": 0.3393,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 33.6131,
+    "low": 33.4581,
+    "high": 33.8925,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 33.9457,
+    "low": 33.7834,
+    "high": 34.2359,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 79612,
+   "figure": {
+    "runs": 45,
+    "median": 1.0734,
+    "low": 1.062,
+    "high": 1.0916,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 380.0439,
+    "low": 372.1313,
+    "high": 391.4702,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 381.0779,
+    "low": 373.1852,
+    "high": 392.5349,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 168852,
+   "figure": {
+    "runs": 45,
+    "median": 69.7856,
+    "low": 69.2181,
+    "high": 70.2168,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 179.8444,
+    "low": 179.2955,
+    "high": 180.2817,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 249.7237,
+    "low": 248.8526,
+    "high": 250.3082,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 187376,
+   "figure": {
+    "runs": 45,
+    "median": 8.5903,
+    "low": 8.4847,
+    "high": 8.8627,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 144.1258,
+    "low": 138.9951,
+    "high": 151.2415,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 152.6855,
+    "low": 147.4851,
+    "high": 160.0651,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "pie",
+   "size": 100,
+   "bytes": 146023,
+   "figure": {
+    "runs": 38,
+    "median": 15.0253,
+    "low": 14.8969,
+    "high": 15.154,
+    "noisy": false
+   },
+   "output": {
+    "runs": 38,
+    "median": 447.3141,
+    "low": 437.2592,
+    "high": 451.3958,
+    "noisy": false
+   },
+   "total": {
+    "runs": 38,
+    "median": 462.3252,
+    "low": 452.2188,
+    "high": 466.316,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 7894,
+   "figure": {
+    "runs": 45,
+    "median": 0.2288,
+    "low": 0.2102,
+    "high": 0.2368,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 7.8321,
+    "low": 7.7743,
+    "high": 7.9325,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 8.0627,
+    "low": 7.9831,
+    "high": 8.1784,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 18242,
+   "figure": {
+    "runs": 45,
+    "median": 0.8882,
+    "low": 0.8699,
+    "high": 0.9106,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 123.0436,
+    "low": 120.2957,
+    "high": 129.3686,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 123.922,
+    "low": 121.2155,
+    "high": 130.2511,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 11444,
+   "figure": {
+    "runs": 45,
+    "median": 18.6679,
+    "low": 18.5337,
+    "high": 18.8851,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 50.1478,
+    "low": 49.8101,
+    "high": 50.4268,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 68.8043,
+    "low": 68.5031,
+    "high": 69.3432,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 74367,
+   "figure": {
+    "runs": 45,
+    "median": 6.0454,
+    "low": 5.9978,
+    "high": 6.1139,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 80.6633,
+    "low": 78.8052,
+    "high": 83.9271,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 86.6077,
+    "low": 84.8342,
+    "high": 90.3557,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "histogram",
+   "size": 100,
+   "bytes": 14796,
+   "figure": {
+    "runs": 45,
+    "median": 13.8843,
+    "low": 13.7499,
+    "high": 14.1091,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 365.538,
+    "low": 362.402,
+    "high": 372.6951,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 379.3669,
+    "low": 376.1598,
+    "high": 386.48,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 9432,
+   "figure": {
+    "runs": 45,
+    "median": 2.3137,
+    "low": 2.3011,
+    "high": 2.3317,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 8.2552,
+    "low": 8.173,
+    "high": 8.3436,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 10.5699,
+    "low": 10.4843,
+    "high": 10.6578,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 19757,
+   "figure": {
+    "runs": 45,
+    "median": 0.9264,
+    "low": 0.91,
+    "high": 0.971,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 135.5117,
+    "low": 131.4745,
+    "high": 139.462,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 136.4321,
+    "low": 132.4776,
+    "high": 140.4536,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 11302,
+   "figure": {
+    "runs": 45,
+    "median": 18.8248,
+    "low": 18.7233,
+    "high": 19.0112,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 46.8887,
+    "low": 46.5197,
+    "high": 47.5647,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 65.8005,
+    "low": 65.3091,
+    "high": 66.6787,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 88310,
+   "figure": {
+    "runs": 45,
+    "median": 6.0659,
+    "low": 5.9959,
+    "high": 6.1188,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 153.5981,
+    "low": 148.3513,
+    "high": 157.5875,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 159.6413,
+    "low": 154.3867,
+    "high": 163.8732,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "histogram",
+   "size": 10000,
+   "bytes": 15772,
+   "figure": {
+    "runs": 45,
+    "median": 13.9137,
+    "low": 13.7708,
+    "high": 14.2859,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 364.4872,
+    "low": 355.5598,
+    "high": 368.0216,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 378.6024,
+    "low": 369.3306,
+    "high": 381.7186,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 9676,
+   "figure": {
+    "runs": 45,
+    "median": 21.2201,
+    "low": 21.1732,
+    "high": 21.3179,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 8.068,
+    "low": 7.9895,
+    "high": 8.1532,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 29.3171,
+    "low": 29.1948,
+    "high": 29.4974,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 18765,
+   "figure": {
+    "runs": 45,
+    "median": 1.0959,
+    "low": 1.0791,
+    "high": 1.1109,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 188.816,
+    "low": 183.7217,
+    "high": 192.3655,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 189.9161,
+    "low": 184.798,
+    "high": 193.5011,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 13838,
+   "figure": {
+    "runs": 45,
+    "median": 19.5695,
+    "low": 19.4222,
+    "high": 19.7818,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 56.4466,
+    "low": 56.2944,
+    "high": 56.8447,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 76.0893,
+    "low": 75.7693,
+    "high": 76.4538,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 94801,
+   "figure": {
+    "runs": 33,
+    "median": 6.0835,
+    "low": 6.0404,
+    "high": 6.1477,
+    "noisy": false
+   },
+   "output": {
+    "runs": 33,
+    "median": 529.9011,
+    "low": 515.57,
+    "high": 552.72,
+    "noisy": false
+   },
+   "total": {
+    "runs": 33,
+    "median": 536.0392,
+    "low": 521.5764,
+    "high": 558.9243,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "histogram",
+   "size": 100000,
+   "bytes": 16999,
+   "figure": {
+    "runs": 44,
+    "median": 15.0522,
+    "low": 14.7344,
+    "high": 15.4745,
+    "noisy": false
+   },
+   "output": {
+    "runs": 44,
+    "median": 366.4735,
+    "low": 359.5141,
+    "high": 369.7553,
+    "noisy": false
+   },
+   "total": {
+    "runs": 44,
+    "median": 381.3532,
+    "low": 374.7011,
+    "high": 384.5484,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "line",
+   "size": 100,
+   "bytes": 12604,
+   "figure": {
+    "runs": 45,
+    "median": 0.2699,
+    "low": 0.2593,
+    "high": 0.303,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 7.6586,
+    "low": 7.5383,
+    "high": 8.0307,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 7.9348,
+    "low": 7.7809,
+    "high": 8.3372,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "line",
+   "size": 100,
+   "bytes": 48497,
+   "figure": {
+    "runs": 45,
+    "median": 0.9956,
+    "low": 0.9772,
+    "high": 1.0161,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 123.8473,
+    "low": 120.2555,
+    "high": 129.9691,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 124.8164,
+    "low": 121.2516,
+    "high": 130.9778,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "line",
+   "size": 100,
+   "bytes": 39190,
+   "figure": {
+    "runs": 45,
+    "median": 5.3686,
+    "low": 5.3458,
+    "high": 5.4153,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 46.9948,
+    "low": 46.7392,
+    "high": 47.2039,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 52.3738,
+    "low": 52.0806,
+    "high": 52.6571,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "line",
+   "size": 100,
+   "bytes": 179081,
+   "figure": {
+    "runs": 45,
+    "median": 10.9541,
+    "low": 10.9165,
+    "high": 11.0181,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 93.3941,
+    "low": 89.8702,
+    "high": 98.5342,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 104.4799,
+    "low": 100.8213,
+    "high": 109.5422,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "line",
+   "size": 100,
+   "bytes": 39237,
+   "figure": {
+    "runs": 45,
+    "median": 12.4873,
+    "low": 12.4313,
+    "high": 12.6194,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 361.6701,
+    "low": 353.7286,
+    "high": 369.2681,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 374.2854,
+    "low": 366.1524,
+    "high": 382.0233,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 47000,
+   "figure": {
+    "runs": 39,
+    "median": 1.0483,
+    "low": 1.0261,
+    "high": 1.095,
+    "noisy": false
+   },
+   "output": {
+    "runs": 39,
+    "median": 474.0601,
+    "low": 469.1133,
+    "high": 481.6943,
+    "noisy": false
+   },
+   "total": {
+    "runs": 39,
+    "median": 475.0851,
+    "low": 470.221,
+    "high": 482.857,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 37166,
+   "figure": {
+    "runs": 45,
+    "median": 5.524,
+    "low": 5.4878,
+    "high": 5.5661,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 64.9207,
+    "low": 64.757,
+    "high": 65.2572,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 70.46,
+    "low": 70.2463,
+    "high": 70.9366,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 182174,
+   "figure": {
+    "runs": 45,
+    "median": 11.0698,
+    "low": 11.0275,
+    "high": 11.1271,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 277.0202,
+    "low": 271.2172,
+    "high": 284.0717,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 288.0777,
+    "low": 282.1845,
+    "high": 295.2207,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "line",
+   "size": 10000,
+   "bytes": 56217,
+   "figure": {
+    "runs": 42,
+    "median": 12.3294,
+    "low": 12.2365,
+    "high": 12.4565,
+    "noisy": false
+   },
+   "output": {
+    "runs": 42,
+    "median": 389.8836,
+    "low": 386.9979,
+    "high": 399.9427,
+    "noisy": false
+   },
+   "total": {
+    "runs": 42,
+    "median": 402.3649,
+    "low": 399.2322,
+    "high": 412.3399,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 44357,
+   "figure": {
+    "runs": 15,
+    "median": 1.4092,
+    "low": 1.3893,
+    "high": 1.4367,
+    "noisy": false
+   },
+   "output": {
+    "runs": 15,
+    "median": 1275.2107,
+    "low": 1267.1017,
+    "high": 1289.0078,
+    "noisy": false
+   },
+   "total": {
+    "runs": 15,
+    "median": 1276.5936,
+    "low": 1268.4997,
+    "high": 1290.432,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 31718,
+   "figure": {
+    "runs": 45,
+    "median": 6.6127,
+    "low": 6.57,
+    "high": 6.7116,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 70.3866,
+    "low": 70.1366,
+    "high": 70.6222,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 77.0945,
+    "low": 76.7237,
+    "high": 77.3435,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 180635,
+   "figure": {
+    "runs": 12,
+    "median": 11.1365,
+    "low": 11.0682,
+    "high": 11.3005,
+    "noisy": false
+   },
+   "output": {
+    "runs": 12,
+    "median": 1537.5453,
+    "low": 1521.274,
+    "high": 1576.3488,
+    "noisy": false
+   },
+   "total": {
+    "runs": 12,
+    "median": 1548.7291,
+    "low": 1532.4197,
+    "high": 1587.4781,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "line",
+   "size": 100000,
+   "bytes": 60773,
+   "figure": {
+    "runs": 36,
+    "median": 12.3401,
+    "low": 12.2689,
+    "high": 12.4661,
+    "noisy": false
+   },
+   "output": {
+    "runs": 36,
+    "median": 485.7847,
+    "low": 473.512,
+    "high": 488.801,
+    "noisy": false
+   },
+   "total": {
+    "runs": 36,
+    "median": 498.197,
+    "low": 486.31,
+    "high": 501.3123,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 22575,
+   "figure": {
+    "runs": 45,
+    "median": 0.2635,
+    "low": 0.2477,
+    "high": 0.2818,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 8.8708,
+    "low": 8.7748,
+    "high": 8.9678,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 9.1388,
+    "low": 9.0362,
+    "high": 9.2503,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 24334,
+   "figure": {
+    "runs": 45,
+    "median": 1.0799,
+    "low": 1.0596,
+    "high": 1.1172,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 126.7931,
+    "low": 124.3236,
+    "high": 133.4127,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 127.8713,
+    "low": 125.5613,
+    "high": 134.4939,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 18448,
+   "figure": {
+    "runs": 45,
+    "median": 5.9678,
+    "low": 5.9405,
+    "high": 6.0267,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 58.9185,
+    "low": 58.6917,
+    "high": 59.115,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 64.8886,
+    "low": 64.6621,
+    "high": 65.1654,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 109595,
+   "figure": {
+    "runs": 45,
+    "median": 11.3141,
+    "low": 11.2533,
+    "high": 11.3996,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 87.2617,
+    "low": 85.7044,
+    "high": 89.5222,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 98.6701,
+    "low": 97.3321,
+    "high": 100.9052,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "scatter",
+   "size": 100,
+   "bytes": 19910,
+   "figure": {
+    "runs": 45,
+    "median": 13.6411,
+    "low": 13.5055,
+    "high": 13.8083,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 369.2616,
+    "low": 363.2751,
+    "high": 373.5582,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 383.0059,
+    "low": 376.81,
+    "high": 387.2016,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 154538,
+   "figure": {
+    "runs": 45,
+    "median": 1.1268,
+    "low": 1.1053,
+    "high": 1.169,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 359.5827,
+    "low": 352.6662,
+    "high": 367.4656,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 360.8856,
+    "low": 353.8009,
+    "high": 368.5705,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 105856,
+   "figure": {
+    "runs": 45,
+    "median": 6.1906,
+    "low": 6.1336,
+    "high": 6.2772,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 64.9326,
+    "low": 64.6918,
+    "high": 65.1414,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 71.0841,
+    "low": 70.8925,
+    "high": 71.3344,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 332171,
+   "figure": {
+    "runs": 33,
+    "median": 11.343,
+    "low": 11.2816,
+    "high": 11.4656,
+    "noisy": false
+   },
+   "output": {
+    "runs": 33,
+    "median": 547.1765,
+    "low": 536.7504,
+    "high": 555.1358,
+    "noisy": false
+   },
+   "total": {
+    "runs": 33,
+    "median": 558.7942,
+    "low": 547.9005,
+    "high": 566.678,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "scatter",
+   "size": 10000,
+   "bytes": 265861,
+   "figure": {
+    "runs": 33,
+    "median": 13.4923,
+    "low": 13.4078,
+    "high": 13.6246,
+    "noisy": false
+   },
+   "output": {
+    "runs": 33,
+    "median": 500.5466,
+    "low": 489.0632,
+    "high": 509.6638,
+    "noisy": false
+   },
+   "total": {
+    "runs": 33,
+    "median": 514.2125,
+    "low": 502.6773,
+    "high": 523.0611,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "plotly",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 163162,
+   "figure": {
+    "runs": 30,
+    "median": 1.5177,
+    "low": 1.4875,
+    "high": 1.5985,
+    "noisy": false
+   },
+   "output": {
+    "runs": 30,
+    "median": 607.8653,
+    "low": 602.7778,
+    "high": 618.1847,
+    "noisy": false
+   },
+   "total": {
+    "runs": 30,
+    "median": 609.4291,
+    "low": 604.4918,
+    "high": 620.0714,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "matplotlib",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 91402,
+   "figure": {
+    "runs": 45,
+    "median": 8.3327,
+    "low": 7.2668,
+    "high": 8.597,
+    "noisy": false
+   },
+   "output": {
+    "runs": 45,
+    "median": 124.2217,
+    "low": 123.6783,
+    "high": 124.4484,
+    "noisy": false
+   },
+   "total": {
+    "runs": 45,
+    "median": 132.5129,
+    "low": 131.4147,
+    "high": 132.9478,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "altair",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 477896,
+   "figure": {
+    "runs": 9,
+    "median": 11.5136,
+    "low": 11.4556,
+    "high": 11.5441,
+    "noisy": false
+   },
+   "output": {
+    "runs": 9,
+    "median": 4367.7918,
+    "low": 4311.8437,
+    "high": 4430.5766,
+    "noisy": false
+   },
+   "total": {
+    "runs": 9,
+    "median": 4379.3359,
+    "low": 4323.3806,
+    "high": 4442.0031,
+    "noisy": false
+   }
+  },
+  {
+   "stage": "png",
+   "library": "bokeh",
+   "chart": "scatter",
+   "size": 100000,
+   "bytes": 304233,
+   "figure": {
+    "runs": 18,
+    "median": 13.5405,
+    "low": 13.415,
+    "high": 13.8043,
+    "noisy": false
+   },
+   "output": {
+    "runs": 18,
+    "median": 1036.4675,
+    "low": 1025.4824,
+    "high": 1044.4461,
+    "noisy": false
+   },
+   "total": {
+    "runs": 18,
+    "median": 1049.8887,
+    "low": 1038.8714,
+    "high": 1058.7976,
+    "noisy": false
+   }
+  }
+ ],
+ "paint": {
+  "chromium": "161.0.8219.4",
+  "runs": {
+   "altair-bar-10": {
+    "drawn": {
+     "runs": 15,
+     "median": 138.4,
+     "low": 136.25,
+     "high": 148.4,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 153.4,
+     "low": 152.3,
+     "high": 161.45,
+     "noisy": false
+    }
+   },
+   "altair-bar-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 155.2,
+     "low": 139.95,
+     "high": 158.6,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 169.1,
+     "low": 155.8,
+     "high": 171.9,
+     "noisy": false
+    }
+   },
+   "altair-bar-1000": {
+    "drawn": {
+     "runs": 15,
+     "median": 224.4,
+     "low": 222.55,
+     "high": 237.3,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 239.3,
+     "low": 236.35,
+     "high": 251.1,
+     "noisy": false
+    }
+   },
+   "altair-histogram-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 139.9,
+     "low": 139.45,
+     "high": 151.85,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 155.8,
+     "low": 155.25,
+     "high": 163.45,
+     "noisy": false
+    }
+   },
+   "altair-histogram-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 161.6,
+     "low": 156.7,
+     "high": 173.05,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 173.9,
+     "low": 172.95,
+     "high": 188.2,
+     "noisy": false
+    }
+   },
+   "altair-histogram-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 307.9,
+     "low": 303.65,
+     "high": 309.9,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 320.1,
+     "low": 318.9,
+     "high": 322.8,
+     "noisy": false
+    }
+   },
+   "altair-line-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 153.5,
+     "low": 141.3,
+     "high": 154.85,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 167.9,
+     "low": 155.6,
+     "high": 169.95,
+     "noisy": false
+    }
+   },
+   "altair-line-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 227.1,
+     "low": 221.95,
+     "high": 231.15,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 238.4,
+     "low": 237.5,
+     "high": 238.85,
+     "noisy": false
+    }
+   },
+   "altair-line-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 826.1,
+     "low": 822.5,
+     "high": 837.55,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 852.1,
+     "low": 840.3,
+     "high": 933.15,
+     "noisy": false
+    }
+   },
+   "altair-pie-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 152.8,
+     "low": 146.2,
+     "high": 156.95,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 168.7,
+     "low": 162.85,
+     "high": 170.05,
+     "noisy": false
+    }
+   },
+   "altair-pie-20": {
+    "drawn": {
+     "runs": 15,
+     "median": 141.4,
+     "low": 138.85,
+     "high": 154.0,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 156.4,
+     "low": 154.55,
+     "high": 169.05,
+     "noisy": false
+    }
+   },
+   "altair-pie-5": {
+    "drawn": {
+     "runs": 15,
+     "median": 140,
+     "low": 137.3,
+     "high": 144.55,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 154.3,
+     "low": 153.6,
+     "high": 155.1,
+     "noisy": false
+    }
+   },
+   "altair-scatter-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 139.6,
+     "low": 139.45,
+     "high": 149.9,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 156.4,
+     "low": 155.45,
+     "high": 162.6,
+     "noisy": false
+    }
+   },
+   "altair-scatter-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 349.6,
+     "low": 338.8,
+     "high": 356.05,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 362.4,
+     "low": 354.5,
+     "high": 371.4,
+     "noisy": false
+    }
+   },
+   "altair-scatter-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 2169,
+     "low": 2153.5,
+     "high": 2195.85,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 2336.5,
+     "low": 2324.95,
+     "high": 2345.9,
+     "noisy": false
+    }
+   },
+   "bokeh-bar-10": {
+    "drawn": {
+     "runs": 15,
+     "median": 251.7,
+     "low": 247.75,
+     "high": 256.1,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 268,
+     "low": 262.35,
+     "high": 272.85,
+     "noisy": false
+    }
+   },
+   "bokeh-bar-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 254.9,
+     "low": 254.05,
+     "high": 256.45,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 270.8,
+     "low": 269.9,
+     "high": 271.65,
+     "noisy": false
+    }
+   },
+   "bokeh-bar-1000": {
+    "drawn": {
+     "runs": 15,
+     "median": 314.4,
+     "low": 310.05,
+     "high": 320.65,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 323.3,
+     "low": 320.55,
+     "high": 336.0,
+     "noisy": false
+    }
+   },
+   "bokeh-histogram-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 240.9,
+     "low": 239.05,
+     "high": 244.75,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 255,
+     "low": 253.65,
+     "high": 256.45,
+     "noisy": false
+    }
+   },
+   "bokeh-histogram-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 241.9,
+     "low": 239.4,
+     "high": 243.65,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 254,
+     "low": 252.5,
+     "high": 255.5,
+     "noisy": false
+    }
+   },
+   "bokeh-histogram-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 241.4,
+     "low": 240.25,
+     "high": 245.8,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 255.7,
+     "low": 254.6,
+     "high": 257.45,
+     "noisy": false
+    }
+   },
+   "bokeh-line-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 241.5,
+     "low": 239.2,
+     "high": 244.55,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 255.6,
+     "low": 254.0,
+     "high": 256.5,
+     "noisy": false
+    }
+   },
+   "bokeh-line-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 261.3,
+     "low": 258.35,
+     "high": 270.3,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 272.9,
+     "low": 270.6,
+     "high": 286.55,
+     "noisy": false
+    }
+   },
+   "bokeh-line-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 329.8,
+     "low": 328.35,
+     "high": 340.55,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 340.7,
+     "low": 337.15,
+     "high": 354.2,
+     "noisy": false
+    }
+   },
+   "bokeh-pie-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 288.6,
+     "low": 283.3,
+     "high": 291.0,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 293.2,
+     "low": 289.15,
+     "high": 302.55,
+     "noisy": false
+    }
+   },
+   "bokeh-pie-20": {
+    "drawn": {
+     "runs": 15,
+     "median": 260.9,
+     "low": 255.45,
+     "high": 265.4,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 269.1,
+     "low": 268.45,
+     "high": 271.3,
+     "noisy": false
+    }
+   },
+   "bokeh-pie-5": {
+    "drawn": {
+     "runs": 15,
+     "median": 253.9,
+     "low": 251.5,
+     "high": 256.6,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 268.2,
+     "low": 255.6,
+     "high": 269.9,
+     "noisy": false
+    }
+   },
+   "bokeh-scatter-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 243.5,
+     "low": 239.6,
+     "high": 249.1,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 253.6,
+     "low": 252.1,
+     "high": 262.4,
+     "noisy": false
+    }
+   },
+   "bokeh-scatter-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 327.2,
+     "low": 322.3,
+     "high": 338.2,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 338.8,
+     "low": 335.85,
+     "high": 352.55,
+     "noisy": false
+    }
+   },
+   "bokeh-scatter-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 787.2,
+     "low": 778.45,
+     "high": 788.9,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 802.6,
+     "low": 788.05,
+     "high": 804.45,
+     "noisy": false
+    }
+   },
+   "plotly-bar-10": {
+    "drawn": {
+     "runs": 15,
+     "median": 470.5,
+     "low": 467.8,
+     "high": 476.5,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 485,
+     "low": 483.15,
+     "high": 490.55,
+     "noisy": false
+    }
+   },
+   "plotly-bar-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 491.4,
+     "low": 486.55,
+     "high": 494.55,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 503.4,
+     "low": 502.85,
+     "high": 506.05,
+     "noisy": false
+    }
+   },
+   "plotly-bar-1000": {
+    "drawn": {
+     "runs": 15,
+     "median": 540.6,
+     "low": 527.3,
+     "high": 543.75,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 554.5,
+     "low": 539.55,
+     "high": 556.15,
+     "noisy": false
+    }
+   },
+   "plotly-histogram-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 478.7,
+     "low": 469.25,
+     "high": 486.9,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 488.5,
+     "low": 485.3,
+     "high": 500.05,
+     "noisy": false
+    }
+   },
+   "plotly-histogram-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 485.4,
+     "low": 471.6,
+     "high": 488.05,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 502.2,
+     "low": 488.05,
+     "high": 503.6,
+     "noisy": false
+    }
+   },
+   "plotly-histogram-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 524,
+     "low": 517.1,
+     "high": 528.15,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 537.4,
+     "low": 529.2,
+     "high": 544.15,
+     "noisy": false
+    }
+   },
+   "plotly-line-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 471.9,
+     "low": 471.4,
+     "high": 472.65,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 488.1,
+     "low": 486.35,
+     "high": 489.15,
+     "noisy": false
+    }
+   },
+   "plotly-line-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 768.1,
+     "low": 759.85,
+     "high": 776.55,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 772.9,
+     "low": 770.7,
+     "high": 788.65,
+     "noisy": false
+    }
+   },
+   "plotly-line-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 1544.2,
+     "low": 1535.65,
+     "high": 1553.15,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1551.8,
+     "low": 1549.25,
+     "high": 1568.15,
+     "noisy": false
+    }
+   },
+   "plotly-pie-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 719.5,
+     "low": 715.95,
+     "high": 725.8,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 733.1,
+     "low": 731.45,
+     "high": 741.0,
+     "noisy": false
+    }
+   },
+   "plotly-pie-20": {
+    "drawn": {
+     "runs": 15,
+     "median": 579.3,
+     "low": 570.25,
+     "high": 589.05,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 595.9,
+     "low": 586.2,
+     "high": 601.95,
+     "noisy": false
+    }
+   },
+   "plotly-pie-5": {
+    "drawn": {
+     "runs": 15,
+     "median": 516.6,
+     "low": 505.35,
+     "high": 523.0,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 533.2,
+     "low": 520.6,
+     "high": 536.75,
+     "noisy": false
+    }
+   },
+   "plotly-scatter-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 473.8,
+     "low": 471.45,
+     "high": 484.3,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 488.6,
+     "low": 487.25,
+     "high": 501.0,
+     "noisy": false
+    }
+   },
+   "plotly-scatter-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 657.8,
+     "low": 653.0,
+     "high": 662.35,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 669.3,
+     "low": 661.65,
+     "high": 674.75,
+     "noisy": false
+    }
+   },
+   "plotly-scatter-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 849.9,
+     "low": 839.3,
+     "high": 864.85,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 864.1,
+     "low": 849.55,
+     "high": 873.9,
+     "noisy": false
+    }
+   },
+   "seraplot-bar-10": {
+    "drawn": {
+     "runs": 15,
+     "median": 36.8,
+     "low": 23.8,
+     "high": 38.1,
+     "noisy": true
+    },
+    "settled": {
+     "runs": 15,
+     "median": 701.5,
+     "low": 699.6,
+     "high": 712.7,
+     "noisy": false
+    }
+   },
+   "seraplot-bar-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 43.9,
+     "low": 42.7,
+     "high": 45.4,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1202.5,
+     "low": 1201.85,
+     "high": 1204.45,
+     "noisy": false
+    }
+   },
+   "seraplot-bar-1000": {
+    "drawn": {
+     "runs": 15,
+     "median": 42.7,
+     "low": 39.7,
+     "high": 44.1,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 51.6,
+     "low": 49.5,
+     "high": 53.15,
+     "noisy": false
+    }
+   },
+   "seraplot-histogram-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 34.2,
+     "low": 22.45,
+     "high": 35.55,
+     "noisy": true
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1071.6,
+     "low": 1070.4,
+     "high": 1072.55,
+     "noisy": false
+    }
+   },
+   "seraplot-histogram-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 36.5,
+     "low": 22.75,
+     "high": 37.85,
+     "noisy": true
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1070.9,
+     "low": 1069.1,
+     "high": 1071.8,
+     "noisy": false
+    }
+   },
+   "seraplot-histogram-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 34.7,
+     "low": 28.35,
+     "high": 36.45,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1071,
+     "low": 1070.4,
+     "high": 1073.25,
+     "noisy": false
+    }
+   },
+   "seraplot-line-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 32,
+     "low": 21.55,
+     "high": 32.95,
+     "noisy": true
+    },
+    "settled": {
+     "runs": 15,
+     "median": 38.3,
+     "low": 37.3,
+     "high": 39.2,
+     "noisy": false
+    }
+   },
+   "seraplot-line-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 41.4,
+     "low": 38.1,
+     "high": 45.75,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 55.5,
+     "low": 54.05,
+     "high": 56.6,
+     "noisy": false
+    }
+   },
+   "seraplot-line-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 84.7,
+     "low": 74.65,
+     "high": 88.7,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 99.5,
+     "low": 89.35,
+     "high": 102.2,
+     "noisy": false
+    }
+   },
+   "seraplot-pie-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 42.4,
+     "low": 41.55,
+     "high": 44.4,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1188.4,
+     "low": 1186.75,
+     "high": 1192.95,
+     "noisy": false
+    }
+   },
+   "seraplot-pie-20": {
+    "drawn": {
+     "runs": 15,
+     "median": 36,
+     "low": 29.1,
+     "high": 37.35,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 871.6,
+     "low": 870.7,
+     "high": 875.8,
+     "noisy": false
+    }
+   },
+   "seraplot-pie-5": {
+    "drawn": {
+     "runs": 15,
+     "median": 33.6,
+     "low": 22.75,
+     "high": 34.3,
+     "noisy": true
+    },
+    "settled": {
+     "runs": 15,
+     "median": 604.6,
+     "low": 602.05,
+     "high": 605.1,
+     "noisy": false
+    }
+   },
+   "seraplot-scatter-100": {
+    "drawn": {
+     "runs": 15,
+     "median": 39.5,
+     "low": 37.6,
+     "high": 40.65,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 1105,
+     "low": 1103.6,
+     "high": 1116.65,
+     "noisy": false
+    }
+   },
+   "seraplot-scatter-10000": {
+    "drawn": {
+     "runs": 15,
+     "median": 44.7,
+     "low": 37.3,
+     "high": 45.75,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 54.8,
+     "low": 53.35,
+     "high": 55.15,
+     "noisy": false
+    }
+   },
+   "seraplot-scatter-100000": {
+    "drawn": {
+     "runs": 15,
+     "median": 90,
+     "low": 88.8,
+     "high": 96.4,
+     "noisy": false
+    },
+    "settled": {
+     "runs": 15,
+     "median": 104.8,
+     "low": 103.15,
+     "high": 105.85,
+     "noisy": false
+    }
+   }
+  }
+ },
+ "languages": {
+  "Rust": {
+   "bar-10": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0035,
+     "low": 0.0034,
+     "high": 0.0036,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.0468,
+     "low": 0.0464,
+     "high": 0.0477,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0014,
+     "low": 0.0014,
+     "high": 0.0014,
+     "noisy": false
+    }
+   },
+   "bar-100": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0114,
+     "low": 0.0113,
+     "high": 0.0114,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.1127,
+     "low": 0.1119,
+     "high": 0.1154,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0032,
+     "low": 0.0031,
+     "high": 0.0032,
+     "noisy": false
+    }
+   },
+   "bar-1000": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0882,
+     "low": 0.0878,
+     "high": 0.0893,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.3168,
+     "low": 0.3126,
+     "high": 0.3222,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0046,
+     "low": 0.0045,
+     "high": 0.0049,
+     "noisy": false
+    }
+   },
+   "histogram-100": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0064,
+     "low": 0.0064,
+     "high": 0.0065,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.0554,
+     "low": 0.0549,
+     "high": 0.0567,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0016,
+     "low": 0.0016,
+     "high": 0.0016,
+     "noisy": false
+    }
+   },
+   "histogram-10000": {
+    "decode": {
+     "runs": 45,
+     "median": 0.9175,
+     "low": 0.888,
+     "high": 0.9269,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 1.0289,
+     "low": 0.9222,
+     "high": 1.6062,
+     "noisy": true
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0016,
+     "low": 0.0016,
+     "high": 0.0017,
+     "noisy": false
+    }
+   },
+   "histogram-100000": {
+    "decode": {
+     "runs": 45,
+     "median": 4.9962,
+     "low": 4.9586,
+     "high": 5.0262,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 8.7231,
+     "low": 8.6547,
+     "high": 8.8082,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0017,
+     "low": 0.0016,
+     "high": 0.0019,
+     "noisy": false
+    }
+   },
+   "line-100": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0123,
+     "low": 0.0122,
+     "high": 0.0124,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.0644,
+     "low": 0.0641,
+     "high": 0.0646,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0012,
+     "low": 0.0012,
+     "high": 0.0013,
+     "noisy": false
+    }
+   },
+   "line-10000": {
+    "decode": {
+     "runs": 45,
+     "median": 1.0424,
+     "low": 1.0366,
+     "high": 1.0565,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 1.6154,
+     "low": 1.601,
+     "high": 1.624,
+     "noisy": false
+    }
+   },
+   "line-100000": {
+    "decode": {
+     "runs": 45,
+     "median": 10.7876,
+     "low": 10.6082,
+     "high": 10.8684,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 15.8947,
+     "low": 15.685,
+     "high": 16.1636,
+     "noisy": false
+    }
+   },
+   "pie-100": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0115,
+     "low": 0.0114,
+     "high": 0.0167,
+     "noisy": true
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.1241,
+     "low": 0.1226,
+     "high": 0.1396,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0032,
+     "low": 0.0032,
+     "high": 0.0033,
+     "noisy": false
+    }
+   },
+   "pie-20": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0044,
+     "low": 0.0044,
+     "high": 0.0045,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.0576,
+     "low": 0.057,
+     "high": 0.0582,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0017,
+     "low": 0.0017,
+     "high": 0.0017,
+     "noisy": false
+    }
+   },
+   "pie-5": {
+    "decode": {
+     "runs": 45,
+     "median": 0.003,
+     "low": 0.003,
+     "high": 0.0031,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.0409,
+     "low": 0.0406,
+     "high": 0.0416,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0012,
+     "low": 0.0012,
+     "high": 0.0012,
+     "noisy": false
+    }
+   },
+   "scatter-100": {
+    "decode": {
+     "runs": 45,
+     "median": 0.0103,
+     "low": 0.0102,
+     "high": 0.0104,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 0.068,
+     "low": 0.0676,
+     "high": 0.0695,
+     "noisy": false
+    },
+    "page": {
+     "runs": 45,
+     "median": 0.0018,
+     "low": 0.0017,
+     "high": 0.002,
+     "noisy": false
+    }
+   },
+   "scatter-10000": {
+    "decode": {
+     "runs": 45,
+     "median": 0.9917,
+     "low": 0.9807,
+     "high": 1.0032,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 1.5989,
+     "low": 1.575,
+     "high": 1.6417,
+     "noisy": false
+    }
+   },
+   "scatter-100000": {
+    "decode": {
+     "runs": 45,
+     "median": 10.016,
+     "low": 9.9712,
+     "high": 10.247,
+     "noisy": false
+    },
+    "engine": {
+     "runs": 45,
+     "median": 15.7561,
+     "low": 15.6648,
+     "high": 15.8938,
+     "noisy": false
+    }
+   }
+  },
+  "Python": {
+   "bar-10": {
+    "call": {
+     "runs": 45,
+     "median": 0.1057,
+     "low": 0.0782,
+     "high": 0.1183,
+     "noisy": true
+    }
+   },
+   "bar-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.2229,
+     "low": 0.2108,
+     "high": 0.3384,
+     "noisy": true
+    }
+   },
+   "bar-1000": {
+    "call": {
+     "runs": 45,
+     "median": 0.9784,
+     "low": 0.9595,
+     "high": 1.0371,
+     "noisy": false
+    }
+   },
+   "histogram-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1619,
+     "low": 0.1602,
+     "high": 0.177,
+     "noisy": false
+    }
+   },
+   "histogram-10000": {
+    "call": {
+     "runs": 45,
+     "median": 4.5155,
+     "low": 4.4861,
+     "high": 4.5726,
+     "noisy": false
+    }
+   },
+   "histogram-100000": {
+    "call": {
+     "runs": 45,
+     "median": 43.8008,
+     "low": 43.5966,
+     "high": 44.07,
+     "noisy": false
+    }
+   },
+   "line-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.2198,
+     "low": 0.2179,
+     "high": 0.2254,
+     "noisy": false
+    }
+   },
+   "line-10000": {
+    "call": {
+     "runs": 45,
+     "median": 13.8152,
+     "low": 13.6665,
+     "high": 13.9279,
+     "noisy": false
+    }
+   },
+   "line-100000": {
+    "call": {
+     "runs": 45,
+     "median": 135.4918,
+     "low": 134.9781,
+     "high": 136.7235,
+     "noisy": false
+    }
+   },
+   "pie-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.2201,
+     "low": 0.2168,
+     "high": 0.2336,
+     "noisy": false
+    }
+   },
+   "pie-20": {
+    "call": {
+     "runs": 45,
+     "median": 0.0942,
+     "low": 0.0929,
+     "high": 0.0977,
+     "noisy": false
+    }
+   },
+   "pie-5": {
+    "call": {
+     "runs": 45,
+     "median": 0.066,
+     "low": 0.0651,
+     "high": 0.0688,
+     "noisy": false
+    }
+   },
+   "scatter-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.2273,
+     "low": 0.2237,
+     "high": 0.2379,
+     "noisy": false
+    }
+   },
+   "scatter-10000": {
+    "call": {
+     "runs": 45,
+     "median": 13.7064,
+     "low": 13.5819,
+     "high": 13.8376,
+     "noisy": false
+    }
+   },
+   "scatter-100000": {
+    "call": {
+     "runs": 45,
+     "median": 135.4834,
+     "low": 134.9139,
+     "high": 136.6377,
+     "noisy": false
+    }
+   }
+  },
+  "JavaScript": {
+   "bar-10": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0052,
+     "low": 0.0047,
+     "high": 0.0061,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.4268,
+     "low": 0.3893,
+     "high": 0.4801,
+     "noisy": false
+    }
+   },
+   "bar-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0198,
+     "low": 0.0193,
+     "high": 0.0203,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 1.0428,
+     "low": 0.9965,
+     "high": 1.086,
+     "noisy": false
+    }
+   },
+   "bar-1000": {
+    "encode": {
+     "runs": 45,
+     "median": 0.1574,
+     "low": 0.1533,
+     "high": 0.1645,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 2.7863,
+     "low": 2.7219,
+     "high": 2.8714,
+     "noisy": false
+    }
+   },
+   "histogram-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0142,
+     "low": 0.0138,
+     "high": 0.0146,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.649,
+     "low": 0.6212,
+     "high": 0.6836,
+     "noisy": false
+    }
+   },
+   "histogram-10000": {
+    "encode": {
+     "runs": 45,
+     "median": 1.0999,
+     "low": 1.0814,
+     "high": 1.1153,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 4.5396,
+     "low": 4.3787,
+     "high": 4.7132,
+     "noisy": false
+    }
+   },
+   "histogram-100000": {
+    "encode": {
+     "runs": 45,
+     "median": 8.2995,
+     "low": 8.1677,
+     "high": 8.4445,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 15.7199,
+     "low": 15.6604,
+     "high": 16.9131,
+     "noisy": false
+    }
+   },
+   "line-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0162,
+     "low": 0.0112,
+     "high": 0.0166,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.43,
+     "low": 0.3352,
+     "high": 0.5018,
+     "noisy": true
+    }
+   },
+   "line-10000": {
+    "encode": {
+     "runs": 45,
+     "median": 1.06,
+     "low": 1.0558,
+     "high": 1.0692,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 2.0976,
+     "low": 2.0753,
+     "high": 2.1283,
+     "noisy": false
+    }
+   },
+   "line-100000": {
+    "encode": {
+     "runs": 45,
+     "median": 10.613,
+     "low": 10.494,
+     "high": 11.033,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 17.3869,
+     "low": 17.3201,
+     "high": 17.9184,
+     "noisy": false
+    }
+   },
+   "pie-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0137,
+     "low": 0.013,
+     "high": 0.0192,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.6027,
+     "low": 0.548,
+     "high": 0.8648,
+     "noisy": true
+    }
+   },
+   "pie-20": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0047,
+     "low": 0.0045,
+     "high": 0.0065,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.3287,
+     "low": 0.3168,
+     "high": 0.4762,
+     "noisy": true
+    }
+   },
+   "pie-5": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0043,
+     "low": 0.0032,
+     "high": 0.0046,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.3947,
+     "low": 0.2795,
+     "high": 0.408,
+     "noisy": true
+    }
+   },
+   "scatter-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0252,
+     "low": 0.0206,
+     "high": 0.0285,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.5505,
+     "low": 0.3868,
+     "high": 0.5726,
+     "noisy": true
+    }
+   },
+   "scatter-10000": {
+    "encode": {
+     "runs": 45,
+     "median": 1.6469,
+     "low": 1.6278,
+     "high": 1.6611,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 2.24,
+     "low": 2.2137,
+     "high": 2.3109,
+     "noisy": false
+    }
+   },
+   "scatter-100000": {
+    "encode": {
+     "runs": 45,
+     "median": 16.2988,
+     "low": 16.0541,
+     "high": 16.3665,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 19.1761,
+     "low": 18.9222,
+     "high": 19.8811,
+     "noisy": false
+    }
+   }
+  },
+  "C#": {
+   "histogram-10000": {
+    "encode": {
+     "runs": 45,
+     "median": 0.5155,
+     "low": 0.4651,
+     "high": 0.534,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.9759,
+     "low": 0.9637,
+     "high": 0.9942,
+     "noisy": false
+    }
+   },
+   "scatter-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0157,
+     "low": 0.0138,
+     "high": 0.0209,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.1249,
+     "low": 0.1213,
+     "high": 0.1398,
+     "noisy": false
+    }
+   },
+   "pie-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0175,
+     "low": 0.0157,
+     "high": 0.0205,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.2108,
+     "low": 0.1607,
+     "high": 0.2183,
+     "noisy": true
+    }
+   },
+   "scatter-10000": {
+    "encode": {
+     "runs": 45,
+     "median": 0.9017,
+     "low": 0.8995,
+     "high": 0.9284,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 1.8466,
+     "low": 1.8216,
+     "high": 1.8755,
+     "noisy": false
+    }
+   },
+   "line-100000": {
+    "encode": {
+     "runs": 45,
+     "median": 7.2827,
+     "low": 6.6324,
+     "high": 7.4053,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 18.7089,
+     "low": 18.4082,
+     "high": 18.8543,
+     "noisy": false
+    }
+   },
+   "line-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0101,
+     "low": 0.0094,
+     "high": 0.011,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.0851,
+     "low": 0.0837,
+     "high": 0.0864,
+     "noisy": false
+    }
+   },
+   "bar-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0138,
+     "low": 0.0135,
+     "high": 0.0146,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.1514,
+     "low": 0.15,
+     "high": 0.1542,
+     "noisy": false
+    }
+   },
+   "pie-20": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0064,
+     "low": 0.0057,
+     "high": 0.0076,
+     "noisy": true
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.1136,
+     "low": 0.0945,
+     "high": 0.122,
+     "noisy": false
+    }
+   },
+   "bar-1000": {
+    "encode": {
+     "runs": 45,
+     "median": 0.1067,
+     "low": 0.1055,
+     "high": 0.1094,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.4181,
+     "low": 0.4104,
+     "high": 0.4256,
+     "noisy": false
+    }
+   },
+   "line-10000": {
+    "encode": {
+     "runs": 45,
+     "median": 0.6316,
+     "low": 0.6252,
+     "high": 0.6374,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 1.8671,
+     "low": 1.843,
+     "high": 1.8872,
+     "noisy": false
+    }
+   },
+   "histogram-100000": {
+    "encode": {
+     "runs": 45,
+     "median": 3.2764,
+     "low": 3.1795,
+     "high": 3.7885,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 8.7131,
+     "low": 8.6713,
+     "high": 8.7636,
+     "noisy": false
+    }
+   },
+   "scatter-100000": {
+    "encode": {
+     "runs": 45,
+     "median": 5.1743,
+     "low": 4.1416,
+     "high": 5.3743,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 18.3488,
+     "low": 18.2061,
+     "high": 18.4908,
+     "noisy": false
+    }
+   },
+   "pie-5": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0026,
+     "low": 0.0024,
+     "high": 0.003,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.0581,
+     "low": 0.0576,
+     "high": 0.0592,
+     "noisy": false
+    }
+   },
+   "histogram-100": {
+    "encode": {
+     "runs": 45,
+     "median": 0.004,
+     "low": 0.0038,
+     "high": 0.0043,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.0759,
+     "low": 0.0754,
+     "high": 0.0782,
+     "noisy": false
+    }
+   },
+   "bar-10": {
+    "encode": {
+     "runs": 45,
+     "median": 0.0029,
+     "low": 0.0029,
+     "high": 0.0031,
+     "noisy": false
+    },
+    "call": {
+     "runs": 45,
+     "median": 0.0672,
+     "low": 0.0662,
+     "high": 0.0689,
+     "noisy": false
+    }
+   }
+  },
+  "Java": {
+   "histogram-10000": {
+    "call": {
+     "runs": 45,
+     "median": 1.7641,
+     "low": 1.4038,
+     "high": 2.2132,
+     "noisy": true
+    }
+   },
+   "scatter-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1767,
+     "low": 0.1694,
+     "high": 0.2558,
+     "noisy": true
+    }
+   },
+   "pie-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.2313,
+     "low": 0.2057,
+     "high": 0.311,
+     "noisy": true
+    }
+   },
+   "scatter-10000": {
+    "call": {
+     "runs": 45,
+     "median": 2.0275,
+     "low": 2.016,
+     "high": 2.0469,
+     "noisy": false
+    }
+   },
+   "line-100000": {
+    "call": {
+     "runs": 45,
+     "median": 20.0678,
+     "low": 19.7627,
+     "high": 21.0961,
+     "noisy": false
+    }
+   },
+   "line-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1307,
+     "low": 0.1094,
+     "high": 0.1383,
+     "noisy": false
+    }
+   },
+   "bar-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1854,
+     "low": 0.1656,
+     "high": 0.2295,
+     "noisy": true
+    }
+   },
+   "pie-20": {
+    "call": {
+     "runs": 45,
+     "median": 0.1051,
+     "low": 0.0981,
+     "high": 0.1332,
+     "noisy": true
+    }
+   },
+   "bar-1000": {
+    "call": {
+     "runs": 45,
+     "median": 0.4936,
+     "low": 0.4456,
+     "high": 0.5256,
+     "noisy": false
+    }
+   },
+   "line-10000": {
+    "call": {
+     "runs": 45,
+     "median": 2.1436,
+     "low": 2.1158,
+     "high": 2.2271,
+     "noisy": false
+    }
+   },
+   "histogram-100000": {
+    "call": {
+     "runs": 45,
+     "median": 10.1567,
+     "low": 10.0296,
+     "high": 10.2631,
+     "noisy": false
+    }
+   },
+   "scatter-100000": {
+    "call": {
+     "runs": 45,
+     "median": 20.2572,
+     "low": 20.106,
+     "high": 20.4551,
+     "noisy": false
+    }
+   },
+   "pie-5": {
+    "call": {
+     "runs": 45,
+     "median": 0.098,
+     "low": 0.0914,
+     "high": 0.1136,
+     "noisy": false
+    }
+   },
+   "histogram-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1975,
+     "low": 0.1936,
+     "high": 0.2127,
+     "noisy": false
+    }
+   },
+   "bar-10": {
+    "call": {
+     "runs": 45,
+     "median": 0.0942,
+     "low": 0.0929,
+     "high": 0.0983,
+     "noisy": false
+    }
+   }
+  },
+  "C++": {
+   "histogram-10000": {
+    "call": {
+     "runs": 45,
+     "median": 1.0302,
+     "low": 0.96,
+     "high": 1.4181,
+     "noisy": true
+    }
+   },
+   "scatter-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.0748,
+     "low": 0.0736,
+     "high": 0.1155,
+     "noisy": true
+    }
+   },
+   "pie-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1341,
+     "low": 0.1326,
+     "high": 0.1412,
+     "noisy": false
+    }
+   },
+   "scatter-10000": {
+    "call": {
+     "runs": 45,
+     "median": 1.8077,
+     "low": 1.7942,
+     "high": 1.8601,
+     "noisy": false
+    }
+   },
+   "line-100000": {
+    "call": {
+     "runs": 45,
+     "median": 17.9434,
+     "low": 17.7247,
+     "high": 18.0716,
+     "noisy": false
+    }
+   },
+   "line-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.0698,
+     "low": 0.0695,
+     "high": 0.0707,
+     "noisy": false
+    }
+   },
+   "bar-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.1241,
+     "low": 0.123,
+     "high": 0.1298,
+     "noisy": false
+    }
+   },
+   "pie-20": {
+    "call": {
+     "runs": 45,
+     "median": 0.0633,
+     "low": 0.0625,
+     "high": 0.0643,
+     "noisy": false
+    }
+   },
+   "bar-1000": {
+    "call": {
+     "runs": 45,
+     "median": 0.3681,
+     "low": 0.3626,
+     "high": 0.3721,
+     "noisy": false
+    }
+   },
+   "line-10000": {
+    "call": {
+     "runs": 45,
+     "median": 1.8347,
+     "low": 1.8257,
+     "high": 1.8437,
+     "noisy": false
+    }
+   },
+   "histogram-100000": {
+    "call": {
+     "runs": 45,
+     "median": 8.8885,
+     "low": 8.8187,
+     "high": 9.1953,
+     "noisy": false
+    }
+   },
+   "scatter-100000": {
+    "call": {
+     "runs": 45,
+     "median": 17.6766,
+     "low": 17.5799,
+     "high": 17.8026,
+     "noisy": false
+    }
+   },
+   "pie-5": {
+    "call": {
+     "runs": 45,
+     "median": 0.0441,
+     "low": 0.0438,
+     "high": 0.0445,
+     "noisy": false
+    }
+   },
+   "histogram-100": {
+    "call": {
+     "runs": 45,
+     "median": 0.0598,
+     "low": 0.0593,
+     "high": 0.0604,
+     "noisy": false
+    }
+   },
+   "bar-10": {
+    "call": {
+     "runs": 45,
+     "median": 0.0511,
+     "low": 0.0508,
+     "high": 0.0516,
+     "noisy": false
+    }
+   }
+  }
+ },
+ "errors": [
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "line",
+   "size": 10000,
+   "reason": "ValueError: No SVG in chart (3D/WebGL charts have no SVG to rasterize)"
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "line",
+   "size": 100000,
+   "reason": "ValueError: No SVG in chart (3D/WebGL charts have no SVG to rasterize)"
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "scatter",
+   "size": 10000,
+   "reason": "ValueError: No SVG in chart (3D/WebGL charts have no SVG to rasterize)"
+  },
+  {
+   "stage": "png",
+   "library": "seraplot",
+   "chart": "scatter",
+   "size": 100000,
+   "reason": "ValueError: No SVG in chart (3D/WebGL charts have no SVG to rasterize)"
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 use super::config::LollipopConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{
     apply_sort, apply_sort_groups, escape_xml, hex6, palette_color, push_b, push_f2, push_i,
@@ -10,6 +11,7 @@ pub struct Prepared {
     pub labels: Vec<String>,
     pub values: Vec<f64>,
     pub groups: Vec<String>,
+    pub group_index: CategoryIndex,
     pub vmin: f64,
     pub vmax: f64,
 }
@@ -30,11 +32,14 @@ pub fn prepare(cfg: &LollipopConfig) -> Option<Prepared> {
         .iter()
         .copied()
         .fold(f64::NEG_INFINITY, f64::max);
+    let group_index = CategoryIndex::first_seen(groups.iter().map(String::as_str));
+
     Some(Prepared {
         n,
         labels,
         values,
         groups,
+        group_index,
         vmin,
         vmax,
     })
@@ -64,17 +69,8 @@ pub fn finalize(buf: Vec<u8>, cfg: &LollipopConfig) -> String {
 
 pub fn color_for(cfg: &LollipopConfig, p: &Prepared, i: usize) -> u32 {
     if !cfg.palette.is_empty() {
-        if !p.groups.is_empty() {
-            let mut uniq: Vec<&str> = Vec::new();
-            for g in p.groups.iter() {
-                let s = g.as_str();
-                if !uniq.iter().any(|u| *u == s) {
-                    uniq.push(s);
-                }
-            }
-            if let Some(pos) = uniq.iter().position(|u| *u == p.groups[i].as_str()) {
-                return palette_color(cfg.palette, pos);
-            }
+        if let Some(pos) = p.groups.get(i).and_then(|g| p.group_index.slot(g)) {
+            return palette_color(cfg.palette, pos);
         }
         return palette_color(cfg.palette, i);
     }
@@ -82,13 +78,7 @@ pub fn color_for(cfg: &LollipopConfig, p: &Prepared, i: usize) -> u32 {
 }
 
 pub fn unique_groups(p: &Prepared) -> Vec<String> {
-    let mut uniq: Vec<String> = Vec::new();
-    for g in p.groups.iter() {
-        if !uniq.iter().any(|u| u == g) {
-            uniq.push(g.clone());
-        }
-    }
-    uniq
+    p.group_index.names().to_vec()
 }
 
 pub fn x_tick_label(buf: &mut Vec<u8>, x: i32, y: i32, label: &str) {
@@ -138,4 +128,27 @@ pub fn dot(buf: &mut Vec<u8>, p: &Prepared, i: usize, cx: i32, cy: i32, r: i32, 
     push_b(buf, b"\" fill=\"#");
     buf.extend_from_slice(&hx);
     push_b(buf, b"\"/>");
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::bindings::fn_registry;
+
+    #[test]
+    fn the_head_and_the_stem_are_one_mark() {
+        let entry = fn_registry::find("build_lollipop_chart").expect("lollipop is registered");
+
+        for variant in ["office", "circular"] {
+            let payload = serde_json::json!({
+                "title": "t",
+                "labels": ["a", "b", "c"],
+                "values": [1.0, 2.0, 3.0],
+                "variant": variant,
+            });
+            let html = fn_registry::invoke(entry, &payload.to_string());
+
+            assert_eq!(html.matches("<line data-idx=").count(), 3, "{variant}");
+            assert_eq!(html.matches("<circle data-idx=").count(), 3, "{variant}");
+        }
+    }
 }
