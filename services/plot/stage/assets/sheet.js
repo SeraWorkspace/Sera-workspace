@@ -5,9 +5,24 @@ const isDark = frame => {
 };
 
 const BACKDROP = [
-  { at: [0.5, 0.42], to: [0.5, 0.5], reach: (w, h) => Math.max(w, h) * 0.75, stops: [[0, '#131c2e'], [0.55, '#0d1117'], [1, '#060810']] },
-  { at: [0.1, 0.88], to: [0.1, 0.88], reach: w => w * 0.48, stops: [[0, 'rgba(99,102,241,0.04)'], [1, 'rgba(0,0,0,0)']] },
-  { at: [0.9, 0.1], to: [0.9, 0.1], reach: w => w * 0.4, stops: [[0, 'rgba(20,184,166,0.03)'], [1, 'rgba(0,0,0,0)']] }
+  {
+    at: [0.5, 0.42],
+    to: [0.5, 0.5],
+    reach: (width, height) => Math.max(width, height) * 0.75,
+    stops: [[0, '#131c2e'], [0.55, '#0d1117'], [1, '#060810']]
+  },
+  {
+    at: [0.1, 0.88],
+    to: [0.1, 0.88],
+    reach: width => width * 0.48,
+    stops: [[0, 'rgba(99,102,241,0.04)'], [1, 'rgba(0,0,0,0)']]
+  },
+  {
+    at: [0.9, 0.1],
+    to: [0.9, 0.1],
+    reach: width => width * 0.4,
+    stops: [[0, 'rgba(20,184,166,0.03)'], [1, 'rgba(0,0,0,0)']]
+  }
 ];
 
 class Sheet {
@@ -62,7 +77,9 @@ class Sheet {
   }
 
   wireInk(strong) {
-    return this.dark ? `rgba(148,163,184,${strong ? 0.26 : 0.1})` : `rgba(0,0,0,${strong ? 0.13 : 0.05})`;
+    return this.dark
+      ? `rgba(148,163,184,${strong ? 0.26 : 0.1})`
+      : `rgba(0,0,0,${strong ? 0.13 : 0.05})`;
   }
 
   place(spot) {
@@ -111,7 +128,10 @@ class Sheet {
     pen.stroke();
 
     const heading = Math.atan2(end.y - start.y, end.x - start.x);
-    const wing = turn => ({ x: end.x - 7 * Math.cos(heading + turn), y: end.y - 7 * Math.sin(heading + turn) });
+    const wing = turn => ({
+      x: end.x - 7 * Math.cos(heading + turn),
+      y: end.y - 7 * Math.sin(heading + turn)
+    });
 
     pen.fillStyle = ink;
     pen.globalAlpha = 0.7;
