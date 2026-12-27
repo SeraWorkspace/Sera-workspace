@@ -294,7 +294,7 @@ function camSet(){
   CAM.kx=1/(th*asp);CAM.ky=1/th;CAM.px=panX/sc;CAM.py=panY/sc;
 }
 function pj(px,py,pz){var dx=px-CAM.ex,dy=py-CAM.ey,dz=pz-CAM.ez,dp=dx*CAM.fx+dy*CAM.fy+dz*CAM.fz;if(dp<0.001)return null;return{x:(dx*CAM.rx+dy*CAM.ry)*CAM.kx/dp+CAM.px,y:(dx*CAM.ux+dy*CAM.uy+dz*CAM.uz)*CAM.ky/dp+CAM.py,d:dp};}
-var MARKS=markCount(),LODB=MARKS>2500?2:(MARKS>500?1:0),QP=0,SLOW=0;
+var LODB=typeof BN!=='undefined'?(BN>2500?2:(BN>500?1:0)):0,QP=0,SLOW=0;
 function lod(){return Math.min(3,Math.max(MOTION.open?2:0,LODB+(MOTION.active?QP:0)));}
 function adapt(dt){if(dt>32){SLOW++;if(SLOW>=2&&QP<3-LODB){QP++;SLOW=0;}}else{SLOW=0;if(dt<9&&QP>0)QP--;}}
 var FCC={},THX={};
@@ -1288,7 +1288,7 @@ function wedgeRib(cx,cy,ir,or,zTop,a){
   var z0=(0-BFIT.ext[4])/BFIT.sz-BFIT.dz/2,z1=(zTop-BFIT.ext[4])/BFIT.sz-BFIT.dz/2;
   return{ob:pj(ox,oy,z0),ot:pj(ox,oy,z1),ib:pj(ix,iy,z0),it:pj(ix,iy,z1)};
 }
-function wedgeFace(a,b,c,d,col){if(a&&b&&c&&d)fillFace(a,b,c,d,col,LODB>1?2:0);}
+function wedgeFace(a,b,c,d,col){if(a&&b&&c&&d)fillFace(a,b,c,d,col,0);}
 function drawWedgeMesh3D(cx,cy,a0,a1,ir,or,zTop,fc){
   var steps=wedgeSteps(a1-a0),ribs=[],k;
   for(k=0;k<=steps;k++)ribs.push(wedgeRib(cx,cy,ir,or,zTop,a0+(a1-a0)*k/steps));
