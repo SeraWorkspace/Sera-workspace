@@ -73,38 +73,15 @@ pub fn render_bars_3d(ctx: Bar3DRenderContext) {
 
     for (screen_base, screen_top, color, actual_idx, _) in bars_to_render {
         let is_hovered = ctx.hovered_idx.map(|h| h == actual_idx).unwrap_or(false);
-        let display_color = if is_hovered {
-            egui::Color32::from_rgb(255, 220, 0)
-        } else {
-            color
-        };
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
 
-        let stroke_width = if is_hovered { 8.0_f32 } else { 5.5_f32 };
         ctx.painter.line_segment(
             [screen_base, screen_top],
-            egui::Stroke::new(stroke_width, display_color),
+            egui::Stroke::new(5.5_f32, display_color),
         );
 
-        let base_radius = if is_hovered { 6.0 } else { 4.5 };
-        let top_radius = if is_hovered { 7.5 } else { 5.5 };
-
-        ctx.painter
-            .circle_filled(screen_base, base_radius, display_color);
-        ctx.painter
-            .circle_filled(screen_top, top_radius, display_color);
-
-        if is_hovered {
-            ctx.painter.circle_stroke(
-                screen_top,
-                top_radius + 2.0,
-                egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(255, 200, 0)),
-            );
-            ctx.painter.circle_stroke(
-                screen_base,
-                base_radius + 2.0,
-                egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(255, 200, 0)),
-            );
-        }
+        ctx.painter.circle_filled(screen_base, 4.5, display_color);
+        ctx.painter.circle_filled(screen_top, 5.5, display_color);
     }
 }
 
