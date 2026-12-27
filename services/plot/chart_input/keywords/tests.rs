@@ -127,3 +127,28 @@ fn other_bindings_drain_the_notes() {
 
     assert!(diagnostics::take().is_empty());
 }
+
+#[test]
+fn the_documented_parameters_are_the_names_a_user_writes() {
+    let composed = ["facet", "joint"];
+    let mut internal = Vec::new();
+
+    for payload in iter_entries().filter_map(demo_payload) {
+        if composed.contains(&payload.family.as_str()) {
+            continue;
+        }
+
+        let demo: Value = serde_json::from_str(&payload.json).expect("a JSON object");
+        let documented = crate::required_params_for(&payload.family, &payload.variant);
+
+        for name in documented.unwrap_or_default() {
+            let is_short = super::canonical(name).is_some() && !demo[*name].is_array();
+
+            if is_short || !super::is_known(name) {
+                internal.push(format!("{}/{} {name}", payload.family, payload.variant));
+            }
+        }
+    }
+
+    assert!(internal.is_empty(), "{}", internal.join("\n"));
+}
