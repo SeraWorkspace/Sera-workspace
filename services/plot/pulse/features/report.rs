@@ -1,9 +1,10 @@
 use crate::Chart;
 use pdf_writer::types::{ActionType, AnnotationFlags, AnnotationType};
-use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str, TextStr};
 use pyo3::prelude::*;
 use seraplot_macros::{sera_doc, sera_doc_impl};
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use svg2pdf::usvg;
 
 fn svg_to_pdf_bytes(svg: &str) -> Result<Vec<u8>, String> {
@@ -13,25 +14,40 @@ fn svg_to_pdf_bytes(svg: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| format!("SVG-to-PDF conversion failed: {e}"))
 }
 
-fn companion_html_name(path: &str) -> String {
-    let stem = match path.rfind('.') {
-        Some(i) => &path[..i],
-        None => path,
-    };
-    let base = format!("{stem}.html");
-    std::path::Path::new(&base)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or(&base)
-        .to_string()
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy()
+        .into_owned()
 }
 
-fn companion_html_path(path: &str) -> String {
-    let stem = match path.rfind('.') {
-        Some(i) => &path[..i],
-        None => path,
-    };
-    format!("{stem}.html")
+fn companion_path(path: &Path) -> PathBuf {
+    path.with_extension("html")
+}
+
+fn companion_paths(path: &Path, pages: usize) -> Vec<PathBuf> {
+    let single = companion_path(path);
+
+    if pages == 1 {
+        return vec![single];
+    }
+
+    let stem = single.file_stem().unwrap_or_default().to_string_lossy();
+
+    (1..=pages)
+        .map(|page| single.with_file_name(format!("{stem}_p{page}.html")))
+        .collect()
+}
+
+fn relative_link(name: &str) -> String {
+    name.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                char::from(byte).to_string()
+            }
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
 }
 
 fn write_link_annotation(pdf: &mut Pdf, annot_id: Ref, page_id: Ref, rect: Rect, target_file_name: &str) {
@@ -46,7 +62,8 @@ fn write_link_annotation(pdf: &mut Pdf, annot_id: Ref, page_id: Ref, rect: Rect,
         action.new_window(true);
         {
             let mut fs = action.file_spec();
-            fs.path(Str(target_file_name.as_bytes()));
+            fs.path(Str(&latin1_lossy(target_file_name)));
+            fs.unic_file(TextStr(target_file_name));
             fs.finish();
         }
         action.finish();
@@ -137,27 +154,6 @@ fn multi_svg_to_pdf_bytes(svgs: &[String], titles: Option<&[String]>, companions
     Ok(pdf.finish())
 }
 
-fn per_page_companion_names(path: &str, n: usize) -> Vec<String> {
-    let stem = match path.rfind('.') {
-        Some(i) => &path[..i],
-        None => path,
-    };
-    (0..n)
-        .map(|i| {
-            let base = if n == 1 { format!("{stem}.html") } else { format!("{stem}_p{}.html", i + 1) };
-            std::path::Path::new(&base).file_name().and_then(|n| n.to_str()).unwrap_or(&base).to_string()
-        })
-        .collect()
-}
-
-fn per_page_companion_paths(path: &str, n: usize) -> Vec<String> {
-    let stem = match path.rfind('.') {
-        Some(i) => &path[..i],
-        None => path,
-    };
-    (0..n).map(|i| if n == 1 { format!("{stem}.html") } else { format!("{stem}_p{}.html", i + 1) }).collect()
-}
-
 fn svg_size(svg: &str) -> Result<(f32, f32), String> {
     let opts = crate::core::fonts::pdf::options();
     let tree = usvg::Tree::from_str(svg, &opts).map_err(|e| format!("invalid SVG: {e}"))?;
@@ -190,7 +186,7 @@ fn build_docx_bytes(svg: &str, title: &str, companion_name: Option<&str>) -> Res
     docx = docx.add_paragraph(docx_rs::Paragraph::new().add_run(docx_rs::Run::new().add_image(pic)));
     if let Some(name) = companion_name {
         docx = docx.add_paragraph(docx_rs::Paragraph::new().add_hyperlink(
-            docx_rs::Hyperlink::new(name, docx_rs::HyperlinkType::External)
+            docx_rs::Hyperlink::new(relative_link(name), docx_rs::HyperlinkType::External)
                 .add_run(docx_rs::Run::new().add_text("Open interactive version").color("2563EB").underline("single")),
         ));
     }
@@ -212,24 +208,26 @@ impl Chart {
         param(name = "path", ty = "str", en = "Destination .pdf file path.", fr = "Chemin du fichier .pdf de destination."),
         param(name = "interactive", ty = "bool", en = "When true (default), also writes a companion .html file next to the PDF (this chart's real interactive version) and embeds a clickable link on the PDF page that opens it in most PDF readers. When false, writes a plain static PDF with no companion file.", fr = "Si vrai (défaut), écrit aussi un fichier .html compagnon à côté du PDF (la vraie version interactive de ce chart) et intègre un lien cliquable sur la page PDF qui l'ouvre dans la plupart des lecteurs PDF. Si faux, écrit un PDF statique simple sans fichier compagnon.")
     )]
-    fn export_pdf(&self, path: &str, interactive: bool) -> PyResult<()> {
+    fn export_pdf(&self, path: PathBuf, interactive: bool) -> PyResult<()> {
         let svg = self.to_svg().ok_or_else(|| {
             pyo3::exceptions::PyValueError::new_err(
                 "seraplot: export_pdf() needs real SVG content, but this chart has none — it crossed its native canvas-rendering threshold (large bar/heatmap/line/scatter/candlestick/icicle charts render via <canvas>+JS instead of <svg>, the same limitation export_svg()/export_png() already have). Use a smaller chart, or export_png() for a raster fallback.",
             )
         })?;
-        let pdf = if interactive {
-            let companion_path = companion_html_path(path);
-            std::fs::write(&companion_path, &self.html).map_err(|e| {
-                pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {companion_path}: {e}"))
-            })?;
-            multi_svg_to_pdf_bytes(&[svg], None, Some(&[companion_html_name(path)]))
-        } else {
-            svg_to_pdf_bytes(&svg)
+        let companion = interactive.then(|| companion_path(&path));
+
+        let pdf = match &companion {
+            Some(companion) => multi_svg_to_pdf_bytes(&[svg], None, Some(&[file_name(companion)])),
+            None => svg_to_pdf_bytes(&svg),
         }
         .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(format!("seraplot: {e}")))?;
-        super::atomic_write(path, &pdf)
-            .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {path}: {e}")))?;
+
+        super::atomic_write(&path, &pdf)?;
+
+        if let Some(companion) = companion {
+            super::atomic_write(companion, &self.html)?;
+        }
+
         Ok(())
     }
 
@@ -243,25 +241,24 @@ impl Chart {
         param(name = "path", ty = "str", en = "Destination .docx file path.", fr = "Chemin du fichier .docx de destination."),
         param(name = "interactive", ty = "bool", en = "When true (default), also writes a companion .html file (this chart's real interactive version) and adds a clickable hyperlink under the embedded image that opens it. When false, the .docx has only the static image.", fr = "Si vrai (défaut), écrit aussi un fichier .html compagnon (la vraie version interactive de ce chart) et ajoute un lien cliquable sous l'image intégrée qui l'ouvre. Si faux, le .docx ne contient que l'image statique.")
     )]
-    fn export_docx(&self, path: &str, interactive: bool) -> PyResult<()> {
+    fn export_docx(&self, path: PathBuf, interactive: bool) -> PyResult<()> {
         let svg = self.to_svg().ok_or_else(|| {
             pyo3::exceptions::PyValueError::new_err(
                 "seraplot: export_docx() needs real SVG content, but this chart has none — it crossed its native canvas-rendering threshold. Use a smaller chart, or export_png() for a raster fallback.",
             )
         })?;
-        let companion_name = if interactive {
-            let companion_path = companion_html_path(path);
-            std::fs::write(&companion_path, &self.html).map_err(|e| {
-                pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {companion_path}: {e}"))
-            })?;
-            Some(companion_html_name(path))
-        } else {
-            None
-        };
-        let docx = build_docx_bytes(&svg, "", companion_name.as_deref())
+        let companion = interactive.then(|| companion_path(&path));
+        let name = companion.as_deref().map(file_name);
+
+        let docx = build_docx_bytes(&svg, "", name.as_deref())
             .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(format!("seraplot: {e}")))?;
-        super::atomic_write(path, &docx)
-            .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {path}: {e}")))?;
+
+        super::atomic_write(&path, &docx)?;
+
+        if let Some(companion) = companion {
+            super::atomic_write(companion, &self.html)?;
+        }
+
         Ok(())
     }
 }
@@ -279,7 +276,7 @@ impl Chart {
     param(name = "titles", ty = "list[str] | None", en = "Optional per-page title drawn at the top of each page; must have exactly one entry per chart if given. Non-Latin-1 characters are rendered as '?'.", fr = "Titre optionnel par page dessiné en haut de chaque page ; doit avoir exactement une entrée par chart si fourni. Les caractères hors Latin-1 sont rendus en « ? »."),
     param(name = "interactive", ty = "bool", en = "When true (default), each page also gets its own companion .html file (that page's chart, fully interactive) and a clickable link on the page that opens it. When false, plain static pages, no companion files.", fr = "Si vrai (défaut), chaque page reçoit aussi son propre fichier .html compagnon (le chart de cette page, pleinement interactif) et un lien cliquable sur la page qui l'ouvre. Si faux, pages statiques simples, aucun fichier compagnon.")
 )]
-pub fn export_pdf_report(charts: Vec<PyRef<'_, Chart>>, path: &str, titles: Option<Vec<String>>, interactive: bool) -> PyResult<()> {
+pub fn export_pdf_report(charts: Vec<PyRef<'_, Chart>>, path: PathBuf, titles: Option<Vec<String>>, interactive: bool) -> PyResult<()> {
     if charts.is_empty() {
         return Err(pyo3::exceptions::PyValueError::new_err("seraplot: export_pdf_report() needs at least one chart"));
     }
@@ -301,21 +298,22 @@ pub fn export_pdf_report(charts: Vec<PyRef<'_, Chart>>, path: &str, titles: Opti
         })?;
         svgs.push(svg);
     }
-    let companion_names = if interactive {
-        let names = per_page_companion_names(path, charts.len());
-        let paths = per_page_companion_paths(path, charts.len());
-        for (p, chart) in paths.iter().zip(charts.iter()) {
-            std::fs::write(p, &chart.html)
-                .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {p}: {e}")))?;
-        }
-        Some(names)
-    } else {
-        None
-    };
-    let pdf = multi_svg_to_pdf_bytes(&svgs, titles.as_deref(), companion_names.as_deref())
+
+    let companions = interactive.then(|| companion_paths(&path, charts.len()));
+
+    let names: Option<Vec<String>> = companions
+        .as_ref()
+        .map(|paths| paths.iter().map(|path| file_name(path)).collect());
+
+    let pdf = multi_svg_to_pdf_bytes(&svgs, titles.as_deref(), names.as_deref())
         .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(format!("seraplot: {e}")))?;
-    super::atomic_write(path, &pdf)
-        .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {path}: {e}")))?;
+
+    super::atomic_write(&path, &pdf)?;
+
+    for (companion, chart) in companions.iter().flatten().zip(&charts) {
+        super::atomic_write(companion, &chart.html)?;
+    }
+
     Ok(())
 }
 
@@ -387,33 +385,37 @@ mod tests {
     }
 
     #[test]
-    fn companion_html_name_swaps_the_extension_and_strips_any_directory() {
-        assert_eq!(companion_html_name("out/report.pdf"), "report.html");
-        assert_eq!(companion_html_name("report"), "report.html");
-        assert_eq!(companion_html_name("nested/dir/x.docx"), "x.html");
+    fn file_name_strips_any_directory() {
+        assert_eq!(file_name(Path::new("nested/dir/x.html")), "x.html");
+        assert_eq!(file_name(Path::new("report.html")), "report.html");
     }
 
     #[test]
-    fn companion_html_path_swaps_only_the_extension_keeping_the_directory() {
-        assert_eq!(companion_html_path("out/report.pdf"), "out/report.html");
-        assert_eq!(companion_html_path("report"), "report.html");
+    fn a_companion_swaps_only_the_extension_keeping_the_directory() {
+        let cases = [
+            ("out/report.pdf", "out/report.html"),
+            ("report", "report.html"),
+            ("v1.2/report", "v1.2/report.html"),
+        ];
+
+        for (path, companion) in cases {
+            assert_eq!(companion_path(Path::new(path)), Path::new(companion));
+        }
     }
 
     #[test]
-    fn per_page_companion_names_uses_a_bare_name_for_a_single_page_and_indexed_names_for_several() {
-        assert_eq!(per_page_companion_names("r.pdf", 1), vec!["r.html".to_string()]);
-        assert_eq!(
-            per_page_companion_names("out/r.pdf", 3),
-            vec!["r_p1.html".to_string(), "r_p2.html".to_string(), "r_p3.html".to_string()]
-        );
+    fn companions_are_numbered_only_for_several_pages() {
+        let one = companion_paths(Path::new("out/r.pdf"), 1);
+        let two = companion_paths(Path::new("out/r.pdf"), 2);
+
+        assert_eq!(one, [Path::new("out/r.html")]);
+        assert_eq!(two, [Path::new("out/r_p1.html"), Path::new("out/r_p2.html")]);
     }
 
     #[test]
-    fn per_page_companion_paths_keep_the_original_directory() {
-        assert_eq!(
-            per_page_companion_paths("out/r.pdf", 2),
-            vec!["out/r_p1.html".to_string(), "out/r_p2.html".to_string()]
-        );
+    fn a_link_to_a_name_with_spaces_accents_and_kanji_is_a_valid_address() {
+        assert_eq!(relative_link("r_1-a.html"), "r_1-a.html");
+        assert_eq!(relative_link("été 東.html"), "%C3%A9t%C3%A9%20%E6%9D%B1.html");
     }
 
     #[test]
