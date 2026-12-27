@@ -44,7 +44,7 @@ pub fn find(name: &str) -> Option<&'static MethodEntry> {
 pub fn apply_by_name(html: &str, name: &str, args_json: &str) -> Option<String> {
     let entry = find(name)?;
     let chart = crate::Chart {
-        html: html.to_string(),
+        html: crate::plot::dense::open(html).into_owned(),
         doc_str: "",
     };
     Some((entry.apply)(&chart, args_json).html)
