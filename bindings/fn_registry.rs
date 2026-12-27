@@ -367,7 +367,7 @@ fn try_draw(
 
     let (drawn, is_blank) = watch(|| fault::guard(|| draw(&request)));
     let html = drawn.map_err(|panic| guard::broken(&call, panic))?;
-    let html = guard::drawn(&call, html, is_blank)?;
+    let html = guard::drawn(entry, &call, &request.payload, html, is_blank)?;
 
     guard::note_unused(entry, &call, &request.payload);
 
