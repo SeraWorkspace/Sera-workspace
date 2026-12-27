@@ -7,9 +7,9 @@ Sera Pulse is the streaming layer on top of every native chart: `.push()`, `.pus
 ```python
 import seraplot as sp
 
-chart = sp.scatter("Live feed", x=[], y=[])
+chart = sp.scatter("Live feed", x=[0, 1], y=[1.0, 1.4])
 chart.serve(port=8787)
-chart.push([0, 1, 2], [1.2, 3.4, 2.1])
+chart.push([2, 3, 4], [1.2, 3.4, 2.1])
 ```
 
 ---
@@ -193,9 +193,9 @@ Sera Pulse est la couche de streaming au-dessus de chaque chart natif : `.push()
 ```python
 import seraplot as sp
 
-chart = sp.scatter("Live feed", x=[], y=[])
+chart = sp.scatter("Live feed", x=[0, 1], y=[1.0, 1.4])
 chart.serve(port=8787)
-chart.push([0, 1, 2], [1.2, 3.4, 2.1])
+chart.push([2, 3, 4], [1.2, 3.4, 2.1])
 ```
 
 ---
