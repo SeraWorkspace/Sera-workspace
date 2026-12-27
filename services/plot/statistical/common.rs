@@ -746,7 +746,13 @@ pub fn widen_axes<T: Clone>(axes: &mut Vec<String>, rows: &mut [Vec<T>], fewest:
     axes.resize(own * copies, String::new());
 
     for row in rows.iter_mut().filter(|row| row.len() >= own) {
-        *row = row[..own].repeat(copies);
+        row.truncate(own);
+
+        let shown = row.clone();
+
+        for _ in 1..copies {
+            row.extend_from_slice(&shown);
+        }
     }
 }
 
