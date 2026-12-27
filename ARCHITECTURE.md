@@ -451,6 +451,9 @@ C#, Java and C++, on Linux, Windows and macOS.
    results. Never edit them by hand. The documentation build takes the results of the last nightly
    run.
 
+A chart without an SVG gives `None` in Python and an empty string in the other languages; the Python
+runner writes that `None` as an empty file.
+
 A new family, variant or chart method needs no change here. What is removed from both drawings
 before they are compared is listed in `NORMALISERS` (`tools/compatibility/compare.py`), and an
 accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
