@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn the_original_labels_values_call_renders_blocks_named_after_each_stage() {
         let html = build_funnel3d_chart(r#"{"title":"t","labels":["Visit","Signup"],"values":[1000,400]}"#);
-        assert!(html.contains("var BN="));
+        assert!(html.contains("kind:'solid'"));
         assert!(html.contains("Signup · 400 (40% of first)"));
     }
 
