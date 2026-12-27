@@ -5,6 +5,8 @@
 
   var FULL = 2 * Math.PI;
   var LIFT = 3.5;
+  var HIGHEST = Infinity;
+  var LOWEST = -Infinity;
   var MARKS = 'rect,circle,ellipse,line,polyline,polygon,path,text';
   var CHROME = 'defs,[data-legend],.sp-leg-grp,.sp-ttl,.sp-bg';
   var OWNER = '[data-item],[data-series]';
@@ -143,7 +145,7 @@
   function extent(values) {
     return values.reduce(function (range, v) {
       return [Math.min(range[0], v), Math.max(range[1], v)];
-    }, [Infinity, -Infinity]);
+    }, [HIGHEST, LOWEST]);
   }
 
   function middle(range) {
@@ -274,7 +276,7 @@
         reaches(part).forEach(function (p) {
           var name = axis + ':' + (axis ? stopped(p[0]) : 0);
           var at = axis === along ? sunk(p[axis], fallen[part.leaf.order]) : p[axis];
-          var range = seen[name] = seen[name] || [Infinity, -Infinity];
+          var range = seen[name] = seen[name] || [HIGHEST, LOWEST];
 
           range[0] = Math.min(range[0], at);
           range[1] = Math.max(range[1], at);
