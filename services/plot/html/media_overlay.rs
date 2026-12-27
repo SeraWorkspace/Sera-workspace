@@ -1,4 +1,5 @@
-use super::hover::{extract_svg_dims, html_id, inject_before_body, inject_before_svg_close};
+use super::content_id::ContentId;
+use super::hover::{extract_svg_dims, inject_before_body, inject_before_svg_close};
 use crate::plot::statistical::common::escape_xml_s;
 
 const VIDEO_MIME_TABLE: &[(&str, &str)] = &[
@@ -139,10 +140,16 @@ impl<'a> MediaSpec<'a> {
         Self { draggable, ..self }
     }
 
-    fn fragment(&self, px: f64, py: f64, pw: f64, ph: f64) -> String {
+    fn id(&self, html: &str) -> ContentId {
+        ContentId::new("media")
+            .texts(&[html, self.kind, self.src, self.shape, self.position])
+            .numbers(&[self.x, self.y, self.width, self.height, self.dx, self.dy, self.opacity])
+    }
+
+    fn fragment(&self, id: ContentId, px: f64, py: f64, pw: f64, ph: f64) -> String {
         let op = self.opacity.clamp(0.0, 1.0);
         let circle = self.shape.eq_ignore_ascii_case("circle");
-        let clip_id = format!("sp-media-clip-{}", html_id());
+        let clip_id = format!("sp-media-clip-{id}");
         let mut frag = String::with_capacity(256);
         if circle {
             frag.push_str(&format!(
@@ -187,14 +194,13 @@ impl<'a> MediaSpec<'a> {
         frag
     }
 
-    fn wrapper(&self, px: f64, py: f64, pw: f64, ph: f64) -> Option<String> {
+    fn wrapper(&self, id: ContentId, px: f64, py: f64, pw: f64, ph: f64) -> Option<String> {
         let anchor = self.anchor.and_then(parse_anchor);
         if anchor.is_none() && !self.draggable {
             return None;
         }
         let mut attrs = format!(
-            " id=\"sp-media-{}\" class=\"sp-media\" data-box=\"{px:.2},{py:.2},{pw:.2},{ph:.2}\"",
-            html_id()
+            " id=\"sp-media-{id}\" class=\"sp-media\" data-box=\"{px:.2},{py:.2},{pw:.2},{ph:.2}\""
         );
         if let Some((kind, value)) = anchor {
             let f = placement(self.position);
@@ -226,12 +232,13 @@ impl<'a> MediaSpec<'a> {
         let (ox, oy) = if anchored { (0.0, 0.0) } else { (self.dx, self.dy) };
         let px = (self.x.clamp(0.0, 1.0) * sw + ox).clamp(0.0, sw.max(0.0));
         let py = (self.y.clamp(0.0, 1.0) * sh + oy).clamp(0.0, sh.max(0.0));
-        let frag = self.fragment(px, py, pw, ph);
+        let id = self.id(html);
+        let frag = self.fragment(id, px, py, pw, ph);
         if is_3d {
             return crate::bindings::chart_methods::apply::apply_3d_overlay(html, &frag)
                 .unwrap_or_else(|| html.to_string());
         }
-        match self.wrapper(px, py, pw, ph) {
+        match self.wrapper(id, px, py, pw, ph) {
             None => inject_before_svg_close(html, &format!("{frag}</svg>")),
             Some(attrs) => {
                 let placed = inject_before_svg_close(html, &format!("<g{attrs}>{frag}</g></svg>"));
