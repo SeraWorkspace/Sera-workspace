@@ -661,6 +661,11 @@ fn _chart_call(html: &str, name: &str, json: &str) -> PyResult<String> {
 }
 
 #[pyfunction]
+fn _misplaced(name: &str, count: usize) -> PyErr {
+    raised(guard::misplaced(name, count))
+}
+
+#[pyfunction]
 fn _method_params(name: &str) -> Option<Vec<&'static str>> {
     let entry = crate::bindings::method_registry::find(name)?;
 
@@ -1110,6 +1115,7 @@ pub fn __init(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_take_notes, m)?)?;
     m.add_function(wrap_pyfunction!(_keyword_aliases, m)?)?;
     m.add_function(wrap_pyfunction!(_chart_call, m)?)?;
+    m.add_function(wrap_pyfunction!(_misplaced, m)?)?;
     m.add_function(wrap_pyfunction!(_method_params, m)?)?;
     m.add_function(wrap_pyfunction!(_error_kinds, m)?)?;
     m.add_function(wrap_pyfunction!(_sera_list, m)?)?;
