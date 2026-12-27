@@ -177,15 +177,23 @@ fn label(number: &serde_json::Number) -> String {
     }
 }
 
+fn data_shapes() -> &'static BTreeMap<&'static str, Shape> {
+    static SHAPES: OnceLock<BTreeMap<&'static str, Shape>> = OnceLock::new();
+
+    SHAPES.get_or_init(|| super::spy::shapes_of::<ChartArgs>(&["x_values", "y_values", "z_values"]))
+}
+
+pub fn holds_data(name: &str) -> bool {
+    data_shapes().contains_key(name)
+}
+
 pub fn shapes() -> &'static BTreeMap<&'static str, Shape> {
     static SHAPES: OnceLock<BTreeMap<&'static str, Shape>> = OnceLock::new();
 
     SHAPES.get_or_init(|| {
         let mut found = super::spy::shapes_of::<ChartOpts>(&["color"]);
 
-        found.extend(super::spy::shapes_of::<ChartArgs>(&[
-            "x_values", "y_values", "z_values",
-        ]));
+        found.extend(data_shapes().clone());
         found.insert("title", Shape::Text);
         found
     })
