@@ -1,5 +1,6 @@
 use super::lengths::PAIRED;
-use super::{outcome, rehearsal, Call, Family, Variant};
+use super::relations::read_twice;
+use super::{outcome, Call, Family, Variant};
 use crate::bindings::fn_registry::{draw_unchecked, find, try_invoke, try_invoke_named};
 use crate::core::fault::{Fault, Faults};
 use crate::html::ids::rehearse;
@@ -10,32 +11,32 @@ use std::collections::BTreeSet;
 
 type Payload = Map<String, Value>;
 
-struct Demo {
-    builder: String,
-    variant: String,
-    payload: Payload,
+pub struct Demo {
+    pub builder: String,
+    pub variant: String,
+    pub payload: Payload,
 }
 
 impl Demo {
-    fn place(&self) -> String {
+    pub fn place(&self) -> String {
         format!("{}/{}", self.builder, self.variant)
     }
 
-    fn with(&self, name: &str, value: Value) -> Payload {
+    pub fn with(&self, name: &str, value: Value) -> Payload {
         let mut payload = self.payload.clone();
 
         payload.insert(name.to_string(), value);
         payload
     }
 
-    fn without(&self, name: &str) -> Payload {
+    pub fn without(&self, name: &str) -> Payload {
         let mut payload = self.payload.clone();
 
         payload.remove(name);
         payload
     }
 
-    fn call(&self, payload: Payload) -> Result<String, Faults> {
+    pub fn call(&self, payload: Payload) -> Result<String, Faults> {
         let entry = find(&self.builder).expect("a registered builder");
 
         try_invoke(entry, &Value::Object(payload).to_string())
@@ -55,14 +56,14 @@ fn registered_demos() -> impl Iterator<Item = Demo> {
         })
 }
 
-fn family_demos() -> impl Iterator<Item = Demo> {
+pub fn family_demos() -> impl Iterator<Item = Demo> {
     super::families()
         .iter()
         .filter(|(builder, _)| find(builder).is_some_and(|entry| entry.draws_chart()))
         .flat_map(|(builder, family)| {
-            family.variants.iter().filter_map(|Variant(variant, _)| {
+            family.variants.iter().filter_map(|Variant(variant, _, _)| {
                 Some(Demo {
-                    payload: rehearsal::demo(&family.name, variant)?,
+                    payload: family.demo(variant)?,
                     builder: builder.clone(),
                     variant: variant.clone(),
                 })
@@ -70,32 +71,27 @@ fn family_demos() -> impl Iterator<Item = Demo> {
         })
 }
 
+fn sampled_demos() -> impl Iterator<Item = Demo> {
+    let alone = super::families()
+        .iter()
+        .filter(|(builder, family)| family.variants.is_empty() && find(builder).is_some())
+        .filter_map(|(builder, family)| {
+            Some(Demo {
+                payload: family.demo("")?,
+                builder: builder.clone(),
+                variant: family.name.clone(),
+            })
+        });
+
+    family_demos().chain(alone)
+}
+
 fn demos() -> Vec<Demo> {
     registered_demos().chain(family_demos()).collect()
 }
 
-struct Case(&'static str, &'static str, fn(&Demo) -> Option<Payload>);
-
-const CASES: [Case; 5] = [
-    Case("unknown_argument", "widht", |demo| {
-        Some(demo.with("widht", json!(640)))
-    }),
-    Case("wrong_type", "width", |demo| {
-        Some(demo.with("width", json!("wide")))
-    }),
-    Case("invalid_color", "color_hex", |demo| {
-        Some(demo.with("color_hex", json!("no colour")))
-    }),
-    Case("out_of_range", "height", |demo| {
-        Some(demo.with("height", json!(-5)))
-    }),
-    Case("unknown_value", "theme", |demo| {
-        Some(demo.with("theme", json!("aurorra")))
-    }),
-];
-
-fn is_explicit(fault: &Fault) -> bool {
-    let told = [&fault.function, &fault.problem, &fault.fix];
+pub fn is_explicit(fault: &Fault) -> bool {
+    let told = [&fault.function, &fault.problem, &fault.received, &fault.fix];
 
     told.iter().all(|text| !text.is_empty())
 }
@@ -111,7 +107,7 @@ fn every_registered_variant_has_a_demo() {
             family
                 .variants
                 .iter()
-                .map(move |Variant(variant, _)| format!("{builder}/{variant}"))
+                .map(move |Variant(variant, _, _)| format!("{builder}/{variant}"))
         })
         .filter(|place| !drawn.contains(place))
         .collect();
@@ -153,37 +149,23 @@ fn checking_a_valid_call_keeps_every_byte_of_its_chart() {
 }
 
 #[test]
-fn every_variant_explains_every_kind_of_mistake() {
-    let mut silent = Vec::new();
+fn a_demo_reads_its_series_in_one_way() {
+    let doubtful: Vec<String> = family_demos()
+        .filter_map(|demo| {
+            let twice = read_twice(&Call::from_payload(&demo.builder, &demo.payload));
 
-    for demo in demos() {
-        for Case(code, argument, mistake) in &CASES {
-            let Some(payload) = mistake(&demo) else {
-                continue;
-            };
+            (!twice.is_empty()).then(|| format!("{}: {}", demo.place(), twice.join(", ")))
+        })
+        .collect();
 
-            let explained = demo.call(payload).is_err_and(|faults| {
-                let fault = faults.first();
-
-                fault.code == *code
-                    && fault.argument.as_deref() == Some(argument)
-                    && is_explicit(fault)
-            });
-
-            if !explained {
-                silent.push(format!("{} {code}", demo.place()));
-            }
-        }
-    }
-
-    assert!(silent.is_empty(), "{}", silent.join("\n"));
+    assert!(doubtful.is_empty(), "{}", doubtful.join("\n"));
 }
 
 #[test]
 fn every_variant_names_its_missing_and_empty_data() {
     let mut silent = Vec::new();
 
-    for demo in demos() {
+    for demo in sampled_demos() {
         for name in outcome::needs(&Call::from_payload(&demo.builder, &demo.payload)) {
             let missing = demo.call(demo.without(&name));
 
@@ -195,7 +177,7 @@ fn every_variant_names_its_missing_and_empty_data() {
                 silent.push(format!("{} without {name}", demo.place()));
             }
 
-            if !demo.payload[&name].is_array() {
+            if !demo.payload.get(&name).is_some_and(Value::is_array) {
                 continue;
             }
 
@@ -214,11 +196,14 @@ fn every_variant_names_its_missing_and_empty_data() {
 #[test]
 fn every_registered_family_refuses_an_unknown_variant() {
     for (builder, family) in super::families() {
-        if family.name == "joint" || find(builder).is_none() {
+        if find(builder).is_none() {
             continue;
         }
 
-        let Variant(known, _) = &family.variants[0];
+        let Some(Variant(known, _, _)) = family.variants.first() else {
+            continue;
+        };
+
         let payload = json!({"variant": format!("{known}zz")});
         let faults = try_invoke_named(builder, &payload.to_string()).expect_err(builder);
         let fault = faults.first();
@@ -301,8 +286,9 @@ fn missing_values_are_data() {
 #[test]
 fn no_builder_stays_silent_without_data() {
     let needs_data = |family: &Family| {
-        rehearsal::demo(&family.name, &family.default)
-            .map_or(true, |payload| payload.keys().any(|name| holds_data(name)))
+        family
+            .demo(&family.default)
+            .is_some_and(|payload| payload.keys().any(|name| holds_data(name)))
     };
 
     let mut silent: Vec<&str> = super::families()
