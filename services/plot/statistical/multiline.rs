@@ -1,6 +1,6 @@
 use super::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, sort_indices, sorted,
-    svg_legend_item, truncate, Frame,
+    svg_legend_item, truncate, Frame, push_line_runs, LineStroke, PointScale,
 };
 use crate::html::hover::slots_to_json;
 use crate::plot::{apply, parse_all};
@@ -25,7 +25,7 @@ crate::chart_config!(MultiLineConfig, 1100, 480;
 pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
     let n_pts = cfg.x_labels.len();
     let n_ser = cfg.series.len();
-    if n_pts < 2 || n_ser == 0 {
+    if n_pts == 0 || n_ser == 0 {
         return String::new();
     }
     let series: Vec<(String, Vec<f64>)> =
@@ -69,13 +69,15 @@ pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
         legend_w,
         n_total * 80 + 2048,
     );
-    let step_x = f.pw as f64 / (n_pts - 1).max(1) as f64;
+    let scale = PointScale::new(f.pl, f.pw, n_pts);
+    let (top, plot_h) = (f.pt, f.ph as f64);
+    let y_at = |v: f64| top + ((1.0 - (v - min_val) / range) * plot_h) as i32;
     f.open(cfg.title, true);
     f.y_grid_rc(6, min_val, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
     let tick_step = ((n_pts as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n_pts).step_by(tick_step) {
-        let x = f.pl + (i as f64 * step_x) as i32;
+        let x = scale.at(i);
         push_b(&mut f.buf, b"<text x=\"");
         push_i(&mut f.buf, x);
         push_b(&mut f.buf, b"\" y=\"");
@@ -89,44 +91,39 @@ pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
         let hx = hex6(color);
         let mut sname_esc = Vec::with_capacity(sname.len() + 8);
         escape_xml(&mut sname_esc, sname);
-        push_b(&mut f.buf, b"<polyline data-series=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" data-idx=\"");
-        push_i(&mut f.buf, si as i32);
-        push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
-        f.buf.extend_from_slice(&hx);
+        let mut open = Vec::with_capacity(160);
+        push_b(&mut open, b"<polyline data-series=\"");
+        push_i(&mut open, si as i32);
+        push_b(&mut open, b"\" data-idx=\"");
+        push_i(&mut open, si as i32);
+        push_b(&mut open, b"\" fill=\"none\" stroke=\"#");
+        open.extend_from_slice(&hx);
         push_b(
-            &mut f.buf,
+            &mut open,
             b"\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"",
         );
-        for i in 0..n_pts {
-            let val = svals.get(i).copied().unwrap_or(0.0);
-            let frac = if val.is_finite() {
-                (val - min_val) / range
-            } else {
-                0.0
-            };
-            let x = f.pl + (i as f64 * step_x) as i32;
-            let y = f.pt + ((1.0 - frac) * f.ph as f64) as i32;
-            if i > 0 {
-                f.buf.push(b' ');
-            }
-            push_i(&mut f.buf, x);
-            f.buf.push(b',');
-            push_i(&mut f.buf, y);
-        }
-        push_b(&mut f.buf, b"\"/>");
+
+        push_line_runs(
+            &mut f.buf,
+            &LineStroke {
+                series: si,
+                color: &hx,
+                open: &open,
+            },
+            svals,
+            n_pts,
+            |i, v| (scale.at(i), y_at(v)),
+        );
+
         if cfg.show_points {
             let pt_step = ((n_pts as f64 / 20.0).ceil() as usize).max(1);
             for i in (0..n_pts).step_by(pt_step) {
-                let val = svals.get(i).copied().unwrap_or(0.0);
-                let frac = if val.is_finite() {
-                    (val - min_val) / range
-                } else {
-                    0.0
+                let Some(val) = svals.get(i).copied().filter(|v| v.is_finite()) else {
+                    continue;
                 };
-                let x = f.pl + (i as f64 * step_x) as i32;
-                let y = f.pt + ((1.0 - frac) * f.ph as f64) as i32;
+
+                let x = scale.at(i);
+                let y = y_at(val);
                 let idx = (si * n_pts + i) as i32;
                 push_b(&mut f.buf, b"<circle data-series=\"");
                 push_i(&mut f.buf, si as i32);

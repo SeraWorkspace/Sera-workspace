@@ -323,12 +323,11 @@ pub fn render(cfg: &CircosConfig) -> String {
     push_b(&mut b, b"</g>");
 
     if has_comp {
-        for i in 0..n {
-            let row = &cfg.heat_matrix[i];
+        for (i, row) in cfg.heat_matrix.iter().enumerate().take(n) {
             let total: f64 = row.iter().sum::<f64>().max(1e-9);
             let a0 = item_angle[i] - item_slot[i] / 2.0;
             let mut ac = a0;
-            for (ci, &v) in row.iter().enumerate() {
+            for (ci, &v) in row.iter().enumerate().take(n_cat) {
                 let seg = item_slot[i] * (v / total);
                 let color = hex6(palette_color(cfg.palette, ci));
                 push_b(&mut b, b"<path fill=\"#");

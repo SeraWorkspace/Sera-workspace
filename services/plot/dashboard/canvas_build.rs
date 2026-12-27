@@ -123,7 +123,8 @@ impl Canvas {
         let tip_json = crate::html::hover::slots_to_json(&self.tips);
         let tip_js = if has_tips {
             format!(
-                "{}spp{}{}{}{}",
+                "{}{}spp{}{}{}{}",
+                crate::plot::interaction::emphasis::EMPHASIS_JS.script(),
                 crate::html::hover::JS_P1,
                 tip_id,
                 crate::html::hover::JS_P2,
