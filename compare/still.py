@@ -11,7 +11,7 @@ NAMES = ("rest", "moving", "rotated", "zoomed")
 STRONG = 24
 WORKERS = 4
 
-pages, mode, keep = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+pages, mode, keep, side = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), sys.argv[4]
 
 
 def distance(a, b):
@@ -27,7 +27,7 @@ def distance(a, b):
 
 
 def head_page(name):
-    html = (pages / "scene" / name).read_text(encoding="utf-8")
+    html = (pages / side / name).read_text(encoding="utf-8")
 
     return html.replace(PERFORMANCE_CAVEAT, PERFORMANCE_CAVEAT.replace("true", "false")) if mode == "smooth" else html
 
@@ -68,7 +68,7 @@ def shard(names):
 
 def main():
     keep.mkdir(exist_ok=True, parents=True)
-    names = sorted(p.name for p in (pages / "base").glob("*.html") if (pages / "scene" / p.name).exists())
+    names = sorted(p.name for p in (pages / "base").glob("*.html") if (pages / side / p.name).exists())
     rows = {}
 
     with ProcessPoolExecutor(WORKERS) as pool:

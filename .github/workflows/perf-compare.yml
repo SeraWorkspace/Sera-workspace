@@ -7,104 +7,29 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: perf-takeover
   cancel-in-progress: true
 
 env:
-  CARGO_INCREMENTAL: 0
-  CARGO_TARGET_DIR: ${{ github.workspace }}/target
   FEATURED: >-
-    bar_3d__radial_flow bar_3d__pictogram bar_3d__horizontal bar_3d__marimekko area3d__leader
-    arc_diagram3d__weighted bar_3d__multicategory bar_3d__population_pyramid arc_diagram3d__basic
-    area3d__basic bar_3d__relative arc_diagram3d__directed arc_diagram3d__bilateral area3d__wave
-    arc_diagram3d__minimal area3d__ribbon bar_3d__stacked area3d__percent area3d__stacked
-    area3d__step bar_3d__circular bar_3d__grouped bubble3d__basic pie3d__nested radar3d__basic
-    slope3d__basic
+    bar_3d__horizontal area3d__basic arc_diagram3d__weighted bar_3d__grouped bubble3d__basic
+    pie3d__basic pie3d__nested radar3d__basic slope3d__basic pulse3d__radial hive3d__basic
+    treemap3d__basic
 
 jobs:
-  geometry:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: scripts
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - run: bash scripts/compare/build.sh perf/spatial-index
-
-      - name: Same bytes
-        run: |
-          for side in base head; do
-            PYTHONPATH="pkg-$side" venv/bin/python scripts/compare/renders.py "$side.json" 2>/dev/null
-            PYTHONPATH="pkg-$side" venv/bin/python scripts/compare/large.py "large-$side.json" geometry 2>/dev/null
-          done
-
-          venv/bin/python scripts/compare/diff.py base.json head.json 20
-          cmp large-base.json large-head.json && echo LARGE SAME
-
-      - name: Timing
-        run: |
-          lscpu | grep "Model name"
-          PYTHONPATH=pkg-base venv/bin/python scripts/compare/timing.py pkg-base pkg-head geometry
-
-  scene:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: scripts
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - run: bash scripts/compare/build.sh perf/scene-3d
-
-      - name: Same bytes outside the 3D script
-        run: |
-          for side in base head; do
-            WITHOUT_ENGINE=1 PYTHONPATH="pkg-$side" venv/bin/python scripts/compare/renders.py "$side.json" 2>/dev/null
-          done
-
-          venv/bin/python scripts/compare/diff.py base.json head.json 20
-
-      - name: Pages
-        run: |
-          PYTHONPATH=pkg-base venv/bin/python scripts/compare/pages.py pages/base 3d demo,10000 2>/dev/null
-          PYTHONPATH=pkg-head venv/bin/python scripts/compare/pages.py pages/scene 3d demo,10000 2>/dev/null
-          du -sh pages/base pages/scene
-          tar -I 'xz -3 -T0' -cf pages.tar.xz pages
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pages
-          path: pages.tar.xz
-          compression-level: 0
-          retention-days: 3
-
   browser:
-    needs: scene
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         task:
-          - still.py pages plain keep
-          - still.py pages smooth keep
+          - still.py pages plain keep fixed
+          - still.py pages plain keep base
+          - still.py pages smooth keep fixed
           - fps.py pages 5 fps.json $FEATURED
           - fps.py pages 1 fps.json
     steps:
@@ -119,9 +44,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: pages
+          run-id: 52099605220
+          github-token: ${{ github.token }}
 
       - run: |
           tar xf pages.tar.xz
+          python scripts/compare/patch.py pages
           pip install -q pillow playwright
           playwright install --with-deps chromium > /dev/null
           lscpu | grep "Model name"
@@ -132,6 +60,6 @@ jobs:
         with:
           name: browser-${{ strategy.job-index }}
           path: |
-            keep
+            keep/rows.json
             fps.json
           retention-days: 3

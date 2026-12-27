@@ -1,4 +1,5 @@
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -8,15 +9,17 @@ from drive import frames
 from playwright.sync_api import sync_playwright
 
 KINDS = ("drag", "wheel")
+SIDES = ("base", "control", "fixed")
+GPU = {"channel": "chromium", "args": ["--enable-gpu", "--ignore-gpu-blocklist"]} if os.environ.get("GPU") else {}
 
 pages, rounds, out, only = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4:]
 
 
 def one(side, name):
-    html = (pages / side / f"{name}__10000.html").read_text(encoding="utf-8")
+    html = (pages / side.replace("control", "base") / f"{name}__10000.html").read_text(encoding="utf-8")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(**GPU)
         found = {}
 
         for kind in KINDS:
@@ -47,17 +50,16 @@ def show(values, digits=1):
 def main():
     names = only or sorted(p.stem.removesuffix("__10000") for p in (pages / "base").glob("*__10000.html"))
     results = {}
-    print("| Chart | drag before | drag after | wheel before | wheel after | longest before | longest after |")
-    print("|---|---:|---:|---:|---:|---:|---:|")
+    print("chart, then drag, wheel and longest frame for", *SIDES)
 
     for name in names:
-        runs = {"base": [], "scene": []}
+        runs = {side: [] for side in SIDES}
 
         for _ in range(rounds):
             for side in runs:
                 runs[side].append(spawned(side, name))
 
-        if None in runs["base"] + runs["scene"]:
+        if None in sum(runs.values(), []):
             continue
 
         results[name] = runs
