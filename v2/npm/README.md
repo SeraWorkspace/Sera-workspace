@@ -55,7 +55,7 @@ result. `Chart` also has `.toSvg()`, `.save(path)`, and `.toString()`.
 
 ## When a call is wrong
 
-A wrong call throws an `Error` that says what to change. Its `code`, `function`,
+A wrong call throws an `Error` that says what to change. Its `code`, `name`, `function`,
 `argument`, `received`, `expected`, `fix` and `choices` are readable by a program:
 
 ```js
