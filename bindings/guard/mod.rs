@@ -1,4 +1,6 @@
 mod call;
+#[cfg(test)]
+mod census;
 mod choices;
 mod effect;
 mod family;
@@ -8,6 +10,8 @@ mod method;
 mod names;
 mod outcome;
 mod rehearsal;
+mod relations;
+mod sample;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -17,7 +21,7 @@ pub use choices::{check_theme, settle, unknown_theme};
 pub use effect::note_unused;
 pub use family::{families, family_of, Family, Variant};
 pub use method::{apply_method, check_method, unknown_method};
-pub use outcome::{broken, drawn, unknown_function, unreadable};
+pub use outcome::{broken, drawn, misplaced, unknown_function, unreadable};
 
 use crate::core::fault::{Fault, Faults};
 use crate::plot::chart_input::diagnostics;
