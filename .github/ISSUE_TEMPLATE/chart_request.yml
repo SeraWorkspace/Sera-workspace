@@ -36,4 +36,4 @@ body:
       label: What would you use it for?
   - type: markdown
     attributes:
-      value: Want to build it yourself? [NEW_CHART_TYPE.md](https://github.com/SeraWorkspace/Sera-workspace/blob/main/NEW_CHART_TYPE.md) walks through adding a family.
+      value: Want to build it yourself? [FIRST_VARIANT.md](https://github.com/SeraWorkspace/Sera-workspace/blob/main/FIRST_VARIANT.md) walks through adding a variant, [NEW_CHART_TYPE.md](https://github.com/SeraWorkspace/Sera-workspace/blob/main/NEW_CHART_TYPE.md) a family.
