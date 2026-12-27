@@ -1,6 +1,8 @@
 #pragma once
+#include <algorithm>
 #include <stdexcept>
 #include <string>
+#include <vector>
 extern "C" {
     void seraplot_free(char* ptr);
     char* sera_call(const char* name, const char* json);
@@ -42,15 +44,30 @@ namespace seraplot {
         char* r = sera_last_error_field(name);
         std::string out(r ? r : ""); free_str(r); return out;
     }
+    inline std::vector<std::string> lastErrorLines(const char* name) {
+        const std::string text = lastErrorField(name);
+        std::vector<std::string> lines;
+        std::size_t start = 0;
+        while (start < text.size()) {
+            const std::size_t end = std::min(text.find('\n', start), text.size());
+            lines.push_back(text.substr(start, end - start));
+            start = end + 1;
+        }
+        return lines;
+    }
     class Error : public std::runtime_error {
     public:
         const std::string code = lastErrorField("code");
+        const std::string name = lastErrorField("class");
         const std::string function = lastErrorField("function");
         const std::string variant = lastErrorField("variant");
         const std::string argument = lastErrorField("argument");
+        const std::string problem = lastErrorField("problem");
         const std::string received = lastErrorField("received");
         const std::string expected = lastErrorField("expected");
         const std::string fix = lastErrorField("fix");
+        const std::vector<std::string> choices = lastErrorLines("choices");
+        const std::string others = lastErrorField("others");
         static Error last() { return Error(lastErrorField("message")); }
     private:
         explicit Error(const std::string& message) : std::runtime_error(message) {}
