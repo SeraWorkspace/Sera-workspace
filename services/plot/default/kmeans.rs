@@ -1643,10 +1643,12 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
         b"&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}});",
     );
     push_b(&mut buf, b"var allPts=[];for(var gi=0;gi<GD.length;gi++){var a=b64(GD[gi]);for(var i=0;i<a.length;i+=2)allPts.push([gi,pL+a[i],pT+a[i+1]]);}");
-    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){tip.style.opacity=0;return;}var best=null,bd=1e9;for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}if(!best||bd>400){tip.style.opacity=0;return;}var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;var gn=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';tip.innerHTML='<b>x:</b> '+xv.toFixed(2)+'&nbsp;&nbsp;<b>y:</b> '+yv.toFixed(2)+gn;var tx=best[1]+12,ty=best[2]-28;if(tx+160>W)tx=best[1]-170;if(ty<0)ty=best[2]+8;tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;});");
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
+    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}var best=null,bd=1e9;for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}if(!best||bd>400){off();return;}var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;var gn=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';tip.innerHTML='<b>x:</b> '+xv.toFixed(2)+'&nbsp;&nbsp;<b>y:</b> '+yv.toFixed(2)+gn;var tx=best[1]+12,ty=best[2]-28;if(tx+160>W)tx=best[1]-170;if(ty<0)ty=best[2]+8;tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);});");
     push_b(
         &mut buf,
-        b"cv.addEventListener('mouseleave',function(){tip.style.opacity=0;});})();</script>",
+        b"cv.addEventListener('mouseleave',function(){off();});})();</script>",
     );
     html_suffix(&mut buf, hid, "[]");
     unsafe { String::from_utf8_unchecked(buf) }
