@@ -14,6 +14,8 @@
   var reach = lying ? width : height;
   var ring = spec.ring && spec.ring.split(',').map(Number);
 
+  var OWNER = '[data-item],[data-series]';
+
   var ruler = null;
   var rings = [];
   var count = 0;
@@ -161,12 +163,12 @@
     return 'M' + points(values).map(function (p) { return at(p[0], p[1]); }).join(' L') + ' Z';
   }
 
-  function outline(goal) {
+  function outline(goal, run) {
     if (ring) return loop(goal.high) + ' ' + loop(goal.low);
 
     var curve = CURVES[spec.curve] || CURVES.linear;
-    var high = points(goal.high);
-    var low = points(goal.low).reverse();
+    var high = points(goal.high).slice(run[0], run[1]);
+    var low = points(goal.low).slice(run[0], run[1]).reverse();
     var flat = spec.flow === 'overlay';
 
     return 'M' + at(high[0][0], high[0][1]) + curve(high)
@@ -205,9 +207,11 @@
       if (part.el.tagName === 'circle') {
         set(part.el, { cy: goal.high[part.at] });
       } else if (part.el.tagName === 'path') {
-        part.el.setAttribute('d', outline(goal));
+        part.el.setAttribute('d', outline(goal, part.run));
       } else {
-        part.el.setAttribute('points', points(goal.high).map(function (p) { return at(p[0], p[1]); }).join(' '));
+        part.el.setAttribute('points', points(goal.high).slice(part.run[0], part.run[1]).map(function (p) {
+          return at(p[0], p[1]);
+        }).join(' '));
       }
     });
   }
@@ -218,21 +222,61 @@
       : el.closest('[data-series]').getAttribute('data-series');
   }
 
+  function runs(values) {
+    if (spec.flow !== 'overlay' || ring) return [[0, values.length]];
+
+    return values.reduce(function (found, value, i) {
+      var last = found[found.length - 1];
+
+      if (isNaN(value)) return found;
+      if (last && last[1] === i) last[1] = i + 1;
+      else found.push([i, i + 1]);
+      return found;
+    }, []);
+  }
+
+  function traced(id, tag) {
+    return list(tag).filter(function (el) {
+      return el.closest(OWNER) && !el.closest('[data-legend]') && identity(el) === id;
+    });
+  }
+
+  function parted(shapes, values) {
+    var spans = runs(values);
+
+    return shapes.map(function (el, i) {
+      var run = spans[i] || [0, values.length];
+      return { el: el, run: run, at: run[0] };
+    });
+  }
+
+  function drawnBy(id, shape, values) {
+    if (shape.tagName !== 'metadata') {
+      return [shape].concat(list('polyline[data-item="' + id + '"]').filter(function (el) {
+        return el !== shape;
+      })).map(function (el) { return { el: el, run: [0, values.length] }; });
+    }
+
+    var alone = 'circle:not([data-idx])';
+
+    var kinds = ['path', 'polyline'].filter(function (tag) { return traced(id, tag).length; });
+
+    return (kinds.length ? kinds : [alone]).reduce(function (parts, tag) {
+      return parts.concat(parted(traced(id, tag + ',' + alone), values));
+    }, []);
+  }
+
   function curves() {
     return list('[data-vals]').map(function (shape) {
       var id = identity(shape);
       var values = shape.getAttribute('data-vals').split(',').map(function (v) {
         return v === '' ? NaN : +v;
       });
-      var dots = list('circle[data-series="' + id + '"]').map(function (el) {
+      var dots = list('circle[data-idx][data-series="' + id + '"]').map(function (el) {
         return { el: el, at: +el.getAttribute('data-idx') - id * values.length };
       });
 
-      var tops = list('polyline[data-item="' + id + '"]').filter(function (el) {
-        return el !== shape;
-      }).map(function (el) { return { el: el }; });
-
-      return { id: id, values: values, parts: [{ el: shape }].concat(tops, dots) };
+      return { id: id, values: values, parts: drawnBy(id, shape, values).concat(dots) };
     });
   }
 

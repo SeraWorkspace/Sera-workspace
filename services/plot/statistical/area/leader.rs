@@ -12,7 +12,7 @@ const BADGE: f64 = 5.0 * std::f64::consts::SQRT_2;
 pub fn render(cfg: &AreaConfig) -> String {
     let n_pts = cfg.x_labels.len();
     let n_ser = cfg.series.len();
-    if n_pts < 2 || n_ser < 2 {
+    if n_pts < 2 || n_ser == 0 {
         return String::new();
     }
 
@@ -226,10 +226,20 @@ mod tests {
     }
 
     #[test]
-    fn leader_render_returns_empty_string_with_fewer_than_two_series() {
+    fn leader_render_draws_a_single_series() {
         let x_labels: Vec<String> = (0..5).map(|i| i.to_string()).collect();
         let series = vec![("solo".to_string(), vec![1.0, 2.0, 3.0, 4.0, 5.0])];
-        assert_eq!(render(&cfg_with(&x_labels, &series)), "");
+        let out = render(&cfg_with(&x_labels, &series));
+
+        assert!(out.contains("solo"));
+        assert!(out.contains("<path data-series=\"0\""));
+    }
+
+    #[test]
+    fn leader_render_returns_empty_string_without_any_series() {
+        let x_labels: Vec<String> = (0..5).map(|i| i.to_string()).collect();
+
+        assert_eq!(render(&cfg_with(&x_labels, &[])), "");
     }
 
     #[test]

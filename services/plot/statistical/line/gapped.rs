@@ -1,7 +1,8 @@
 use super::config::LineConfig;
 use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
+    escape_xml, hex6, palette_color, push_b, push_f2, push_i, push_lone_point, truncate, Frame,
+    PointScale,
 };
 
 fn segment_runs(vals: &[f64], gap_threshold: f64) -> Vec<(usize, usize)> {
@@ -26,9 +27,7 @@ fn segment_runs(vals: &[f64], gap_threshold: f64) -> Vec<(usize, usize)> {
             }
             j += 1;
         }
-        if j - i >= 2 {
-            runs.push((i, j));
-        }
+        runs.push((i, j));
         i = j;
     }
     runs
@@ -42,7 +41,7 @@ pub fn render(cfg: &LineConfig) -> String {
     let multi = !cfg.series.is_empty();
     let (n, mx, mn) = if multi {
         let n = cfg.x_labels.len();
-        if n < 2 {
+        if n == 0 {
             return String::new();
         }
         let mx = cfg
@@ -62,7 +61,7 @@ pub fn render(cfg: &LineConfig) -> String {
         (n, mx, mn)
     } else {
         let n = cfg.values.len().min(cfg.labels.len());
-        if n < 2 {
+        if n == 0 {
             return String::new();
         }
         let mx = cfg
@@ -104,7 +103,7 @@ pub fn render(cfg: &LineConfig) -> String {
             .declare(&mut f.buf);
     }
 
-    let step_x = f.pw as f64 / (n - 1).max(1) as f64;
+    let scale = PointScale::new(f.pl, f.pw, n);
     let series_iter: Vec<(String, Vec<f64>)> = if multi {
         cfg.series.to_vec()
     } else {
@@ -120,6 +119,16 @@ pub fn render(cfg: &LineConfig) -> String {
         let hx = hex6(color);
         let runs = segment_runs(vals, cfg.gap_threshold);
         for (a, b) in runs {
+            if b - a == 1 {
+                if !cfg.show_points {
+                    let yi = f.pt + ((1.0 - (vals[a] - mn) / range) * f.ph as f64) as i32;
+
+                    push_lone_point(&mut f.buf, si, scale.at(a), yi, &hx);
+                }
+
+                continue;
+            }
+
             push_b(&mut f.buf, b"<polyline");
             drawn::item(&mut f.buf, si);
             push_b(&mut f.buf, b" data-idx=\"");
@@ -134,7 +143,7 @@ pub fn render(cfg: &LineConfig) -> String {
             );
             for i in a..b {
                 let v = vals[i];
-                let xi = f.pl + (i as f64 * step_x) as i32;
+                let xi = scale.at(i);
                 let yi = f.pt + ((1.0 - (v - mn) / range) * f.ph as f64) as i32;
                 if i > a {
                     f.buf.push(b' ');
@@ -152,7 +161,7 @@ pub fn render(cfg: &LineConfig) -> String {
                 if !v.is_finite() {
                     continue;
                 }
-                let xi = f.pl + (i as f64 * step_x) as i32;
+                let xi = scale.at(i);
                 let yi = f.pt + ((1.0 - (v - mn) / range) * f.ph as f64) as i32;
                 push_b(&mut f.buf, b"<circle");
                 drawn::item(&mut f.buf, si);
@@ -172,7 +181,7 @@ pub fn render(cfg: &LineConfig) -> String {
     let labels_src = if multi { cfg.x_labels } else { cfg.labels };
     let tick_step = ((n as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n).step_by(tick_step) {
-        let xi = f.pl + (i as f64 * step_x) as i32;
+        let xi = scale.at(i);
         push_b(&mut f.buf, b"<text x=\"");
         push_i(&mut f.buf, xi);
         push_b(&mut f.buf, b"\" y=\"");

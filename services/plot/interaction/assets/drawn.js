@@ -232,7 +232,11 @@
   }
 
   function piles() {
-    if (along === undefined) return solid(home.items).map(function (part) { return [heap(part.leaf)]; });
+    if (along === undefined) {
+      return solid(home.items).filter(function (part) {
+        return part.el.tagName === 'rect';
+      }).map(function (part) { return [heap(part.leaf)]; });
+    }
 
     var found = heaps();
     return Object.keys(found).map(function (name) { return found[name]; });

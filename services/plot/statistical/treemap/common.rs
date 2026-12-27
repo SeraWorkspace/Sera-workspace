@@ -1,7 +1,8 @@
 use super::config::TreemapConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{
-    apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate,
+    apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, share_weights,
+    truncate,
 };
 
 pub const TM_PALETTE: &[u32] = &[
@@ -74,17 +75,13 @@ pub fn prepare_with_pad(cfg: &TreemapConfig, inner_pad: f64) -> Option<Prepared>
             vec![String::new(); n]
         };
 
-    let (leaf_indices, leaf_values): (Vec<usize>, Vec<f64>) = if has_parents {
-        (0..n)
-            .filter(|&i| sorted_values[i] > 0.0 && !sorted_parents[i].is_empty())
-            .map(|i| (i, sorted_values[i]))
-            .unzip()
-    } else {
-        (0..n)
-            .filter(|&i| sorted_values[i] > 0.0)
-            .map(|i| (i, sorted_values[i]))
-            .unzip()
-    };
+    let all_zero = sorted_values.iter().all(|v| *v <= 0.0);
+    let (leaf_indices, leaf_values): (Vec<usize>, Vec<f64>) = (0..n)
+        .filter(|&i| all_zero || sorted_values[i] > 0.0)
+        .filter(|&i| !has_parents || !sorted_parents[i].is_empty())
+        .map(|i| (i, sorted_values[i].max(0.0)))
+        .unzip();
+    let weights = share_weights(&leaf_values);
     if leaf_indices.is_empty() {
         return None;
     }
@@ -100,7 +97,7 @@ pub fn prepare_with_pad(cfg: &TreemapConfig, inner_pad: f64) -> Option<Prepared>
         h: plot_h,
     };
 
-    let total: f64 = leaf_values.iter().sum();
+    let total: f64 = weights.iter().sum();
     let palette: Vec<u32> = if cfg.palette.is_empty() {
         TM_PALETTE.to_vec()
     } else {
@@ -116,9 +113,9 @@ pub fn prepare_with_pad(cfg: &TreemapConfig, inner_pad: f64) -> Option<Prepared>
             let p = sorted_parents[oi].clone();
             if let Some(g) = groups.iter_mut().find(|g| g.0 == p) {
                 g.1.push(li);
-                g.2.push(leaf_values[li]);
+                g.2.push(weights[li]);
             } else {
-                groups.push((p, vec![li], vec![leaf_values[li]]));
+                groups.push((p, vec![li], vec![weights[li]]));
             }
         }
         let group_totals: Vec<f64> = groups.iter().map(|g| g.2.iter().sum()).collect();
@@ -152,7 +149,7 @@ pub fn prepare_with_pad(cfg: &TreemapConfig, inner_pad: f64) -> Option<Prepared>
         }
         rects
     } else {
-        squarify_into(&leaf_values, root)
+        squarify_into(&weights, root)
     };
 
     let parents_out = sorted_parents;

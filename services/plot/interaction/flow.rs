@@ -163,6 +163,13 @@ impl Flow {
         }
     }
 
+    pub fn trace(buf: &mut Vec<u8>, series: usize, values: impl Iterator<Item = f64>) {
+        let _ = write!(buf, "<metadata data-item=\"{series}\"");
+
+        Self::values(buf, values);
+        buf.extend_from_slice(b"/>");
+    }
+
     pub fn values(buf: &mut Vec<u8>, values: impl Iterator<Item = f64>) {
         buf.extend_from_slice(b" data-vals=\"");
 
@@ -202,6 +209,14 @@ mod tests {
         Flow::values(&mut buf, [1.0, 2.5, f64::NAN, 1e9].into_iter());
 
         assert_eq!(buf, b" data-vals=\"1,2.5,,1000000000\"");
+    }
+
+    #[test]
+    fn a_series_with_a_gap_is_described_once() {
+        let mut buf = Vec::new();
+        Flow::trace(&mut buf, 2, [1.0, f64::NAN, 3.0].into_iter());
+
+        assert_eq!(buf, b"<metadata data-item=\"2\" data-vals=\"1,,3\"/>");
     }
 
     #[test]
