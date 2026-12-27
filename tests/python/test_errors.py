@@ -63,6 +63,30 @@ class Errors(unittest.TestCase):
                 self.assertIn(argument, [fault.argument for fault in named])
                 self.assertTrue(all(fault.fix and fault.function for fault in named))
 
+    def test_data_without_a_name_is_explained(self):
+        with self.assertRaises(sp.MisplacedArgumentError) as caught:
+            sp.bar("t", ["a"], [1])
+
+        error = caught.exception
+
+        self.assertIsInstance(error, TypeError)
+        self.assertEqual(error.name, "MisplacedArgumentError")
+        self.assertIn('bar("title", labels=..., values=...)', error.fix)
+
+    def test_a_missing_measure_is_named(self):
+        cases = {
+            "series": lambda: sp.bar("t", variant="grouped", labels=["a"]),
+            "values": lambda: sp.pulse("t", labels=["a"]),
+            "edges_i": lambda: sp.arc_diagram("t", labels=["a", "b"]),
+        }
+
+        for argument, call in cases.items():
+            with self.subTest(argument=argument):
+                with self.assertRaises(sp.MissingArgumentError) as caught:
+                    call()
+
+                self.assertEqual(caught.exception.argument, argument)
+
     def test_every_builder_explains_a_misspelled_keyword(self):
         for family in sp.chart_variants():
             draw = getattr(sp, family, None)
