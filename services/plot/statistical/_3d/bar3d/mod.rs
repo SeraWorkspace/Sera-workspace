@@ -1,5 +1,7 @@
 use super::budget::{self, Budget};
-use super::zone::{self, Fit};
+use super::zone::{self, Fit, Zone};
+use crate::plot::scene3d::Scene3DVariant;
+use crate::plot::stage::{Landscape, Solids, Stage, Staged, Towers, Trend};
 use crate::plot::statistical::bar::{fit_3d, height_ratio_3d, layout_3d, Bar3DBlock, BarConfig};
 
 pub fn render_bar3d_blocks_html(
@@ -60,39 +62,113 @@ pub fn render_blocks3d_html(
     render_blocks3d_view_html(title, blocks, &BlockView::default(), axis_labels, color_labels, w, h, bg_color, scene)
 }
 
-fn column(blocks: &[Bar3DBlock], value: impl Fn(&Bar3DBlock) -> String) -> String {
-    blocks.iter().map(value).collect::<Vec<_>>().join(",")
+pub struct BlockScene<'a> {
+    title: &'a str,
+    blocks: Vec<Bar3DBlock>,
+    zone: Zone,
+    ramp: &'a str,
+    axes: (&'a str, &'a str, &'a str),
+    size: (i32, i32),
+    series: &'a [String],
+    frame: Option<&'a str>,
+    scene: Scene3DVariant,
+    names: &'a [String],
+    tips: usize,
+    trend: &'a [f64],
+    opacity: Option<f64>,
 }
 
-fn block_script(blocks: &[Bar3DBlock], view: &BlockView) -> String {
-    let coords = |pick: fn(&Bar3DBlock) -> f64| column(blocks, move |b| format!("{:.4}", pick(b)));
-    let mut js = format!(
-        "var BN={},BX=[{}],BY=[{}],BZ0=[{}],BZ1=[{}],BHW=[{}],BHD=[{}],BCI=[{}]",
-        blocks.len(),
-        coords(|b| b.cx),
-        coords(|b| b.cy),
-        coords(|b| b.z0),
-        coords(|b| b.z1),
-        coords(|b| b.hw),
-        coords(|b| b.hd),
-        column(blocks, |b| b.ci.to_string()),
-    );
-    if blocks.iter().any(|b| b.tone.is_some()) {
-        js.push_str(&format!(",BCT=[{}]", column(blocks, |b| format!("{:.4}", b.tone.unwrap_or(-1.0)))));
+impl<'a> BlockScene<'a> {
+    pub fn new(
+        title: &'a str,
+        blocks: Vec<Bar3DBlock>,
+        view: &BlockView<'a>,
+        axes: (&'a str, &'a str, &'a str),
+        size: (i32, i32),
+    ) -> Self {
+        Self {
+            title,
+            zone: zone::fit(&blocks, view.height_ratio, view.zone, view.fit),
+            blocks,
+            ramp: view.cmap,
+            axes,
+            size,
+            series: &[],
+            frame: None,
+            scene: Scene3DVariant::Default,
+            names: &[],
+            tips: 0,
+            trend: &[],
+            opacity: None,
+        }
     }
-    if blocks.iter().any(|b| b.end.is_some()) {
-        let ends = |pick: fn((f64, f64)) -> f64, own: fn(&Bar3DBlock) -> f64| {
-            column(blocks, move |b| format!("{:.4}", b.end.map(pick).unwrap_or_else(|| own(b))))
-        };
-        js.push_str(&format!(",BEZ0=[{}],BEZ1=[{}]", ends(|e| e.0, |b| b.z0), ends(|e| e.1, |b| b.z1)));
+
+    pub fn with_look(mut self, series: &'a [String], frame: Option<&'a str>, scene: &str) -> Self {
+        self.series = series;
+        self.frame = frame;
+        self.scene = Scene3DVariant::from_str(scene);
+        self
     }
-    js.push_str(&format!(";var BFIT={};", zone::fit(blocks, view.height_ratio, view.zone, view.fit).to_js()));
-    if !view.cmap.is_empty() {
-        js.push_str(&format!("CMAP='{}';", view.cmap));
+
+    pub fn with_names(mut self, names: &'a [String]) -> Self {
+        if names.len() == self.blocks.len() {
+            self.names = names;
+        }
+
+        self
     }
-    js
+
+    pub fn with_tips(mut self, drawn: usize, tips: usize) -> Self {
+        if drawn == self.blocks.len() {
+            self.tips = tips;
+        }
+
+        self
+    }
+
+    pub fn with_trend(mut self, drawn: usize, trend: &'a [f64]) -> Self {
+        if drawn == self.blocks.len() {
+            self.trend = trend;
+        }
+
+        self
+    }
+
+    pub fn with_opacity(mut self, opacity: Option<f64>) -> Self {
+        self.opacity = opacity;
+        self
+    }
+
+    fn solids(&self) -> Solids<'_> {
+        Solids::new(&self.blocks)
+            .with_names(self.names)
+            .with_tips(self.tips)
+            .with_opacity(self.opacity)
+    }
 }
 
+impl Staged for BlockScene<'_> {
+    fn stage(&self) -> Stage<'_> {
+        let stage = Stage::new(self.title, self.axes, self.size)
+            .with_series(self.series)
+            .with_frame(self.frame)
+            .with_scene(self.scene)
+            .with_ramp(self.ramp);
+
+        if let Some(land) = Landscape::of(self.scene, &self.blocks, &self.zone.extents) {
+            return stage.with_mark(Towers(land));
+        }
+
+        let stage = stage.with_zone(Some(self.zone)).with_mark(self.solids());
+
+        match self.trend {
+            [] => stage,
+            trend => stage.with_mark(Trend(&self.blocks, trend)),
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn render_blocks3d_view_html(
     title: &str,
     blocks: &[Bar3DBlock],
@@ -104,33 +180,11 @@ pub fn render_blocks3d_view_html(
     bg_color: Option<&str>,
     scene: &str,
 ) -> String {
-    let kept = budget::thin(budget::sound(blocks), budget::HARD_BLOCKS);
-    crate::html::js_3d::render_3d_html_impl(
-        1,
-        title,
-        &[0.0],
-        &[0.0],
-        &[0.0],
-        axis_labels,
-        &[],
-        color_labels,
-        w,
-        h,
-        bg_color,
-        scene,
-        block_script(&kept, view).as_bytes(),
-    )
-}
+    let blocks = budget::thin(budget::sound(blocks), budget::HARD_BLOCKS);
 
-fn js_str_escape(out: &mut String, s: &str) {
-    for ch in s.chars() {
-        match ch {
-            '\'' => out.push_str("\\'"),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            c => out.push(c),
-        }
-    }
+    BlockScene::new(title, blocks, view, axis_labels, (w, h))
+        .with_look(color_labels, bg_color, scene)
+        .page()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -146,21 +200,12 @@ pub fn render_blocks3d_view_html_labeled(
     bg_color: Option<&str>,
     scene: &str,
 ) -> String {
-    let kept = budget::thin(blocks.to_vec(), budget::HARD_BLOCKS);
-    let mut extra = block_script(&kept, view);
-    if names.len() == blocks.len() && kept.len() == blocks.len() {
-        extra.push_str("var NM=[");
-        for (i, name) in names.iter().enumerate() {
-            if i > 0 {
-                extra.push(',');
-            }
-            extra.push('\'');
-            js_str_escape(&mut extra, name);
-            extra.push('\'');
-        }
-        extra.push_str("];var ALWAYSLABEL=true;");
-    }
-    crate::html::js_3d::render_3d_html_impl(1, title, &[0.0], &[0.0], &[0.0], axis_labels, &[], color_labels, w, h, bg_color, scene, extra.as_bytes())
+    let blocks = budget::thin(blocks.to_vec(), budget::HARD_BLOCKS);
+
+    BlockScene::new(title, blocks, view, axis_labels, (w, h))
+        .with_look(color_labels, bg_color, scene)
+        .with_names(names)
+        .page()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -178,64 +223,15 @@ pub fn render_blocks3d_view_html_tipped(
     bg_color: Option<&str>,
     scene: &str,
 ) -> String {
-    let kept = budget::thin(blocks.to_vec(), budget::HARD_BLOCKS);
-    let mut extra = block_script(&kept, view);
-    if tip_count > 0 && kept.len() == blocks.len() {
-        extra.push_str(&format!("var ARTIP={tip_count};"));
-    }
-    if !trend.is_empty() && kept.len() == blocks.len() {
-        let trend_js = trend.iter().map(|v| format!("{v:.4}")).collect::<Vec<_>>().join(",");
-        extra.push_str(&format!("var TRKZ=[{trend_js}];"));
-    }
-    if let Some(op) = block_opacity {
-        extra.push_str(&format!("var BOP={op:.4};"));
-    }
-    crate::html::js_3d::render_3d_html_impl(1, title, &[0.0], &[0.0], &[0.0], axis_labels, &[], color_labels, w, h, bg_color, scene, extra.as_bytes())
-}
+    let drawn = blocks.len();
+    let blocks = budget::thin(blocks.to_vec(), budget::HARD_BLOCKS);
 
-fn zoom_groups_script(kept: &[Bar3DBlock], blocks: &[Bar3DBlock], groups: &[Vec<u32>]) -> String {
-    if groups.is_empty() || kept.len() != blocks.len() {
-        return String::new();
-    }
-    let body = groups
-        .iter()
-        .map(|g| format!("[{}]", g.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!(";var ZKIDS=[{body}]")
-}
-
-#[allow(clippy::too_many_arguments)]
-pub fn render_blocks3d_view_html_zoomable(
-    title: &str,
-    blocks: &[Bar3DBlock],
-    view: &BlockView,
-    axis_labels: (&str, &str, &str),
-    color_labels: &[String],
-    w: i32,
-    h: i32,
-    bg_color: Option<&str>,
-    scene: &str,
-    zoom_groups: &[Vec<u32>],
-) -> String {
-    let kept = budget::thin(budget::sound(blocks), budget::HARD_BLOCKS);
-    let mut script = block_script(&kept, view);
-    script.push_str(&zoom_groups_script(&kept, blocks, zoom_groups));
-    crate::html::js_3d::render_3d_html_impl(
-        1,
-        title,
-        &[0.0],
-        &[0.0],
-        &[0.0],
-        axis_labels,
-        &[],
-        color_labels,
-        w,
-        h,
-        bg_color,
-        scene,
-        script.as_bytes(),
-    )
+    BlockScene::new(title, blocks, view, axis_labels, (w, h))
+        .with_look(color_labels, bg_color, scene)
+        .with_tips(drawn, tip_count)
+        .with_trend(drawn, trend)
+        .with_opacity(block_opacity)
+        .page()
 }
 
 #[cfg(test)]
@@ -300,7 +296,7 @@ mod tests {
         let json = r#"{"title":"t","labels":["A","B","C","D"],"values":[10,40,20,30],"sort_order":"desc"}"#;
         let html = build_bar3d_chart(json);
         assert!(
-            html.contains("BZ1=[40.0000,30.0000,20.0000,10.0000]"),
+            html.contains("high:[40,30,20,10]"),
             "desc order must reach the block heights"
         );
     }
