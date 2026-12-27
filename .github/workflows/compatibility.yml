@@ -87,6 +87,13 @@ jobs:
       - name: Exports of the package in Chrome
         run: python3 tools/compatibility/browser/check.py
 
+      - name: Types of the browser example
+        run: >-
+          npx --yes --package typescript@5 tsc
+          --noEmit --strict --target es2022 --lib esnext,dom
+          --module esnext --moduleResolution bundler
+          tools/compatibility/browser/types.ts
+
       - name: Pack
         working-directory: v2/npm
         run: npm pack
