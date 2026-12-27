@@ -139,14 +139,10 @@ fn pages_for_the_browser() {
 
     for builder in BUILDERS {
         let per_point = marks(&raw(builder, 100)) / 100;
+        let html = raw(builder, (Limits::default().canvas + 100) / per_point);
 
-        for n in [1_900, 2_100, 10_000] {
-            let html = raw(builder, n / per_point);
-
-            for (kind, page) in [("svg", html.as_str()), ("canvas", leave(&html).as_ref())] {
-                std::fs::write(folder.join(format!("{builder}__{n}__{kind}.html")), page)
-                    .expect("page");
-            }
+        for (kind, page) in [("svg", html.as_str()), ("canvas", leave(&html).as_ref())] {
+            std::fs::write(folder.join(format!("{builder}__{kind}.html")), page).expect("page");
         }
     }
 }
