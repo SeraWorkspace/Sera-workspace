@@ -1,3 +1,4 @@
+use crate::plot::statistical::apply_chart_theme;
 use super::common::{axis_values, build_region, cell_iframe, cell_iframe_rotated, compose_page};
 use super::variant::{resolve_legacy_panel, resolve_legacy_panel_variant, JointVariant, Preset};
 use crate::plot::chart_input::sanitize_non_finite_json;
@@ -98,7 +99,19 @@ pub fn build(input: &str) -> String {
         (cell_iframe(panel_w, margin, &top_html), cell_iframe_rotated(margin, panel_h, &right_html))
     };
 
-    compose_page(&title, panel_w, panel_h, margin, &top_frame, &right_frame, &panel_frame)
+    let page = compose_page(
+        &title,
+        panel_w,
+        panel_h,
+        margin,
+        &top_frame,
+        &right_frame,
+        &panel_frame,
+    );
+
+    let theme = obj.get("theme").and_then(Value::as_str).unwrap_or("none");
+
+    apply_chart_theme(page, theme)
 }
 
 #[cfg(test)]
