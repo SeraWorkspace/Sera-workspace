@@ -1,3 +1,4 @@
+use crate::plot::interaction::{Flow, Pile};
 use super::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, push_value_label, sort_indices,
     sorted, svg_legend_item, truncate, Frame,
