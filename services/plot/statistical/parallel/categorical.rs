@@ -1,7 +1,7 @@
 use super::common::{axes_grid, finalize, open, prepare, write_dots, write_polyline};
 use super::config::ParallelConfig;
 use crate::plot::interaction::drawn;
-use crate::plot::statistical::common::{palette_color, svg_legend_item};
+use crate::plot::statistical::common::{palette_color, push_b, svg_legend_item};
 
 #[crate::chart_demo("axes=[\"Speed\",\"Power\",\"Range\",\"Cost\"], series=[[80,65,70,40],[60,80,55,60],[40,70,90,75]], series_names=[\"A\",\"B\",\"C\"]")]
 
