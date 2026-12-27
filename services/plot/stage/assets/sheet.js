@@ -121,6 +121,19 @@ class Sheet {
     pen.globalAlpha = 1;
   }
 
+  card(left, top, wide, tall, round) {
+    const { pen } = this;
+    const [right, bottom] = [left + wide, top + tall];
+
+    pen.beginPath();
+    pen.moveTo(left + round, top);
+    pen.arcTo(right, top, right, bottom, round);
+    pen.arcTo(right, bottom, left, bottom, round);
+    pen.arcTo(left, bottom, left, top, round);
+    pen.arcTo(left, top, right, top, round);
+    pen.closePath();
+  }
+
   text(words, spot, style) {
     const at = this.place(spot);
 
