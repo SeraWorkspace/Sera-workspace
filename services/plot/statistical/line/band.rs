@@ -1,6 +1,6 @@
 use super::config::LineConfig;
 use crate::html::hover::slots_to_json;
-use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame};
+use crate::plot::statistical::common::{escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame};
 
 #[crate::chart_demo(
     "x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\"], series=[[10,12,11,14,16,15,18],[18,22,21,26,29,28,32]], series_names=[\"Forecast low\",\"Forecast high\"], variant=\"band\""
@@ -74,61 +74,69 @@ pub fn render(cfg: &LineConfig) -> String {
         escape_xml(&mut f.buf, &name);
         push_b(&mut f.buf, b"\">");
 
-        push_b(&mut f.buf, b"<path d=\"M ");
-        for i in 0..n {
-            if i > 0 {
-                push_b(&mut f.buf, b" L ");
-            }
-            push_f2(&mut f.buf, x_at(i));
-            f.buf.push(b',');
-            push_f2(&mut f.buf, y_at(high[i]));
-        }
-        for i in (0..n).rev() {
-            push_b(&mut f.buf, b" L ");
-            push_f2(&mut f.buf, x_at(i));
-            f.buf.push(b',');
-            push_f2(&mut f.buf, y_at(low[i]));
-        }
-        push_b(&mut f.buf, b" Z\" fill=\"#");
-        f.buf.extend_from_slice(&hx);
-        push_b(&mut f.buf, b"\" fill-opacity=\"0.20\" stroke=\"none\"/>");
+        let mids: Vec<f64> = (0..n).map(|i| (low[i] + high[i]) / 2.0).collect();
 
-        for (vals, dash) in [(&low, true), (&high, true)] {
+        for run in finite_runs(&mids, n) {
+            push_b(&mut f.buf, b"<path d=\"M ");
+            for i in run.clone() {
+                if i > run.start {
+                    push_b(&mut f.buf, b" L ");
+                }
+                push_f2(&mut f.buf, x_at(i));
+                f.buf.push(b',');
+                push_f2(&mut f.buf, y_at(high[i]));
+            }
+            for i in run.clone().rev() {
+                push_b(&mut f.buf, b" L ");
+                push_f2(&mut f.buf, x_at(i));
+                f.buf.push(b',');
+                push_f2(&mut f.buf, y_at(low[i]));
+            }
+            push_b(&mut f.buf, b" Z\" fill=\"#");
+            f.buf.extend_from_slice(&hx);
+            push_b(&mut f.buf, b"\" fill-opacity=\"0.20\" stroke=\"none\"/>");
+
+            for (vals, dash) in [(&low, true), (&high, true)] {
+                push_b(&mut f.buf, b"<polyline points=\"");
+                for i in run.clone() {
+                    if i > run.start {
+                        f.buf.push(b' ');
+                    }
+                    push_f2(&mut f.buf, x_at(i));
+                    f.buf.push(b',');
+                    push_f2(&mut f.buf, y_at(vals[i]));
+                }
+                push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
+                f.buf.extend_from_slice(&hx);
+                push_b(&mut f.buf, b"\" stroke-width=\"1\" stroke-opacity=\"0.55\"");
+                if dash {
+                    push_b(&mut f.buf, b" stroke-dasharray=\"3,3\"");
+                }
+                push_b(&mut f.buf, b"/>");
+            }
+
             push_b(&mut f.buf, b"<polyline points=\"");
-            for i in 0..n {
-                if i > 0 {
+            for i in run.clone() {
+                if i > run.start {
                     f.buf.push(b' ');
                 }
                 push_f2(&mut f.buf, x_at(i));
                 f.buf.push(b',');
-                push_f2(&mut f.buf, y_at(vals[i]));
+                push_f2(&mut f.buf, y_at(mids[i]));
             }
             push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
             f.buf.extend_from_slice(&hx);
-            push_b(&mut f.buf, b"\" stroke-width=\"1\" stroke-opacity=\"0.55\"");
-            if dash {
-                push_b(&mut f.buf, b" stroke-dasharray=\"3,3\"");
-            }
-            push_b(&mut f.buf, b"/>");
+            push_b(&mut f.buf, b"\" stroke-width=\"2.4\"/>");
         }
-
-        push_b(&mut f.buf, b"<polyline points=\"");
-        for i in 0..n {
-            if i > 0 {
-                f.buf.push(b' ');
-            }
-            let mid = (low[i] + high[i]) / 2.0;
-            push_f2(&mut f.buf, x_at(i));
-            f.buf.push(b',');
-            push_f2(&mut f.buf, y_at(mid));
-        }
-        push_b(&mut f.buf, b"\" fill=\"none\" stroke=\"#");
-        f.buf.extend_from_slice(&hx);
-        push_b(&mut f.buf, b"\" stroke-width=\"2.4\"/>");
 
         let circ_step = ((n as f64 / 200.0).ceil() as usize).max(1);
         for i in (0..n).step_by(circ_step) {
-            let mid = (low[i] + high[i]) / 2.0;
+            let mid = mids[i];
+
+            if !mid.is_finite() {
+                continue;
+            }
+
             push_b(&mut f.buf, b"<circle data-idx=\"");
             push_i(&mut f.buf, (g * n_x + i) as i32);
             push_b(&mut f.buf, b"\" data-lbl=\"");
