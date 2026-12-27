@@ -12,7 +12,7 @@ struct Try(String, Outcome);
 
 struct Mistake(&'static str, &'static [&'static str], fn(&Demo) -> Vec<Try>);
 
-const MISTAKES: [Mistake; 12] = [
+const MISTAKES: [Mistake; 13] = [
     Mistake("unknown keyword", &["unknown_argument"], |demo| {
         vec![
             given(demo, "widht", json!(640)),
@@ -65,6 +65,14 @@ const MISTAKES: [Mistake; 12] = [
             given(demo, "height", json!(-5)),
             given(demo, "opacity", json!(7)),
         ]
+    }),
+    Mistake("missing item", &["out_of_range"], |demo| {
+        ["edges_i", "edges_j"]
+            .into_iter()
+            .filter(|name| demo.payload.contains_key(*name))
+            .flat_map(|name| [-1, 100_000].map(|position| (name, position)))
+            .filter_map(|(name, position)| changed(demo, name, json!(position)))
+            .collect()
     }),
     Mistake("different lengths", &["length_mismatch"], |demo| {
         held_by(&Call::from_payload(&demo.builder, &demo.payload))
@@ -127,6 +135,13 @@ fn shorter(demo: &Demo, name: &str) -> Option<Try> {
     items.pop();
 
     (!items.is_empty()).then(|| given(demo, name, items.into()))
+}
+
+fn changed(demo: &Demo, name: &str, last: Value) -> Option<Try> {
+    let mut items = demo.payload.get(name)?.as_array()?.clone();
+
+    *items.last_mut()? = last;
+    Some(given(demo, name, items.into()))
 }
 
 fn method(demo: &Demo, name: &str, args: &str) -> Try {
