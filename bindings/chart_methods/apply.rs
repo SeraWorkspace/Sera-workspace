@@ -1,6 +1,7 @@
 ﻿use crate::{json_str, apply_3d_cfg, extract_c3d_id};
 use super::js::*;
 use crate::plot::interaction::{Emphasis, HoverEffect};
+use super::recolor::Recolor;
 
 pub(crate) fn apply_3d_wrapper_css(html: &str, css_body: &str) -> Option<String> {
     let cid = extract_c3d_id(html)?.to_string();
@@ -947,24 +948,7 @@ fn collect_untagged_fill_colors(html: &str) -> Vec<(usize, String)> {
     pairs
 }
 
-fn replace_color(html: &str, old: &str, new: &str) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut rest = html;
-
-    while let Some(at) = rest.find(old) {
-        let end = at + old.len();
-        let whole = !rest[end..].starts_with(|c: char| c.is_ascii_hexdigit());
-
-        out.push_str(&rest[..at]);
-        out.push_str(if whole { new } else { old });
-        rest = &rest[end..];
-    }
-
-    out.push_str(rest);
-    out
-}
-
-fn collect_series_colors(html: &str) -> Vec<(usize, String)> {
+pub(crate) fn collect_series_colors(html: &str) -> Vec<(usize, String)> {
     let pairs = collect_tagged_colors(html, "data-series=\"");
     if !pairs.is_empty() {
         return pairs;
@@ -994,17 +978,14 @@ pub(crate) fn apply_palette(html: String, colors: &[u32]) -> String {
         return apply_3d_cfg(html, &palette_3d_cfg(colors));
     }
     let pairs = collect_series_colors(&html);
-    let mut out = html;
-    for (i, (_, old_color)) in pairs.iter().enumerate() {
-        let token = format!("@@SPPAL{}@@", i);
-        out = replace_color(&out, old_color, &token);
-    }
-    for (i, (series_idx, _)) in pairs.iter().enumerate() {
-        let token = format!("@@SPPAL{}@@", i);
-        let new_color = format!("#{:06x}", colors[series_idx % colors.len()] & 0xFFFFFF);
-        out = out.replace(&token, &new_color);
-    }
-    out
+    let palette_hex = |series_idx: usize| {
+        format!("#{:06x}", colors[series_idx % colors.len()] & 0xFFFFFF)
+    };
+    let targets = pairs
+        .iter()
+        .map(|(series_idx, old)| (old.as_str(), palette_hex(*series_idx)));
+
+    Recolor::new(targets).apply(&html)
 }
 
 pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
@@ -1023,11 +1004,9 @@ pub(crate) fn apply_color_hex(html: String, color: &str) -> String {
     }
 
     let pairs = collect_series_colors(&html);
-    let mut out = html;
-    for (_, old_color) in pairs {
-        out = replace_color(&out, &old_color, color);
-    }
-    out
+    let targets = pairs.iter().map(|(_, old)| (old.as_str(), color));
+
+    Recolor::new(targets).apply(&html)
 }
 
 pub(crate) const SPARSE_GRID_CSS: &str = concat!(
