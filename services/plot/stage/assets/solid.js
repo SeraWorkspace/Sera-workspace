@@ -22,6 +22,8 @@ const FINE_EDGES = 2500;
 
 const SOFT_SHADOWS = 500;
 
+const THINNEST = 0.6;
+
 const faceInks = cached(hex => {
   const rgb = rgbOf(hex);
 
@@ -79,13 +81,17 @@ class Solid extends Mark {
     return [x[at], y[at], (high[at] + endHigh[at]) / 2];
   }
 
+  get grain() {
+    return this.count > SOFT_SHADOWS ? THINNEST / this.stage.camera.spanX : 0;
+  }
+
   weight(at) {
     const { low, high, halfX, halfY } = this.at;
 
     return Math.abs(high[at] - low[at]) * (halfX[at] + halfY[at]) + halfX[at] * halfY[at];
   }
 
-  drawOne(sheet, { at }) {
+  drawOne(sheet, { at, depth }) {
     const { pen } = sheet;
     const { opacity } = this.spec;
 
@@ -94,15 +100,15 @@ class Solid extends Mark {
       pen.globalAlpha = opacity;
     }
 
-    this.drawBox(sheet, at);
+    this.drawBox(sheet, at, depth * this.grain);
 
     if (opacity !== undefined) pen.restore();
   }
 
-  corners(at) {
+  corners(at, thin) {
     const place = this.at;
     const taper = this.taper[at];
-    const [halfX, halfY] = [place.halfX, place.halfY].map(half => half[at] * this.growth(at));
+    const [halfX, halfY] = [place.halfX, place.halfY].map(half => Math.max(half[at], thin) * this.growth(at));
 
     return [[place.low, place.endLow, taper < 0], [place.high, place.endHigh, taper > 0]].flatMap(
       ([start, end, pointed]) => SIGNS.map(([signX, signY]) => [
@@ -113,9 +119,9 @@ class Solid extends Mark {
     );
   }
 
-  drawBox(sheet, at) {
+  drawBox(sheet, at, thin) {
     const { pen } = sheet;
-    const spots = this.corners(at).map(corner => sheet.place(corner));
+    const spots = this.corners(at, thin).map(corner => sheet.place(corner));
 
     if (!spots.every(Boolean)) return;
 
