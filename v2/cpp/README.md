@@ -15,6 +15,26 @@ the same path `sp._sera_call` uses), `aliasAdd`/`aliasRemove`/`aliasList`/`alias
 `scenes3d()`, `docs()`, `themes()`, `demos()`, `version()`.
 - `build.bat` -- copies the freshly built `seraplot.dll`/`seraplot.dll.lib` from the workspace `target/release` folder (override with `SERAPLOT_TARGET_DIR`), locates MSVC through `vswhere`, compiles and links one `.cpp` file against them.
 
+## When a call is wrong
+
+A wrong call throws a `seraplot::Error` that says what to change. Its `code`, `name`,
+`function`, `variant`, `argument`, `problem`, `received`, `expected`, `fix`, `choices`
+and `others` are the same in every language SeraPlot ships for. `others` holds the
+remaining faults of the call as JSON:
+
+```cpp
+try {
+    seraplot::call_by_name("bar", R"({"labels":["A"],"values":[1],"palete":["#f00"]})");
+} catch (const seraplot::Error& error) {
+    error.code;      // unknown_argument
+    error.argument;  // palete
+    error.fix;       // rename "palete" to "palette"
+}
+```
+
+In C, a refused call returns `NULL` and `sera_last_error()` returns the same fields as
+JSON. `null` in the data is a missing value, not a mistake.
+
 ## Building the native library
 
 ```
