@@ -1,3 +1,4 @@
+mod attempt;
 mod kind;
 mod panic;
 mod similar;
@@ -5,7 +6,7 @@ mod similar;
 mod tests;
 
 pub use kind::*;
-pub use panic::{guard, last_panic, Panic};
+pub use panic::{guard, Panic};
 pub use similar::{closest, listing};
 
 use serde::Serialize;
@@ -41,6 +42,12 @@ impl Fault {
             variant: variant.map(str::to_string),
             ..self
         }
+    }
+
+    pub fn derives_from(&self, base: &str) -> bool {
+        kinds()
+            .iter()
+            .any(|kind| kind.code() == self.code && kind.bases().contains(&base))
     }
 
     pub fn argument(self, name: &str) -> Self {
