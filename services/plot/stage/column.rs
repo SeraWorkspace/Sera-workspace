@@ -11,7 +11,7 @@ type Writes = fn(f64, &mut Vec<u8>);
 
 struct Layout(char, usize, Accepts, Writes);
 
-const LAYOUTS: [Layout; 4] = [
+static LAYOUTS: [Layout; 4] = [
     Layout('b', 1, |v| whole(v, u8::MAX as f64), |v, out| out.push(v as u8)),
     Layout('h', 2, |v| whole(v, u16::MAX as f64), |v, out| out.extend((v as u16).to_le_bytes())),
     Layout('i', 4, |v| v.abs() < HIGHEST_FIXED, |v, out| out.extend(fixed(v).to_le_bytes())),
