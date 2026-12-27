@@ -205,9 +205,10 @@ mod tests {
     }
 
     #[test]
-    fn build_flow_map_track_requires_at_least_two_points() {
+    fn build_flow_map_track_draws_a_single_point_without_an_arrowhead() {
         let out = build_flow_map(r#"{"title":"t","variant":"track","lats":[12.0],"lons":[-45.0]}"#);
-        assert!(out.is_empty(), "a single point cannot form a track: {out}");
+        assert!(out.contains("data-idx=\"0\""), "a single point is drawn: {out}");
+        assert!(!out.contains("<polygon"), "a single point has no direction: {out}");
     }
 
     #[test]

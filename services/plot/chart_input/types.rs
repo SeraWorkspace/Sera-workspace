@@ -61,12 +61,39 @@ where
     })
 }
 
+struct Gappy(f64);
+
+impl<'de> Deserialize<'de> for Gappy {
+    fn deserialize<D>(d: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value: Option<f64> = Option::deserialize(d)?;
+
+        Ok(Self(value.unwrap_or(f64::NAN)))
+    }
+}
+
 fn deser_opt_gappy_f64_vec<'de, D>(d: D) -> Result<Option<Vec<f64>>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    let v: Option<Vec<Option<f64>>> = Option::deserialize(d)?;
-    Ok(v.map(|items| items.into_iter().map(|x| x.unwrap_or(f64::NAN)).collect()))
+    let items: Option<Vec<Gappy>> = Option::deserialize(d)?;
+
+    Ok(items.map(|items| items.into_iter().map(|Gappy(x)| x).collect()))
+}
+
+fn deser_opt_gappy_f64_rows<'de, D>(d: D) -> Result<Option<Vec<Vec<f64>>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let rows: Option<Vec<Vec<Gappy>>> = Option::deserialize(d)?;
+
+    Ok(rows.map(|rows| {
+        rows.into_iter()
+            .map(|row| row.into_iter().map(|Gappy(x)| x).collect())
+            .collect()
+    }))
 }
 
 fn deser_opt_usize_vec<'de, D>(d: D) -> Result<Option<Vec<usize>>, D::Error>
@@ -561,15 +588,18 @@ pub struct Annotation {
 #[derive(Deserialize, Default)]
 pub struct ChartArgs {
     pub labels: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub values: Option<Vec<f64>>,
-    #[serde(alias = "x_values")]
+    #[serde(default, alias = "x_values", deserialize_with = "deser_opt_gappy_f64_vec")]
     pub x: Option<Vec<f64>>,
-    #[serde(alias = "y_values")]
+    #[serde(default, alias = "y_values", deserialize_with = "deser_opt_gappy_f64_vec")]
     pub y: Option<Vec<f64>>,
-    #[serde(alias = "z_values")]
+    #[serde(default, alias = "z_values", deserialize_with = "deser_opt_gappy_f64_vec")]
     pub z: Option<Vec<f64>>,
     pub x_labels: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_rows")]
     pub series: Option<Vec<Vec<f64>>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_rows")]
     pub matrix: Option<Vec<Vec<f64>>>,
     pub parents: Option<Vec<String>>,
     pub categories: Option<Vec<String>>,
@@ -577,31 +607,51 @@ pub struct ChartArgs {
     pub x_categories: Option<Vec<String>>,
     pub y_categories: Option<Vec<String>>,
     pub category_series: Option<Vec<Vec<String>>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub open: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub high: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub low: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub close: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub volume: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub sizes: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub overlay: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub left: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub right: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub start: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub end: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub size: Option<Vec<f64>>,
     pub charts: Option<Vec<String>>,
     pub value: Option<f64>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub lats: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub lons: Option<Vec<f64>>,
     pub axes: Option<Vec<String>>,
     pub words: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub frequencies: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_rows")]
     pub data: Option<Vec<Vec<f64>>>,
     pub mesh_i: Option<Vec<i64>>,
     pub mesh_j: Option<Vec<i64>>,
     pub mesh_k: Option<Vec<i64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub u: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub v: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub w: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub field: Option<Vec<f64>>,
 }
