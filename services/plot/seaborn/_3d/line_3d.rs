@@ -142,7 +142,7 @@ mod tests {
         let json = r#"{"title":"t","x":[0,1,2,3],"y":[0,1,2,3],"z":[10,20,15,25]}"#;
         let html = build_line3d_chart(json);
         assert!(html.contains("class=\"c3w\""));
-        assert!(!html.contains("var BN="));
+        assert!(!html.contains("kind:'solid'"));
     }
 
     #[test]
