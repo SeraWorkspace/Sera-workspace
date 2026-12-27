@@ -277,6 +277,7 @@ pub use viewer::gui;
 
 #[cfg(feature = "python")]
 use crate::bindings::chart_methods::{build_compare_page, build_grid_page, cmp_score};
+use crate::plot::interaction::{Gesture, Navigation};
 pub use wiki::{MethodDoc, ModuleDoc, WikiExport};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -740,7 +741,7 @@ fn inject_global_cfg(html: String) -> String {
         js.push(';');
     }
     if GLOBAL_ZOOM.load(Relaxed) {
-        js.push_str(&crate::plot::interaction::Navigation::default().code());
+        js.push_str(&Navigation::default().code());
         js.push(';');
     }
     if GLOBAL_EXPORT_BTN.load(Relaxed) {
@@ -1909,7 +1910,7 @@ chart_html_fns! {
     show_grid_html() => show_grid();
     flip_html() => flip();
     crosshair_html() => crosshair();
-    zoom_html() => zoom();
+    zoom_html() => zoom(false, false);
     export_button_html() => export_button();
     inject_css_html(css: String) => inject_css(&css);
     inject_js_html(js: String) => inject_js(&js);
