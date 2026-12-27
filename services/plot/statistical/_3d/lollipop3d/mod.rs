@@ -172,7 +172,7 @@ mod tests {
     fn the_legacy_spatial_call_still_renders_points_not_blocks() {
         let html = build_lollipop3d_chart(r#"{"title":"t","x":[1,2,3],"y":[1,2,3],"z":[4,5,6]}"#);
         assert!(html.contains("class=\"c3w\""));
-        assert!(!html.contains("var BN="));
+        assert!(!html.contains("kind:'solid'"));
     }
 
     #[test]
