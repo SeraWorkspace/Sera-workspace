@@ -53,7 +53,7 @@ pub extern "C" fn sera_chart_save(chart: *const Chart, path: *const c_char) -> i
         Ok(s) => s,
         Err(_) => return -1,
     };
-    match std::fs::write(p, h.as_str()) {
+    match crate::core::files::write(p, h.as_str()) {
         Ok(()) => 0,
         Err(_) => -1,
     }
