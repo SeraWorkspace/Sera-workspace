@@ -108,9 +108,9 @@ pub(crate) fn encode(_svg: &str, _scale: f64) -> Result<Vec<u8>, String> {
 
 impl crate::Chart {
     pub(crate) fn to_png_bytes(&self, scale: f64) -> Result<Vec<u8>, String> {
-        let svg = self.to_svg().ok_or(
-            "No SVG in chart (3D/WebGL charts have no SVG to rasterize)",
-        )?;
+        let svg = crate::plot::canvas_page::to_svg(&self.html)
+            .or_else(|| self.to_svg())
+            .ok_or("No SVG in chart (3D/WebGL charts have no SVG to rasterize)")?;
 
         encode(&svg, scale)
     }
