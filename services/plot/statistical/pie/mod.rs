@@ -23,6 +23,8 @@ pub use variant::PieVariant;
 use crate::html::hover::{build_chart_html, slots_to_json};
 
 pub fn render_pie_html(cfg: &PieConfig) -> String {
+    crate::html::marks::drew(cfg.values.len() + cfg.series.len());
+
     let svg = match cfg.variant {
         PieVariant::Basic => basic::render(cfg),
         PieVariant::Donut => donut::render(cfg),
