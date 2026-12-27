@@ -194,6 +194,15 @@ pub fn unknown_theme(name: &str) -> Faults {
     unknown(&Call::new("theme", Vec::new()), "name", name, &options).into()
 }
 
+pub fn check_theme(name: &str) -> Result<(), Faults> {
+    let name = name.trim().trim_matches('"');
+
+    match crate::themes().iter().any(|theme| theme == name) {
+        true => Ok(()),
+        false => Err(unknown_theme(name)),
+    }
+}
+
 fn is_global_theme(name: &str, value: &str) -> bool {
     name == "theme" && crate::themes().iter().any(|theme| theme == value)
 }
