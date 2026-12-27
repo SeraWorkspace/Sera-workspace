@@ -76,7 +76,7 @@ mod tests {
 
     fn drawing(page: &str) -> &str {
         let (_, script) = page.split_once("function draw(){").unwrap();
-        let end = ["var GC=Math.min(", "draw();"].map(|next| script.find(next).unwrap());
+        let end = ["var GQ=Math.min(", "draw();"].map(|next| script.find(next).unwrap());
 
         &script[..end[0].min(end[1])]
     }
