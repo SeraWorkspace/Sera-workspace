@@ -7,12 +7,12 @@
 <p align="center">No JavaScript charting library. No Node toolchain. No external rendering service.</p>
 
 <p align="center">
-<a href="https://pypi.org/project/seraplot/"><img src="https://img.shields.io/pypi/v/seraplot" alt="PyPI"></a>
-<a href="https://www.npmjs.com/package/seraplot"><img src="https://img.shields.io/npm/v/seraplot" alt="npm"></a>
-<a href="https://www.nuget.org/packages/SeraPlot"><img src="https://img.shields.io/nuget/v/SeraPlot" alt="NuGet"></a>
-<a href="https://seraworkspace.github.io/#downloads"><img src="https://img.shields.io/endpoint?url=https://seraworkspace.github.io/badges/downloads.json" alt="Downloads"></a>
-<a href="https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-<a href="https://github.com/SeraWorkspace/Sera-workspace/discussions"><img src="https://img.shields.io/github/discussions/SeraWorkspace/Sera-workspace" alt="GitHub Discussions"></a>
+<a href="https://pypi.org/project/seraplot/"><img src="https://seraworkspace.github.io/badges/pypi.svg" alt="PyPI"></a>
+<a href="https://www.npmjs.com/package/seraplot"><img src="https://seraworkspace.github.io/badges/npm.svg" alt="npm"></a>
+<a href="https://www.nuget.org/packages/SeraPlot"><img src="https://seraworkspace.github.io/badges/nuget.svg" alt="NuGet"></a>
+<a href="https://seraworkspace.github.io/#downloads"><img src="https://seraworkspace.github.io/badges/downloads.svg" alt="Downloads"></a>
+<a href="https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE"><img src="https://seraworkspace.github.io/badges/license.svg" alt="MIT License"></a>
+<a href="https://github.com/SeraWorkspace/Sera-workspace/discussions"><img src="https://seraworkspace.github.io/badges/community.svg" alt="GitHub Discussions"></a>
 </p>
 
 <p align="center">
