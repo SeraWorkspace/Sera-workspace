@@ -558,11 +558,6 @@ mod inject_labels_tests {
 
 const SP_CROSSHAIR_JS: &str = crate::bindings::chart_methods::js::SP_CROSSHAIR_JS;
 
-const SP_ZOOM_JS: &str = crate::bindings::chart_methods::js::SP_ZOOM_JS;
-
-
-
-
 pub(crate) const SP_LEGEND_JS: &str = crate::bindings::chart_methods::js::SP_LEGEND_JS;
 
 const SP_AUTOCLASS_JS: &str = crate::bindings::chart_methods::js::SP_AUTOCLASS_JS;
@@ -743,7 +738,7 @@ fn inject_global_cfg(html: String) -> String {
         js.push(';');
     }
     if GLOBAL_ZOOM.load(Relaxed) {
-        js.push_str(SP_ZOOM_JS);
+        js.push_str(&crate::plot::interaction::Navigation::default().code());
         js.push(';');
     }
     if GLOBAL_EXPORT_BTN.load(Relaxed) {
