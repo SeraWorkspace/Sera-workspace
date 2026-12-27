@@ -1,4 +1,5 @@
 use super::config::BubbleMapConfig;
+use crate::plot::map::outline;
 use crate::plot::map::regions;
 
 pub const PALETTE: &[(u8, u8, u8)] = &[
@@ -21,24 +22,7 @@ pub fn svg_open(width: i32, height: i32) -> String {
 }
 
 pub fn push_outlines(svg: &mut String, cfg: &BubbleMapConfig, shapes: &[&'static crate::plot::map::svg_parser::CountryShape]) {
-    for shape in shapes {
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * cfg.width as f32;
-                let py = pt[1] * cfg.height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(svg, outline::rings(cfg.region, shapes), (cfg.width, cfg.height));
 }
 
 pub fn visible_shapes(cfg: &BubbleMapConfig) -> Vec<&'static crate::plot::map::svg_parser::CountryShape> {
@@ -46,21 +30,9 @@ pub fn visible_shapes(cfg: &BubbleMapConfig) -> Vec<&'static crate::plot::map::s
 }
 
 pub fn push_projected_outlines(svg: &mut String, projected: &[(usize, Vec<Vec<[f32; 2]>>)]) {
-    for (_, polys) in projected {
-        for poly in polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", pt[0], pt[1]));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    let rings = projected.iter().flat_map(|(_, polys)| polys.iter().cloned());
+
+    outline::push_land(svg, rings, outline::PIXELS);
 }
 
 pub fn to_html(cfg: &BubbleMapConfig, mut svg: String) -> String {
