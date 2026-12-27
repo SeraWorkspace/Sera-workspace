@@ -1,7 +1,7 @@
-use super::common::{color_for, finalize, prepare};
+use super::common::{color_for, data_attrs, finalize, prepare};
 use super::config::LollipopConfig;
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_open_rescalable, svg_title,
+    escape_xml, hex6, palette_color, push_b, push_f2, svg_open_rescalable, svg_title,
     truncate,
 };
 
@@ -55,13 +55,9 @@ pub fn render(cfg: &LollipopConfig) -> String {
         let y1 = cy + r_end * theta.sin();
         let col = color_for(cfg, &p, i);
         let hx = hex6(col);
-        push_b(&mut b, b"<line data-idx=\"");
-        push_i(&mut b, i as i32);
-        push_b(&mut b, b"\" data-y=\"");
-        push_f2(&mut b, p.values[i]);
-        push_b(&mut b, b"\" data-lbl=\"");
-        escape_xml(&mut b, &p.labels[i]);
-        push_b(&mut b, b"\" x1=\"");
+        push_b(&mut b, b"<line");
+        data_attrs(&mut b, &p, i);
+        push_b(&mut b, b" x1=\"");
         push_f2(&mut b, x0);
         push_b(&mut b, b"\" y1=\"");
         push_f2(&mut b, y0);
@@ -75,7 +71,10 @@ pub fn render(cfg: &LollipopConfig) -> String {
             &mut b,
             b"\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>",
         );
-        push_b(&mut b, b"<circle cx=\"");
+
+        push_b(&mut b, b"<circle");
+        data_attrs(&mut b, &p, i);
+        push_b(&mut b, b" cx=\"");
         push_f2(&mut b, x1);
         push_b(&mut b, b"\" cy=\"");
         push_f2(&mut b, y1);

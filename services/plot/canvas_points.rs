@@ -560,7 +560,7 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
 
     push_b(&mut buf, b"cv.addEventListener('wheel',function(e){e.preventDefault();var rc=cv.getBoundingClientRect();var mx=e.clientX-rc.left,my=e.clientY-rc.top;");
     push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var f=e.deltaY<0?1.18:1/1.18;");
-    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;draw();},{passive:false});");
+    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;draw();off();},{passive:false});");
     push_b(&mut buf, b"var dragging=false,lastX=0,lastY=0;");
     push_b(&mut buf, b"cv.addEventListener('mousedown',function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;cv.style.cursor='grabbing';});");
     push_b(&mut buf, b"window.addEventListener('mouseup',function(){dragging=false;cv.style.cursor='grab';});");
@@ -616,6 +616,18 @@ mod tests {
 
         let script = String::from_utf8(buf).expect("the lookup is text");
         assert!(!script.contains("GC"));
+    }
+
+    #[test]
+    fn zooming_drops_the_hovered_point() {
+        let values: Vec<f64> = (0..4000).map(f64::from).collect();
+        let payload = serde_json::json!({ "title": "t", "x": values, "y": values });
+        let entry = crate::bindings::fn_registry::find("build_line_chart")
+            .expect("build_line_chart is registered");
+
+        let html = crate::bindings::fn_registry::invoke(entry, &payload.to_string());
+
+        assert!(html.contains("offY=my-pT-ly*scale;draw();off();}"));
     }
 
     #[test]

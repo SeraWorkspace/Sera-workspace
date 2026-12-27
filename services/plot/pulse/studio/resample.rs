@@ -1,22 +1,25 @@
 pub(crate) fn resample_indices(timestamps_ms: &[u32], fps: u32) -> Vec<usize> {
-    if timestamps_ms.is_empty() {
+    let Some(&duration_ms) = timestamps_ms.last() else {
         return Vec::new();
-    }
-    let fps = fps.max(1);
-    let duration_ms = *timestamps_ms.last().unwrap();
-    let frame_interval_ms = 1000.0 / fps as f64;
-    let n_out = ((duration_ms as f64 / frame_interval_ms).floor() as usize) + 1;
+    };
 
-    let mut out = Vec::with_capacity(n_out);
-    let mut src_idx = 0usize;
-    for i in 0..n_out {
-        let t = i as f64 * frame_interval_ms;
-        while src_idx + 1 < timestamps_ms.len() && (timestamps_ms[src_idx + 1] as f64) <= t {
-            src_idx += 1;
-        }
-        out.push(src_idx);
-    }
-    out
+    let fps = u64::from(fps.max(1));
+    let samples = (u64::from(duration_ms) * fps).div_ceil(1000);
+    let mut source = 0;
+
+    (0..=samples)
+        .map(|sample| {
+            let reached = |at: usize| {
+                timestamps_ms.get(at).is_some_and(|&ms| u64::from(ms) * fps <= sample * 1000)
+            };
+
+            while reached(source + 1) {
+                source += 1;
+            }
+
+            source
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -32,6 +35,12 @@ mod tests {
     fn a_single_source_frame_always_produces_at_least_one_output_frame() {
         assert_eq!(resample_indices(&[0], 30), vec![0]);
         assert_eq!(resample_indices(&[0], 1), vec![0]);
+    }
+
+    #[test]
+    fn the_last_state_of_a_recording_is_always_shown() {
+        assert_eq!(resample_indices(&[0, 10], 30), vec![0, 1]);
+        assert_eq!(resample_indices(&[0, 500, 1010], 30).last(), Some(&2));
     }
 
     #[test]
