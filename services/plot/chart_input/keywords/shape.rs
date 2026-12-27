@@ -17,6 +17,7 @@ pub enum Shape {
     Indices,
     Record,
     List(Box<Shape>),
+    Gap(Box<Shape>),
 }
 
 const LOOSE: [(&str, Shape); 5] = [
@@ -67,6 +68,30 @@ impl Shape {
         Shape::List(Box::new(self))
     }
 
+    pub fn gap(self) -> Self {
+        Shape::Gap(Box::new(self))
+    }
+
+    pub fn has_gaps(&self) -> bool {
+        match self {
+            Shape::List(inner) => inner.has_gaps() || inner.missing().is_some(),
+            Shape::Gap(_) => true,
+            _ => false,
+        }
+    }
+
+    fn missing(&self) -> Option<Value> {
+        match self {
+            Shape::Number => Some(Value::from(0)),
+            Shape::Text => Some(Value::from("")),
+            _ => None,
+        }
+    }
+
+    fn needs_a_value(&self) -> bool {
+        matches!(self, Shape::Whole | Shape::Count | Shape::List(_))
+    }
+
     pub fn is_color(&self) -> bool {
         matches!(self, Shape::Color | Shape::Palette)
     }
@@ -84,6 +109,7 @@ impl Shape {
             Shape::Indices => "a list of positions such as [0, 2]",
             Shape::Record => "a mapping of names to values",
             Shape::List(inner) => return format!("a list of {}", inner.plural()),
+            Shape::Gap(inner) => return inner.describe(),
         };
 
         text.to_string()
@@ -99,6 +125,7 @@ impl Shape {
             Shape::Color => "colours".to_string(),
             Shape::Record => "mappings".to_string(),
             Shape::List(inner) => format!("lists of {}", inner.plural()),
+            Shape::Gap(inner) => inner.plural(),
             Shape::Palette | Shape::Indices => "lists".to_string(),
         }
     }
@@ -106,6 +133,7 @@ impl Shape {
     fn inner(&self) -> Option<&Shape> {
         match self {
             Shape::List(inner) => Some(inner),
+            Shape::Gap(inner) => inner.inner(),
             Shape::Palette => Some(&Shape::Color),
             Shape::Indices => Some(&Shape::Count),
             _ => None,
@@ -126,7 +154,23 @@ impl Shape {
                 _ => value.is_array() || value.is_u64(),
             },
             Shape::Record => value.is_object(),
+            Shape::Gap(inner) => inner.holds(value),
             Shape::Palette | Shape::List(_) => value.is_array(),
+        }
+    }
+
+    fn refused(&self, value: &Value) -> Option<Misfit> {
+        Some(Misfit {
+            place: None,
+            received: sample(value),
+            expected: self.clone(),
+        })
+    }
+
+    fn misfit_of_item(&self, item: &Value) -> Option<Misfit> {
+        match item.is_null() && self.needs_a_value() {
+            true => self.refused(item),
+            false => self.misfit(item),
         }
     }
 
@@ -136,17 +180,13 @@ impl Shape {
         }
 
         if !self.holds(value) {
-            return Some(Misfit {
-                place: None,
-                received: sample(value),
-                expected: self.clone(),
-            });
+            return self.refused(value);
         }
 
         let inner = self.inner()?;
 
         value.as_array()?.iter().enumerate().find_map(|(at, item)| {
-            let misfit = inner.misfit(item)?;
+            let misfit = inner.misfit_of_item(item)?;
             let deeper = misfit.place.unwrap_or_default();
 
             Some(Misfit {
@@ -156,7 +196,20 @@ impl Shape {
         })
     }
 
+    fn settle_item(&self, item: &mut Value) -> bool {
+        let Some(missing) = self.missing().filter(|_| item.is_null()) else {
+            return self.settle(item);
+        };
+
+        *item = missing;
+        true
+    }
+
     pub fn settle(&self, value: &mut Value) -> bool {
+        if let Shape::Gap(inner) = self {
+            return inner.settle(value);
+        }
+
         let settled = match (self, &*value) {
             (Shape::Text, Value::Number(number)) => Some(Value::from(label(number))),
             (Shape::Text, Value::Bool(flag)) => Some(Value::from(flag.to_string())),
@@ -180,7 +233,7 @@ impl Shape {
 
         items
             .iter_mut()
-            .fold(false, |changed, item| inner.settle(item) || changed)
+            .fold(false, |changed, item| inner.settle_item(item) || changed)
     }
 }
 
