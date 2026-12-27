@@ -3,7 +3,8 @@ use std::io::Write;
 
 use super::Asset;
 
-static STAGE_JS: Asset = Asset::js(include_str!("assets/stage.js"));
+pub(super) static SHAPE_JS: Asset = Asset::js(include_str!("assets/shape.js"));
+pub(super) static STAGE_JS: Asset = Asset::js(include_str!("assets/stage.js"));
 static FLOW_JS: Asset = Asset::js(include_str!("assets/flow.js"));
 static DRAWN_JS: Asset = Asset::js(include_str!("assets/drawn.js"));
 
@@ -45,12 +46,12 @@ fn find(text: &[u8], mark: &str) -> Option<usize> {
 }
 
 fn scripts(kind: &[u8]) -> String {
-    let layout = match kind.starts_with(DRAWN.as_bytes()) {
-        true => &DRAWN_JS,
-        false => &FLOW_JS,
+    let layout: &[&Asset] = match kind.starts_with(DRAWN.as_bytes()) {
+        true => &[&SHAPE_JS, &STAGE_JS, &DRAWN_JS],
+        false => &[&STAGE_JS, &FLOW_JS],
     };
 
-    [&STAGE_JS, layout].map(Asset::script).concat()
+    layout.iter().map(|asset| asset.script()).collect()
 }
 
 pub fn declared(buf: &[u8]) -> Option<String> {
