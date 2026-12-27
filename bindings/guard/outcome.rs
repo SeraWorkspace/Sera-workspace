@@ -2,6 +2,7 @@ use super::rehearsal::{demo, draws, without};
 use super::{families, Call};
 use crate::bindings::fn_registry::{self, FnEntry};
 use crate::core::fault::{self, Fault, Faults, Panic};
+use crate::plot::chart_input::keywords::shape::holds_data;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -115,8 +116,31 @@ fn nothing_drawn(call: &Call, needs: &[String]) -> Fault {
     .fix(example)
 }
 
+fn usual_data(call: &Call) -> Vec<String> {
+    call.family
+        .zip(call.variant())
+        .and_then(|(family, variant)| demo(&family.name, variant))
+        .into_iter()
+        .flat_map(|payload| payload.into_iter().map(|(name, _)| name))
+        .filter(|name| holds_data(name))
+        .collect()
+}
+
+fn gives_data(call: &Call) -> bool {
+    call.given().any(|arg| match arg.len() {
+        Some(count) => count > 0,
+        None => holds_data(arg.name),
+    })
+}
+
 fn explain(call: &Call) -> Vec<Fault> {
-    let needs = needs(call);
+    let known = needs(call);
+
+    let needs = match known.is_empty() && !gives_data(call) {
+        true => usual_data(call),
+        false => known,
+    };
+
     let absent: Vec<Fault> = needs
         .iter()
         .filter(|name| !is_given(call, name))
@@ -140,15 +164,7 @@ fn explain(call: &Call) -> Vec<Fault> {
     vec![nothing_drawn(call, &needs)]
 }
 
-pub fn drawn(call: &Call, html: String) -> Result<String, Faults> {
-    if !html.is_empty() {
-        return Ok(html);
-    }
-
-    Faults::collect(explain(call)).map(|()| html)
-}
-
-pub fn broken(call: &Call, panic: Panic) -> Faults {
+fn missing_data(call: &Call) -> Result<(), Faults> {
     let mut faults = match call.family {
         Some(_) => explain(call),
         None => Vec::new(),
@@ -156,7 +172,23 @@ pub fn broken(call: &Call, panic: Panic) -> Faults {
 
     faults.retain(|fault| fault.code != fault::NOTHING_DRAWN.code());
 
-    if let Err(known) = Faults::collect(faults) {
+    Faults::collect(faults)
+}
+
+pub fn drawn(call: &Call, html: String, is_blank: bool) -> Result<String, Faults> {
+    if html.is_empty() {
+        return Faults::collect(explain(call)).map(|()| html);
+    }
+
+    if is_blank || (!gives_data(call) && !usual_data(call).is_empty()) {
+        missing_data(call)?;
+    }
+
+    Ok(html)
+}
+
+pub fn broken(call: &Call, panic: Panic) -> Faults {
+    if let Err(known) = missing_data(call) {
         return known;
     }
 
