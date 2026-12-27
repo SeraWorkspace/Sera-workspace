@@ -1,4 +1,5 @@
 use super::config::ChoroplethConfig;
+use crate::plot::map::outline;
 use crate::plot::map::regions;
 use crate::plot::map::world_data::point_in_polygon;
 
@@ -69,24 +70,7 @@ pub fn render_svg(cfg: &ChoroplethConfig, dot_value: f64) -> String {
     let mut svg = String::with_capacity(n * 4000 + 4096);
     svg.push_str(&crate::plot::map::inset::svg_open(width, height, 0));
 
-    for shape in &visible {
-        let polys = (cfg.region.normalize)(shape);
-        for poly in &polys {
-            if poly.len() < 3 {
-                continue;
-            }
-            svg.push_str("<path d=\"M");
-            for (j, pt) in poly.iter().enumerate() {
-                let px = pt[0] * width as f32;
-                let py = pt[1] * height as f32;
-                if j > 0 {
-                    svg.push_str(" L");
-                }
-                svg.push_str(&format!("{:.1},{:.1}", px, py));
-            }
-            svg.push_str(crate::plot::map::inset::LAND_CLOSE);
-        }
-    }
+    outline::push_land(&mut svg, outline::rings(cfg.region, &visible), (width, height));
 
     let dot_value = dot_value.max(1e-6);
     for &(i, value) in &matched {
