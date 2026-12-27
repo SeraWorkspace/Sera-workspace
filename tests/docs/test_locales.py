@@ -143,6 +143,15 @@ class LocaleTest(unittest.TestCase):
 
                     self.assertEqual(hidden, {"en": True, "fr": False})
 
+    def test_french_chart_headings_reach_the_page_outline(self) -> None:
+        document = (BOOK / "fr" / SAMPLE).read_text(encoding="utf-8")
+        french = document.split('<div class="lang-fr"', 1)[1]
+        found = re.findall(r'<h2 id="([^"]+)"><a class="header" href="#([^"]+)">', french)
+
+        self.assertTrue(found)
+        self.assertTrue(all(key == anchor for key, anchor in found))
+        self.assertEqual(len(re.findall(r'\sid="(?:signature|signature-1)"', document)), 2)
+
     def test_sitemap_lists_both_versions_only_once(self) -> None:
         expected = {url(language=split(rel)[0], rel=split(rel)[1]) for rel in paired()}
 
