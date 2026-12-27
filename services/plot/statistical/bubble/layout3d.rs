@@ -1,4 +1,5 @@
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use super::variant::BubbleVariant;
 use crate::plot::statistical::_3d::budget::{even_indices, pick, Budget};
 use crate::plot::statistical::_3d::ohlc::{DOWN, UP};
@@ -40,14 +41,8 @@ fn recipe(variant: BubbleVariant) -> Glyph {
     }
 }
 
-fn order_of(values: &[String]) -> Vec<String> {
-    let mut order = Vec::new();
-    for v in values {
-        if !order.contains(v) {
-            order.push(v.clone());
-        }
-    }
-    order
+fn order_of(values: &[String]) -> CategoryIndex {
+    CategoryIndex::first_seen(values.iter().map(String::as_str))
 }
 
 fn x_extent(x: &[f64], n: usize) -> (f64, f64) {
@@ -86,9 +81,9 @@ pub fn layout_named(cfg: &BubbleConfig, budget: &Budget) -> (Vec<Bar3DBlock>, Ve
         let range = (hi - lo).max(1e-9);
         let blocks: Vec<Bar3DBlock> = (0..keep.len())
             .map(|i| {
-                let xi = xo.iter().position(|c| c == &xc[i]).unwrap_or(0);
-                let yi = yo.iter().position(|c| c == &yc[i]).unwrap_or(0);
-                let si = so.iter().position(|c| c == &sc[i]).unwrap_or(0);
+                let xi = xo.slot_or_first(&xc[i]);
+                let yi = yo.slot_or_first(&yc[i]);
+                let si = so.slot_or_first(&sc[i]);
                 let frac = size_frac(&sizes, i, lo, range);
                 let size = SIZE_MIN + frac * (SIZE_MAX - SIZE_MIN);
                 Bar3DBlock::new(xi as f64 * GRID_STEP, yi as f64 * GRID_STEP, 0.0, HEIGHT, size, size, si)
@@ -116,7 +111,7 @@ pub fn layout_named(cfg: &BubbleConfig, budget: &Budget) -> (Vec<Bar3DBlock>, Ve
     let labels = pick(cfg.labels, &keep);
     let names: Vec<String> = if labels.len() == keep.len() { labels } else { (0..keep.len()).map(|i| format!("Point {}", i + 1)).collect() };
     let order = order_of(&categories);
-    let class_of = |i: usize| order.iter().position(|c| Some(c) == categories.get(i)).unwrap_or(0);
+    let class_of = |i: usize| categories.get(i).map_or(0, |c| order.slot_or_first(c));
     let (slo, shi) = sizes.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &v| (lo.min(v.abs()), hi.max(v.abs())));
     let srange = (shi - slo).max(1e-9);
 
@@ -169,7 +164,7 @@ pub fn layout_named(cfg: &BubbleConfig, budget: &Budget) -> (Vec<Bar3DBlock>, Ve
                     let radius = ROW_INNER + ri as f64 * row_step;
                     let elev = ri as f64 * elev_step;
                     let t = if has_cols {
-                        let ci = cols.iter().position(|c| Some(c) == x_categories.get(i)).unwrap_or(0);
+                        let ci = x_categories.get(i).map_or(0, |c| cols.slot_or_first(c));
                         ci as f64 / (cols.len().max(2) - 1) as f64
                     } else {
                         let pos = x.get(i).copied().unwrap_or(i as f64);

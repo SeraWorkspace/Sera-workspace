@@ -1,6 +1,7 @@
 use super::common::{fmt_val, mbar, BAR_CSS};
 use super::config::PlotWebConfig;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_i};
 
 #[crate::chart_demo(
@@ -66,15 +67,12 @@ pub fn render(cfg: &PlotWebConfig) -> String {
     let py = |ny: f64| -> i32 { pad_t + ((1.0 - ny) * plot_h as f64) as i32 };
     let node_r = |i: usize| -> i32 { (cfg.min_r + norm_s(i) * (cfg.max_r - cfg.min_r)) as i32 };
 
-    let mut group_list: Vec<&str> = Vec::new();
-    for g in cfg.groups[..n].iter() {
-        if !group_list.contains(&g.as_str()) {
-            group_list.push(g.as_str());
-        }
-    }
+    let (group_index, group_slots) = CategoryIndex::assign(&cfg.groups[..n]);
+    let group_members = group_index.members(&group_slots);
+    let group_list = group_index.names();
 
     let group_color = |g: &str| -> u32 {
-        let idx = group_list.iter().position(|&x| x == g).unwrap_or(0);
+        let idx = group_index.slot_or_first(g);
         palette_color(cfg.palette, idx)
     };
 
@@ -177,15 +175,8 @@ pub fn render(cfg: &PlotWebConfig) -> String {
         push_b(&mut buf, b"\" stroke=\"#0f172a\" stroke-width=\"1\"/>");
     }
 
-    let mut group_map: std::collections::HashMap<&str, Vec<usize>> =
-        std::collections::HashMap::new();
-    for i in 0..n {
-        group_map.entry(cfg.groups[i].as_str()).or_default().push(i);
-    }
-
-    for g in &group_list {
-        if let Some(idxs) = group_map.get(g) {
-            if idxs.len() < 2 { continue; }
+    for (g, idxs) in group_list.iter().zip(&group_members) {
+        if idxs.len() >= 2 {
             let col = group_color(g);
             let hx = hex6(col);
             let mut sorted = idxs.clone();
@@ -389,7 +380,7 @@ pub fn render(cfg: &PlotWebConfig) -> String {
     let leg_total = group_list.len() as i32 * item_w;
     let leg_x0 = (w - leg_total) / 2;
     let leg_y = ax_base + 64;
-    for (ai, &g) in group_list.iter().enumerate() {
+    for (ai, g) in group_list.iter().enumerate() {
         let col = palette_color(cfg.palette, ai);
         let hx = hex6(col);
         let lx = leg_x0 + ai as i32 * item_w;

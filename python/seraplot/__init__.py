@@ -298,7 +298,7 @@ def _make_fn(name):
 _alias_map = dict(_sera_aliases())
 
 for _n in _sera_list():
-    globals()[_n] = _make_fn(_n)
+    globals().setdefault(_n, _make_fn(_n))
 
 for _alias, _target in _alias_map.items():
     if _alias not in globals() and _target in globals():

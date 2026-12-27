@@ -984,7 +984,7 @@ pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
     buf.extend_from_slice(b"</div></div></body></html>");
 }
 
-#[crate::sera_register(custom)]
+#[crate::sera_register(custom, native)]
 pub fn set_bg(input: &str) -> String {
     #[derive(serde::Deserialize, Default)]
     struct In {
