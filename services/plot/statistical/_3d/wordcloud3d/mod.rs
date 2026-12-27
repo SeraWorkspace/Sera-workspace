@@ -133,7 +133,7 @@ mod tests {
         for (key, json) in &demos() {
             let html = build_wordcloud3d_chart(json);
             assert!(!html.is_empty(), "{key} must render");
-            assert!(!html.contains("var BN="), "{key} must render real words by default, not Bar3DBlock cuboids");
+            assert!(!html.contains("kind:'solid'"), "{key} must render real words by default, not Bar3DBlock cuboids");
             assert!(html.contains("var NM="), "{key} must carry the actual word text");
             assert!(html.contains("var BFIT="), "{key} must fit its camera to the actual word extent, like every other 3d chart");
         }
@@ -168,7 +168,7 @@ mod tests {
         let json = r#"{"words":["a","b","c","d"],"frequencies":[10,20,15,25],"points_x":[0,1,2,3],"points_y":[0,1,0,1],"edges_i":[0,1],"edges_j":[1,2],"edges_w":[1,1]}"#;
         let html = build_wordcloud3d_chart(json);
         assert!(!html.is_empty());
-        assert!(html.contains("var BN="), "supplying real positions must switch to the block network layout");
+        assert!(html.contains("kind:'solid'"), "supplying real positions must switch to the block network layout");
     }
 
     #[test]
