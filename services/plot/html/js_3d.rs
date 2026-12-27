@@ -3,6 +3,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 static ID3D: AtomicU32 = AtomicU32::new(0);
 
+pub(crate) fn next_id() -> u32 {
+    ID3D.fetch_add(1, Ordering::Relaxed)
+}
+
 fn js_esc(buf: &mut Vec<u8>, s: &str) {
     for ch in s.chars() {
         match ch {
@@ -38,7 +42,7 @@ pub(crate) fn render_3d_html_impl(
         return String::new();
     }
 
-    let uid = ID3D.fetch_add(1, Ordering::Relaxed);
+    let uid = next_id();
     let cid = format!("c3d{uid}");
     let uc = !colors.is_empty() && colors.len() >= n;
     let (xl, yl, zl) = axis_labels;
