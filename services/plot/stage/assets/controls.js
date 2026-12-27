@@ -51,15 +51,19 @@ class Controls {
   wake() {
     this.due = true;
 
-    if (!this.frame && this.seen) this.frame = requestAnimationFrame(() => this.tick());
+    if (!this.frame && this.seen) this.frame = requestAnimationFrame(now => this.tick(now));
   }
 
-  tick() {
+  tick(now) {
     const moves = [...this.keys].filter(key => KEY_MOVES[key]);
     const gliding = this.glide.some(speed => Math.abs(speed) > 0.0003);
     const moving = moves.length > 0 || gliding || this.spinning;
 
     this.frame = 0;
+
+    if (this.stage.moving && this.beat) this.stage.marks.forEach(mark => mark.pace(now - this.beat));
+
+    this.beat = now;
 
     if (this.spinning && !this.drag) this.camera.yaw += 0.004;
 
@@ -86,6 +90,8 @@ class Controls {
 
   settle() {
     this.stage.moving = false;
+    this.beat = 0;
+    this.stage.marks.forEach(mark => mark.settle());
     this.wake();
   }
 
