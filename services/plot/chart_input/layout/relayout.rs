@@ -402,18 +402,22 @@ fn anchor(nodes: &[Node]) -> Option<Point> {
     })
 }
 
+fn opens_legend(node: &Node) -> bool {
+    let named = node
+        .attr("class")
+        .is_some_and(|c| c.contains(LEGEND_CLASS) && !c.contains(COLOUR_SCALE_CLASS));
+
+    node.is("g") && (named || node.attr("data-legend").is_some())
+}
+
 fn legends(nodes: &[Node]) -> Vec<Range<usize>> {
     let mut found: Vec<Range<usize>> = Vec::new();
 
-    for (at, node) in nodes.iter().enumerate() {
-        let inside = found.last().is_some_and(|range| range.contains(&at));
-        let opens = node.is("g")
-            && node
-                .attr("class")
-                .is_some_and(|c| c.contains(LEGEND_CLASS) && !c.contains(COLOUR_SCALE_CLASS));
-
-        if opens && !inside {
-            found.push(at..group_end(nodes, at));
+    for at in (0..nodes.len()).filter(|&at| opens_legend(&nodes[at])) {
+        match found.last_mut() {
+            Some(range) if range.contains(&at) => {}
+            Some(range) if range.end + 1 == at => range.end = group_end(nodes, at),
+            _ => found.push(at..group_end(nodes, at)),
         }
     }
 
@@ -481,6 +485,11 @@ pub(super) fn relayout(html: &str, size: &Size) -> Option<String> {
         .or_else(|| marks_rect(inner))?;
     let new_width = size.0.map_or(width, f64::from);
     let new_height = size.1.map_or(height, f64::from);
+
+    if (new_width, new_height) == (width, height) {
+        return None;
+    }
+
     let across = Axis { start: l, len: w, new_len: w + new_width - width };
     let down = Axis { start: t, len: h, new_len: h + new_height - height };
     let fits = |axis: Axis| axis.len > 0.0 && axis.new_len >= SMALLEST_PLOT;
@@ -626,6 +635,13 @@ mod tests {
         let html = build("build_bar", BARS, &[]);
 
         assert!(relayout(&html, &Size(Some(60), None)).is_none());
+    }
+
+    #[test]
+    fn a_chart_already_at_its_size_is_left_alone() {
+        let html = build("build_boxplot", SHAPES_OF[5].1, &[("width", 640), ("height", 380)]);
+
+        assert!(relayout(&html, &Size(Some(640), Some(380))).is_none());
     }
 
     #[test]
