@@ -51,6 +51,8 @@ pub const ROOT: &str = ":is(svg,canvas):not(svg *)";
 
 const OPEN: &str = "[fill=\"none\"]";
 
+const UNSEEN: &str = "[fill=\"transparent\"]:not([stroke])";
+
 const OPEN_SHAPES: &[&str] = &["path", "polyline"];
 
 const LOOSE_BUDGET: usize = 60;
@@ -265,7 +267,10 @@ pub fn css(cls: &str, census: Census, filters: &Filters, scene: &Scene) -> Strin
     ]
     .into_iter()
     .chain(marks)
-    .chain([filters.rule(&open, Finish::Stroke)])
+    .chain([
+        filters.rule(&open, Finish::Stroke),
+        format!(".{cls} svg {UNSEEN}{{filter:none!important}}"),
+    ])
     .collect()
 }
 
@@ -315,6 +320,15 @@ mod tests {
         assert!(css.contains(".sp-t-frost svg line[data-idx],"));
         assert!(css.contains(".sp-t-frost svg polyline[data-idx][fill=\"none\"],"));
         assert!(css.contains("{filter:blur(1px)!important}"));
+    }
+
+    #[test]
+    fn invisible_hit_areas_stay_free_for_the_hover_shade() {
+        let css = sheet("<svg><rect data-idx=\"0\" fill=\"transparent\"/></svg>");
+
+        let rule = ".sp-t-frost svg [fill=\"transparent\"]:not([stroke]){filter:none!important}";
+
+        assert!(css.ends_with(rule));
     }
 
     #[test]
