@@ -47,12 +47,6 @@ pub fn build_bar3d_chart(input: &str) -> String {
         ..BarConfig::default()
     };
 
-    let bg_default = if env == "default" && bg_str.is_none() {
-        Some("#090d18")
-    } else {
-        bg_str.as_deref()
-    };
-
     let html = render_bar3d_blocks_html(
         title,
         &cfg,
@@ -60,7 +54,7 @@ pub fn build_bar3d_chart(input: &str) -> String {
         &cl,
         o.w(900),
         o.h(560),
-        bg_default,
+        bg_str.as_deref(),
         env,
         o.zone.as_deref(),
         &Budget::new(o.max_points),
