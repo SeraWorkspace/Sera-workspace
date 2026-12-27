@@ -111,7 +111,7 @@ python = [
 ]
 sera-pulse = ["dep:sha2", "dep:zeroize"]
 sera-secure = ["dep:aes-gcm", "dep:argon2", "dep:zeroize", "dep:sha2"]
-sera-report = ["dep:pdf-writer", "dep:svg2pdf", "dep:resvg", "dep:docx-rs"]
+sera-report = ["resvg", "dep:pdf-writer", "dep:svg2pdf", "dep:docx-rs"]
 gpu = ["dep:candle-core", "dep:half"]
 cuda = ["gpu", "candle-core/cuda"]
 metal = ["gpu", "candle-core/metal"]
@@ -134,6 +134,10 @@ opt-level = 3
 
 [[bench]]
 name = "chart_build"
+harness = false
+
+[[bench]]
+name = "layers"
 harness = false
 
 [[test]]

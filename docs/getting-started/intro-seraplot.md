@@ -176,6 +176,70 @@ Zoom is reported as a genuine tie, not rounded into a win -- both renderers keep
 
 ---
 
+## Five libraries, stage by stage
+
+The comparisons above cover three libraries. This one adds Altair and Bokeh and times each stage on its own, with pinned versions and one command to run it again: `python tools/benchmarks/run.py`.
+
+<!-- benchmark machine en -->
+
+Measured on 2026-12-27 at commit `b47e04da`, AMD EPYC 7763 64-Core Processor, 4 logical cores, 15.6 GB, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, Python 3.12.16 (GitHub-hosted runner). Each value is the median of up to 45 runs in 3 separate processes, after 5 warm-up runs per process, with the middle half of the runs in brackets. Browser and import times come from 15 runs in one pass. A `*` marks a value whose middle half is wider than 25% of the median.
+
+Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplotlib 3.11.2, altair 6.4.0, vl-convert-python 1.9.0.post1, pandas 3.1.2, bokeh 3.10.2, selenium 4.55.0, rust rustc 1.101.0 (4fe83d837 2026-12-22), node v22.24.0, java openjdk version "17.0.21.1" 2026-11-17, dotnet 11.0.101, c++ c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0, chromium 161.0.8219.4.
+
+<!-- /benchmark -->
+
+**Marks on the page, in ms** — from the data in memory to the first frame that shows the marks in headless Chromium:
+
+<!-- benchmark drawn en -->
+
+| Chart | Items | SeraPlot | Plotly | Altair | Bokeh |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bar | 10 | 36.9\* (23.9 to 38.3) | 497 (494 to 503) | 152 (150 to 163) | 297 (293 to 302) |
+| Bar | 100 | 44.3 (43.0 to 45.8) | 518 (512 to 522) | 169 (154 to 173) | 301 (298 to 303) |
+| Bar | 1,000 | 43.5\* (40.5 to 45.3) | 569 (555 to 572) | 242 (240 to 255) | 363 (358 to 369) |
+| Pie | 5 | 33.8\* (22.9 to 34.5) | 542 (531 to 549) | 154 (151 to 159) | 302 (299 to 305) |
+| Pie | 20 | 36.2 (29.3 to 37.6) | 605 (596 to 615) | 155 (153 to 168) | 310 (304 to 314) |
+| Pie | 100 | 42.8\* (41.8 to 44.8) | 745 (742 to 752) | 167 (160 to 171) | 334 (328 to 339) |
+| Histogram | 100 | 34.4\* (22.6 to 35.8) | 504 (495 to 513) | 151 (150 to 163) | 286 (284 to 291) |
+| Histogram | 10,000 | 38.8\* (25.0 to 40.2) | 501 (487 to 504) | 193 (188 to 205) | 287 (284 to 289) |
+| Histogram | 100,000 | 56.0 (49.5 to 58.1) | 557 (550 to 561) | 534 (527 to 538) | 287 (286 to 292) |
+| Line | 100 | 32.3\* (21.8 to 33.3) | 498 (497 to 499) | 170 (158 to 172) | 280 (278 to 283) |
+| Line | 10,000 | 50.7 (47.3 to 55.1) | 784 (776 to 793) | 272 (267 to 276) | 303 (300 to 312) |
+| Line | 100,000 | 178 (167 to 183) | 1,587 (1,579 to 1,597) | 1,136 (1,130 to 1,151) | 392 (391 to 404) |
+| Scatter | 100 | 39.8\* (37.8 to 41.0) | 500 (498 to 511) | 157 (156 to 167) | 290 (285 to 296) |
+| Scatter | 10,000 | 54.0 (46.5 to 55.2) | 684 (679 to 689) | 399 (387 to 405) | 378 (373 to 390) |
+| Scatter | 100,000 | 185 (181 to 194) | 894 (883 to 909) | 2,506 (2,487 to 2,535) | 871 (862 to 873) |
+
+<!-- /benchmark -->
+
+**Where SeraPlot is slower or tied, in ms:**
+
+<!-- benchmark losses en -->
+
+| Comparison | Chart | Items | SeraPlot | Faster than SeraPlot | Tied with SeraPlot |
+| --- | --- | ---: | ---: | ---: | ---: |
+| HTML text in memory | Line | 100,000 | 93.0 | Plotly 43.3, Bokeh 62.6 | – |
+| HTML text in memory | Scatter | 100,000 | 95.5 | Plotly 44.2, Bokeh 83.5 | – |
+| entry animation finished | Bar | 10 | 702 | Plotly 511, Altair 167, Bokeh 314 | – |
+| entry animation finished | Bar | 100 | 1,203 | Plotly 530, Altair 183, Bokeh 317 | – |
+| entry animation finished | Pie | 5 | 605 | Plotly 559, Altair 168, Bokeh 316 | – |
+| entry animation finished | Pie | 20 | 872 | Plotly 622, Altair 170, Bokeh 318 | – |
+| entry animation finished | Pie | 100 | 1,189 | Plotly 759, Altair 183, Bokeh 339 | – |
+| entry animation finished | Histogram | 100 | 1,072 | Plotly 514, Altair 167, Bokeh 300 | – |
+| entry animation finished | Histogram | 10,000 | 1,073 | Plotly 518, Altair 206, Bokeh 299 | – |
+| entry animation finished | Histogram | 100,000 | 1,092 | Plotly 570, Altair 546, Bokeh 301 | – |
+| entry animation finished | Scatter | 100 | 1,105 | Plotly 515, Altair 173, Bokeh 300 | – |
+| as PNG | Line | 10,000 | not available | Plotly 475, Matplotlib 70.5, Altair 288, Bokeh 402 | – |
+| as PNG | Line | 100,000 | not available | Plotly 1,277, Matplotlib 77.1, Altair 1,549, Bokeh 498 | – |
+| as PNG | Scatter | 10,000 | not available | Plotly 361, Matplotlib 71.1, Altair 559, Bokeh 514 | – |
+| as PNG | Scatter | 100,000 | not available | Plotly 609, Matplotlib 133, Altair 4,379, Bokeh 1,050 | – |
+
+<!-- /benchmark -->
+
+HTML, PNG, import, engine and per-language timings are in the [benchmark README](https://github.com/SeraWorkspace/Sera-workspace/blob/main/tools/benchmarks/README.md).
+
+---
+
 ## Output file size
 
 Plotly embeds its whole JavaScript library in every self-contained HTML file. A SeraPlot file holds the finished chart and a small inline script for tooltips, zoom and the legend. Median file size at 100 points, from the cold benchmark in [`tools/benchmarks/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks):
@@ -454,6 +518,70 @@ Graphique de nuage de points interactif a 100 000 points, donnees identiques pou
 | Tas memoire JS apres chargement+interaction | 1,85 Mo | 25,6 Mo | 13,8x |
 
 Le zoom est rapporte comme une vraie egalite, pas arrondi en victoire -- les deux moteurs suivent l'entree utilisateur a ce nombre de points. Le deplacement et les metriques de poids de page montrent un ecart reel et reproductible. Methodologie complete (First Contentful Paint lu depuis l'API Performance du navigateur, memoire via le Chrome DevTools Protocol, evenements de molette/glisser synthetiques stabilises jusqu'a la prochaine frame d'animation) et donnees brutes par essai dans [`tools/benchmarks/interactive/`](https://github.com/SeraWorkspace/Sera-workspace/tree/main/tools/benchmarks/interactive).
+
+---
+
+## Cinq bibliothèques, étape par étape
+
+Les comparaisons ci-dessus portent sur trois bibliothèques. Celle-ci ajoute Altair et Bokeh et mesure chaque étape séparément, avec des versions figées et une seule commande pour la relancer : `python tools/benchmarks/run.py`.
+
+<!-- benchmark machine fr -->
+
+Mesuré le 2026-12-27 au commit `b47e04da`, AMD EPYC 7763 64-Core Processor, 4 cœurs logiques, 15.6 GB, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, Python 3.12.16 (machine hébergée par GitHub). Chaque valeur est la médiane de 45 mesures au plus dans 3 processus séparés, après 5 mesures de chauffe par processus, avec la moitié centrale des mesures entre parenthèses. Les temps du navigateur et d'import viennent de 15 mesures en une seule passe. Un `*` signale une moitié centrale plus large que 25 % de la médiane.
+
+Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplotlib 3.11.2, altair 6.4.0, vl-convert-python 1.9.0.post1, pandas 3.1.2, bokeh 3.10.2, selenium 4.55.0, rust rustc 1.101.0 (4fe83d837 2026-12-22), node v22.24.0, java openjdk version "17.0.21.1" 2026-11-17, dotnet 11.0.101, c++ c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0, chromium 161.0.8219.4.
+
+<!-- /benchmark -->
+
+**Éléments affichés, en ms** — des données en mémoire à la première image qui montre les éléments dans Chromium sans interface :
+
+<!-- benchmark drawn fr -->
+
+| Graphique | Éléments | SeraPlot | Plotly | Altair | Bokeh |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Barres | 10 | 36.9\* (23.9 à 38.3) | 497 (494 à 503) | 152 (150 à 163) | 297 (293 à 302) |
+| Barres | 100 | 44.3 (43.0 à 45.8) | 518 (512 à 522) | 169 (154 à 173) | 301 (298 à 303) |
+| Barres | 1,000 | 43.5\* (40.5 à 45.3) | 569 (555 à 572) | 242 (240 à 255) | 363 (358 à 369) |
+| Camembert | 5 | 33.8\* (22.9 à 34.5) | 542 (531 à 549) | 154 (151 à 159) | 302 (299 à 305) |
+| Camembert | 20 | 36.2 (29.3 à 37.6) | 605 (596 à 615) | 155 (153 à 168) | 310 (304 à 314) |
+| Camembert | 100 | 42.8\* (41.8 à 44.8) | 745 (742 à 752) | 167 (160 à 171) | 334 (328 à 339) |
+| Histogramme | 100 | 34.4\* (22.6 à 35.8) | 504 (495 à 513) | 151 (150 à 163) | 286 (284 à 291) |
+| Histogramme | 10,000 | 38.8\* (25.0 à 40.2) | 501 (487 à 504) | 193 (188 à 205) | 287 (284 à 289) |
+| Histogramme | 100,000 | 56.0 (49.5 à 58.1) | 557 (550 à 561) | 534 (527 à 538) | 287 (286 à 292) |
+| Courbe | 100 | 32.3\* (21.8 à 33.3) | 498 (497 à 499) | 170 (158 à 172) | 280 (278 à 283) |
+| Courbe | 10,000 | 50.7 (47.3 à 55.1) | 784 (776 à 793) | 272 (267 à 276) | 303 (300 à 312) |
+| Courbe | 100,000 | 178 (167 à 183) | 1,587 (1,579 à 1,597) | 1,136 (1,130 à 1,151) | 392 (391 à 404) |
+| Nuage de points | 100 | 39.8\* (37.8 à 41.0) | 500 (498 à 511) | 157 (156 à 167) | 290 (285 à 296) |
+| Nuage de points | 10,000 | 54.0 (46.5 à 55.2) | 684 (679 à 689) | 399 (387 à 405) | 378 (373 à 390) |
+| Nuage de points | 100,000 | 185 (181 à 194) | 894 (883 à 909) | 2,506 (2,487 à 2,535) | 871 (862 à 873) |
+
+<!-- /benchmark -->
+
+**Là où SeraPlot est plus lent ou à égalité, en ms :**
+
+<!-- benchmark losses fr -->
+
+| Comparaison | Graphique | Éléments | SeraPlot | Plus rapides que SeraPlot | À égalité avec SeraPlot |
+| --- | --- | ---: | ---: | ---: | ---: |
+| texte HTML en mémoire | Courbe | 100,000 | 93.0 | Plotly 43.3, Bokeh 62.6 | – |
+| texte HTML en mémoire | Nuage de points | 100,000 | 95.5 | Plotly 44.2, Bokeh 83.5 | – |
+| animation d'entrée terminée | Barres | 10 | 702 | Plotly 511, Altair 167, Bokeh 314 | – |
+| animation d'entrée terminée | Barres | 100 | 1,203 | Plotly 530, Altair 183, Bokeh 317 | – |
+| animation d'entrée terminée | Camembert | 5 | 605 | Plotly 559, Altair 168, Bokeh 316 | – |
+| animation d'entrée terminée | Camembert | 20 | 872 | Plotly 622, Altair 170, Bokeh 318 | – |
+| animation d'entrée terminée | Camembert | 100 | 1,189 | Plotly 759, Altair 183, Bokeh 339 | – |
+| animation d'entrée terminée | Histogramme | 100 | 1,072 | Plotly 514, Altair 167, Bokeh 300 | – |
+| animation d'entrée terminée | Histogramme | 10,000 | 1,073 | Plotly 518, Altair 206, Bokeh 299 | – |
+| animation d'entrée terminée | Histogramme | 100,000 | 1,092 | Plotly 570, Altair 546, Bokeh 301 | – |
+| animation d'entrée terminée | Nuage de points | 100 | 1,105 | Plotly 515, Altair 173, Bokeh 300 | – |
+| en PNG | Courbe | 10,000 | indisponible | Plotly 475, Matplotlib 70.5, Altair 288, Bokeh 402 | – |
+| en PNG | Courbe | 100,000 | indisponible | Plotly 1,277, Matplotlib 77.1, Altair 1,549, Bokeh 498 | – |
+| en PNG | Nuage de points | 10,000 | indisponible | Plotly 361, Matplotlib 71.1, Altair 559, Bokeh 514 | – |
+| en PNG | Nuage de points | 100,000 | indisponible | Plotly 609, Matplotlib 133, Altair 4,379, Bokeh 1,050 | – |
+
+<!-- /benchmark -->
+
+Les temps du HTML, du PNG, de l'import, du moteur et de chaque langage sont dans le [README des benchmarks](https://github.com/SeraWorkspace/Sera-workspace/blob/main/tools/benchmarks/README.md).
 
 ---
 
