@@ -143,6 +143,12 @@ pub fn render(cfg: &HeatmapConfig) -> String {
         push_b(&mut buf, b"</text>");
         for col in 0..n_cols {
             let v = data[row * n_cols + col];
+
+            if !v.is_finite() {
+                idx += 1;
+                continue;
+            }
+
             let t = map_value_to_t(v, vmin, vmax, false, cfg.diverging);
             let color = cell_color(t, &cfg);
             let hx = hex6(color);
