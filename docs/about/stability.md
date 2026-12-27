@@ -12,7 +12,7 @@ and continuous integration rejects a change that removes or changes one of them.
 
 | Language | What is public |
 |---|---|
-| Python | every name of `seraplot` that does not start with `_`: chart functions, classes such as `Chart`, `Canvas` and `SeraDFrame`, their methods and their signatures |
+| Python | every name of `seraplot` that does not start with `_`: chart functions, classes such as `Chart` and `Canvas`, their methods and their signatures |
 | JavaScript (Node.js) | `call`, `Chart`, the chart functions in camelCase (`buildBar`, ...), `applyChartMethod`, `chartMethods`, `list`, `params`, `chartVariants`, `docs`, the `alias*` functions and the other exports of the package |
 | C# | the public members of `SeraPlot.Api` and `SeraPlot.Chart` |
 | Java | the public methods of `io.github.feur25.seraplot.Api` and `Chart` |
@@ -84,8 +84,8 @@ A name is removed only when keeping it is impossible, and only after these steps
 2. calling it emits a warning (`DeprecationWarning` in Python) for at least one minor version;
 3. it is removed in the next major version.
 
-No public name is deprecated today. The engine has no deprecation warning yet, so it is added
-before the first name goes through these steps.
+No public name is deprecated today. A name that has to go is first marked, then warns, and
+is removed last.
 
 Changes are announced in the
 [GitHub release notes](https://github.com/SeraWorkspace/Sera-workspace/releases).
@@ -107,21 +107,9 @@ Security fixes go to the latest release only.
 
 ## Bad input
 
-What happens today, so you can guard your own code:
-
-| Input | Result |
-|---|---|
-| a second positional argument to a chart function | `TypeError` in Python |
-| an unknown keyword or a wrong type passed to a chart method | `TypeError` in Python |
-| an unknown attribute or chart method | `AttributeError` in Python, an exception from `Chart.Call` in C#, Java and C++; JavaScript returns the chart unchanged |
-| an unknown function name passed to `call` | an empty string (JavaScript, C#, Java), a null pointer (C) |
-| an unknown keyword passed to a chart function | ignored |
-| an unknown variant | the family's default variant |
-| `NaN` or infinite values | drawn as 0 |
-| `None` inside the values, missing data, or data of the wrong type | an empty chart, sometimes with a message on standard error |
-| lists of different lengths | no error; check the lengths yourself |
-
-Turning a silent result into an explicit error is a bug fix, not a breaking change.
+A wrong call is explained by a message or an exception. The text of these messages is
+not part of the public interface. Turning a silent result into an explicit error counts
+as a bug fix, not a breaking change.
 
 </div>
 
@@ -138,7 +126,7 @@ et l'intégration continue refuse un changement qui en supprime ou en modifie un
 
 | Langage | Ce qui est public |
 |---|---|
-| Python | tous les noms de `seraplot` qui ne commencent pas par `_` : fonctions de graphiques, classes comme `Chart`, `Canvas` et `SeraDFrame`, leurs méthodes et leurs signatures |
+| Python | tous les noms de `seraplot` qui ne commencent pas par `_` : fonctions de graphiques, classes comme `Chart` et `Canvas`, leurs méthodes et leurs signatures |
 | JavaScript (Node.js) | `call`, `Chart`, les fonctions de graphiques en camelCase (`buildBar`, ...), `applyChartMethod`, `chartMethods`, `list`, `params`, `chartVariants`, `docs`, les fonctions `alias*` et les autres exports du paquet |
 | C# | les membres publics de `SeraPlot.Api` et `SeraPlot.Chart` |
 | Java | les méthodes publiques de `io.github.feur25.seraplot.Api` et `Chart` |
@@ -214,8 +202,8 @@ Un nom n'est supprimé que s'il est impossible de le garder, et seulement après
    mineure ;
 3. il est supprimé dans la version majeure suivante.
 
-Aucun nom public n'est déprécié aujourd'hui. Le moteur n'a pas encore d'avertissement de
-dépréciation : il sera ajouté avant qu'un premier nom suive ces étapes.
+Aucun nom public n'est déprécié aujourd'hui. Un nom qui doit disparaître est d'abord
+signalé, puis émet un avertissement, et n'est supprimé qu'en dernier.
 
 Les changements sont annoncés dans les
 [notes de version GitHub](https://github.com/SeraWorkspace/Sera-workspace/releases).
@@ -237,21 +225,8 @@ Les correctifs de sécurité ne concernent que la dernière version.
 
 ## Entrées incorrectes
 
-Le comportement actuel, pour protéger votre propre code :
-
-| Entrée | Résultat |
-|---|---|
-| un deuxième argument positionnel à une fonction de graphique | `TypeError` en Python |
-| un mot-clé inconnu ou un mauvais type passé à une méthode de graphique | `TypeError` en Python |
-| un attribut ou une méthode de graphique inconnus | `AttributeError` en Python, une exception de `Chart.Call` en C#, Java et C++ ; JavaScript renvoie le graphique inchangé |
-| un nom de fonction inconnu passé à `call` | une chaîne vide (JavaScript, C#, Java), un pointeur nul (C) |
-| un mot-clé inconnu passé à une fonction de graphique | ignoré |
-| une variante inconnue | la variante par défaut de la famille |
-| des valeurs `NaN` ou infinies | dessinées comme 0 |
-| `None` dans les valeurs, des données absentes ou d'un mauvais type | un graphique vide, parfois avec un message sur la sortie d'erreur |
-| des listes de longueurs différentes | aucune erreur ; vérifiez les longueurs vous-même |
-
-Transformer un résultat silencieux en erreur explicite est une correction de bug, pas un changement
-cassant.
+Un appel erroné est expliqué par un message ou une exception. Le texte de ces messages ne
+fait pas partie de l'interface publique. Transformer un résultat silencieux en erreur
+explicite compte comme une correction de bug, pas comme un changement cassant.
 
 </div>
