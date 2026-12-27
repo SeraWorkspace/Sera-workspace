@@ -124,6 +124,10 @@ pub fn prepare_with_hole(cfg: &SunburstConfig, hole_factor: f64) -> Option<Prepa
         }
     }
 
+    if all_zero {
+        sv.fill(0.0);
+    }
+
     let mut cidx: Vec<usize> = vec![0usize; n];
     for (ri, &r) in roots.iter().enumerate() {
         let mut stk: Vec<usize> = vec![r];
