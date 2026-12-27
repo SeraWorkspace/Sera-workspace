@@ -75,7 +75,13 @@ fn method_args_for(key: &str, value: &serde_json::Value) -> Option<String> {
 }
 
 fn json_f64_array(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<Vec<f64>> {
-    obj.get(key)?.as_array().map(|a| a.iter().filter_map(|v| v.as_f64()).collect())
+    let items = obj.get(key)?.as_array()?;
+
+    if items.iter().any(serde_json::Value::is_null) {
+        return None;
+    }
+
+    Some(items.iter().filter_map(|v| v.as_f64()).collect())
 }
 
 fn json_str_array(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<Vec<String>> {
@@ -269,12 +275,18 @@ impl Request {
             });
         }
 
-        let text = crate::plot::chart_input::sanitize_non_finite_json(json);
+        let text = crate::plot::chart_input::non_finite_as(json, b"null");
 
         Some(Self {
             payload: serde_json::from_str(&text).ok()?,
             text: Some(text),
         })
+    }
+
+    fn resolve_missing(&mut self, builder: &str) {
+        if crate::plot::chart_input::missing::resolve(builder, &mut self.payload) {
+            self.rewrite();
+        }
     }
 
     fn use_public_keywords(&mut self, builder: &str) {
@@ -325,6 +337,7 @@ fn invoke_chart(entry: &FnEntry, json: &str) -> String {
     };
 
     request.use_public_keywords(entry.name);
+    request.resolve_missing(entry.name);
 
     let html = try_native_fast_path(entry.name, &request.payload)
         .map(|html| themed(html, &request.payload))

@@ -57,13 +57,16 @@ pub fn build(input: &str) -> String {
     let (title_s, a, o) = parse_all(input);
     let title = title_s.as_str();
     let axes_raw = a.axes.unwrap_or_default();
-    let series_values = a.series.unwrap_or_default();
+    let mut series_values = a.series.unwrap_or_default();
     let n_vals = series_values.first().map(|v| v.len()).unwrap_or(0);
-    let axes: Vec<String> = if axes_raw.is_empty() && n_vals > 0 {
+    let mut axes: Vec<String> = if axes_raw.is_empty() && n_vals > 0 {
         (0..n_vals).map(|i| format!("Axis {}", i + 1)).collect()
     } else {
         axes_raw
     };
+
+    crate::plot::statistical::common::widen_axes(&mut axes, &mut series_values, 2);
+
     let names_raw = o.series_names.clone().unwrap_or_default();
     let names: Vec<String> = if names_raw.is_empty() && !series_values.is_empty() {
         (0..series_values.len())
