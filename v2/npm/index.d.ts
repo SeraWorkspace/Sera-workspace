@@ -13,3 +13,15 @@ export declare class Chart {
 }
 
 export declare function call(name: string, json: string): Chart;
+
+export interface InitOptions {
+  module_or_path?:
+    | string
+    | URL
+    | Request
+    | Response
+    | ArrayBuffer
+    | ArrayBufferView;
+}
+
+export default function init(options?: InitOptions): Promise<unknown>;
