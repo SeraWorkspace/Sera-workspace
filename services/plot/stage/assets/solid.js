@@ -18,8 +18,6 @@ const FACES = [
 
 const SIGNS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
-const TOWER_SIDES = 10;
-
 const FINE_EDGES = 2500;
 
 const SOFT_SHADOWS = 500;
@@ -28,12 +26,6 @@ const faceInks = cached(hex => {
   const rgb = rgbOf(hex);
 
   return Object.fromEntries(Object.entries(SHADES).map(([side, offset]) => [side, shaded(rgb, offset)]));
-});
-
-const towerInks = cached(hex => {
-  const rgb = rgbOf(hex);
-
-  return { side: shaded(rgb, -35), top: shaded(rgb, 55) };
 });
 
 const outward = spots => {
@@ -87,17 +79,22 @@ class Solid extends Mark {
     return [x[at], y[at], (high[at] + endHigh[at]) / 2];
   }
 
+  weight(at) {
+    const { low, high, halfX, halfY } = this.at;
+
+    return Math.abs(high[at] - low[at]) * (halfX[at] + halfY[at]) + halfX[at] * halfY[at];
+  }
+
   drawOne(sheet, { at }) {
     const { pen } = sheet;
-    const { opacity, shape } = this.spec;
+    const { opacity } = this.spec;
 
     if (opacity !== undefined) {
       pen.save();
       pen.globalAlpha = opacity;
     }
 
-    if (shape === 'tower') this.drawTower(sheet, at);
-    else this.drawBox(sheet, at);
+    this.drawBox(sheet, at);
 
     if (opacity !== undefined) pen.restore();
   }
@@ -140,32 +137,6 @@ class Solid extends Mark {
     });
   }
 
-  drawTower(sheet, at) {
-    const { pen } = sheet;
-    const place = this.at;
-    const radius = Math.max(place.halfX[at], place.halfY[at]);
-
-    const ring = height => Array.from({ length: TOWER_SIDES }, (_, side) => {
-      const turn = side / TOWER_SIDES * TAU;
-
-      return sheet.place([place.x[at] + Math.cos(turn) * radius, place.y[at] + Math.sin(turn) * radius, height]);
-    });
-
-    const [foot, head] = [ring(place.low[at]), ring(place.high[at])];
-
-    if (!foot.concat(head).every(Boolean)) return;
-
-    const inks = towerInks(this.ink(at));
-
-    [[foot.concat([...head].reverse()), inks.side], [head, inks.top]].forEach(([outline, ink]) => {
-      sheet.trace(outline);
-      pen.closePath();
-      pen.fillStyle = ink;
-      pen.fill();
-      this.edge(pen, 0.15);
-    });
-  }
-
   edge(pen, strength) {
     pen.strokeStyle = `rgba(0,0,0,${strength})`;
     pen.lineWidth = 0.5;
@@ -177,7 +148,7 @@ class Solid extends Mark {
     const place = this.at;
     const floor = this.stage.room.walls[2][0];
 
-    if (this.stage.staged || this.count > SOFT_SHADOWS) return;
+    if (this.stage.staged || this.count > SOFT_SHADOWS || this.taper[at]) return;
 
     if (Math.min(place.low[at], place.endLow[at]) - floor >= 1e-6) return;
 
