@@ -135,7 +135,18 @@ pub fn build_bubble3d_chart(input: &str) -> String {
     let (blocks, names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
     let hollow = matches!(variant, BubbleVariant::Outlined);
     let always_label = matches!(variant, BubbleVariant::Labeled);
-    let html = render_bubble_spheres_html(title, &blocks, &names, (&o.xl(), &o.yl(), &o.zl()), o.w(900), o.h(560), bg_str.as_deref(), env, hollow, always_label);
+    let html = render_bubble_spheres_html(
+        title,
+        &blocks,
+        &names,
+        (&o.xl(), &o.yl(), &o.zl()),
+        o.w(900),
+        o.h(560),
+        bg_str.as_deref(),
+        env,
+        hollow,
+        always_label,
+    );
     apply_bg3d(html, &o)
 }
 
