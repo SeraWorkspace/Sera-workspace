@@ -54,31 +54,43 @@ jobs:
         run: |
           git -C base log -1 --oneline
           PYTHONPATH=pkg-base venv/bin/python scripts/compare/renders.py base.json 2>/dev/null
-          PYTHONPATH=pkg-base venv/bin/python scripts/compare/renders.py base-again.json 2>/dev/null
-          venv/bin/python scripts/compare/diff.py base.json base-again.json
+          PYTHONPATH=pkg-base venv/bin/python scripts/compare/large.py base-geometry.json geometry
+          PYTHONPATH=pkg-base venv/bin/python scripts/compare/large.py base-category.json category
 
           jq -c '.[]' scripts/compare/refs.json | while read -r ref; do
             head=$(jq -r .head <<< "$ref"); name=${head##*/}; tests=$(jq -r .tests <<< "$ref")
+            timing=$(jq -r .timing <<< "$ref"); large=$(jq -r .large <<< "$ref")
 
             echo "::group::$head"
             git -C "head-$name" log -1 --oneline
-            (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) > tests.log 2>&1 || echo "TESTS FAILED $head"
-            tail -30 tests.log
+            (cd "head-$name" && cargo test --release --lib --no-default-features --features audit,ffi,sysmon -- $tests) > tests.log 2>&1 || { echo "TESTS FAILED $head"; grep -A12 "panicked at\|^error" tests.log | head -80; }
+            tail -3 tests.log
             PYTHONPATH="pkg-head-$name" venv/bin/python scripts/compare/renders.py "$name.json" 2>/dev/null
-            venv/bin/python scripts/compare/diff.py base.json "$name.json" 40
+            venv/bin/python scripts/compare/diff.py base.json "$name.json" 20
+            [ -z "$large" ] || PYTHONPATH="pkg-head-$name" venv/bin/python scripts/compare/large.py "large-$name.json" "$large"
+            [ -z "$large" ] || { cmp "base-$large.json" "large-$name.json" && echo "LARGE SAME $head"; }
+            [ -z "$timing" ] || PYTHONPATH=pkg-base venv/bin/python scripts/compare/timing.py pkg-base "pkg-head-$name" "$timing"
             echo "::endgroup::"
           done
 
-      - name: Pages of the 3D charts
+      - name: Audit of the map demos
         run: |
-          PYTHONPATH=pkg-base venv/bin/python scripts/compare/pages.py pages/base 3d demo,10000 2>/dev/null
-          PYTHONPATH=pkg-head-scene-3d venv/bin/python scripts/compare/pages.py pages/scene 3d demo,10000 2>/dev/null
+          for side in base head-map-outlines; do
+            (cd "$side" && SERA_AUDIT_SCALED=0 SERA_AUDIT_OUT="$PWD/../audit-$side" cargo test --release --no-default-features --features audit,ffi,sysmon --test audit) > "audit-$side.log" 2>&1 || true
+            tail -60 "audit-$side.log"
+          done
+
+      - name: Pages
+        run: |
+          PYTHONPATH=pkg-base venv/bin/python scripts/compare/pages.py pages/base map demo 2>/dev/null
+          PYTHONPATH=pkg-head-map-outlines venv/bin/python scripts/compare/pages.py pages/maps map demo 2>/dev/null
+          cp -r audit-base audit-head-map-outlines pages/ || true
           tar -I 'xz -6 -T0' -cf pages.tar.xz pages
           ls -l pages.tar.xz
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pages-3d
+          name: pages-maps
           path: pages.tar.xz
           compression-level: 0
           retention-days: 3
