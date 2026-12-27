@@ -1,3 +1,4 @@
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::truncate;
 use crate::plot::{apply_bg3d, parse_all};
 pub struct Scatter;
@@ -68,12 +69,9 @@ pub fn render_points(ctx: super::PlotRenderContext) {
 
         let is_hovered = ctx.hovered_idx.map(|h| h == actual_idx).unwrap_or(false);
         let color = ctx.colors[actual_idx % ctx.colors.len()];
-        let (radius, display_color) = if is_hovered {
-            (6.0, egui::Color32::from_rgb(255, 200, 0))
-        } else {
-            (4.0, color)
-        };
-        ctx.painter.circle_filled(pos, radius, display_color);
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
+
+        ctx.painter.circle_filled(pos, 4.0, display_color);
     }
 }
 
@@ -402,15 +400,9 @@ pub fn render_scatter_canvas_html_id(
     let plot_w = width - pad_l - pad_r_actual;
     let plot_h = height - pad_t - pad_b;
     let (group_names, group_colors, group_color_hex, group_map) = if has_groups {
-        let mut names: Vec<String> = Vec::new();
-        let mut map: Vec<usize> = Vec::with_capacity(n);
-        for g in color_groups.iter().take(n) {
-            let idx = names.iter().position(|x| x == g).unwrap_or_else(|| {
-                names.push(g.clone());
-                names.len() - 1
-            });
-            map.push(idx);
-        }
+        let (index, map) = CategoryIndex::assign(color_groups.iter().take(n));
+        let names = index.into_names();
+
         let colors: Vec<String> = names
             .iter()
             .enumerate()
@@ -707,7 +699,10 @@ pub fn render_scatter_canvas_html_id(
         push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
         push_b(&mut buf, b"});");
     }
-    push_b(&mut buf, b"var _hx=-1,_hy=-1,_htimer=0;");
+    push_b(
+        &mut buf,
+        b"var _hframe=0;function calm(){cancelAnimationFrame(_hframe);}cv.addEventListener('mouseleave',calm);",
+    );
     push_b(&mut buf, b"var allPts=[];");
     crate::plot::canvas_points::nearest_grid_js(
         &mut buf,
@@ -721,21 +716,23 @@ pub fn render_scatter_canvas_html_id(
         b"hidden[allPts[i][0]]",
         b"allPts=[];for(var gi=0;gi<GD.length;gi++){if(!GD[gi])continue;var a=GDD[gi];for(var _j=0;_j<a.length;_j+=2)allPts.push([gi,pL+a[_j],pT+a[_j+1]]);}",
     );
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
     push_b(
         &mut buf,
-        b"var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;",
+        b"var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;calm();",
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){tip.style.opacity=0;return;}",
+        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
     );
     push_b(
         &mut buf,
-        b"clearTimeout(_htimer);_htimer=setTimeout(function(){",
+        b"_hframe=requestAnimationFrame(function(){",
     );
-    push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){tip.style.opacity=0;return;}");
-    push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){tip.style.opacity=0;return;}");
+    push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){off();return;}");
+    push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
     push_b(
         &mut buf,
         b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
@@ -755,12 +752,12 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(
         &mut buf,
-        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;",
+        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);",
     );
-    push_b(&mut buf, b"},60);});");
+    push_b(&mut buf, b"});});");
     push_b(
         &mut buf,
-        b"cv.addEventListener('mouseleave',function(){tip.style.opacity=0;});",
+        b"cv.addEventListener('mouseleave',function(){off();});",
     );
     push_b(&mut buf, b"})();</script>");
     html_suffix(&mut buf, hid, "[]");
@@ -822,15 +819,9 @@ pub fn render_scatter_html(
     let has_groups = !color_groups.is_empty();
     let has_sizes = !sizes.is_empty();
     let (legend_w, group_names, group_map) = if has_groups {
-        let mut names: Vec<String> = Vec::new();
-        let mut map: Vec<usize> = Vec::with_capacity(n);
-        for g in color_groups.iter().take(n) {
-            let idx = names.iter().position(|x| x == g).unwrap_or_else(|| {
-                names.push(g.clone());
-                names.len() - 1
-            });
-            map.push(idx);
-        }
+        let (index, map) = CategoryIndex::assign(color_groups.iter().take(n));
+        let names = index.into_names();
+
         (160i32, names, map)
     } else {
         (0i32, Vec::new(), Vec::new())
@@ -2215,6 +2206,8 @@ fn render_dbscan_canvas(
     push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
     push_b(&mut buf, b"});");
     push_b(&mut buf, b"var allPts=[];for(var gi=0;gi<GD.length;gi++){if(!GD[gi])continue;var a=b64(GD[gi]);for(var i=0;i<a.length;i+=2)allPts.push([gi,pL+a[i],pT+a[i+1]]);}");
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
+    push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
     push_b(
         &mut buf,
@@ -2222,11 +2215,11 @@ fn render_dbscan_canvas(
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){tip.style.opacity=0;return;}",
+        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
     );
     push_b(&mut buf, b"var best=null,bd=1e9;");
     push_b(&mut buf, b"for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}");
-    push_b(&mut buf, b"if(!best||bd>400){tip.style.opacity=0;return;}");
+    push_b(&mut buf, b"if(!best||bd>400){off();return;}");
     push_b(
         &mut buf,
         b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
@@ -2246,12 +2239,12 @@ fn render_dbscan_canvas(
     );
     push_b(
         &mut buf,
-        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;",
+        b"tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);",
     );
     push_b(&mut buf, b"});");
     push_b(
         &mut buf,
-        b"cv.addEventListener('mouseleave',function(){tip.style.opacity=0;});",
+        b"cv.addEventListener('mouseleave',function(){off();});",
     );
     push_b(&mut buf, b"})();</script>");
     html_suffix(&mut buf, hid, "[]");
@@ -2429,5 +2422,33 @@ mod dbscan_core_tests {
         let (labels, n_clusters) = dbscan_core(&[1.0, 2.0], &[1.0, 2.0], f64::NAN, 1);
         assert_eq!(n_clusters, 0);
         assert!(labels.iter().all(|&l| l == -1));
+    }
+}
+
+#[cfg(test)]
+mod canvas_hover_tests {
+    fn page() -> String {
+        let points: Vec<f64> = (0..4000).map(|i| (i % 97) as f64).collect();
+        let payload = serde_json::json!({ "title": "t", "x": points, "y": points });
+        let entry = crate::bindings::fn_registry::find("build_scatter_chart")
+            .expect("build_scatter_chart is registered");
+
+        crate::bindings::fn_registry::invoke(entry, &payload.to_string())
+    }
+
+    #[test]
+    fn the_tooltip_follows_the_pointer_frame_by_frame() {
+        let html = page();
+
+        assert!(html.contains("_hframe=requestAnimationFrame("));
+        assert!(!html.contains("},60)"));
+    }
+
+    #[test]
+    fn leaving_the_plot_drops_the_pending_lookup() {
+        let html = page();
+
+        assert!(html.contains("cv.addEventListener('mouseleave',calm)"));
+        assert!(html.contains("my=e.clientY-r.top;calm();"));
     }
 }

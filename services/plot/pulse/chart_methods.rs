@@ -5,6 +5,7 @@ use crate::Chart;
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyList};
 use seraplot_macros::{sera_doc, sera_doc_impl};
+use std::path::PathBuf;
 
 fn require_meta(html: &str) -> PyResult<(u64, push_registry::PushMeta)> {
     let hid = push_registry::extract_hid(html).ok_or_else(|| {
@@ -385,16 +386,15 @@ impl Chart {
         param(name = "html_path", ty = "str", en = "Destination .html file path.", fr = "Chemin du fichier .html de destination."),
         param(name = "spls_path", ty = "str", en = "Path to the .spls recording to embed and replay.", fr = "Chemin de l'enregistrement .spls à embarquer et rejouer.")
     )]
-    pub(crate) fn export_standalone(&self, html_path: &str, spls_path: &str) -> PyResult<()> {
+    pub(crate) fn export_standalone(&self, html_path: PathBuf, spls_path: &str) -> PyResult<()> {
         let (hid, _) = require_meta(&self.html)?;
         let records = crate::plot::record_registry::read_all(spls_path)
             .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to read recording {spls_path}: {e}")))?
             .records;
         let script = build_replay_script(hid, &records);
         let final_html = crate::html::hover::inject_before_body(&self.html, &script);
-        std::fs::write(html_path, final_html)
-            .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {html_path}: {e}")))?;
-        Ok(())
+
+        Ok(crate::core::files::write(html_path, final_html)?)
     }
 
     #[cfg(feature = "webapp")]

@@ -31,6 +31,7 @@
     "tooling/vscode.html": "SeraPlot pour VS Code : aperçu des graphiques en direct",
     "tooling/desktop.html": "Sera Desktop : un studio de données basé sur SeraPlot",
     "about/faq.html": "FAQ et dépannage — SeraPlot",
+    "about/stability.html": "Stabilité et compatibilité — SeraPlot",
     "about/support.html": "Assistance et contact — SeraPlot"
   },
   "pages": {
@@ -62,6 +63,7 @@
     "tooling/vscode.html": "Extension VS Code",
     "tooling/desktop.html": "Sera Desktop",
     "about/faq.html": "FAQ et dépannage",
+    "about/stability.html": "Stabilité et compatibilité",
     "about/support.html": "À propos et assistance"
   },
   "charts": {

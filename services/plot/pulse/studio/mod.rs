@@ -2,8 +2,9 @@ mod canvas;
 mod engine;
 mod renderers;
 mod resample;
-#[cfg(feature = "sera-report")]
+#[cfg(feature = "resvg")]
 pub(crate) mod replay;
+mod scale;
 mod tween;
 pub(crate) mod video;
 
@@ -14,8 +15,20 @@ pub(crate) use engine::GifOptions;
 use pyo3::prelude::*;
 #[cfg(feature = "python")]
 use seraplot_macros::sera_doc_impl;
+use std::path::Path;
+#[cfg(feature = "python")]
+use std::path::PathBuf;
 #[cfg(feature = "python")]
 use video::VideoFormat;
+
+pub(crate) fn save_frame(frame: &image::RgbaImage, path: impl AsRef<Path>) -> std::io::Result<()> {
+    let path = path.as_ref();
+
+    frame.save(path).map_err(|error| match error {
+        image::ImageError::IoError(error) => crate::core::files::explain(path, &error),
+        other => std::io::Error::other(other),
+    })
+}
 
 pub(crate) fn read_recording(spls_path: &str) -> Result<crate::plot::record_registry::Recording, String> {
     crate::plot::record_registry::read_all(spls_path).map_err(|e| format!("seraplot: failed to read {spls_path}: {e}"))
@@ -101,7 +114,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_gif(
         &self,
-        gif_path: &str,
+        gif_path: PathBuf,
         spls_path: &str,
         width: u32,
         height: u32,
@@ -136,9 +149,8 @@ impl Chart {
             ..GifOptions::default()
         };
         let gif = engine::render_gif(&recording, &opts).map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("seraplot: {e}")))?;
-        super::frame_codec::atomic_write(gif_path, &gif)
-            .map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {gif_path}: {e}")))?;
-        Ok(())
+
+        Ok(super::frame_codec::atomic_write(gif_path, &gif)?)
     }
 
     #[sera_doc(
@@ -170,21 +182,21 @@ impl Chart {
         param(name = "color", ty = "tuple[int, int, int]", en = "RGB color used for bars/dots/mini-bars.", fr = "Couleur RVB utilisee pour les barres/points/mini-barres."),
         param(name = "sort_by_value", ty = "bool", en = "Re-rank slots by current value, same as export_gif()'s own sort_by_value.", fr = "Reclasse les emplacements par valeur courante, comme le sort_by_value de export_gif().")
     )]
-    fn gif_preview_frame(&self, spls_path: &str, frame_index: usize, png_path: &str, width: u32, height: u32, color: (u8, u8, u8), sort_by_value: bool) -> PyResult<()> {
+    fn gif_preview_frame(&self, spls_path: &str, frame_index: usize, png_path: PathBuf, width: u32, height: u32, color: (u8, u8, u8), sort_by_value: bool) -> PyResult<()> {
         super::features::require_hid(&self.html)?;
         let recording = read_recording_py(spls_path)?;
         let opts = GifOptions { width: width.max(50), height: height.max(50), color, sort_by_value, ..GifOptions::default() };
         let img =
             engine::render_single_frame(&recording, &opts, frame_index).map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("seraplot: {e}")))?;
-        img.save(png_path).map_err(|e| pyo3::exceptions::PyOSError::new_err(format!("seraplot: failed to write {png_path}: {e}")))?;
-        Ok(())
+
+        Ok(save_frame(&img, png_path)?)
     }
 
     #[pyo3(signature = (gif_path, spls_path, width = 800, height = 450, max_frames = 600, color = canvas::DEFAULT_RGB, sort_by_value = false, smooth = false, smooth_speed = 1.0, smooth_ease = "linear", reveal = false, reveal_steps = 120, reveal_fixed_scale = false, breakpoint_at_ms = vec![], breakpoint_on_value = vec![], breakpoint_pause_ms = 1000))]
     #[allow(clippy::too_many_arguments)]
     fn to_gif(
         &self,
-        gif_path: &str,
+        gif_path: PathBuf,
         spls_path: &str,
         width: u32,
         height: u32,
@@ -208,7 +220,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn save_gif(
         &self,
-        gif_path: &str,
+        gif_path: PathBuf,
         spls_path: &str,
         width: u32,
         height: u32,
@@ -262,7 +274,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_video(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         format: &str,
         fps: u32,
@@ -282,6 +294,8 @@ impl Chart {
         breakpoint_pause_ms: u32,
     ) -> PyResult<()> {
         super::features::require_hid(&self.html)?;
+        crate::core::files::require_folder(&video_path)?;
+
         let video_format = VideoFormat::parse(format).map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("seraplot: {e}")))?;
         let recording = read_recording_py(spls_path)?;
         let fps = fps.max(1);
@@ -303,7 +317,7 @@ impl Chart {
         };
         let timed_frames =
             engine::render_timed_frames(&recording, &opts).map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("seraplot: {e}")))?;
-        video::encode_video(&timed_frames, fps, video_format, video_path)
+        video::encode_video(&timed_frames, fps, video_format, &video_path)
             .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(format!("seraplot: {e}")))?;
         Ok(())
     }
@@ -319,7 +333,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_mp4(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         fps: u32,
         width: u32,
@@ -351,7 +365,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_webm(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         fps: u32,
         width: u32,
@@ -383,7 +397,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_mov(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         fps: u32,
         width: u32,
@@ -415,7 +429,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_mkv(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         fps: u32,
         width: u32,
@@ -447,7 +461,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn export_avi(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         fps: u32,
         width: u32,
@@ -472,7 +486,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn to_video(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         format: &str,
         fps: u32,
@@ -498,7 +512,7 @@ impl Chart {
     #[allow(clippy::too_many_arguments)]
     fn save_video(
         &self,
-        video_path: &str,
+        video_path: PathBuf,
         spls_path: &str,
         format: &str,
         fps: u32,

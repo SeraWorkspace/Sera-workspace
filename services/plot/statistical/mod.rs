@@ -5,6 +5,7 @@ pub mod boxplot;
 pub mod bubble;
 pub mod bullet;
 pub mod candlestick;
+pub mod category_index;
 pub mod chart_registry;
 pub mod common;
 pub mod dumbbell;

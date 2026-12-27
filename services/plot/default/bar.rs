@@ -1,3 +1,4 @@
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::{apply, apply_h, parse_all};
 pub struct Bar;
 
@@ -97,11 +98,7 @@ pub fn render_bars(ctx: super::PlotRenderContext) {
             )
         };
 
-        let display_color = if is_hovered {
-            egui::Color32::from_rgb(255, 200, 0)
-        } else {
-            color
-        };
+        let display_color = crate::plot::interaction::Emphasis::native(is_hovered, color);
         ctx.painter.rect_filled(rect, 0.0, display_color);
 
         let label_text = if actual_idx < ctx.labels.len() {
@@ -224,14 +221,10 @@ pub fn render_bars_html(
     };
     let single_color = color_hex != 0;
 
-    let mut group_names: Vec<String> = Vec::new();
-    if has_groups {
-        for g in &cg_ref[..n] {
-            if !group_names.contains(g) {
-                group_names.push(g.clone());
-            }
-        }
-    }
+    let grouped = if has_groups { n } else { 0 };
+    let (group_index, group_slots) = CategoryIndex::assign(&cg_ref[..grouped]);
+    let group_names = group_index.names();
+
     let legend_w: i32 = if has_groups { 148 } else { 20 };
 
     let pad_l: i32 = if horizontal {
@@ -302,24 +295,13 @@ pub fn render_bars_html(
             let color = if single_color {
                 color_hex
             } else if has_groups {
-                let gi = group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i % pal.len());
-                palette_color(pal, gi)
+                palette_color(pal, group_slots[i])
             } else {
                 palette_color(pal, i)
             };
             let hx = hex6(color);
 
-            let series_idx = if has_groups {
-                group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i)
-            } else {
-                i
-            };
+            let series_idx = if has_groups { group_slots[i] } else { i };
 
             push_b(&mut buf, b"<rect data-idx=\"");
             push_i(&mut buf, i as i32);
@@ -380,23 +362,12 @@ pub fn render_bars_html(
             let color = if single_color {
                 color_hex
             } else if has_groups {
-                let gi = group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i % pal.len());
-                palette_color(pal, gi)
+                palette_color(pal, group_slots[i])
             } else {
                 palette_color(pal, i)
             };
             let hx = hex6(color);
-            let series_idx = if has_groups {
-                group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i)
-            } else {
-                i
-            };
+            let series_idx = if has_groups { group_slots[i] } else { i };
 
             push_b(&mut buf, b"<rect data-idx=\"");
             push_i(&mut buf, i as i32);

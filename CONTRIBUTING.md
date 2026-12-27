@@ -8,35 +8,49 @@ and hoping nothing's missed.
 
 ## Before you start
 
+- Looking for a task? Start with
+  [`good first issue`](https://github.com/SeraWorkspace/Sera-workspace/labels/good%20first%20issue)
+  or [`help wanted`](https://github.com/SeraWorkspace/Sera-workspace/labels/help%20wanted), and say
+  in the issue that you are working on it.
 - Open or find a [GitHub Issue](https://github.com/SeraWorkspace/Sera-workspace/issues) describing the bug or
   feature before writing code, so the work isn't duplicated or built on a misunderstanding of
   scope.
-- Check [ARCHITECTURE.md § Known inconsistencies](ARCHITECTURE.md#known-inconsistencies) first —
-  some known gaps (the PyPI wheel coverage, the dual Cargo manifest) are already tracked and don't
-  need rediscovering.
+- Check [ARCHITECTURE.md § Known inconsistencies](ARCHITECTURE.md#8-known-inconsistencies) first, so
+  you do not rediscover a tracked gap.
 
 ## Development setup
 
+You need Git, a stable [Rust toolchain](https://rustup.rs/) and Python 3.9 to 3.12. On Windows,
+rustup also asks for the Visual Studio C++ build tools. A first build takes several minutes and a
+few gigabytes of disk.
+
+Fork the repository on GitHub, then:
+
 ```bash
-git clone https://github.com/SeraWorkspace/Sera-workspace.git
+git clone https://github.com/<your-account>/Sera-workspace.git
 cd Sera-workspace
 
-# Rust
-cargo build
-cargo test --lib --no-default-features --features ffi
-
-# Python binding (installs into a local .venv via maturin)
 python -m venv .venv
-.venv/bin/pip install maturin
-.venv/bin/maturin develop
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install maturin numpy
+maturin develop                    # builds the Python extension into .venv
 
-# JS/WASM binding
-wasm-pack build --target web --out-dir pkg --no-default-features --features js
+python -c "import seraplot as sp; sp.bar('Hi', labels=['a', 'b'], values=[1, 2]).save('hi.html')"
 ```
+
+Open `hi.html` in a browser. To work on the JavaScript package, install
+[wasm-pack](https://drager.github.io/wasm-pack/) and run:
+
+```bash
+wasm-pack build --target nodejs --out-dir v2/npm/pkg --no-default-features --features js
+```
+
+New to the code? Read [ARCHITECTURE.md](ARCHITECTURE.md), then
+[add your first variant](FIRST_VARIANT.md).
 
 ## Branching
 
-Branch off `main`, one branch per logical change:
+Branch off `main` in your fork, one branch per logical change:
 
 ```
 <type>/<short-description>
@@ -81,9 +95,9 @@ easier.
 
 ## Pull requests
 
-1. Push your branch and open a PR against `main`.
+1. Push your branch to your fork and open a PR against `main`.
 2. Describe *why*, not just *what* — link the issue it closes (`Closes #123`).
-3. Make sure `cargo test --lib --features python` passes and, if you touched chart-method
+3. Make sure the tests in [Testing](#testing) pass and, if you touched chart-method
    behaviour, that you manually verified it end to end (rebuild the Python extension with
    `maturin develop` and actually call the method against a real chart — a passing test suite
    verifies correctness, not that a visual/behavioural fix actually shows up).
@@ -114,12 +128,13 @@ easier.
 ## Testing
 
 ```bash
-cargo test --lib --no-default-features --features ffi
+cargo test --release --lib --no-default-features --features audit,ffi,sysmon
 ```
 
-The registries behind `#[sera_impl]`, `#[sera_builder]` and `#[sera_doc]` are populated whatever
-features are enabled, so any feature set from ARCHITECTURE.md §7 gives meaningful results. The
-`Feature matrix` workflow runs the registry tests for each of them.
+These are the features the `Chart audit` workflow tests with. The registries behind
+`#[sera_impl]`, `#[sera_builder]` and `#[sera_doc]` are populated whatever features are enabled, so
+any feature set from [ARCHITECTURE.md § 7](ARCHITECTURE.md#7-build--test) gives meaningful results.
+The `Feature matrix` workflow runs the registry tests for each of them.
 
 For anything that changes rendered HTML/behaviour, also verify it against a live chart after
 `maturin develop`:
@@ -135,7 +150,7 @@ assert out.html != c.html
 A green test suite proves the code compiles and the units you tested behave as asserted; it does
 not by itself prove a chart method does something meaningful on every chart family and variant.
 When in doubt, check more than one chart family and variant, including at least one 3D family and
-the `joint` family (see [ARCHITECTURE.md § 6](ARCHITECTURE.md#6-three-different-rendering-architectures-know-which-one-youre-editing)).
+the `joint` family (see [ARCHITECTURE.md § 6](ARCHITECTURE.md#6-three-different-rendering-architectures--know-which-one-youre-editing)).
 
 ## Chart audit
 
@@ -225,14 +240,32 @@ budgets from `report.json` and writes `browser.json` and `browser.md` next to it
 gate against `tests/audit/known_browser.json`; the timing metrics only gate with
 `SERA_AUDIT_GATE_TIME=1`. Measure on an idle machine: no build running, nothing else in the browser.
 
+## Public API
+
+[`tools/api/public_api.json`](tools/api/public_api.json) records every public name, signature,
+keyword and alias. The `Wheels` workflow fails when one disappears or changes. What counts as public
+and how a name is deprecated is in [docs/about/stability.md](docs/about/stability.md).
+
+After `maturin develop`:
+
+```bash
+python tools/api/snapshot.py check    # what continuous integration runs
+python tools/api/snapshot.py update   # record new names, or a change made on purpose
+```
+
+Commit the updated file with your change. If something recorded breaks, say what and why in the pull
+request.
+
 ## Internal builds
+
+This section is for maintainers: the repository it names is private.
 
 Every push to `main` that touches the library builds an unreleased SeraPlot for Python, npm, NuGet,
 Java and C++ (`Internal builds` workflow, also runnable by hand). Nothing is published. Versions
-name the commit, for example `2.9.0.dev20261225230251+g448ca60f`.
+name the commit, in the form `X.Y.Z.dev<date>+g<commit>`.
 
 Packages that pass their smoke test on at least one platform go to the `latest` branch of the private
-[seraplot-builds](https://github.com/SeraWorkspace/seraplot-builds) repository, next to a
+`SeraWorkspace/seraplot-builds` repository, next to a
 `manifest.json` with the commit, version, size, sha256 and test result of each one. The branch holds
 a single commit, replaced by each build:
 
@@ -259,9 +292,10 @@ again after a delivery, re-run all jobs, not only the failed ones.
 
 ## Reporting bugs / proposing features
 
-Use [GitHub Issues](https://github.com/SeraWorkspace/Sera-workspace/issues). Existing labels: `bug`,
-`enhancement`, `documentation`, `question`, `good first issue`, `help wanted`. Include:
+Use [GitHub Issues](https://github.com/SeraWorkspace/Sera-workspace/issues/new/choose) and pick a
+form. Questions go to [Discussions](https://github.com/SeraWorkspace/Sera-workspace/discussions).
+Security reports follow [SECURITY.md](SECURITY.md), never a public issue. Include:
 
 - what you called (method, chart family, variant) and what you expected,
 - what actually happened — ideally the rendered HTML diff or a screenshot,
-- which binding (Python / WASM / C / C++ / C#) if it's not the Python one.
+- which binding (Python / JavaScript / C# / Java / C++) if it's not the Python one.

@@ -1,5 +1,6 @@
 use super::config::CartogramConfig;
 use crate::plot::map::{regions, world_data};
+use crate::plot::spatial::relax::relax;
 
 #[derive(Clone, Copy)]
 pub enum Glyph {
@@ -20,48 +21,6 @@ pub fn lerp_rgb(low: u32, high: u32, t: f64) -> (u8, u8, u8) {
         (lg + (hg - lg) * t).round() as u8,
         (lb + (hb - lb) * t).round() as u8,
     )
-}
-
-struct Relaxed {
-    x: Vec<f64>,
-    y: Vec<f64>,
-}
-
-fn relax(true_x: &[f64], true_y: &[f64], radius: &[f64], iterations: u32) -> Relaxed {
-    let n = true_x.len();
-    let mut x = true_x.to_vec();
-    let mut y = true_y.to_vec();
-    let gravity = 0.02;
-    let padding = 1.5;
-
-    for _ in 0..iterations {
-        let mut push_x = vec![0.0_f64; n];
-        let mut push_y = vec![0.0_f64; n];
-        for i in 0..n {
-            for j in (i + 1)..n {
-                let ddx = x[j] - x[i];
-                let ddy = y[j] - y[i];
-                let dist = (ddx * ddx + ddy * ddy).sqrt().max(1e-6);
-                let min_dist = radius[i] + radius[j] + padding;
-                if dist < min_dist {
-                    let overlap = (min_dist - dist) * 0.5;
-                    let ux = ddx / dist;
-                    let uy = ddy / dist;
-                    push_x[i] -= ux * overlap;
-                    push_y[i] -= uy * overlap;
-                    push_x[j] += ux * overlap;
-                    push_y[j] += uy * overlap;
-                }
-            }
-        }
-        for i in 0..n {
-            x[i] += push_x[i];
-            y[i] += push_y[i];
-            x[i] += (true_x[i] - x[i]) * gravity;
-            y[i] += (true_y[i] - y[i]) * gravity;
-        }
-    }
-    Relaxed { x, y }
 }
 
 fn glyph_path(glyph: Glyph, cx: f64, cy: f64, r: f64) -> String {
@@ -92,8 +51,6 @@ pub fn render(cfg: &CartogramConfig, glyph: Glyph) -> String {
             (nx as f64 * cfg.width as f64, ny as f64 * cfg.height as f64)
         })
         .collect();
-    let true_x: Vec<f64> = true_pts.iter().map(|p| p.0).collect();
-    let true_y: Vec<f64> = true_pts.iter().map(|p| p.1).collect();
 
     let max_val = cfg.values[..n].iter().cloned().fold(1e-9_f64, f64::max);
     let min_val = cfg.values[..n].iter().cloned().fold(f64::INFINITY, f64::min);
@@ -105,7 +62,7 @@ pub fn render(cfg: &CartogramConfig, glyph: Glyph) -> String {
         })
         .collect();
 
-    let relaxed = relax(&true_x, &true_y, &radius, cfg.iterations);
+    let relaxed = relax(&true_pts, &radius, cfg.iterations);
 
     let mut svg = String::with_capacity(n * 220 + 4096);
     svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"");
@@ -137,8 +94,8 @@ pub fn render(cfg: &CartogramConfig, glyph: Glyph) -> String {
     }
 
     for i in 0..n {
-        let (tx, ty) = (true_x[i], true_y[i]);
-        let (rx, ry) = (relaxed.x[i], relaxed.y[i]);
+        let (tx, ty) = true_pts[i];
+        let (rx, ry) = relaxed[i];
         let moved = ((rx - tx).powi(2) + (ry - ty).powi(2)).sqrt();
         if moved > radius[i] * 0.5 {
             svg.push_str(&format!(
@@ -150,7 +107,7 @@ pub fn render(cfg: &CartogramConfig, glyph: Glyph) -> String {
     for i in 0..n {
         let t = (cfg.values[i] - min_val) / span;
         let (r, g, b) = lerp_rgb(cfg.color_low, cfg.color_high, t);
-        svg.push_str(&glyph_path(glyph, relaxed.x[i], relaxed.y[i], radius[i]));
+        svg.push_str(&glyph_path(glyph, relaxed[i].0, relaxed[i].1, radius[i]));
         svg.push_str(&format!(
             " fill=\"rgb({r},{g},{b})\" fill-opacity=\"0.88\" stroke=\"#0d1117\" stroke-width=\"1.2\" data-index=\"{i}\"/>"
         ));
@@ -158,7 +115,7 @@ pub fn render(cfg: &CartogramConfig, glyph: Glyph) -> String {
             let font = (radius[i] * 0.34).clamp(8.0, 14.0);
             svg.push_str(&format!(
                 "<text x=\"{:.1}\" y=\"{:.1}\" fill=\"#f8fafc\" font-size=\"{font:.1}\" font-weight=\"700\" text-anchor=\"middle\" dominant-baseline=\"middle\" pointer-events=\"none\">{}</text>",
-                relaxed.x[i], relaxed.y[i], cfg.labels[i],
+                relaxed[i].0, relaxed[i].1, cfg.labels[i],
             ));
         }
     }

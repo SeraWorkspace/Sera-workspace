@@ -1,4 +1,5 @@
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{escape_xml, hex6, polar_point, push_b, push_f2, push_i, svg_open};
 use std::f64::consts::PI;
@@ -16,29 +17,23 @@ pub fn render(cfg: &BubbleConfig) -> String {
         return String::new();
     }
 
-    let mut rows: Vec<String> = Vec::new();
-    for c in &cfg.categories[..n] {
-        if !rows.iter().any(|r| r == c) {
-            rows.push(c.clone());
-        }
-    }
+    let row_index = CategoryIndex::first_seen(cfg.categories[..n].iter().map(String::as_str));
+    let rows = row_index.names();
     let n_rows = rows.len();
     if n_rows == 0 {
         return String::new();
     }
-    let row_of = |cat: &str| -> usize { rows.iter().position(|r| r == cat).unwrap_or(0) };
+    let row_of = |cat: &str| -> usize { row_index.slot_or_first(cat) };
 
     let has_x_cats = cfg.x_categories.len() >= n;
-    let mut cols: Vec<String> = Vec::new();
-    if has_x_cats {
-        for c in &cfg.x_categories[..n] {
-            if !cols.iter().any(|x| x == c) {
-                cols.push(c.clone());
-            }
-        }
-    }
+    let col_index = if has_x_cats {
+        CategoryIndex::first_seen(cfg.x_categories[..n].iter().map(String::as_str))
+    } else {
+        CategoryIndex::default()
+    };
+    let cols = col_index.names();
     let n_cols = cols.len();
-    let col_of = |cat: &str| -> usize { cols.iter().position(|c| c == cat).unwrap_or(0) };
+    let col_of = |cat: &str| -> usize { col_index.slot_or_first(cat) };
 
     let mut xmin = f64::INFINITY;
     let mut xmax = f64::NEG_INFINITY;
@@ -102,7 +97,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
         let (x0, y0) = polar_point(cx, cy, start_angle, r);
         let (xm, ym) = polar_point(cx, cy, mid_angle, r);
         let (x1, y1) = polar_point(cx, cy, end_angle, r);
-        push_b(buf, b"<path fill=\"none\" d=\"M");
+        push_b(buf, b"<path d=\"M");
         push_f2(buf, x0);
         push_b(buf, b",");
         push_f2(buf, y0);
@@ -135,7 +130,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
     push_f2(&mut buf, list_bottom);
     push_b(&mut buf, b"\" stroke=\"#cbd5e1\" stroke-width=\"1\"/>");
 
-    push_b(&mut buf, b"<g stroke=\"#e6eaf0\" stroke-width=\"1\">");
+    push_b(&mut buf, b"<g fill=\"none\" stroke=\"#e6eaf0\" stroke-width=\"1\">");
     for &r in &row_radii {
         half_arc(&mut buf, r);
     }
@@ -251,8 +246,9 @@ pub fn render(cfg: &BubbleConfig) -> String {
     }
 
     let row_font = (row_step * 0.82).clamp(5.5, 9.0);
-    for ri in 0..n_rows {
-        let ly = label_ys[ri];
+
+    push_b(&mut buf, b"<g stroke=\"#dbe1ea\" stroke-width=\"1\">");
+    for &ly in &label_ys {
         push_b(&mut buf, b"<line x1=\"");
         push_f2(&mut buf, label_w - 6.0);
         push_b(&mut buf, b"\" y1=\"");
@@ -261,22 +257,34 @@ pub fn render(cfg: &BubbleConfig) -> String {
         push_f2(&mut buf, cx - 2.0);
         push_b(&mut buf, b"\" y2=\"");
         push_f2(&mut buf, ly);
-        push_b(&mut buf, b"\" stroke=\"#dbe1ea\" stroke-width=\"1\"/>");
+        push_b(&mut buf, b"\"/>");
+    }
+    push_b(&mut buf, b"</g>");
+
+    push_b(&mut buf, b"<g fill=\"#94a3b8\">");
+    for &ly in &label_ys {
         push_b(&mut buf, b"<circle cx=\"");
         push_f2(&mut buf, cx);
         push_b(&mut buf, b"\" cy=\"");
         push_f2(&mut buf, ly);
-        push_b(&mut buf, b"\" r=\"1.4\" fill=\"#94a3b8\"/>");
+        push_b(&mut buf, b"\" r=\"1.4\"/>");
+    }
+    push_b(&mut buf, b"</g>");
+
+    push_b(&mut buf, b"<g fill=\"#64748b\" text-anchor=\"end\" ");
+    push_b(&mut buf, b"font-family=\"-apple-system,Arial,sans-serif\" font-size=\"");
+    push_f2(&mut buf, row_font);
+    push_b(&mut buf, b"\">");
+    for (row, &ly) in rows.iter().zip(&label_ys) {
         push_b(&mut buf, b"<text x=\"");
         push_f2(&mut buf, label_w - 10.0);
         push_b(&mut buf, b"\" y=\"");
         push_f2(&mut buf, ly + 3.0);
-        push_b(&mut buf, b"\" text-anchor=\"end\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"");
-        push_f2(&mut buf, row_font);
-        push_b(&mut buf, b"\" fill=\"#64748b\">");
-        escape_xml(&mut buf, &rows[ri]);
+        push_b(&mut buf, b"\">");
+        escape_xml(&mut buf, row);
         push_b(&mut buf, b"</text>");
     }
+    push_b(&mut buf, b"</g>");
 
     if !cfg.title.is_empty() {
         push_b(&mut buf, b"<text x=\"");

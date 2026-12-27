@@ -74,6 +74,10 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/smoke/bin/python" "$GITHUB_WORKSPACE/tools/release/smoke.py"
 
+      - name: No public name, keyword or alias disappeared or changed
+        if: matrix.libc == 'glibc'
+        run: '"$RUNNER_TEMP/smoke/bin/python" tools/api/snapshot.py check'
+
       - name: Import in a clean musl venv
         if: matrix.libc == 'musl'
         run: >-

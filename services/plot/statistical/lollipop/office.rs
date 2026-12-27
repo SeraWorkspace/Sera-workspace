@@ -57,7 +57,7 @@ pub fn render(cfg: &LollipopConfig) -> String {
 
     let mut group_indices: Vec<Vec<usize>> = vec![Vec::new(); groups.len()];
     for i in 0..p.n {
-        if let Some(pos) = groups.iter().position(|g| *g == p.groups[i]) {
+        if let Some(pos) = p.group_index.slot(&p.groups[i]) {
             group_indices[pos].push(i);
         }
     }
@@ -139,13 +139,9 @@ pub fn render(cfg: &LollipopConfig) -> String {
         for (k, &i) in idxs.iter().enumerate() {
             let cx = g_x0 + inner_step * 0.5 + inner_step * k as f64;
             let y_v = pt + ph - (((p.values[i] - min_val) / range) * ph as f64) as i32;
-            push_b(&mut b, b"<line data-idx=\"");
-            push_i(&mut b, i as i32);
-            push_b(&mut b, b"\" data-y=\"");
-            push_f2(&mut b, p.values[i]);
-            push_b(&mut b, b"\" data-lbl=\"");
-            escape_xml(&mut b, &p.labels[i]);
-            push_b(&mut b, b"\" x1=\"");
+            push_b(&mut b, b"<line");
+            data_attrs(&mut b, &p, i);
+            push_b(&mut b, b" x1=\"");
             push_f2(&mut b, cx);
             push_b(&mut b, b"\" y1=\"");
             push_i(&mut b, y_mean);
@@ -156,7 +152,10 @@ pub fn render(cfg: &LollipopConfig) -> String {
             push_b(&mut b, b"\" stroke=\"#");
             b.extend_from_slice(&hx_g);
             push_b(&mut b, b"\" stroke-width=\"1.2\" opacity=\"0.55\"/>");
-            push_b(&mut b, b"<circle cx=\"");
+
+            push_b(&mut b, b"<circle");
+            data_attrs(&mut b, &p, i);
+            push_b(&mut b, b" cx=\"");
             push_f2(&mut b, cx);
             push_b(&mut b, b"\" cy=\"");
             push_i(&mut b, y_v);
