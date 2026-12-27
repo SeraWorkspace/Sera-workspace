@@ -405,7 +405,7 @@ pub fn export_svg(input: &str) -> String {
             return String::new();
         }
     };
-    let h = v.html;
+    let h = crate::plot::dense::open(&v.html);
     let start = match h.find("<svg") {
         Some(i) => i,
         None => {
@@ -471,7 +471,7 @@ pub fn chart_info(input: &str) -> String {
             return serde_json::json!({"ok":false,"error":format!("invalid JSON: {e}")}).to_string()
         }
     };
-    let h = v.html;
+    let h = crate::plot::dense::open(&v.html);
     let len = h.len();
     let n_paths = h.matches("<path").count();
     let n_rects = h.matches("<rect").count();
@@ -591,8 +591,8 @@ pub fn chart_diff(input: &str) -> String {
         Ok(v) => v,
         Err(_) => return serde_json::json!({"ok":false,"error":"invalid JSON"}).to_string(),
     };
-    let svg_a = extract_svg(&v.a);
-    let svg_b = extract_svg(&v.b);
+    let svg_a = extract_svg(&crate::plot::dense::open(&v.a));
+    let svg_b = extract_svg(&crate::plot::dense::open(&v.b));
     let identical = svg_a == svg_b;
     let len_a = svg_a.len();
     let len_b = svg_b.len();
