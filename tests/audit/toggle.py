@@ -208,8 +208,16 @@ def legended(path: Path) -> bool:
     return any(mark in html for mark in LEGENDS)
 
 
-def main(folder: Path, expected: list[str]) -> int:
-    paths = [p for p in sorted(folder.glob("*.html")) if legended(p)]
+def wanted(page: str, names: list[str]) -> bool:
+    return not names or page in names or page.split("__")[0] in names
+
+
+def main(folder: Path, names: list[str]) -> int:
+    paths = [
+        path
+        for path in sorted(folder.glob("*.html"))
+        if wanted(path.stem, names) and legended(path)
+    ]
 
     if not paths:
         print(f"no page with a legend in {folder}", file=sys.stderr)
@@ -227,8 +235,7 @@ def main(folder: Path, expected: list[str]) -> int:
     for reason, count in reasons.most_common():
         print(f"  {count:3} {reason}")
 
-    lost = [o for o in outcomes if o.broken and o.page.split("__")[0] in expected]
-    lost += [o for o in outcomes if o.broken and o.page in expected]
+    lost = [o for o in outcomes if o.broken]
 
     for outcome in lost:
         print(f"  {outcome.page}: {', '.join(outcome.broken)}")
