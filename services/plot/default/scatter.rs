@@ -703,18 +703,18 @@ pub fn render_scatter_canvas_html_id(
         &mut buf,
         b"var _hframe=0;function calm(){cancelAnimationFrame(_hframe);}cv.addEventListener('mouseleave',calm);",
     );
-    push_b(&mut buf, b"var allPts=[];");
+    push_b(&mut buf, b"var XY=new Int16Array(2*N),KG=new Uint32Array(N);");
     crate::plot::canvas_points::nearest_grid_js(
         &mut buf,
         b"N",
-        b"allPts[i][1]",
-        b"allPts[i][2]",
+        b"pL+XY[i*2]",
+        b"pT+XY[i*2+1]",
         b"pL",
         b"pT",
         b"pW",
         b"pH",
-        b"hidden[allPts[i][0]]",
-        b"allPts=[];for(var gi=0;gi<GD.length;gi++){if(!GD[gi])continue;var a=GDD[gi];for(var _j=0;_j<a.length;_j+=2)allPts.push([gi,pL+a[_j],pT+a[_j+1]]);}",
+        b"hidden[KG[i]]",
+        b"for(var gi=0,at=0;gi<GD.length;gi++){var a=GDD[gi];XY.set(a,2*at);KG.fill(gi,at,at+a.length/2);at+=a.length/2;}",
     );
     push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
     push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
@@ -732,7 +732,7 @@ pub fn render_scatter_canvas_html_id(
         b"_hframe=requestAnimationFrame(function(){",
     );
     push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){off();return;}");
-    push_b(&mut buf, b"var best=allPts[bi],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
+    push_b(&mut buf, b"var best=[KG[bi],pL+XY[bi*2],pT+XY[bi*2+1]],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
     push_b(
         &mut buf,
         b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
