@@ -1,5 +1,6 @@
 use super::common::{compute_layout, make_frame, point_px, radius};
 use super::config::BubbleConfig;
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::html::hover::slots_to_json;
 use crate::plot::interaction::{Drawn, Scale};
 use crate::plot::statistical::common::{
@@ -14,17 +15,10 @@ pub fn render(cfg: &BubbleConfig) -> String {
         None => return String::new(),
     };
 
-    let mut cat_order: Vec<String> = Vec::new();
-    for i in 0..layout.n {
-        let c = if i < cfg.categories.len() {
-            &cfg.categories[i]
-        } else {
-            ""
-        };
-        if !c.is_empty() && !cat_order.iter().any(|x| x == c) {
-            cat_order.push(c.to_string());
-        }
-    }
+    let shown = layout.n.min(cfg.categories.len());
+    let cat_index = CategoryIndex::first_seen_non_empty(cfg.categories[..shown].iter().map(String::as_str));
+    let cat_order = cat_index.names();
+
     let has_legend = !cat_order.is_empty();
     let legend_w: i32 = if has_legend { 140 } else { 20 };
 
@@ -42,10 +36,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
         let (cx, cy) = point_px(&layout, &f, cfg.x_values[i], cfg.y_values[i]);
         let r = radius(cfg, &layout, i);
         let ci = if i < cfg.categories.len() {
-            cat_order
-                .iter()
-                .position(|c| c == &cfg.categories[i])
-                .unwrap_or(0)
+            cat_index.slot_or_first(&cfg.categories[i])
         } else {
             i
         };

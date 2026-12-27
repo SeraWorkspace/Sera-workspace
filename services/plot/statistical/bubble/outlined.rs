@@ -1,4 +1,5 @@
 use super::common::{compute_layout, make_frame, point_px, radius};
+use crate::plot::statistical::category_index::CategoryIndex;
 use super::config::BubbleConfig;
 use crate::html::hover::slots_to_json;
 use crate::plot::interaction::{drawn, Drawn, Scale};
@@ -14,17 +15,10 @@ pub fn render(cfg: &BubbleConfig) -> String {
         None => return String::new(),
     };
 
-    let mut cat_order: Vec<String> = Vec::new();
-    for i in 0..layout.n {
-        let c = if i < cfg.categories.len() {
-            &cfg.categories[i]
-        } else {
-            ""
-        };
-        if !c.is_empty() && !cat_order.iter().any(|x| x == c) {
-            cat_order.push(c.to_string());
-        }
-    }
+    let shown = layout.n.min(cfg.categories.len());
+    let cat_index = CategoryIndex::first_seen_non_empty(cfg.categories[..shown].iter().map(String::as_str));
+    let cat_order = cat_index.names();
+
     let has_legend = !cat_order.is_empty();
     let legend_w: i32 = if has_legend { 140 } else { 20 };
 
@@ -51,7 +45,7 @@ pub fn render(cfg: &BubbleConfig) -> String {
         let group = cfg
             .categories
             .get(i)
-            .and_then(|name| cat_order.iter().position(|c| c == name));
+            .and_then(|name| cat_index.slot(name));
         let col = match group {
             Some(ci) => palette_color(cfg.palette, ci),
             None if has_legend && i < cfg.categories.len() => palette_color(cfg.palette, 0),

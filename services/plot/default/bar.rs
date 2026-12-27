@@ -1,3 +1,4 @@
+use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::{apply, apply_h, parse_all};
 use crate::plot::interaction::{drawn, Drawn, Scale, Slot, Slots};
 pub struct Bar;
@@ -223,21 +224,14 @@ pub fn render_bars_html(
     };
     let single_color = color_hex != 0;
 
-    let mut group_names: Vec<String> = Vec::new();
-    if has_groups {
-        for g in &cg_ref[..n] {
-            if !group_names.contains(g) {
-                group_names.push(g.clone());
-            }
-        }
-    }
+    let grouped = if has_groups { n } else { 0 };
+    let (group_index, group_slots) = CategoryIndex::assign(&cg_ref[..grouped]);
+    let group_names = group_index.names();
+
     let legend_w: i32 = if has_groups { 148 } else { 20 };
     let has_legend = has_groups && !legend_position.is_empty() && legend_position != "none";
     let flowing = has_groups || n <= NAMED_BARS;
-    let series_of = |i: usize| match has_groups {
-        true => group_names.iter().position(|g| g == &cg_ref[i]).unwrap_or(i),
-        false => i,
-    };
+    let series_of = |i: usize| group_slots.get(i).copied().unwrap_or(i);
 
     let pad_l: i32 = if horizontal {
         132
@@ -340,11 +334,7 @@ pub fn render_bars_html(
             let color = if single_color {
                 color_hex
             } else if has_groups {
-                let gi = group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i % pal.len());
-                palette_color(pal, gi)
+                palette_color(pal, group_slots[i])
             } else {
                 palette_color(pal, i)
             };
@@ -422,11 +412,7 @@ pub fn render_bars_html(
             let color = if single_color {
                 color_hex
             } else if has_groups {
-                let gi = group_names
-                    .iter()
-                    .position(|g| g == &cg_ref[i])
-                    .unwrap_or(i % pal.len());
-                palette_color(pal, gi)
+                palette_color(pal, group_slots[i])
             } else {
                 palette_color(pal, i)
             };
