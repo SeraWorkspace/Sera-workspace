@@ -1,6 +1,6 @@
 use super::choices::choices_for;
 use super::names::documented;
-use super::rehearsal::{demo, draw, with, without, Payload};
+use super::rehearsal::{draw, with, without, Payload};
 use super::Call;
 use crate::bindings::fn_registry::FnEntry;
 use crate::plot::chart_input::diagnostics;
@@ -56,11 +56,9 @@ fn changes(entry: &FnEntry, payload: &Payload, name: &str, tried: &[Value]) -> b
 }
 
 fn is_unused(entry: &FnEntry, call: &Call, payload: &Payload, name: &str) -> bool {
-    let Some((family, variant)) = call.family.zip(call.variant()) else {
-        return false;
-    };
-
-    let Some(sample) = demo(&family.name, variant).filter(|sample| !sample.contains_key(name))
+    let Some(sample) = call
+        .sample()
+        .filter(|sample| !sample.payload.contains_key(name))
     else {
         return false;
     };
@@ -68,7 +66,7 @@ fn is_unused(entry: &FnEntry, call: &Call, payload: &Payload, name: &str) -> boo
     let mut tried = vec![payload[name].clone()];
     tried.extend(other_values(call, name));
 
-    !changes(entry, &sample, name, &tried) && !changes(entry, payload, name, &tried)
+    !changes(entry, &sample.payload, name, &tried) && !changes(entry, payload, name, &tried)
 }
 
 pub fn unused(entry: &FnEntry, call: &Call, payload: &Payload) -> Vec<String> {
