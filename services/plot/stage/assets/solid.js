@@ -27,7 +27,9 @@ const THINNEST = 0.6;
 const faceInks = cached(hex => {
   const rgb = rgbOf(hex);
 
-  return Object.fromEntries(Object.entries(SHADES).map(([side, offset]) => [side, shaded(rgb, offset)]));
+  const inks = Object.entries(SHADES).map(([side, offset]) => [side, shaded(rgb, offset)]);
+
+  return Object.fromEntries(inks);
 });
 
 const outward = spots => {
@@ -62,7 +64,19 @@ const crossing = () => {
 };
 
 class Solid extends Mark {
-  static columns = ['x', 'y', 'low', 'high', 'endLow', 'endHigh', 'halfX', 'halfY', 'series', 'tone', 'taper'];
+  static columns = [
+    'x',
+    'y',
+    'low',
+    'high',
+    'endLow',
+    'endHigh',
+    'halfX',
+    'halfY',
+    'series',
+    'tone',
+    'taper'
+  ];
 
   constructor(stage, spec) {
     super(stage, spec);
@@ -127,7 +141,9 @@ class Solid extends Mark {
   corners(at, thin) {
     const place = this.at;
     const taper = this.taper[at];
-    const [halfX, halfY] = [place.halfX, place.halfY].map(half => Math.max(half[at], thin) * this.growth(at));
+    const [halfX, halfY] = [place.halfX, place.halfY].map(half => {
+      return Math.max(half[at], thin) * this.growth(at);
+    });
 
     return [[place.low, place.endLow, taper < 0], [place.high, place.endHigh, taper > 0]].flatMap(
       ([start, end, pointed]) => SIGNS.map(([signX, signY]) => [
@@ -181,7 +197,8 @@ class Solid extends Mark {
 
     if (!spot) return;
 
-    const [wide, deep] = [place.halfX[at] * camera.scale * 1.25, place.halfY[at] * camera.scale * 0.55];
+    const wide = place.halfX[at] * camera.scale * 1.25;
+    const deep = place.halfY[at] * camera.scale * 0.55;
 
     pen.save();
     pen.globalAlpha = sheet.dark ? 0.28 : 0.16;
@@ -200,8 +217,10 @@ class Solid extends Mark {
 
     const floor = upright ? place.low[at] : place.high[at];
     const roof = upright ? place.high[at] : place.low[at];
-    const floorSlope = ((upright ? place.endLow[at] : place.endHigh[at]) - floor) / (2 * halfX || 1);
-    const roofSlope = ((upright ? place.endHigh[at] : place.endLow[at]) - roof) / (2 * halfX || 1);
+    const endFloor = upright ? place.endLow[at] : place.endHigh[at];
+    const endRoof = upright ? place.endHigh[at] : place.endLow[at];
+    const floorSlope = (endFloor - floor) / (2 * halfX || 1);
+    const roofSlope = (endRoof - roof) / (2 * halfX || 1);
 
     const x = from[0] - place.x[at] + halfX;
     const y = from[1] - place.y[at] + halfY;
