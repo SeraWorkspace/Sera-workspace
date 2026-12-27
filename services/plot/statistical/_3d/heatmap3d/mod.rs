@@ -121,10 +121,10 @@ mod tests {
     fn only_annotated_carries_a_per_cell_value_label_other_variants_stay_bare() {
         let base = r#"{"title":"t","labels":["r1","r2"],"col_labels":["c1","c2"],"values":[5,9,7,3],"variant":"#;
         let annotated = build_heatmap3d_chart(&format!("{base}\"annotated\"}}"));
-        assert!(annotated.contains("var ALWAYSLABEL=true;"), "annotated must show its cell values permanently, matching its 2D parent's always-on text");
+        assert!(annotated.contains(",names:["), "annotated must show its cell values permanently, matching its 2D parent's always-on text");
         assert!(annotated.contains("var NM=["));
         let basic = build_heatmap3d_chart(&format!("{base}\"basic\"}}"));
-        assert!(!basic.contains("var ALWAYSLABEL=true;"));
+        assert!(!basic.contains(",names:["));
     }
 
     #[test]
