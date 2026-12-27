@@ -6,9 +6,13 @@ const NEAR = 16;
 
 const CROWD = 20000;
 
-const FRAME = 9;
+const FRAME = 1000 / 60;
 
-const FEWEST = 200;
+const LATE = 1.3;
+
+const FEWEST = 150;
+
+const OPENING = 1500;
 
 class Mark {
   constructor(stage, spec) {
@@ -22,7 +26,8 @@ class Mark {
       this[name] = column(spec[name] === undefined ? 0 : spec[name], this.count);
     });
 
-    this.quota = this.count;
+    this.quota = Math.min(this.count, OPENING);
+    this.strained = false;
     this.paint();
   }
 
@@ -87,21 +92,24 @@ class Mark {
   }
 
   sketch(sheet) {
-    const start = performance.now();
-    const spots = this.ordered();
-
-    spots.forEach(spot => {
+    this.ordered().forEach(spot => {
       this.drawOne(sheet, spot);
       this.name(sheet, spot);
     });
-
-    if (this.stage.moving) this.pace(performance.now() - start, spots.length);
   }
 
-  pace(spent, drawn) {
-    const wanted = Math.min(drawn * FRAME / Math.max(spent, 0.1), this.quota * 1.5);
+  pace(gap) {
+    const late = gap > FRAME * LATE;
+    const change = late ? Math.max(0.5, FRAME / gap) : 1.1;
 
-    this.quota = Math.round(clamp(wanted, Math.min(FEWEST, this.count), this.count));
+    if (!late && this.strained) return;
+
+    this.strained = this.strained || late;
+    this.quota = Math.round(clamp(this.quota * change, Math.min(FEWEST, this.count), this.count));
+  }
+
+  settle() {
+    this.strained = false;
   }
 
   kept(at) {
