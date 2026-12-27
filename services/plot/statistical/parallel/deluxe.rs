@@ -128,6 +128,13 @@ pub fn render(cfg: &ParallelConfig) -> String {
         let hx = hex6(col);
         let lx = cfg.width - p.pad_r + 14;
         let ly = p.pad_t + 4 + (li as i32) * 20;
+
+        push_b(&mut b, b"<g data-legend=\"1\" tabindex=\"0\" role=\"button\" aria-label=\"");
+        escape_xml(&mut b, name);
+        push_b(&mut b, b"\" data-series=\"");
+        push_i(&mut b, li as i32);
+        push_b(&mut b, b"\">");
+
         push_b(&mut b, b"<rect x=\"");
         push_i(&mut b, lx);
         push_b(&mut b, b"\" y=\"");
@@ -144,7 +151,7 @@ pub fn render(cfg: &ParallelConfig) -> String {
             b"\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#94a3b8\">",
         );
         escape_xml(&mut b, name);
-        push_b(&mut b, b"</text>");
+        push_b(&mut b, b"</text></g>");
     }
 
     finalize(b, cfg)
