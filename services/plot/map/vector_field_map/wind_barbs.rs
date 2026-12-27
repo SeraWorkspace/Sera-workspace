@@ -1,6 +1,7 @@
 use super::common::{field_bounds, lerp_rgb, project, push_base_outlines, svg_open, to_html};
 use super::config::VectorFieldMapConfig;
 
+const FASTEST_KT: f64 = 500.0;
 const SHAFT_LEN: f64 = 34.0;
 const BARB_LEN: f64 = 11.0;
 const BARB_SPACING: f64 = 6.5;
@@ -55,7 +56,7 @@ fn push_barb_glyph(svg: &mut String, station: (f64, f64), from_dir: (f64, f64), 
         station.0, station.1,
     ));
 
-    let rounded = ((speed_kt / 5.0).round() * 5.0).max(5.0);
+    let rounded = ((speed_kt.min(FASTEST_KT) / 5.0).round() * 5.0).max(5.0);
     let mut remaining = rounded;
     let mut slot = 0.0_f64;
 
