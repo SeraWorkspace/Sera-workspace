@@ -166,3 +166,16 @@ fn the_documented_parameters_are_the_names_a_user_writes() {
 
     assert!(internal.is_empty(), "{}", internal.join("\n"));
 }
+
+#[test]
+fn positions_are_checked_one_by_one() {
+    let shape = super::shape::shape_of("priority").expect("a keyword");
+
+    for valid in [json!([0, 2]), json!([]), json!("0, 2"), json!(1), json!(null)] {
+        assert!(shape.misfit(&valid).is_none(), "{valid}");
+    }
+
+    for wrong in [json!(["a"]), json!([0, -1]), json!("first"), json!(1.5), json!({})] {
+        assert!(shape.misfit(&wrong).is_some(), "{wrong}");
+    }
+}
