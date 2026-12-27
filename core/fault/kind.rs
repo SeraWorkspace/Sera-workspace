@@ -43,6 +43,7 @@ kinds! {
     UNKNOWN_ARGUMENT => ("unknown_argument", "UnknownArgumentError", ["TypeError"]),
     UNKNOWN_VALUE => ("unknown_value", "UnknownValueError", []),
     MISSING_ARGUMENT => ("missing_argument", "MissingArgumentError", ["TypeError"]),
+    MISPLACED_ARGUMENT => ("misplaced_argument", "MisplacedArgumentError", ["TypeError"]),
     WRONG_TYPE => ("wrong_type", "WrongTypeError", ["TypeError"]),
     INVALID_COLOR => ("invalid_color", "InvalidColorError", []),
     OUT_OF_RANGE => ("out_of_range", "OutOfRangeError", []),
