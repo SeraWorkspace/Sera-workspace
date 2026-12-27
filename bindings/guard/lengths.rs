@@ -1,5 +1,6 @@
+use super::relations::mismatch;
 use super::{Call, Rule};
-use crate::core::fault::{self, Fault};
+use crate::core::fault::Fault;
 
 pub struct Paired(
     pub &'static str,
@@ -48,7 +49,7 @@ pub const PAIRED: &[Paired] = &[
     Paired("labels", "left", &[]),
     Paired("left", "right", &[]),
     Paired("values", "targets", &[]),
-    Paired("lats", "lons", &["contour_map", "contour_map3d"]),
+    Paired("lats", "lons", &[]),
     Paired("words", "frequencies", &[]),
     Paired("values", "facet_by", &[]),
 ];
@@ -66,30 +67,10 @@ impl Paired {
         let wanted = call.count(lead).filter(|count| *count > 0)?;
         let count = call.count(follower).filter(|count| *count > 0)?;
 
-        if wanted == count {
-            return None;
+        match wanted == count {
+            true => None,
+            false => mismatch(call, lead, follower),
         }
-
-        let (short, missing) = match count < wanted {
-            true => (follower, wanted - count),
-            false => (lead, count - wanted),
-        };
-
-        Some(
-            call.fault(
-                &fault::LENGTH_MISMATCH,
-                format!("{lead:?} and {follower:?} have different lengths"),
-            )
-            .argument(follower)
-            .received(format!("{lead}: {wanted} items, {follower}: {count} items"))
-            .expected(format!(
-                "one item of {follower:?} for each item of {lead:?}"
-            ))
-            .fix(format!(
-                "add {missing} to {short:?} or remove {missing} from the other; \
-                 use null for a missing value"
-            )),
-        )
     }
 }
 
