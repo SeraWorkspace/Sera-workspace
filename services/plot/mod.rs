@@ -1,5 +1,6 @@
 pub mod camera;
 pub mod canvas;
+pub(crate) mod canvas_page;
 pub mod canvas_points;
 pub mod chart_demo_registry;
 pub mod chart_input;
