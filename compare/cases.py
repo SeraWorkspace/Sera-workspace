@@ -197,3 +197,27 @@ def circle_pack(n):
     kwargs = dict(labels=names("L", n), values=uniform(r, n), variant="bubble")
 
     return lambda: sp.circle_pack("t", **kwargs)
+
+
+def map_case(family, variant):
+    @case("maps", f"{family}/{variant}", 0)
+    def build(n):
+        import demos
+
+        kwargs = demos.arguments(family, variant)
+
+        return lambda: getattr(sp, family)(**kwargs)
+
+
+for name in (
+    "choropleth/sequential",
+    "choropleth/polar",
+    "choropleth/orthographic",
+    "bubble_map/pulse",
+    "flow_map/arc",
+    "contour_map/filled",
+    "graticule_map/lines",
+    "vector_field_map/streamlines",
+    "cartogram/dorling",
+):
+    map_case(*name.split("/"))
