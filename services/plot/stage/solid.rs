@@ -52,7 +52,7 @@ impl<'a> Solids<'a> {
 
 type Pick = fn(&Bar3DBlock) -> f64;
 
-const SEATS: [(&str, Pick); 7] = [
+static SEATS: [(&str, Pick); 7] = [
     ("x", |b| b.cx),
     ("y", |b| b.cy),
     ("low", |b| b.z0),
@@ -62,17 +62,17 @@ const SEATS: [(&str, Pick); 7] = [
     ("series", |b| b.ci as f64),
 ];
 
-const ENDS: [(&str, Pick); 2] = [
+static ENDS: [(&str, Pick); 2] = [
     ("endLow", |b| b.end.map_or(b.z0, |end| end.0)),
     ("endHigh", |b| b.end.map_or(b.z1, |end| end.1)),
 ];
 
-const TONE: [(&str, Pick); 1] = [("tone", |b| b.tone.unwrap_or(-1.0))];
+static TONE: [(&str, Pick); 1] = [("tone", |b| b.tone.unwrap_or(-1.0))];
 
-fn columns(blocks: &[Bar3DBlock], picks: &[(&'static str, Pick)]) -> Vec<Field> {
+fn columns(blocks: &[Bar3DBlock], picks: &'static [(&'static str, Pick)]) -> Vec<Field> {
     picks
         .iter()
-        .map(|(name, pick)| Field::numbers(name, blocks.iter().map(pick)))
+        .map(|(name, pick)| Field::numbers(*name, blocks.iter().map(*pick)))
         .collect()
 }
 
