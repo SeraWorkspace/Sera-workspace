@@ -28,10 +28,10 @@ pub fn render(cfg: &CircosConfig) -> String {
             .unwrap_or(0)
     };
 
-    let mut group_sizes = vec![0usize; group_order.len()];
+    let mut group_sizes = vec![0usize; n_groups];
 
-    for g in cfg.item_groups {
-        group_sizes[group_index.slot_or_first(g)] += 1;
+    for i in 0..n {
+        group_sizes[group_of(i)] += 1;
     }
 
     let group_count = |gi: usize| -> usize { group_sizes.get(gi).copied().unwrap_or(0) };
@@ -204,7 +204,7 @@ pub fn render(cfg: &CircosConfig) -> String {
     let bound_idx: Vec<i32> = (0..n_groups)
         .map(|gi| {
             let idx = slots.len() as i32;
-            slots.push(HoverSlot::new(group_order[gi].to_string()).kv("Artists in Cluster", group_count(gi).to_string()));
+            slots.push(HoverSlot::new(group_order.get(gi).cloned().unwrap_or_default()).kv("Artists in Cluster", group_count(gi).to_string()));
             idx
         })
         .collect();
