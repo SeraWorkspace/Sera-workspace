@@ -1,7 +1,8 @@
 (function (win, doc) {
   if (win.__spNavigate) return;
 
-  var svg = doc.querySelector('svg');
+  var sheet = win.__spSheet;
+  var svg = sheet ? sheet.cv : doc.querySelector('svg');
   if (!svg) return;
 
   var IN = 0.88;
@@ -17,6 +18,10 @@
 
   function free() {
     return !!(win.__spNavigation && win.__spNavigation.unlimited);
+  }
+
+  function deepest() {
+    return view.deepest || DEEPEST;
   }
 
   function number(name, fallback) {
@@ -55,7 +60,7 @@
   function open() {
     if (view) return view;
 
-    view = views.reduce(function (found, source) { return found || source(svg); }, null);
+    view = sheet || views.reduce(function (found, source) { return found || source(svg); }, null);
     view = view || new Picture(svg);
     box = view.full.slice();
     return view;
@@ -70,7 +75,7 @@
     if (free()) return wanted;
 
     var size = [2, 3].map(function (i) {
-      return between(wanted[i], full[i] / DEEPEST, full[i]);
+      return between(wanted[i], full[i] / deepest(), full[i]);
     });
 
     return [0, 1].map(function (i) {
@@ -93,7 +98,7 @@
     var full = [2, 3].map(function (i) { return view.full[i] / box[i]; });
 
     return free() ? [wanted, wanted] : full.map(function (most) {
-      return between(wanted, most / DEEPEST, most);
+      return between(wanted, most / deepest(), most);
     });
   }
 
@@ -189,6 +194,7 @@
   }
 
   win.__spNavigate = {
+    surface: svg,
     open: open,
     show: show,
     reset: reset,
