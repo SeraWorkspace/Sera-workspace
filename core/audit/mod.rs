@@ -1,5 +1,7 @@
 pub mod alloc;
 pub mod baseline;
+#[cfg(test)]
+mod method_calls;
 pub mod catalog;
 pub mod contracts;
 pub mod embedded;
@@ -15,6 +17,8 @@ pub mod scene;
 pub mod signature;
 pub mod snapshot;
 pub mod suite;
+#[cfg(test)]
+mod stability;
 
 pub use probe::{Phase, Probe};
 

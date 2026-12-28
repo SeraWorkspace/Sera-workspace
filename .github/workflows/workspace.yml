@@ -81,4 +81,4 @@ jobs:
       - name: Files, fonts, PNG and recordings on this system
         run: >-
           cargo test --lib --no-default-features --features ffi,sysmon,resvg --
-          core::files core::fonts png_raster pulse::studio --skip perf_
+          core::files core::fonts png_raster canvas_page pulse::studio --skip perf_
