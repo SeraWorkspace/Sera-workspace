@@ -7,27 +7,173 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: perf-frames
   cancel-in-progress: true
 
 jobs:
-  probe:
+  engine:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: 0
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: base
+            ref: main
+          - side: dense
+            ref: perf/dense-marks
+          - side: scene
+            ref: perf/scene-3d
+          - side: before
+            ref: 16c84163d9a14e4a0cde94adfde8db450bc8a382
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/frame-rate
+          path: tool
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - run: |
+          git rev-parse HEAD
+          cp tool/core/audit/runner.rs core/audit/runner.rs
+          cp tool/tests/audit/main.rs tests/audit/main.rs
+          rm -rf tool
+          cargo test --release --no-run --no-default-features --features audit,ffi,sysmon --test audit --message-format=json > build.json
+          mkdir out
+          cp "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)" out/engine
+          strip out/engine
+          test "$(out/engine --catalog | jq length)" -gt 100
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.side }}
+          path: out
+          retention-days: 3
+
+  frames:
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        include:
+          - {name: scene-1, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 1/6"}
+          - {name: scene-2, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 2/6"}
+          - {name: scene-3, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 3/6"}
+          - {name: scene-4, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 4/6"}
+          - {name: scene-5, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 5/6"}
+          - {name: scene-6, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 6/6"}
+          - {name: full-1, sides: "base", rounds: 2, args: "--part 1/6"}
+          - {name: full-2, sides: "base", rounds: 2, args: "--part 2/6"}
+          - {name: full-3, sides: "base", rounds: 2, args: "--part 3/6"}
+          - {name: full-4, sides: "base", rounds: 2, args: "--part 4/6"}
+          - {name: full-5, sides: "base", rounds: 2, args: "--part 5/6"}
+          - {name: full-6, sides: "base", rounds: 2, args: "--part 6/6"}
+          - {name: tooltip, sides: "before base control", rounds: 2, args: "--kinds 3d --sizes 10k"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/frame-rate
+          path: tool
 
       - uses: actions/download-artifact@v4
         with:
-          name: engine-scene
-          run-id: 52181910743
-          github-token: ${{ github.token }}
+          path: engines
 
-      - run: |
-          chmod +x engine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Measure
+        run: |
+          lscpu | grep "Model name"
+          chmod +x engines/*/engine
+          pip install -q playwright pillow
+          playwright install --with-deps chromium > /dev/null
+          sides="${{ matrix.sides }}"
+          for round in $(seq ${{ matrix.rounds }}); do
+            for side in $sides; do
+              echo "== $side $round"
+              python tool/tests/audit/frames.py engines/engine-${side/control/base}/engine ${{ matrix.args }} --out out/$side-$round > $side-$round.log 2>&1 || true
+              grep -E "^\|" $side-$round.log || tail -5 $side-$round.log
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.name }}
+          path: out
+          retention-days: 7
+
+  identity:
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/dense-marks
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: engines
+
+      - name: Every variant of main and of the layer
+        run: |
+          chmod +x engines/*/engine
+          for side in base dense; do
+            SERA_AUDIT_PAGES=$PWD/pages-$side SERA_AUDIT_OUT=$PWD/report-$side engines/engine-$side/engine > $side.log 2>&1 || tail -5 $side.log
+            ls pages-$side | wc -l
+          done
+          diff -rq pages-base pages-dense | tee differ.txt | head -20
+          wc -l differ.txt
+
+      - name: Pictures of the merged views
+        run: |
           pip install -q playwright
           playwright install --with-deps chromium > /dev/null
-          python probe.py
+          mkdir -p shots
+          for family in pie lollipop funnel; do
+            for n in 100000 1000000; do
+              SERA_AUDIT_HTML=$PWD/shots engines/engine-dense/engine --case $family basic $n 0 > /dev/null 2>&1
+            done
+          done
+          ls -la shots
+          python - <<'P'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for path in sorted(Path("shots").glob("*.html")):
+                  page = browser.new_page(viewport={"width": 1000, "height": 700})
+                  page.goto(path.resolve().as_uri())
+                  page.wait_for_timeout(1500)
+                  box = page.locator("svg").first.bounding_box()
+                  page.mouse.move(box["x"] + box["width"] * 0.35, box["y"] + box["height"] * 0.6)
+                  page.wait_for_timeout(400)
+                  page.screenshot(path=str(path.with_suffix(".png")))
+                  print(path.stem, repr(page.evaluate("() => { const t = document.getElementById('sp-tip'); return t ? t.innerText : ''; }")[:200]))
+              browser.close()
+          P
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/*.png
+          retention-days: 7
