@@ -87,7 +87,7 @@ pub fn march_tet(verts: [(f64, f64, f64); 4], vals: [f64; 4], threshold: f64) ->
             let vb = sub3(*b, c);
             let angle_a = dot3(va, perp).atan2(dot3(va, ref_dir));
             let angle_b = dot3(vb, perp).atan2(dot3(vb, ref_dir));
-            angle_a.partial_cmp(&angle_b).unwrap()
+            angle_a.total_cmp(&angle_b)
         });
 
         vec![

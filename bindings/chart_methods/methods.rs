@@ -365,8 +365,8 @@ impl Chart {
     #[sera_doc(
         category = "chart_method",
         file = "charts/export.md",
-        en = "Rasterizes the chart's SVG to a PNG file, natively in Rust (no browser involved). Not available for 3D/WebGL charts, which have no SVG to rasterize.",
-        fr = "Rasterise le SVG du graphique en fichier PNG, nativement en Rust (sans navigateur). Indisponible pour les graphiques 3D/WebGL, qui n'ont pas de SVG a rasteriser.",
+        en = "Draws the chart to a PNG file, natively in Rust (no browser involved), large line and scatter charts included. Not available for 3D/WebGL charts.",
+        fr = "Dessine le graphique dans un fichier PNG, nativement en Rust (sans navigateur), y compris les grands graphiques en ligne et en nuage de points. Indisponible pour les graphiques 3D/WebGL.",
         aliases("save_png", "png_export", "write_png", "to_png"),
         param(
             name = "path",

@@ -24,7 +24,7 @@ fn layout(n: usize, cx: f64, cy: f64, base_r: f64, euler: bool, values: &[f64]) 
     if n == 0 { return Vec::new(); }
 
     let radii: Vec<f64> = if euler && !values.is_empty() {
-        let max_v = values[..n].iter().copied().fold(0.0f64, f64::max).max(1.0);
+        let max_v = values.iter().take(n).copied().fold(0.0f64, f64::max).max(1.0);
         (0..n).map(|i| {
             let v = values.get(i).copied().unwrap_or(1.0);
             base_r * (v / max_v).sqrt().max(0.35)
