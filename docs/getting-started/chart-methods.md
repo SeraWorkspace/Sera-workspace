@@ -22,13 +22,15 @@ Set defaults once. <strong>Every chart</strong> created afterwards inherits this
 
 <div data-sp-registry-table="methods" data-file="config/config.md,config/global.md"></div>
 <div class="cm-save">
-<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Persist aliases across sessions</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="config_aliases" hidden>Notebook</button></span></div>
-<pre><code class="language-python">sp.config.add_alias("bar", "barchart")
-sp.config.add_alias("line", "linechart")
-sp.config.save()  # writes to ~/.seraplot/config.json
+<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Save a config in one project, load it in another</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="config_aliases" hidden>Notebook</button></span></div>
+<pre><code class="language-python"># project X
+sp.config(font="Georgia", gridlines=True)
+sp.save_config("brand.json")
 </code></pre>
-<pre style="margin-top:7px"><code class="language-python">import seraplot as sp  # aliases are auto-loaded from ~/.seraplot/config.json
+<pre style="margin-top:7px"><code class="language-python"># project Y
+sp.load_config("brand.json")
 </code></pre>
+<p>Save as many files as you want. With the same SeraPlot version, the charts are identical. Without a path, <code>sp.save_config()</code> writes <code>~/.seraplot/config.json</code>, loaded again at every import, with your aliases. <a href="../config/saving.md">Save and share a configuration</a></p>
 </div>
 <div class="cm-section"><span class="cm-sn">2</span><h3>Themes</h3></div>
 
@@ -188,13 +190,15 @@ Définis les défauts une fois. <strong>Tous les graphiques</strong> créés ens
 
 <div data-sp-registry-table="methods" data-file="config/config.md,config/global.md"></div>
 <div class="cm-save">
-<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Persister les aliases entre les sessions</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="config_aliases" hidden>Notebook</button></span></div>
-<pre><code class="language-python">sp.config.add_alias("bar", "barchart")
-sp.config.add_alias("line", "linechart")
-sp.config.save()  # écrit dans ~/.seraplot/config.json
+<div class="cm-save-head"><span class="cm-save-ic">💾</span><span>Enregistrer une config dans un projet, la charger dans un autre</span><span class="cm-actions"><button type="button" class="cm-nb-btn" data-nb-method="config_aliases" hidden>Notebook</button></span></div>
+<pre><code class="language-python"># projet X
+sp.config(font="Georgia", gridlines=True)
+sp.save_config("brand.json")
 </code></pre>
-<pre style="margin-top:7px"><code class="language-python">import seraplot as sp  # les aliases sont rechargés automatiquement
+<pre style="margin-top:7px"><code class="language-python"># projet Y
+sp.load_config("brand.json")
 </code></pre>
+<p>Enregistrez autant de fichiers que vous voulez. Avec la même version de SeraPlot, les graphiques sont identiques. Sans chemin, <code>sp.save_config()</code> écrit <code>~/.seraplot/config.json</code>, rechargé à chaque import, avec vos alias. <a href="../config/saving.md">Enregistrer et partager une configuration</a></p>
 </div>
 <div class="cm-section"><span class="cm-sn">2</span><h3>Thèmes</h3></div>
 
