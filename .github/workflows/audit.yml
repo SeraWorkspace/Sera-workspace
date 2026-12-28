@@ -84,6 +84,11 @@ jobs:
         shell: bash
         run: python3 tests/audit/zoom.py audit-pages
 
+      - name: Select a part of every chart in Chromium
+        if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
+        shell: bash
+        run: python3 tests/audit/selection.py audit-pages
+
       - name: Hover a million points
         if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
         shell: bash
