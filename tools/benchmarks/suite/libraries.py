@@ -31,7 +31,7 @@ class Library(ABC):
     def png(self, figure: Any, path: Path) -> None: ...
 
     def figure(self, workload: Workload, data: Data) -> Any:
-        return getattr(self, workload.chart)(**data)
+        return getattr(self, workload.method)(**data)
 
     def html(self, figure: Any) -> str:
         raise NotImplementedError(f"{self.name} writes no interactive HTML")
@@ -58,7 +58,7 @@ class SeraPlot(Library):
         self.sp = seraplot
 
     def figure(self, workload: Workload, data: Data) -> Any:
-        return getattr(self.sp, workload.chart)(**seraplot_arguments(workload))
+        return getattr(self.sp, workload.method)(**seraplot_arguments(workload))
 
     def html(self, figure: Any) -> str:
         return figure.html
