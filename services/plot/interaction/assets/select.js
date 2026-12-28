@@ -2,7 +2,8 @@
   var nav = win.__spNavigate;
   if (!nav || win.__spSelect) return;
 
-  var svg = doc.querySelector('svg');
+  var svg = nav.surface;
+  var SPACE = 'http://www.w3.org/2000/svg';
   var LEAST = 5;
   var THIN = 10;
   var ROOM = 0.06;
@@ -29,17 +30,35 @@
     return 'M' + box[0] + ',' + box[1] + 'h' + box[2] + 'v' + box[3] + 'h' + -box[2] + 'z';
   }
 
+  function cover(canvas) {
+    var over = write(doc.createElementNS(SPACE, 'svg'), {
+      viewBox: [0, 0, canvas.width, canvas.height].join(' ')
+    });
+    var place = {
+      position: 'absolute',
+      left: canvas.offsetLeft + 'px',
+      top: canvas.offsetTop + 'px',
+      width: canvas.offsetWidth + 'px',
+      height: canvas.offsetHeight + 'px'
+    };
+
+    Object.keys(place).forEach(function (name) { over.style[name] = place[name]; });
+    canvas.parentNode.appendChild(over);
+    return over;
+  }
+
   function Veil(seat) {
     this.seat = seat;
-    this.group = doc.createElementNS(svg.namespaceURI, 'g');
+    this.over = svg.tagName === 'CANVAS' ? cover(svg) : null;
+    this.group = doc.createElementNS(SPACE, 'g');
     this.layers = LAYERS.map(function (layer) {
-      var el = write(doc.createElementNS(svg.namespaceURI, layer[0]), layer[1]);
+      var el = write(doc.createElementNS(SPACE, layer[0]), layer[1]);
 
       return this.group.appendChild(el);
     }, this);
     this.group.style.cursor = 'crosshair';
     write(this.layers[0], area(seat));
-    svg.appendChild(this.group);
+    (this.over || svg).appendChild(this.group);
   }
 
   Veil.prototype = {
@@ -49,7 +68,7 @@
     },
 
     remove: function () {
-      this.group.remove();
+      (this.over || this.group).remove();
     }
   };
 
@@ -89,11 +108,11 @@
   }
 
   function tell(marks) {
-    var found = marks.map(function (el) { return +el.getAttribute('data-idx'); });
+    var found = marks.map(function (mark) {
+      return typeof mark === 'number' ? mark : +mark.getAttribute('data-idx');
+    });
 
-    doc.dispatchEvent(new CustomEvent('sp:select', {
-      detail: found.filter(function (idx, i) { return found.indexOf(idx) === i; })
-    }));
+    doc.dispatchEvent(new CustomEvent('sp:select', { detail: Array.from(new Set(found)) }));
   }
 
   function extent(marks) {
@@ -182,7 +201,8 @@
     veil.remove();
     nav.mute();
 
-    var marks = picks(within(wanted.ends, view.seat()));
+    var picked = within(wanted.ends, view.seat());
+    var marks = view.picks ? view.picks(picked) : picks(picked);
 
     tell(marks);
 
