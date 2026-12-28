@@ -124,7 +124,7 @@ impl Table {
     fn rank(&self, col: &str, desc: bool) -> PyResult<Table> {
         let vals = self.col_f64(col)?;
         let mut idx: Vec<usize> = (0..vals.len()).collect();
-        idx.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+        idx.sort_by(|&a, &b| vals[a].total_cmp(&vals[b]));
         if desc {
             idx.reverse();
         }
