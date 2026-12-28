@@ -183,7 +183,7 @@ pub fn beeswarm_offsets(py: &[i32], r: f64, max_offset: f64) -> Vec<f64> {
                 (dxv * dxv + dyv * dyv).sqrt() < min_dist
             });
             if !collides || candidate.abs() >= max_offset {
-                dx = candidate.clamp(-max_offset, max_offset);
+                dx = candidate.max(-max_offset).min(max_offset);
                 break;
             }
             k += 1;

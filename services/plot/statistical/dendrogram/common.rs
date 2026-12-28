@@ -1,7 +1,7 @@
 use super::config::DendrogramConfig;
 use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
-use std::collections::HashMap;
+use crate::plot::statistical::tree::Tree;
 
 const TRUNK_COLOR: u32 = 0x64748B;
 
@@ -38,26 +38,11 @@ pub fn build_tree(labels: &[String], parents: &[String]) -> (Vec<TreeNode>, Vec<
     let n = labels.len().min(parents.len());
     if n == 0 { return (Vec::new(), Vec::new()); }
 
-    let mut label_idx: HashMap<&str, usize> = HashMap::with_capacity(n);
-    for i in 0..n {
-        label_idx.insert(labels[i].as_str(), i);
-    }
-
-    let mut children: Vec<Vec<usize>> = vec![Vec::new(); n];
-    let mut parent_of: Vec<Option<usize>> = vec![None; n];
-    let mut roots = Vec::new();
-
-    for i in 0..n {
-        let par = parents[i].as_str();
-        if par.is_empty() {
-            roots.push(i);
-        } else if let Some(&pi) = label_idx.get(par) {
-            children[pi].push(i);
-            parent_of[i] = Some(pi);
-        } else {
-            roots.push(i);
-        }
-    }
+    let Tree {
+        parent,
+        children,
+        roots,
+    } = Tree::new(labels, parents);
 
     let mut depth = vec![0usize; n];
     let mut color_idx = vec![0usize; n];
@@ -79,7 +64,7 @@ pub fn build_tree(labels: &[String], parents: &[String]) -> (Vec<TreeNode>, Vec<
         above_cut: false,
         label: labels[i].clone(),
         children: children[i].clone(),
-        parent: parent_of[i],
+        parent: parent[i],
     }).collect();
 
     (nodes, roots)
@@ -167,7 +152,7 @@ pub fn build_tree_from_values(labels: &[String], vectors: &[Vec<f64>], clusters:
             .iter()
             .enumerate()
             .filter(|(_, &s)| s >= n)
-            .max_by(|a, b| arena_height[*a.1].partial_cmp(&arena_height[*b.1]).unwrap())
+            .max_by(|a, b| arena_height[*a.1].total_cmp(&arena_height[*b.1]))
             .expect("more clusters requested than mergeable internal nodes");
         let slot = cut_slots.remove(pos);
         let (l, r) = arena_children[slot - n];
