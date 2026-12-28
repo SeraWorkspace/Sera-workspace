@@ -11,6 +11,8 @@ var FACE_CONTEXT = {
   failIfMajorPerformanceCaveat: true
 };
 
+var SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
 var FACE_VERTEX = [
   "attribute vec2 at;",
   "attribute vec4 tint;",
@@ -42,11 +44,21 @@ function FaceBatch(canvas, gl) {
   this.attach();
 }
 
+function rendererName(gl) {
+  var named = gl.getExtension("WEBGL_debug_renderer_info");
+
+  return String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+}
+
 FaceBatch.open = function () {
   var canvas = document.createElement("canvas");
   var gl = canvas.getContext("webgl", FACE_CONTEXT);
 
-  return gl && new FaceBatch(canvas, gl);
+  if (!gl || SOFTWARE_RENDERER.test(rendererName(gl))) {
+    return null;
+  }
+
+  return new FaceBatch(canvas, gl);
 };
 
 FaceBatch.prototype.link = function () {
