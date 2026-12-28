@@ -15,7 +15,7 @@ API = "https://api.github.com/repos/{repo}/releases?per_page=10"
 
 MARK = re.compile(r"\{\{latest (?P<repo>[\w.-]+/[\w.-]+)\}\}")
 
-NUMBER = re.compile(r"v?(?P<version>\d+\.\d+\.\d+)")
+NUMBER = re.compile(r"v?(?P<version>\d+\.\d+\.\d+(?:\.post\d+)?)")
 
 ATTEMPTS = 3
 
