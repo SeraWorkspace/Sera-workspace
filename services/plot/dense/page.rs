@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 use base64::Engine;
 
 use super::bounds::Bounds;
-use super::reduce::reduce;
+use super::reduce::{reduce, Reduced};
 use super::scan::{attribute, pieces, Kind};
 use super::{DenseChart, Limits};
 use crate::plot::canvas_points::b64_encode;
@@ -102,7 +102,7 @@ impl<'a> Page<'a> {
                 .for_each(|(kind, text)| packed.push(*kind, text));
 
             if reduced.after < reduced.before {
-                packed.push(Kind::Kept, &notice(frame, reduced.before, reduced.after));
+                packed.push(Kind::Kept, &notice(frame, &reduced));
             }
         } else {
             found
@@ -114,17 +114,23 @@ impl<'a> Page<'a> {
     }
 }
 
-fn notice(frame: Bounds, before: usize, after: usize) -> String {
+fn notice(frame: Bounds, reduced: &Reduced) -> String {
+    let outside = match reduced.outside {
+        0 => String::new(),
+        count => format!(", {} outside the chart", thousands(count)),
+    };
+
     format!(
         concat!(
             "<text class=\"sp-dense-note\" x=\"{}\" y=\"{}\" text-anchor=\"end\" ",
             "font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#6b7280\">",
-            "Reduced view: {} marks drawn as {}</text>"
+            "Reduced view: {} marks drawn as {}{}</text>"
         ),
         frame.2 - 8.0,
         frame.3 - 5.0,
-        thousands(before),
-        thousands(after)
+        thousands(reduced.before),
+        thousands(reduced.after),
+        outside
     )
 }
 
