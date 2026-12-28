@@ -444,10 +444,17 @@ pub fn render_scatter_canvas_html_id(
     } else {
         1
     };
-    let lens = Lens::grouped(has_groups, plot_w, plot_h);
+    let lens = Lens::over(plot_w, plot_h);
     let group_b64: Vec<String> = if !has_groups {
         vec![crate::plot::canvas_points::pack_points_i16(
-            x_values, y_values, min_x, range_x, min_y, range_y, plot_w, plot_h,
+            x_values,
+            y_values,
+            min_x,
+            range_x,
+            min_y,
+            range_y,
+            plot_w * lens.unit(),
+            plot_h * lens.unit(),
         )]
     } else {
         let inv_rx = plot_w as f64 / range_x;
@@ -544,8 +551,8 @@ pub fn render_scatter_canvas_html_id(
     }
     push_b(&mut buf, b"];");
     push_b(&mut buf, b"var GDD=[];for(var _gi=0;_gi<GD.length;_gi++){GDD[_gi]=b64(GD[_gi]);}");
-    lens.declare(&mut buf);
-    crate::plot::canvas_points::push_delta_patch_js(&mut buf, hid, b"GDD[0]");
+    lens.declare(&mut buf, "GDIRTY=1;");
+    crate::plot::canvas_points::push_delta_patch_js(&mut buf, hid, b"GDD[0]", lens.unit());
     push_b(&mut buf, b"var GC=[");
     if has_groups {
         for (gi, c) in group_colors.iter().enumerate() {
@@ -585,27 +592,7 @@ pub fn render_scatter_canvas_html_id(
     push_b(&mut buf, b";");
     push_b(&mut buf, b"function draw(){");
     push_b(&mut buf, b"ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);");
-    push_b(&mut buf, b"if(GL){ctx.strokeStyle='#e2e8f0';ctx.lineWidth=0.5;for(var i=1;i<=5;i++){var gy=pT+Math.round((1-i/5)*pH);ctx.beginPath();ctx.moveTo(pL,gy);ctx.lineTo(pL+pW,gy);ctx.stroke();}}");
-    push_b(&mut buf, b"ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;");
-    push_b(
-        &mut buf,
-        b"ctx.beginPath();ctx.moveTo(pL,pT);ctx.lineTo(pL,pT+pH);ctx.stroke();",
-    );
-    push_b(
-        &mut buf,
-        b"ctx.beginPath();ctx.moveTo(pL,pT+pH);ctx.lineTo(pL+pW,pT+pH);ctx.stroke();",
-    );
-    push_b(
-        &mut buf,
-        b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';",
-    );
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+");
-    push_b(&mut buf, lens.up("f").as_bytes());
-    push_b(&mut buf, b"*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
-    push_b(&mut buf, b"ctx.textAlign='center';");
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+");
-    push_b(&mut buf, lens.across("f").as_bytes());
-    push_b(&mut buf, b"*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
+    push_b(&mut buf, b"view.axes(ctx,GL);");
     if !y_label.is_empty() {
         push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.font='11px Arial';ctx.fillStyle='#374151';ctx.textAlign='center';ctx.fillText('");
         push_js_str(&mut buf, y_label);
@@ -624,18 +611,11 @@ pub fn render_scatter_canvas_html_id(
         push_js_str(&mut buf, title);
         push_b(&mut buf, b"',W/2,22);");
     }
-    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(");
-    push_b(&mut buf, lens.point("i").as_bytes());
-    push_b(&mut buf, b",2,2);}");
+    push_b(&mut buf, b"view.points(ctx,GC);");
     if let Some(curve) = &reg_curve {
-        let trace = |px: i32, py: i32| match has_groups {
-            true => lens.pixel(px - pad_l, py - pad_t),
-            false => format!("{px},{py}"),
-        };
+        let trace = |px: i32, py: i32| lens.pixel(px - pad_l, py - pad_t);
 
-        if has_groups {
-            push_b(&mut buf, b"ctx.save();view.clip(ctx);");
-        }
+        push_b(&mut buf, b"ctx.save();view.clip(ctx);");
 
         push_b(
             &mut buf,
@@ -648,11 +628,7 @@ pub fn render_scatter_canvas_html_id(
             push_b(&mut buf, trace(px, py).as_bytes());
             push_b(&mut buf, b");");
         }
-        push_b(&mut buf, b"ctx.stroke();ctx.setLineDash([]);");
-
-        if has_groups {
-            push_b(&mut buf, b"ctx.restore();");
-        }
+        push_b(&mut buf, b"ctx.stroke();ctx.setLineDash([]);ctx.restore();");
     }
     push_b(
         &mut buf,
@@ -727,7 +703,7 @@ pub fn render_scatter_canvas_html_id(
         b"pT",
         b"pW",
         b"pH",
-        b"hidden[allPts[i][0]]",
+        b"hidden[allPts[i][0]]||!view.holds(allPts[i][1],allPts[i][2])",
         format!(
             "allPts=[];for(var gi=0;gi<GD.length;gi++){{if(!GD[gi])continue;var a=GDD[gi];for(var _j=0;_j<a.length;_j+=2)allPts.push([gi,{}]);}}",
             lens.point("_j")
@@ -743,7 +719,7 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
+        b"if(e.buttons)return;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
     );
     push_b(
         &mut buf,
@@ -2153,34 +2129,14 @@ fn render_dbscan_canvas(
     }
     push_b(&mut buf, b"];");
     push_b(&mut buf, b"var GDD=GD.map(b64);");
-    lens.declare(&mut buf);
+    lens.declare(&mut buf, "allPts=null;");
     let gridlines_js = if gridlines { b"1" as &[u8] } else { b"0" };
     push_b(&mut buf, b"var GL=");
     buf.extend_from_slice(gridlines_js);
     push_b(&mut buf, b";");
     push_b(&mut buf, b"function draw(){");
     push_b(&mut buf, b"ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);");
-    push_b(&mut buf, b"if(GL){ctx.strokeStyle='#e2e8f0';ctx.lineWidth=0.5;for(var i=1;i<=5;i++){var gy=pT+Math.round((1-i/5)*pH);ctx.beginPath();ctx.moveTo(pL,gy);ctx.lineTo(pL+pW,gy);ctx.stroke();}}");
-    push_b(&mut buf, b"ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;");
-    push_b(
-        &mut buf,
-        b"ctx.beginPath();ctx.moveTo(pL,pT);ctx.lineTo(pL,pT+pH);ctx.stroke();",
-    );
-    push_b(
-        &mut buf,
-        b"ctx.beginPath();ctx.moveTo(pL,pT+pH);ctx.lineTo(pL+pW,pT+pH);ctx.stroke();",
-    );
-    push_b(
-        &mut buf,
-        b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';",
-    );
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+");
-    push_b(&mut buf, lens.up("f").as_bytes());
-    push_b(&mut buf, b"*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
-    push_b(&mut buf, b"ctx.textAlign='center';");
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+");
-    push_b(&mut buf, lens.across("f").as_bytes());
-    push_b(&mut buf, b"*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
+    push_b(&mut buf, b"view.axes(ctx,GL);");
     if !y_label.is_empty() {
         push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.font='11px Arial';ctx.fillStyle='#374151';ctx.textAlign='center';ctx.fillText('");
         push_js_str(&mut buf, y_label);
@@ -2199,9 +2155,7 @@ fn render_dbscan_canvas(
         push_js_str(&mut buf, title);
         push_b(&mut buf, b"',W/2,22);");
     }
-    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(");
-    push_b(&mut buf, lens.point("i").as_bytes());
-    push_b(&mut buf, b",2,2);}");
+    push_b(&mut buf, b"view.points(ctx,GC);");
     let leg_x = pad_l + plot_w + 12;
     let leg_top = pad_t + 8;
     push_b(&mut buf, b"ctx.textAlign='left';ctx.font='11px Arial';");
@@ -2245,11 +2199,11 @@ fn render_dbscan_canvas(
     push_b(&mut buf, b",ng=");
     push_i(&mut buf, ng as i32);
     push_b(&mut buf, b";");
-    push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();gather();off();draw();return;}}");
+    push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();allPts=null;off();draw();return;}}");
     push_b(&mut buf, b"});");
-    push_b(&mut buf, b"var allPts=[];function gather(){allPts=[];for(var gi=0;gi<GDD.length;gi++){var a=GDD[gi];for(var i=0;i<a.length;i+=2)allPts.push([gi,");
+    push_b(&mut buf, b"var allPts=null;function gather(){allPts=[];for(var gi=0;gi<GDD.length;gi++){var a=GDD[gi];for(var i=0;i<a.length;i+=2)allPts.push([gi,");
     push_b(&mut buf, lens.point("i").as_bytes());
-    push_b(&mut buf, b"]);}}gather();");
+    push_b(&mut buf, b"]);}}");
     push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
     push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
@@ -2259,10 +2213,10 @@ fn render_dbscan_canvas(
     );
     push_b(
         &mut buf,
-        b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
+        b"if(e.buttons)return;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}",
     );
-    push_b(&mut buf, b"var best=null,bd=1e9;");
-    push_b(&mut buf, b"for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}");
+    push_b(&mut buf, b"if(!allPts)gather();var best=null,bd=1e9;");
+    push_b(&mut buf, b"for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]]||!view.holds(p[1],p[2]))continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}");
     push_b(&mut buf, b"if(!best||bd>400){off();return;}");
     push_b(&mut buf, b"var xv=");
     push_b(&mut buf, lens.across("(best[1]-pL)/pW").as_bytes());
