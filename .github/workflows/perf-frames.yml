@@ -7,128 +7,27 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: perf-frames
   cancel-in-progress: true
 
 jobs:
-  engine:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      CARGO_INCREMENTAL: 0
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - side: base
-            ref: main
-          - side: hover
-            ref: fix/hover-million
-          - side: dense
-            ref: perf/dense-marks
-          - side: scene
-            ref: perf/scene-3d
-          - side: entry
-            ref: perf/entry-animation
-          - side: line
-            ref: perf/line-million
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-
-      - uses: actions/checkout@v4
-        with:
-          ref: perf/frame-rate
-          path: tool
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - run: |
-          git rev-parse HEAD
-          cp tool/core/audit/runner.rs core/audit/runner.rs
-          cp tool/tests/audit/main.rs tests/audit/main.rs
-          rm -rf tool
-          cargo test --release --no-run --no-default-features --features audit,ffi,sysmon --test audit --message-format=json > build.json
-          mkdir out
-          cp "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)" out/engine
-          strip out/engine
-          test "$(out/engine --catalog | jq length)" -gt 100
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: engine-${{ matrix.side }}
-          path: out
-          retention-days: 3
-
-  frames:
-    needs: engine
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 170
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: hover, after: hover, rounds: 3, args: "--only scatter,bubble --sizes 100k,1m"}
-          - {name: line, after: line, rounds: 2, args: "--only line,scatter,bubble --sizes 100k,1m"}
-          - {name: pie, after: dense, rounds: 2, args: "--only pie --sizes 10k,100k,1m"}
-          - {name: lollipop, after: dense, rounds: 2, args: "--only lollipop --sizes 10k,100k,1m"}
-          - {name: funnel, after: dense, rounds: 2, args: "--only funnel --sizes 10k,100k,1m"}
-          - {name: entry, after: entry, rounds: 2, args: "--only bar,grouped,histogram,pie,heatmap,boxplot,treemap,gantt,waterfall,dumbbell --sizes 10k"}
-          - {name: rest, after: base, rounds: 1, args: "--only arc_diagram,boxplot,bullet,chord,circos,dendrogram3d,flow_map3d,hexbin,icicle,line_3d,parallel3d,plot_web3d,ridgeline3d,scatterternary,stacked_bar3d,treemap3d,violin3d --sizes 10k,100k,1m"}
-          - {name: scene-1, after: scene, rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 1/6"}
-          - {name: scene-2, after: scene, rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 2/6"}
-          - {name: scene-3, after: scene, rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 3/6"}
-          - {name: scene-4, after: scene, rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 4/6"}
-          - {name: scene-5, after: scene, rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 5/6"}
-          - {name: scene-6, after: scene, rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 6/6"}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: perf/frame-rate
-          path: tool
-
-      - uses: actions/checkout@v4
-        with:
-          ref: fix/hover-million
-          path: fix
 
       - uses: actions/download-artifact@v4
         with:
-          path: engines
+          name: engine-scene
+          run-id: 52181910743
+          github-token: ${{ github.token }}
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Measure
-        run: |
-          lscpu | grep "Model name"
-          chmod +x engines/*/engine
-          pip install -q playwright pillow
+      - run: |
+          chmod +x engine
+          pip install -q playwright
           playwright install --with-deps chromium > /dev/null
-          sides="base control ${{ matrix.after }}"
-          if [ "${{ matrix.name }}" = rest ]; then sides=base; fi
-          for round in $(seq ${{ matrix.rounds }}); do
-            for side in $sides; do
-              echo "== $side $round"
-              python tool/tests/audit/frames.py engines/engine-${side/control/base}/engine ${{ matrix.args }} --out out/$side-$round > $side-$round.log 2>&1 || true
-              grep -E "^\|" $side-$round.log || tail -5 $side-$round.log
-            done
-          done
-          if [ "${{ matrix.name }}" = hover ]; then
-            for side in base hover base hover; do
-              echo "== lookup $side"
-              python fix/tests/audit/lookup.py engines/engine-$side/engine 2>&1 | tail -4 || true
-            done
-          fi
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: frames-${{ matrix.name }}
-          path: out
-          retention-days: 7
+          python probe.py
