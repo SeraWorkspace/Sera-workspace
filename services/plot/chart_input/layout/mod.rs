@@ -7,6 +7,7 @@ mod markup;
 mod relayout;
 mod scene;
 mod surface;
+mod titles;
 
 pub use groups::{log_groups, sort_groups};
 pub use surface::{detect, Surface, SurfaceEntry};
