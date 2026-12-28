@@ -60,6 +60,17 @@ impl Navigation {
     }
 }
 
+impl Navigation {
+    pub fn over_canvas() -> String {
+        [&TICKS_JS, &SHEET_JS, &NAVIGATE_JS]
+            .map(Asset::text)
+            .into_iter()
+            .chain([START])
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
 impl Gesture for Navigation {
     fn code(&self) -> String {
         let unlimited = self.unlimited;

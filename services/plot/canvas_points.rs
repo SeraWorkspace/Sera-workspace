@@ -1,4 +1,5 @@
 use crate::html::hover::{html_id, html_prefix, html_suffix};
+use crate::plot::interaction::{Asset, Lens, Navigation};
 use crate::plot::statistical::common::{hex6, push_b, push_f2, push_i};
 
 pub struct NativeChartOpts<'a> {
@@ -212,7 +213,8 @@ pub fn nearest_grid_js(
     push_b(buf, b");var gx=lx/GcW|0;if(gx<0)gx=0;if(gx>=GQ)gx=GQ-1;var gy=ly/GcH|0;if(gy<0)gy=0;if(gy>=GQ)gy=GQ-1;");
     push_b(buf, b"var bd=1e18,bi=-1;");
     push_b(buf, b"for(var ring=0;ring<=GQ;ring++){var x0=gx-ring;if(x0<0)x0=0;var x1=gx+ring;if(x1>=GQ)x1=GQ-1;var y0=gy-ring;if(y0<0)y0=0;var y1=gy+ring;if(y1>=GQ)y1=GQ-1;");
-    push_b(buf, b"for(var ny=y0;ny<=y1;ny++)for(var nx=x0;nx<=x1;nx++){var c=ny*GQ+nx,s=GH[c],e=GH[c+1];");
+    push_b(buf, b"for(var ny=y0;ny<=y1;ny++){var edge=ny===gy-ring||ny===gy+ring,step=edge?1:2*ring;");
+    push_b(buf, b"for(var nx=edge?x0:gx-ring;nx<=x1;nx+=step){if(nx<0)continue;var c=ny*GQ+nx,s=GH[c],e=GH[c+1];");
     push_b(buf, b"for(var k=s;k<e;k++){var i=GS[k];");
     if !skip_expr.is_empty() {
         push_b(buf, b"if(");
@@ -223,7 +225,7 @@ pub fn nearest_grid_js(
     buf.extend_from_slice(x_expr);
     push_b(buf, b")-qx,dy=(");
     buf.extend_from_slice(y_expr);
-    push_b(buf, b")-qy,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}}");
+    push_b(buf, b")-qy,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}}}");
     push_b(buf, b"if(x0===0&&y0===0&&x1===GQ-1&&y1===GQ-1)break;");
     push_b(buf, b"if(bi>=0){var eL=x0>0?lx-x0*GcW:1e18,eR=x1<GQ-1?(x1+1)*GcW-lx:1e18,eT=y0>0?ly-y0*GcH:1e18,eB=y1<GQ-1?(y1+1)*GcH-ly:1e18;");
     push_b(buf, b"var em=Math.min(eL,eR,eT,eB);if(em*em>=bd)break;}}");
@@ -405,6 +407,10 @@ pub const HOVER_OFF_JS: &[u8] =
 pub const HOVER_CELL_JS: &[u8] =
     b"function spot(p){window.__spEmphasis&&window.__spEmphasis.dot(cv,p[1]+1,p[2]+1,1,GC[p[0]]||GC[0]);}";
 
+static THIN_LINE_JS: Asset = Asset::js(include_str!("interaction/assets/thin_line.js"));
+static TRACE_JS: Asset = Asset::js(include_str!("interaction/assets/trace.js"));
+static TOUCH_JS: Asset = Asset::js(include_str!("interaction/assets/touch.js"));
+
 pub const MODE_POINTS: i32 = 0;
 pub const MODE_LINE: i32 = 1;
 
@@ -436,7 +442,17 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     let plot_w = (spec.width - pad_l - pad_r).max(10);
     let plot_h = (spec.height - pad_t - pad_b).max(10);
 
-    let packed = pack_points_i16(x_values, y_values, min_x, range_x, min_y, range_y, plot_w, plot_h);
+    let lens = Lens::over(plot_w, plot_h);
+    let packed = pack_points_i16(
+        x_values,
+        y_values,
+        min_x,
+        range_x,
+        min_y,
+        range_y,
+        plot_w * lens.unit(),
+        plot_h * lens.unit(),
+    );
     let color = hex6(spec.color_hex);
 
     let hid = html_id();
@@ -510,96 +526,40 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"var PTS=b64('");
     buf.extend_from_slice(packed.as_bytes());
     push_b(&mut buf, b"');");
-    push_delta_patch_js(&mut buf, hid, b"PTS", 1);
-
-    push_b(&mut buf, b"var scale=1,offX=0,offY=0,maxScale=200;");
+    push_delta_patch_js(&mut buf, hid, b"PTS", lens.unit());
+    push_b(&mut buf, b"var hidden={},GDD=[PTS],THIN=null;");
+    buf.extend_from_slice(
+        format!(
+            "var patch=window['sp_apply_{hid}'];\
+             window['sp_apply_{hid}']=function(idx,pts){{THIN=null;patch(idx,pts);}};"
+        )
+        .as_bytes(),
+    );
+    lens.declare(&mut buf, "GDIRTY=1;");
     push_b(&mut buf, HOVER_OFF_JS);
-    push_b(&mut buf, b"function spot(i){window.__spEmphasis&&window.__spEmphasis.dot(cv,pL+offX+PTS[i*2]*scale,pT+offY+PTS[i*2+1]*scale,Math.max(0.8*scale,2.2),COLOR);}");
-    push_b(&mut buf, b"function fmt(v){return Math.abs(v)>=1000?Math.round(v).toLocaleString():(Math.round(v*100)/100).toString();}");
-
-    push_b(&mut buf, b"function visRange(){");
-    push_b(&mut buf, b"var lx0=Math.max(0,(0-offX)/scale),lx1=Math.min(pW,(pW-offX)/scale);");
-    push_b(&mut buf, b"var ly0=Math.max(0,(0-offY)/scale),ly1=Math.min(pH,(pH-offY)/scale);");
-    push_b(&mut buf, b"var vx0=minX+(lx0/pW)*rX,vx1=minX+(lx1/pW)*rX;");
-    push_b(&mut buf, b"var vy1=maxY-(ly0/pH)*rY,vy0=maxY-(ly1/pH)*rY;");
-    push_b(&mut buf, b"return [vx0,vx1,vy0,vy1];}");
-
-    push_b(&mut buf, b"function held(at,size){return Math.min(0,Math.max(size*(1-scale),at));}");
-    push_b(&mut buf, b"function draw(){offX=held(offX,pW);offY=held(offY,pH);");
-    push_b(&mut buf, b"ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);");
-    push_b(&mut buf, b"ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);");
-    push_b(&mut buf, b"ctx.font='11px Arial,sans-serif';ctx.fillStyle='#1a202c';ctx.textAlign='center';");
-    if !spec.title.is_empty() {
-        push_b(&mut buf, b"ctx.font='700 15px -apple-system,Arial,sans-serif';ctx.fillText('");
-        push_js_str(&mut buf, spec.title);
-        push_b(&mut buf, b"',W/2,22);");
-    }
-    push_b(&mut buf, b"var r=visRange();");
-    push_b(&mut buf, b"ctx.strokeStyle='#e2e8f0';ctx.fillStyle='#6b7280';ctx.font='9px Arial,sans-serif';");
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,dx=r[0]+f*(r[1]-r[0]),sx=pL+(dx-minX)/rX*pW*scale+offX;");
-    push_b(&mut buf, b"if(sx<pL-1||sx>pL+pW+1)continue;");
-    push_b(&mut buf, b"if(GL){ctx.beginPath();ctx.moveTo(sx,pT);ctx.lineTo(sx,pT+pH);ctx.stroke();}");
-    push_b(&mut buf, b"ctx.textAlign='center';ctx.fillText(fmt(dx),sx,pT+pH+14);}");
-    push_b(&mut buf, b"ctx.textAlign='right';");
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,dy=r[2]+f*(r[3]-r[2]),sy=pT+pH-(dy-minY)/rY*pH*scale-offY;");
-    push_b(&mut buf, b"if(sy<pT-1||sy>pT+pH+1)continue;");
-    push_b(&mut buf, b"if(GL){ctx.beginPath();ctx.moveTo(pL,sy);ctx.lineTo(pL+pW,sy);ctx.stroke();}");
-    push_b(&mut buf, b"ctx.fillText(fmt(dy),pL-6,sy+3);}");
-    push_b(&mut buf, b"ctx.strokeStyle='#64748b';ctx.beginPath();ctx.moveTo(pL,pT);ctx.lineTo(pL,pT+pH);ctx.lineTo(pL+pW,pT+pH);ctx.stroke();");
-    if !spec.x_label.is_empty() {
-        push_b(&mut buf, b"ctx.textAlign='center';ctx.fillStyle='#374151';ctx.fillText(XL,pL+pW/2,H-6);");
-    }
-    if !spec.y_label.is_empty() {
-        push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillStyle='#374151';ctx.fillText(YL,0,0);ctx.restore();");
-    }
-    push_b(&mut buf, b"ctx.save();ctx.beginPath();ctx.rect(pL,pT,pW,pH);ctx.clip();");
-    push_b(&mut buf, b"ctx.translate(pL+offX,pT+offY);ctx.scale(scale,scale);");
-    push_b(&mut buf, b"if(MODE===1){ctx.strokeStyle=COLOR;ctx.lineWidth=Math.max(0.6,1.6/scale);ctx.beginPath();");
-    push_b(&mut buf, b"for(var i=0;i<N;i++){var x=PTS[i*2],y=PTS[i*2+1];if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}");
-    push_b(&mut buf, b"else{ctx.fillStyle=COLOR;var r2=Math.max(0.8,2.2/scale);");
-    push_b(&mut buf, b"for(var i=0;i<N;i++){var x=PTS[i*2],y=PTS[i*2+1];ctx.beginPath();ctx.arc(x,y,r2,0,6.2832);ctx.fill();}}");
-    push_b(&mut buf, b"ctx.restore();}");
-
-    nearest_grid_js(&mut buf, b"N", b"PTS[i*2]", b"PTS[i*2+1]", b"0", b"0", b"pW", b"pH", b"", b"");
-
-    push_b(&mut buf, b"cv.addEventListener('wheel',function(e){e.preventDefault();var rc=cv.getBoundingClientRect();var mx=e.clientX-rc.left,my=e.clientY-rc.top;");
-    push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var f=e.deltaY<0?1.18:1/1.18;");
-    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;draw();off();},{passive:false});");
-    push_b(&mut buf, b"var dragging=false,lastX=0,lastY=0;");
-    push_b(&mut buf, b"cv.addEventListener('mousedown',function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;cv.style.cursor='grabbing';});");
-    push_b(&mut buf, b"window.addEventListener('mouseup',function(){dragging=false;cv.style.cursor='grab';});");
-    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var rc=cv.getBoundingClientRect();var mx=e.clientX-rc.left,my=e.clientY-rc.top;");
-    push_b(&mut buf, b"if(dragging){offX+=e.clientX-lastX;offY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;draw();off();return;}");
-    push_b(&mut buf, b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}");
-    push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var bi=nearest(lx,ly);if(bi<0){off();return;}");
-    push_b(&mut buf, b"var dx=minX+(PTS[bi*2]/pW)*rX,dy=maxY-(PTS[bi*2+1]/pH)*rY;");
-    push_b(&mut buf, b"tip.innerHTML='<b>'+fmt(dx)+'</b>, '+fmt(dy);tip.style.left=(mx+12)+'px';tip.style.top=(my-8)+'px';tip.style.opacity=1;spot(bi);});");
-    push_b(&mut buf, b"cv.addEventListener('mouseleave',function(){off();});");
-    push_b(&mut buf, b"cv.addEventListener('dblclick',function(){scale=1;offX=0;offY=0;draw();});");
-
-    push_b(&mut buf, b"var touches={},tDist=0,tLastTap=0,tMoved=false;");
-    push_b(&mut buf, b"function touchPos(t){var rc=cv.getBoundingClientRect();return [t.clientX-rc.left,t.clientY-rc.top];}");
-    push_b(&mut buf, b"function touchDist(a,b){var dx=a.clientX-b.clientX,dy=a.clientY-b.clientY;return Math.sqrt(dx*dx+dy*dy);}");
-    push_b(&mut buf, b"cv.addEventListener('touchstart',function(e){e.preventDefault();tMoved=false;");
-    push_b(&mut buf, b"if(e.touches.length===1){var p=touchPos(e.touches[0]);dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;}");
-    push_b(&mut buf, b"else if(e.touches.length===2){dragging=false;tDist=touchDist(e.touches[0],e.touches[1]);}},{passive:false});");
-    push_b(&mut buf, b"cv.addEventListener('touchmove',function(e){e.preventDefault();tMoved=true;");
-    push_b(&mut buf, b"if(e.touches.length===1&&dragging){offX+=e.touches[0].clientX-lastX;offY+=e.touches[0].clientY-lastY;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;draw();off();}");
-    push_b(&mut buf, b"else if(e.touches.length===2){var nd=touchDist(e.touches[0],e.touches[1]);if(tDist>0){var rc=cv.getBoundingClientRect();");
-    push_b(&mut buf, b"var mx=(e.touches[0].clientX+e.touches[1].clientX)/2-rc.left,my=(e.touches[0].clientY+e.touches[1].clientY)/2-rc.top;");
-    push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var f=nd/tDist;");
-    push_b(&mut buf, b"scale=Math.min(maxScale,Math.max(1,scale*f));offX=mx-pL-lx*scale;offY=my-pT-ly*scale;draw();}tDist=nd;}},{passive:false});");
-    push_b(&mut buf, b"cv.addEventListener('touchend',function(e){dragging=false;tDist=0;");
-    push_b(&mut buf, b"if(!tMoved&&e.changedTouches.length===1){var p=touchPos(e.changedTouches[0]);var mx=p[0],my=p[1];");
-    push_b(&mut buf, b"var now=Date.now();if(now-tLastTap<320){scale=1;offX=0;offY=0;draw();tLastTap=0;e.preventDefault();return;}tLastTap=now;");
-    push_b(&mut buf, b"if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}");
-    push_b(&mut buf, b"var lx=(mx-pL-offX)/scale,ly=(my-pT-offY)/scale;var bi=nearest(lx,ly);if(bi<0){off();return;}");
-    push_b(&mut buf, b"var dx=minX+(PTS[bi*2]/pW)*rX,dy=maxY-(PTS[bi*2+1]/pH)*rY;");
-    push_b(&mut buf, b"tip.innerHTML='<b>'+fmt(dx)+'</b>, '+fmt(dy);tip.style.left=(mx+12)+'px';tip.style.top=(my-8)+'px';tip.style.opacity=1;spot(bi);");
-    push_b(&mut buf, b"setTimeout(function(){off();},2200);}});");
-
-    push_b(&mut buf, b"draw();");
-    push_b(&mut buf, b"})();</script>");
+    nearest_grid_js(
+        &mut buf,
+        b"N",
+        b"view.x(PTS[i*2])",
+        b"view.y(PTS[i*2+1])",
+        b"pL",
+        b"pT",
+        b"pW",
+        b"pH",
+        b"!view.holds(view.x(PTS[i*2]),view.y(PTS[i*2+1]))",
+        b"",
+    );
+    push_b(&mut buf, b"var TITLE='");
+    push_js_str(&mut buf, spec.title);
+    push_b(&mut buf, b"';\n");
+    push_b(&mut buf, THIN_LINE_JS.text().as_bytes());
+    push_b(&mut buf, b"\n");
+    push_b(&mut buf, TRACE_JS.text().as_bytes());
+    push_b(&mut buf, b"\ndraw();\n");
+    push_b(&mut buf, Navigation::over_canvas().as_bytes());
+    push_b(&mut buf, b"\n");
+    push_b(&mut buf, TOUCH_JS.text().as_bytes());
+    push_b(&mut buf, b"\n})();</script>");
 
     html_suffix(&mut buf, hid, "[]");
     (unsafe { String::from_utf8_unchecked(buf) }, hid)
@@ -623,6 +583,19 @@ mod tests {
     }
 
     #[test]
+    fn a_line_is_thinned_once_and_again_after_new_values() {
+        let values: Vec<f64> = (0..4000).map(f64::from).collect();
+        let payload = serde_json::json!({ "title": "t", "x": values, "y": values });
+        let entry = crate::bindings::fn_registry::find("build_line_chart")
+            .expect("build_line_chart is registered");
+
+        let html = crate::bindings::fn_registry::invoke(entry, &payload.to_string());
+
+        assert!(html.contains("THIN=THIN||thin(PTS,N,"));
+        assert!(html.contains("{THIN=null;patch(idx,pts);}"));
+    }
+
+    #[test]
     fn zooming_drops_the_hovered_point() {
         let values: Vec<f64> = (0..4000).map(f64::from).collect();
         let payload = serde_json::json!({ "title": "t", "x": values, "y": values });
@@ -631,7 +604,8 @@ mod tests {
 
         let html = crate::bindings::fn_registry::invoke(entry, &payload.to_string());
 
-        assert!(html.contains("offY=my-pT-ly*scale;draw();off();}"));
+        assert!(html.contains("function(){GDIRTY=1;off();draw();}"));
+        assert!(html.contains("__spNavigate.start()"));
     }
 
     #[test]

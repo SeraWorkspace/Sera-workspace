@@ -49,7 +49,11 @@ function lens(groups, hidden, box, unit, cv, scale, moved) {
     return Array.apply(null, { length: ROWS + 1 }).map(function (_, i) {
       var value = scale[axis * 2] + part(i / ROWS) * scale[axis * 2 + 1];
 
-      return { at: i / ROWS, text: value >= 1000 ? Math.round(value) + '' : value.toFixed(2) };
+      return {
+        at: i / ROWS,
+        value: value,
+        text: value >= 1000 ? Math.round(value) + '' : value.toFixed(2)
+      };
     });
   }
 
@@ -62,7 +66,11 @@ function lens(groups, hidden, box, unit, cv, scale, moved) {
     var exact = window.__spTicks.digits(spots.length > 1 ? spots[1] - spots[0] : spots[0]);
 
     return spots.map(function (value) {
-      return { at: (value - ends[0]) / (ends[1] - ends[0]), text: value.toFixed(exact) };
+      return {
+        at: (value - ends[0]) / (ends[1] - ends[0]),
+        value: value,
+        text: value.toFixed(exact)
+      };
     });
   }
 
@@ -89,6 +97,9 @@ function lens(groups, hidden, box, unit, cv, scale, moved) {
     up: up,
     base: function () { return base; },
     view: function () { return view; },
+    rest: function () { return view === base; },
+    ticks: ticks,
+    rule: rule,
 
     look: function (wanted) {
       view = wanted || base;
