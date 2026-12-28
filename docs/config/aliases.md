@@ -28,7 +28,7 @@ exactly like the original.
 `sp.config.aliases` is a plain `dict[str, list[str]]` mapping each method name to the list
 of aliases registered for it — inspect or mutate it directly if you need full control.
 
-Calling `sp.save_config()` writes the current alias registry to
+Calling `sp.save_config()` writes your aliases and the settings given to `sp.config(...)` to
 `~/.seraplot/config.json`, **fully overwriting** whatever was saved before — there is no
 merge, the file always reflects the in-memory state at the time of the call.
 
@@ -51,8 +51,8 @@ loaded the previous saved config keep working exactly as before; only calling
 | `add_aliases(mapping)` | Bulk-register aliases from a `{method_name: alias_or_list}` dict. |
 | `remove_alias(method_name, alias)` | Unregister a single alias and remove the bound function. |
 | `reset()` | Clear all aliases in memory and unbind their functions. Does **not** touch the saved file until `save_config()` is called. |
-| `save_config(path=None)` | Persist the current alias registry to disk (default `~/.seraplot/config.json`); overwrites any previous save. Returns the path written. |
-| `load_config(path=None)` | Load and apply a previously saved alias registry. Returns `True` if a file was found and loaded. |
+| `save_config(path=None)` | Save the aliases and the `sp.config(...)` settings to disk (default `~/.seraplot/config.json`); overwrites any previous save. Returns the path written. |
+| `load_config(path=None)` | Load and apply saved aliases and settings. Returns `True` if a file was found and loaded. |
 
 ---
 
@@ -108,7 +108,7 @@ niveau, appelables exactement comme l'original.
 `sp.config.aliases` est un simple `dict[str, list[str]]` associant chaque nom de méthode à
 la liste de ses alias enregistrés — consultable ou modifiable directement si besoin.
 
-Appeler `sp.save_config()` écrit le registre d'alias actuel dans
+Appeler `sp.save_config()` écrit vos alias et les réglages donnés à `sp.config(...)` dans
 `~/.seraplot/config.json`, en **écrasant totalement** ce qui était sauvegardé avant — il
 n'y a pas de fusion, le fichier reflète toujours l'état en mémoire au moment de l'appel.
 
@@ -132,8 +132,8 @@ réinitialisation sur disque.
 | `add_aliases(mapping)` | Enregistre en masse des alias depuis un dict `{method_name: alias_ou_liste}`. |
 | `remove_alias(method_name, alias)` | Retire un alias et supprime la fonction liée. |
 | `reset()` | Efface tous les alias en mémoire et détache leurs fonctions. Ne touche **pas** au fichier sauvegardé tant que `save_config()` n'est pas appelé. |
-| `save_config(path=None)` | Sauvegarde le registre d'alias actuel sur disque (par défaut `~/.seraplot/config.json`) ; écrase toute sauvegarde précédente. Retourne le chemin écrit. |
-| `load_config(path=None)` | Charge et applique un registre d'alias précédemment sauvegardé. Retourne `True` si un fichier a été trouvé et chargé. |
+| `save_config(path=None)` | Sauvegarde les alias et les réglages de `sp.config(...)` sur disque (par défaut `~/.seraplot/config.json`) ; écrase toute sauvegarde précédente. Retourne le chemin écrit. |
+| `load_config(path=None)` | Charge et applique des alias et réglages sauvegardés. Retourne `True` si un fichier a été trouvé et chargé. |
 
 ---
 
