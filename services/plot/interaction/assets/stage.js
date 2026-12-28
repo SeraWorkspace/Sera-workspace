@@ -137,21 +137,8 @@
 
     rounded: function (range) {
       var rows = Math.max(2, Math.min(8, this.named('text').length - 1));
-      var span = range[1] - range[0];
-      var rough = Math.abs(span) / rows;
-      var power = Math.pow(10, Math.floor(Math.log(rough) / Math.LN10));
-      var step = [1, 2, 2.5, 5, 10].map(function (by) { return by * power; }).filter(function (by) {
-        return by >= rough * 0.999;
-      })[0];
-      var low = Math.min(range[0], range[1]);
-      var high = Math.max(range[0], range[1]);
-      var found = [];
 
-      for (var i = Math.ceil(low / step - 1e-9); i * step <= high + step * 1e-9; i++) {
-        found.push(i * step);
-      }
-
-      return found;
+      return win.__spTicks.rounded(Math.min.apply(null, range), Math.max.apply(null, range), rows);
     },
 
     draw: function (range, count, spots) {
