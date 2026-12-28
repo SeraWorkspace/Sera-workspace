@@ -60,7 +60,7 @@ impl Table {
         let vals = self.col_f64(name).ok();
         let mut idx: Vec<usize> = (0..self.nrows).collect();
         if let Some(nums) = vals {
-            idx.sort_by(|&a, &b| nums[a].partial_cmp(&nums[b]).unwrap());
+            idx.sort_by(|&a, &b| nums[a].total_cmp(&nums[b]));
         } else {
             let strs = self.col_str(name)?;
             idx.sort_by(|&a, &b| strs[a].cmp(&strs[b]));

@@ -216,7 +216,7 @@ fn median(mut xs: Vec<f64>) -> f64 {
 
 pub const PANIC: &str = "panic: ";
 
-fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
+pub fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
     let text = payload
         .downcast_ref::<&str>()
         .map(|s| s.to_string())

@@ -1,4 +1,6 @@
 pub mod alloc;
+#[cfg(test)]
+mod method_calls;
 pub mod catalog;
 pub mod contracts;
 pub mod interaction;
@@ -9,6 +11,8 @@ pub mod runner;
 pub mod scale;
 pub mod signature;
 pub mod theme;
+#[cfg(test)]
+mod stability;
 
 pub use probe::{Phase, Probe};
 

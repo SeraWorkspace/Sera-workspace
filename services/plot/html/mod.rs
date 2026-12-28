@@ -1,4 +1,5 @@
 pub mod assets;
+pub mod content_id;
 pub mod fast_builders;
 pub mod fast_exporter;
 pub mod hover;

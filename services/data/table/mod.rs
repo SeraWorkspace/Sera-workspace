@@ -82,7 +82,7 @@ pub(crate) fn agg_values(vals: &[f64], agg: &str) -> f64 {
         "max" => vals.iter().copied().fold(f64::NEG_INFINITY, f64::max),
         "median" => {
             let mut sorted = vals.to_vec();
-            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            sorted.sort_by(|a, b| a.total_cmp(b));
             let mid = sorted.len() / 2;
             if sorted.len() % 2 == 0 {
                 (sorted[mid - 1] + sorted[mid]) / 2.0

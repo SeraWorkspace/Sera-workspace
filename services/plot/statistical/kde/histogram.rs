@@ -31,7 +31,7 @@ pub fn render(cfg: &KdeConfig) -> String {
         })
         .collect();
 
-    let bins = cfg.bins.max(10);
+    let bins = cfg.bins.clamp(10, 10_000);
     let hists: Vec<(Vec<f64>, f64)> = series
         .iter()
         .map(|(_, v)| histogram_normalized(v, x0, x1, bins))
