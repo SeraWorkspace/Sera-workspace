@@ -492,6 +492,10 @@ C#, Java and C++, on Linux, Windows and macOS.
 A chart without an SVG gives `None` in Python and an empty string in the other languages; the Python
 runner writes that `None` as an empty file.
 
+No reference drawing is stored: each run draws them again from its own commit, so a chart that
+changes on purpose needs no update here. The failure message of `check.py` gives the command that
+draws them.
+
 A new family, variant or chart method needs no change here. What is removed from both drawings
 before they are compared is listed in `NORMALISERS` (`tools/compatibility/compare.py`), and an
 accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
