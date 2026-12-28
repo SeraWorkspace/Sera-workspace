@@ -143,6 +143,7 @@ pub struct Reduced<'a> {
     pub pieces: Vec<(Kind, Cow<'a, str>)>,
     pub before: usize,
     pub after: usize,
+    pub outside: usize,
 }
 
 pub fn reduce<'a>(pieces: &[Piece<'a>], frame: Bounds) -> Reduced<'a> {
@@ -150,6 +151,7 @@ pub fn reduce<'a>(pieces: &[Piece<'a>], frame: Bounds) -> Reduced<'a> {
     let mut tallies: Vec<Tally<'a>> = Vec::new();
     let mut kept: Vec<(Kind, &'a str, Option<usize>)> = Vec::new();
     let mut before = 0;
+    let mut outside = 0;
 
     for piece in pieces.iter().rev() {
         match piece.kind {
@@ -164,6 +166,7 @@ pub fn reduce<'a>(pieces: &[Piece<'a>], frame: Bounds) -> Reduced<'a> {
         before += usize::from(piece.kind == Kind::Mark);
 
         if Bounds::of(piece.text).is_some_and(|bounds| !bounds.meets(&frame)) {
+            outside += usize::from(piece.kind == Kind::Mark);
             continue;
         }
 
@@ -197,5 +200,6 @@ pub fn reduce<'a>(pieces: &[Piece<'a>], frame: Bounds) -> Reduced<'a> {
         pieces,
         before,
         after,
+        outside,
     }
 }
