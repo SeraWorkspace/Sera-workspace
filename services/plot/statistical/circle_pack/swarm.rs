@@ -152,7 +152,7 @@ pub fn render(cfg: &CirclePackConfig) -> String {
 
     let ng = groups.len();
     let aspect = (plot_w / plot_h).max(0.1);
-    let cols = ((ng as f64 * aspect).sqrt().ceil() as usize).clamp(1, ng);
+    let cols = ((ng as f64 * aspect).sqrt().ceil() as usize).clamp(1, ng.max(1));
     let rows = ng.div_ceil(cols);
     let cell_w = plot_w / cols as f64;
     let cell_h = plot_h / rows as f64;

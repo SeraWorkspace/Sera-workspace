@@ -454,9 +454,9 @@ pub fn render_scatter_canvas_html_id(
             .map(|_| Vec::with_capacity((n / ng + 8) * 4))
             .collect();
         for i in 0..n {
-            let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1) as f64) as i16;
+            let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1).max(0) as f64) as i16;
             let py = (plot_h as f64 - (y_values[i] - min_y) * inv_ry)
-                .clamp(0.0, (plot_h - 1) as f64) as i16;
+                .clamp(0.0, (plot_h - 1).max(0) as f64) as i16;
             let gi = group_map.get(i).copied().unwrap_or(0).min(ng - 1);
             group_raw[gi].extend_from_slice(&px.to_le_bytes());
             group_raw[gi].extend_from_slice(&py.to_le_bytes());
@@ -2007,9 +2007,9 @@ fn render_dbscan_canvas(
         std::collections::HashSet::new()
     };
     for i in 0..n {
-        let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1) as f64) as u32;
+        let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1).max(0) as f64) as u32;
         let py =
-            (plot_h as f64 - (y_values[i] - min_y) * inv_ry).clamp(0.0, (plot_h - 1) as f64) as u32;
+            (plot_h as f64 - (y_values[i] - min_y) * inv_ry).clamp(0.0, (plot_h - 1).max(0) as f64) as u32;
         let gi = if labels[i] < 0 {
             noise_gi
         } else {
