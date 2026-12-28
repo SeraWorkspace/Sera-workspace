@@ -109,13 +109,13 @@ SHARE_IMAGES = (
     ),
     ShareImage(
         prefix="config/",
-        path="media/share/chart-methods.png",
-        alt="SeraPlot chart methods and configuration",
+        path="media/share/configuration.jpg",
+        alt="One SeraPlot configuration saved in a project and loaded in another",
     ),
     ShareImage(
         prefix="getting-started/chart-methods",
-        path="media/share/chart-methods.png",
-        alt="SeraPlot chart methods and configuration",
+        path="media/share/chart-methods.jpg",
+        alt="A SeraPlot chart before and after three chained chart methods",
     ),
     ShareImage(
         prefix="getting-started/",
@@ -123,9 +123,24 @@ SHARE_IMAGES = (
         alt="Getting started with SeraPlot",
     ),
     ShareImage(
+        prefix="tooling/desktop",
+        path="media/share/desktop.jpg",
+        alt="Sera Desktop: explore, clean, chart and share your data offline",
+    ),
+    ShareImage(
+        prefix="tooling/vscode",
+        path="media/share/vscode.jpg",
+        alt="SeraPlot for VS Code: live preview, chart studio and gallery",
+    ),
+    ShareImage(
         prefix="tooling/",
         path="media/share/tooling.png",
         alt="SeraPlot tooling: VS Code and Sera Desktop",
+    ),
+    ShareImage(
+        prefix="about/stability",
+        path="media/share/stability.jpg",
+        alt="The same chart drawn by four versions of SeraPlot",
     ),
     ShareImage(
         prefix="",
