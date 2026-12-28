@@ -566,7 +566,7 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"ctx.translate(pL+offX,pT+offY);ctx.scale(scale,scale);");
     push_b(&mut buf, b"if(MODE===1){ctx.strokeStyle=COLOR;ctx.lineWidth=Math.max(0.6,1.6/scale);ctx.beginPath();");
     push_b(&mut buf, b"if(!THIN)THIN=thin(PTS,N);");
-    push_b(&mut buf, b"for(var i=0;i<THIN.length;i+=2)ctx.lineTo(THIN[i],THIN[i+1]);ctx.stroke();}");
+    push_b(&mut buf, b"trace(ctx,THIN,(-pL-offX)/scale,(W-offX)/scale);ctx.stroke();}");
     push_b(&mut buf, b"else{ctx.fillStyle=COLOR;var r2=Math.max(0.8,2.2/scale);");
     push_b(&mut buf, b"for(var i=0;i<N;i++){var x=PTS[i*2],y=PTS[i*2+1];ctx.beginPath();ctx.arc(x,y,r2,0,6.2832);ctx.fill();}}");
     push_b(&mut buf, b"ctx.restore();}");
@@ -644,6 +644,7 @@ mod tests {
 
         assert!(html.contains("if(!THIN)THIN=thin(PTS,N);"));
         assert!(html.contains("{THIN=null;patch(idx,pts);}"));
+        assert!(html.contains("trace(ctx,THIN,(-pL-offX)/scale,(W-offX)/scale)"));
     }
 
     #[test]
