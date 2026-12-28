@@ -22,6 +22,23 @@ OUTPUTS = "sortie été 東京"
 SHOWN = 12
 KEPT = 25
 
+REDRAW = (
+    "cargo test --release --no-default-features --features audit,ffi,sysmon "
+    '--test audit -- --corpus "$PWD/corpus"'
+)
+
+ADVICE = f"""
+No reference drawing is stored in the repository: the Rust engine draws them again in every run,
+from the same commit. A chart that was changed on purpose needs no update here. A difference means
+that this package does not draw what the engine draws on Linux from the same source.
+
+Draw the reference again, on Linux:
+  {REDRAW}
+
+Compare a package with it:
+  python tools/compatibility/check.py <package> <platform> <packages> corpus results
+"""
+
 
 def draw(package: Package, packages: Path, corpus: Path, room: Path) -> Path:
     built = next(iter(sorted(packages.glob(package.pattern))), None)
@@ -67,6 +84,7 @@ def describe(found: tuple[Difference, ...], explained: int) -> None:
 
     if found:
         print(f"::error::{len(found)} drawings differ from the Rust reference")
+        print(ADVICE)
 
 
 def main(argv: list[str]) -> int:
