@@ -284,7 +284,14 @@ var dg=false,lx=0,ly=0,mv=false,dwX=0,dwY=0,raf=0;
 var cv=document.getElementById(cid+'c'),g=cv.getContext('2d'),wrap=document.getElementById(cid),tip=document.getElementById(cid+'t');
 var dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;g.scale(dpr,dpr);
 var pin=false,piI=-1,HV=-1,pp=[];
-function hovered(i){if(HV===i)return;HV=i;wake();}
+var FAST_SCENE=4,HOVER_PAUSE=[60,300],sceneCost=0,hoverTimer=0;
+function hovered(i){
+  if(HV===i)return;
+  HV=i;
+  clearTimeout(hoverTimer);
+  if(sceneCost<FAST_SCENE)wake();
+  else hoverTimer=setTimeout(wake,Math.min(HOVER_PAUSE[1],Math.max(HOVER_PAUSE[0],sceneCost*8)));
+}
 function hc(i,col){return i===HV&&window.__spEmphasis?window.__spEmphasis.tone(col):col;}
 function hs(i){return i===HV&&window.__spEmphasis?window.__spEmphasis.growth():1;}
 var AX='#f472b6',AY='#22d3ee',AZ='#fbbf24';
@@ -1939,6 +1946,11 @@ function hT(){if(!pin){tip.className='c3t';hovered(-1);}}
 var shiftDrag=false;
 var raf=0,need=false,vis=true;
 function wake(){need=true;if(!raf&&vis)raf=requestAnimationFrame(tick);}
+function paint(){
+  var started=performance.now();
+  R();
+  sceneCost=performance.now()-started;
+}
 function tick(){
   raf=0;var dirty=need,keep=false;need=false;
   if(autoR&&!dg){yaw+=0.004;dirty=true;keep=true;}
@@ -1961,7 +1973,7 @@ function tick(){
     dirty=true;keep=true;
     if(zvt>=1){zvState=zto;zvAnim=null;}
   }
-  if(dirty){var t0=performance.now();R();adapt(performance.now()-t0);}
+  if(dirty){paint();adapt(sceneCost);}
   if(keep)wake();
 }
 function doZoomIn(idx){
@@ -2012,7 +2024,7 @@ window['__sp3dCfg_'+cid]=function(opts){
   }
   wake();
 };
-R();
+paint();
 var xBtn=document.getElementById(cid+'x');
 xBtn.addEventListener('mousedown',function(e){e.stopPropagation();});
 xBtn.addEventListener('click',function(e){
@@ -2081,3 +2093,23 @@ wrap.addEventListener('touchend',function(e){if(e.touches.length===0){dg=false;t
 if(typeof IntersectionObserver!=='undefined'){new IntersectionObserver(function(en){vis=en[en.length-1].isIntersecting;if(vis&&need&&!raf)raf=requestAnimationFrame(tick);}).observe(wrap);}
 document.addEventListener('visibilitychange',function(){vis=!document.hidden;if(vis&&need&&!raf)raf=requestAnimationFrame(tick);});
 "##;
+
+#[cfg(test)]
+mod tests {
+    use super::ENGINE_3D;
+
+    #[test]
+    fn a_heavy_scene_waits_for_the_pointer_before_it_is_drawn_again() {
+        let script = std::str::from_utf8(ENGINE_3D).expect("text");
+        let hovered = script
+            .split_once("function hovered(i){")
+            .and_then(|(_, rest)| rest.split_once("\n}"))
+            .map(|(body, _)| body)
+            .expect("hovered");
+
+        assert!(hovered.contains("if(sceneCost<FAST_SCENE)wake();"));
+        assert!(hovered.contains("clearTimeout(hoverTimer);"));
+        assert_eq!(hovered.matches("wake()").count(), 1);
+        assert_eq!(script.matches("sceneCost=performance.now()-started;").count(), 1);
+    }
+}
