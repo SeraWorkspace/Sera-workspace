@@ -32,6 +32,7 @@
     "tooling/desktop.html": "Sera Desktop : un studio de données basé sur SeraPlot",
     "about/faq.html": "FAQ et dépannage — SeraPlot",
     "about/stability.html": "Stabilité et compatibilité — SeraPlot",
+    "config/saving.html": "Enregistrer et partager une configuration — SeraPlot",
     "about/support.html": "Assistance et contact — SeraPlot"
   },
   "pages": {
@@ -64,6 +65,7 @@
     "tooling/desktop.html": "Sera Desktop",
     "about/faq.html": "FAQ et dépannage",
     "about/stability.html": "Stabilité et compatibilité",
+    "config/saving.html": "Enregistrer et partager une configuration",
     "about/support.html": "À propos et assistance"
   },
   "charts": {
