@@ -14,17 +14,31 @@ const COLOUR_SCALE_CLASS: &str = "sp-cbar";
 struct Axis {
     start: f64,
     len: f64,
+    new_start: f64,
     new_len: f64,
 }
 
 impl Axis {
+    fn resized(start: f64, len: f64, new_len: f64) -> Self {
+        Self {
+            start,
+            len,
+            new_start: start,
+            new_len,
+        }
+    }
+
+    fn fits(&self) -> bool {
+        self.len > 0.0 && self.new_len >= SMALLEST_PLOT
+    }
+
     fn at(&self, v: f64) -> f64 {
         let past = v - self.start;
 
         match past {
-            _ if past <= 0.0 => v,
-            _ if past >= self.len => v + self.new_len - self.len,
-            _ => self.start + past * self.new_len / self.len,
+            _ if past <= 0.0 => v + self.new_start - self.start,
+            _ if past >= self.len => self.new_start + self.new_len + past - self.len,
+            _ => self.new_start + past * self.new_len / self.len,
         }
     }
 
@@ -35,7 +49,7 @@ impl Axis {
     fn around_centre(&self, v: f64, scale: f64) -> f64 {
         let past = v - self.start - self.len / 2.0;
 
-        self.start + self.new_len / 2.0 + past * scale
+        self.new_start + self.new_len / 2.0 + past * scale
     }
 }
 
@@ -490,24 +504,67 @@ pub(super) fn relayout(html: &str, size: &Size) -> Option<String> {
         return None;
     }
 
-    let across = Axis { start: l, len: w, new_len: w + new_width - width };
-    let down = Axis { start: t, len: h, new_len: h + new_height - height };
-    let fits = |axis: Axis| axis.len > 0.0 && axis.new_len >= SMALLEST_PLOT;
+    let across = Axis::resized(l, w, w + new_width - width);
+    let down = Axis::resized(t, h, h + new_height - height);
 
-    if !fits(across) || !fits(down) {
+    placed(html, &nodes, (across, down), (new_width, new_height))
+}
+
+fn placed(
+    html: &str,
+    nodes: &[Node],
+    (across, down): (Axis, Axis),
+    size: (f64, f64),
+) -> Option<String> {
+    let (root, inner) = nodes.split_first()?;
+
+    if !across.fits() || !down.fits() {
         return None;
     }
 
     let frame = frame_for(inner, across, down)?;
     let mut edits = redraw_all(inner, frame.as_ref())?;
+    let plot = (across.new_start, down.new_start, across.new_len, down.new_len);
 
-    edits.extend(resized_root(
-        root,
-        (new_width, new_height),
-        (l, t, across.new_len, down.new_len),
-    ));
-
+    edits.extend(resized_root(root, size, plot));
     Some(apply(html, edits))
+}
+
+pub(super) fn root(html: &str) -> Option<Node<'_>> {
+    let at = html.find("<svg")?;
+    let len = html[at..].find('>')?;
+
+    Some(Node {
+        at,
+        tag: &html[at..=at + len],
+    })
+}
+
+pub(super) struct Room {
+    pub left: f64,
+    pub bottom: f64,
+}
+
+pub(super) fn with_room(html: &str, room: &Room) -> Option<String> {
+    let root = root(html)?;
+    let (width, height) = root.point("width", "height")?;
+    let (l, t, w, h) = plot_rect(root.tag)?;
+    let left = l.max(room.left);
+    let bottom = (t + h).min(height - room.bottom);
+
+    if (left, bottom) == (l, t + h) {
+        return None;
+    }
+
+    let across = Axis {
+        start: l,
+        len: w,
+        new_start: left,
+        new_len: l + w - left,
+    };
+    let down = Axis::resized(t, h, bottom - t);
+
+    placed(html, &nodes(html), (across, down), (width, height))
 }
 
 #[cfg(test)]
