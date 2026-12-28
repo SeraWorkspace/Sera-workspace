@@ -1,5 +1,6 @@
 use std::fmt::Write;
 
+use super::column::shortest;
 use super::scene::{Ink, Scene};
 use super::script::{grouped, plain, points, round, Script};
 use super::CanvasPage;
@@ -169,7 +170,7 @@ impl Page {
             scene.add(format_args!(
                 "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1.6\" \
                  stroke-miterlimit=\"10\"/>",
-                self.outline(),
+                outline(&shortest(&self.points)),
                 self.color,
             ));
         } else {
@@ -183,17 +184,17 @@ impl Page {
 
         scene.add(format_args!("</g>"));
     }
+}
 
-    fn outline(&self) -> String {
-        let mut path = String::with_capacity(self.points.len() * 8);
+fn outline(points: &[(i16, i16)]) -> String {
+    let mut path = String::with_capacity(points.len() * 8);
 
-        for (at, (x, y)) in self.points.iter().enumerate() {
-            let command = if at == 0 { 'M' } else { 'L' };
-            let _ = write!(path, "{command}{x} {y}");
-        }
-
-        path
+    for (at, (x, y)) in points.iter().enumerate() {
+        let command = if at == 0 { 'M' } else { 'L' };
+        let _ = write!(path, "{command}{x} {y}");
     }
+
+    path
 }
 
 impl Axis {
@@ -220,5 +221,54 @@ inventory::submit! {
     CanvasPage {
         name: "points",
         read: |script| Page::read(script).map(Page::draw),
+    }
+}
+
+#[cfg(all(test, feature = "resvg"))]
+mod tests {
+    use super::*;
+    use crate::bindings::chart_methods::png_raster::pixels;
+
+    const COUNT: usize = 50_000;
+
+    fn stroke(points: &[(i16, i16)], scale: f64) -> Vec<u8> {
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"300\">\
+             <path d=\"{}\" fill=\"none\" stroke=\"#000000\" stroke-width=\"1.6\" \
+             stroke-miterlimit=\"10\"/></svg>",
+            outline(points),
+        );
+
+        pixels(&svg, scale).unwrap()
+    }
+
+    fn curve(height: fn(usize) -> f64) -> Vec<(i16, i16)> {
+        (0..COUNT)
+            .map(|at| ((at * 380 / COUNT) as i16 + 10, height(at) as i16))
+            .collect()
+    }
+
+    #[test]
+    fn a_shortened_line_covers_the_same_pixels() {
+        let curves: [(&str, fn(usize) -> f64); 3] = [
+            ("smooth", |at| 150.0 + 100.0 * (at as f64 / 900.0).sin()),
+            ("jagged", |at| 20.0 + (at * 7919 % 997) as f64 / 4.0),
+            ("bursts", |at| {
+                let height = 150.0 + 60.0 * (at as f64 / 700.0).sin();
+
+                height + if at % 911 == 0 { 70.0 } else { (at % 3) as f64 }
+            }),
+        ];
+
+        for (name, height) in curves {
+            let points = curve(height);
+
+            for scale in [1.0, 1.5, 2.0] {
+                let full = stroke(&points, scale);
+                let short = stroke(&shortest(&points), scale);
+
+                assert!(full == short, "{name} at scale {scale}");
+            }
+        }
     }
 }
