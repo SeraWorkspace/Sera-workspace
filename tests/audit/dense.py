@@ -28,13 +28,9 @@ TIP = """() => {
     return tip && tip.classList.contains("sp-vis") ? tip.innerText : "";
 }"""
 
-REPAINT = """() => new Promise((done) => {
-    document.documentElement.style.opacity = "0.999";
-    requestAnimationFrame(() => {
-        document.documentElement.style.opacity = "";
-        requestAnimationFrame(() => requestAnimationFrame(done));
-    });
-})"""
+REPAINT_MS = 300
+
+FADE = "(value) => { document.documentElement.style.opacity = value; }"
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +61,9 @@ def settle(page: Page) -> None:
 
 
 def picture(page: Page) -> Image.Image:
-    page.evaluate(REPAINT)
+    for opacity in ("0.999", ""):
+        page.evaluate(FADE, opacity)
+        page.wait_for_timeout(REPAINT_MS)
 
     return Image.open(BytesIO(page.screenshot())).convert("RGB")
 
