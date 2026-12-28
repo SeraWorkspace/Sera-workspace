@@ -133,7 +133,7 @@ pub fn prepare_raw(
             Bin { cx, cy, count }
         })
         .collect();
-    bins.sort_by(|a, b| a.cy.partial_cmp(&b.cy).unwrap().then(a.cx.partial_cmp(&b.cx).unwrap()));
+    bins.sort_by(|a, b| a.cy.total_cmp(&b.cy).then(a.cx.total_cmp(&b.cx)));
 
     let min_count = bins.iter().map(|b| b.count).min().unwrap_or(0);
     let max_count = bins.iter().map(|b| b.count).max().unwrap_or(1);
@@ -415,7 +415,7 @@ pub fn prepare_weighted(cfg: &HexbinConfig, frame: &Frame, bounds: &Bounds) -> O
             WBin { cx, cy, count, avg: sum / count.max(1) as f64 }
         })
         .collect();
-    bins.sort_by(|a, b| a.cy.partial_cmp(&b.cy).unwrap().then(a.cx.partial_cmp(&b.cx).unwrap()));
+    bins.sort_by(|a, b| a.cy.total_cmp(&b.cy).then(a.cx.total_cmp(&b.cx)));
 
     let min_avg = bins.iter().map(|b| b.avg).fold(f64::INFINITY, f64::min);
     let max_avg = bins.iter().map(|b| b.avg).fold(f64::NEG_INFINITY, f64::max);
