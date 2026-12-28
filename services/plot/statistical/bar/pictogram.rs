@@ -3,22 +3,27 @@ use super::config::BarConfig;
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_f2, push_hex, push_i, Frame,
 };
+use crate::plot::statistical::tally::Tally;
 
 const ICON_SIZE: f64 = 0.32;
 const ICON_GAP: f64 = 0.10;
 const ICON_COL_STEP: f64 = 0.62;
+
+fn tally(cfg: &BarConfig) -> Tally {
+    Tally::fitting(cfg.units_per_icon.max(1.0), cfg.values.iter().copied())
+}
 
 pub fn layout_3d(cfg: &BarConfig) -> Vec<Bar3DBlock> {
     let n = cfg.values.len();
     if n == 0 {
         return Vec::new();
     }
-    let upi = cfg.units_per_icon.max(1.0);
+    let tally = tally(cfg);
     let max_per_col = cfg.max_icons_per_column.max(1) as usize;
     let half = ICON_SIZE / 2.0;
     let mut out = Vec::new();
     for i in 0..n {
-        let count = ((cfg.values[i] / upi).round() as i64).max(0) as usize;
+        let count = tally.rounded_marks(cfg.values[i]);
         for k in 0..count {
             let col = k / max_per_col;
             let row = k % max_per_col;
@@ -37,21 +42,20 @@ pub fn render(cfg: &BarConfig) -> String {
     if n == 0 {
         return String::new();
     }
-    let upi = cfg.units_per_icon.max(1.0);
+    let tally = tally(cfg);
     let max_per_col = cfg.max_icons_per_column.max(1);
     let icon_size = cfg.icon_size.max(8);
     let icon_pad = (icon_size as f64 * 0.18) as i32;
     let col_w = icon_size + icon_pad;
     let col_h = (max_per_col * (icon_size + icon_pad) + icon_pad).max(80);
 
-    let cols: Vec<i32> = (0..n)
-        .map(|i| {
-            let count = (cfg.values[i] / upi).round() as i32;
-            ((count + max_per_col - 1) / max_per_col).max(1)
-        })
+    let counts: Vec<i32> = cfg.values[..n]
+        .iter()
+        .map(|&value| tally.rounded_marks(value) as i32)
         .collect();
-    let counts: Vec<i32> = (0..n)
-        .map(|i| (cfg.values[i] / upi).round() as i32)
+    let cols: Vec<i32> = counts
+        .iter()
+        .map(|count| (count.saturating_add(max_per_col - 1) / max_per_col).max(1))
         .collect();
 
     let cat_pad = col_w;
@@ -76,7 +80,7 @@ pub fn render(cfg: &BarConfig) -> String {
             &mut f.buf,
             b"\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#6b7280\">Each icon = ",
         );
-        push_f2(&mut f.buf, upi);
+        push_f2(&mut f.buf, tally.unit());
         push_b(&mut f.buf, b" ");
         escape_xml(&mut f.buf, cfg.unit_description);
         push_b(&mut f.buf, b"</text>");
