@@ -159,7 +159,10 @@ impl ChartGroupRegistry {
     }
 
     fn list_groups(&self) -> Vec<String> {
-        self.groups.keys().cloned().collect()
+        let mut names: Vec<String> = self.groups.keys().cloned().collect();
+        names.sort_unstable();
+
+        names
     }
 }
 
