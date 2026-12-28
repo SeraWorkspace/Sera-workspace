@@ -2,15 +2,24 @@ use super::runtime::{SHAPE_JS, STAGE_JS};
 use super::{Asset, Selection};
 
 static AXES_JS: Asset = Asset::js(include_str!("assets/axes.js"));
+static SHEET_JS: Asset = Asset::js(include_str!("assets/sheet.js"));
+static TICKS_JS: Asset = Asset::js(include_str!("assets/ticks.js"));
 static NAVIGATE_JS: Asset = Asset::js(include_str!("assets/navigate.js"));
 
 const SCENE: &str = "class=\"c3w\"";
 const START: &str = "window.__spNavigate&&window.__spNavigate.start();";
 
 pub(super) fn scripts() -> String {
-    [&SHAPE_JS, &STAGE_JS, &AXES_JS, &NAVIGATE_JS]
-        .map(Asset::text)
-        .join("\n")
+    [
+        &TICKS_JS,
+        &SHAPE_JS,
+        &STAGE_JS,
+        &AXES_JS,
+        &SHEET_JS,
+        &NAVIGATE_JS,
+    ]
+    .map(Asset::text)
+    .join("\n")
 }
 
 pub trait Gesture {
@@ -76,8 +85,12 @@ mod tests {
 
     #[test]
     fn a_view_is_bounded_unless_the_limit_is_lifted() {
-        assert!(Navigation::default().apply(PAGE).contains("{unlimited:false}"));
-        assert!(Navigation::new(true).apply(PAGE).contains("{unlimited:true}"));
+        assert!(Navigation::default()
+            .apply(PAGE)
+            .contains("{unlimited:false}"));
+        assert!(Navigation::new(true)
+            .apply(PAGE)
+            .contains("{unlimited:true}"));
     }
 
     #[test]
@@ -91,10 +104,8 @@ mod tests {
     fn a_scene_keeps_its_own_camera_and_only_learns_the_limit() {
         let entry = crate::bindings::fn_registry::find("build_scatter3d_chart")
             .expect("build_scatter3d_chart is registered");
-        let scene = crate::bindings::fn_registry::invoke(
-            entry,
-            r#"{"x":[1,2,3],"y":[1,2,3],"z":[1,2,3]}"#,
-        );
+        let scene =
+            crate::bindings::fn_registry::invoke(entry, r#"{"x":[1,2,3],"y":[1,2,3],"z":[1,2,3]}"#);
         let html = Navigation::new(true).apply(&scene);
 
         assert!(scene.contains(SCENE));
@@ -105,10 +116,8 @@ mod tests {
     #[test]
     fn no_page_selects_by_itself() {
         let entry = crate::bindings::fn_registry::find("build_bar").expect("build_bar");
-        let html = crate::bindings::fn_registry::invoke(
-            entry,
-            r#"{"labels":["a","b"],"values":[1,2]}"#,
-        );
+        let html =
+            crate::bindings::fn_registry::invoke(entry, r#"{"labels":["a","b"],"values":[1,2]}"#);
 
         for mark in ["sp-sel-ov", "sp-cpanel", "dblZoomed", "__spNavigate"] {
             assert!(!html.contains(mark), "{mark}");
