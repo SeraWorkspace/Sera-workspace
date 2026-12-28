@@ -43,7 +43,7 @@ pub fn render(cfg: &PlotWebConfig) -> String {
     let y_min = cfg.y_values[..n].iter().cloned().fold(f64::INFINITY, f64::min);
     let y_max = cfg.y_values[..n].iter().cloned().fold(f64::NEG_INFINITY, f64::max);
 
-    let has_sizes = !cfg.sizes.is_empty();
+    let has_sizes = cfg.sizes.len() >= n;
     let s_min = if has_sizes {
         cfg.sizes[..n.min(cfg.sizes.len())].iter().cloned().fold(f64::INFINITY, f64::min)
     } else { 0.0 };
