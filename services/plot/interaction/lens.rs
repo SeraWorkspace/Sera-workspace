@@ -5,6 +5,7 @@ use super::Asset;
 static LENS_JS: Asset = Asset::js(include_str!("assets/lens.js"));
 
 const FINEST: i32 = 32;
+const FRAME: &str = "[pL,pT,pW,pH],";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lens(Option<i32>);
@@ -24,6 +25,20 @@ impl Lens {
         }
     }
 
+    pub fn declared(script: &str) -> Self {
+        let unit = script.split_once(FRAME).and_then(|(_, rest)| {
+            let end = rest.find(|letter: char| !letter.is_ascii_digit())?;
+
+            rest[..end].parse().ok()
+        });
+
+        Self(unit)
+    }
+
+    pub fn unpack(self, value: i32) -> i32 {
+        value.div_euclid(self.unit())
+    }
+
     pub fn pack(self, pixel: f64) -> i16 {
         (pixel * f64::from(self.unit())) as i16
     }
@@ -35,7 +50,7 @@ impl Lens {
 
         let _ = write!(
             buf,
-            "{script}\nvar view=lens(GDD,hidden,[pL,pT,pW,pH],{unit});",
+            "{script}\nvar view=lens(GDD,hidden,{FRAME}{unit});",
             script = LENS_JS.text(),
         );
     }
@@ -103,6 +118,19 @@ mod tests {
             assert_eq!(i32::from(lens.pack(last)), last as i32 * unit);
             assert_eq!(i32::from(lens.pack(12.4)) / unit, 12);
         }
+    }
+
+    #[test]
+    fn the_unit_of_a_page_is_read_back() {
+        let lens = Lens::over(1000, 580);
+        let mut buf = Vec::new();
+        lens.declare(&mut buf);
+        let script = String::from_utf8(buf).expect("the view is text");
+
+        assert_eq!(Lens::declared(&script), lens);
+        assert_eq!(Lens::declared("var GN=[];"), Lens(None));
+        assert_eq!(lens.unpack(i32::from(lens.pack(41.7))), 41);
+        assert_eq!(Lens(None).unpack(41), 41);
     }
 
     #[test]
