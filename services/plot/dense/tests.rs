@@ -108,6 +108,16 @@ fn a_reduced_page_says_so_and_keeps_the_extremes() {
 }
 
 #[test]
+fn a_reduced_page_counts_the_marks_outside_the_chart() {
+    let n = Limits::default().merge + 1;
+    let funnel = leave(&raw("build_funnel", n)).into_owned();
+    let pie = leave(&raw("build_pie", n)).into_owned();
+
+    assert!(funnel.contains(" outside the chart</text>"));
+    assert!(!pie.contains(" outside the chart</text>"));
+}
+
+#[test]
 fn a_reduced_page_accounts_for_every_visible_value() {
     let n = Limits::default().merge + 1;
     let html = raw("build_pie", n);
