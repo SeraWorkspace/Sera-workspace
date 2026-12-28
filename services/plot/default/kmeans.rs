@@ -1579,19 +1579,12 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
     }
     push_b(&mut buf, b"];");
     push_b(&mut buf, b"var GDD=GD.map(b64);");
-    lens.declare(&mut buf);
+    lens.declare(&mut buf, "allPts=null;");
     push_b(
         &mut buf,
         b"function draw(){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);",
     );
-    push_b(&mut buf, b"if(GL){ctx.strokeStyle='#e2e8f0';ctx.lineWidth=0.5;for(var i=1;i<=5;i++){var gy=pT+Math.round((1-i/5)*pH);ctx.beginPath();ctx.moveTo(pL,gy);ctx.lineTo(pL+pW,gy);ctx.stroke();}}");
-    push_b(&mut buf, b"ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pL,pT);ctx.lineTo(pL,pT+pH);ctx.stroke();ctx.beginPath();ctx.moveTo(pL,pT+pH);ctx.lineTo(pL+pW,pT+pH);ctx.stroke();");
-    push_b(&mut buf, b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+");
-    push_b(&mut buf, lens.up("f").as_bytes());
-    push_b(&mut buf, b"*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
-    push_b(&mut buf, b"ctx.textAlign='center';for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+");
-    push_b(&mut buf, lens.across("f").as_bytes());
-    push_b(&mut buf, b"*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
+    push_b(&mut buf, b"view.axes(ctx,GL);");
     if !cfg.y_label.is_empty() {
         push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.font='11px Arial';ctx.fillStyle='#374151';ctx.textAlign='center';ctx.fillText('");
         push_js_str(&mut buf, cfg.y_label);
@@ -1610,10 +1603,8 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
         push_js_str(&mut buf, cfg.title);
         push_b(&mut buf, b"',W/2,22);");
     }
-    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(");
-    push_b(&mut buf, lens.point("i").as_bytes());
-    push_b(&mut buf, b",2,2);}");
-    push_b(&mut buf, b"for(var ci=0;ci<CPX.length;ci++){if(hidden[ci])continue;var px=view.x(CPX[ci]),py=view.y(CPY[ci]),cl=GC[ci]||'#333',s=9;ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();ctx.strokeStyle=cl;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();}");
+    push_b(&mut buf, b"view.points(ctx,GC);");
+    push_b(&mut buf, b"for(var ci=0;ci<CPX.length;ci++){var px=view.x(CPX[ci]),py=view.y(CPY[ci]),cl=GC[ci]||'#333',s=9;if(hidden[ci]||!view.holds(px,py))continue;ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();ctx.strokeStyle=cl;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();}");
     push_b(&mut buf, b"ctx.textAlign='left';ctx.font='11px Arial';");
     for gi in 0..k {
         let ly = lt + gi as i32 * 22;
@@ -1651,14 +1642,14 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
     push_i(&mut buf, lg + 150);
     push_b(
         &mut buf,
-        b"&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();gather();off();draw();return;}}});",
+        b"&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();allPts=null;off();draw();return;}}});",
     );
-    push_b(&mut buf, b"var allPts=[];function gather(){allPts=[];for(var gi=0;gi<GDD.length;gi++){var a=GDD[gi];for(var i=0;i<a.length;i+=2)allPts.push([gi,");
+    push_b(&mut buf, b"var allPts=null;function gather(){allPts=[];for(var gi=0;gi<GDD.length;gi++){var a=GDD[gi];for(var i=0;i<a.length;i+=2)allPts.push([gi,");
     push_b(&mut buf, lens.point("i").as_bytes());
-    push_b(&mut buf, b"]);}}gather();");
+    push_b(&mut buf, b"]);}}");
     push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
     push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
-    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}var best=null,bd=1e9;for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}if(!best||bd>400){off();return;}var xv=view.across((best[1]-pL)/pW)*rX+minX,yv=view.up(1-(best[2]-pT)/pH)*rY+minY;var gn=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';tip.innerHTML='<b>x:</b> '+xv.toFixed(2)+'&nbsp;&nbsp;<b>y:</b> '+yv.toFixed(2)+gn;var tx=best[1]+12,ty=best[2]-28;if(tx+160>W)tx=best[1]-170;if(ty<0)ty=best[2]+8;tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);});");
+    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(e.buttons)return;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}if(!allPts)gather();var best=null,bd=1e9;for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]]||!view.holds(p[1],p[2]))continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}if(!best||bd>400){off();return;}var xv=view.across((best[1]-pL)/pW)*rX+minX,yv=view.up(1-(best[2]-pT)/pH)*rY+minY;var gn=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';tip.innerHTML='<b>x:</b> '+xv.toFixed(2)+'&nbsp;&nbsp;<b>y:</b> '+yv.toFixed(2)+gn;var tx=best[1]+12,ty=best[2]-28;if(tx+160>W)tx=best[1]-170;if(ty<0)ty=best[2]+8;tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);});");
     push_b(
         &mut buf,
         b"cv.addEventListener('mouseleave',function(){off();});})();</script>",
