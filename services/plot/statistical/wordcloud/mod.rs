@@ -10,6 +10,7 @@ pub mod labelmap;
 pub mod layout3d;
 pub mod network;
 pub mod neuron;
+pub mod settle;
 pub mod shape;
 pub mod variant;
 

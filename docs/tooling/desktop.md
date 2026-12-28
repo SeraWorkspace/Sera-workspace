@@ -16,7 +16,9 @@
 
 **Sera Desktop** is the SeraPlot data studio: open a data file, look at its columns, clean it, chart it and share it, offline, with no account, on Windows, macOS and Linux. Every chart it draws is SeraPlot, and the catalog comes from the SeraPlot installed with your own Python.
 
-**Release**: [v0.1.0 pre-release](https://github.com/SeraWorkspace/sera-desktop/releases/tag/v0.1.0) · **Source**: <https://github.com/SeraWorkspace/sera-desktop>
+<div data-release="SeraWorkspace/sera-desktop" data-version="{{latest SeraWorkspace/sera-desktop}}">
+
+**Latest release**: [v{{latest SeraWorkspace/sera-desktop}}](https://github.com/SeraWorkspace/sera-desktop/releases/tag/v{{latest SeraWorkspace/sera-desktop}}) · **Source**: <https://github.com/SeraWorkspace/sera-desktop>
 
 ---
 
@@ -34,9 +36,9 @@
 <div id="sp-isw-en-win" class="sp-isw-pane on">
 <p class="sp-isw-desc">Windows 10 and 11, x64. Pick the installer, or the MSI for managed deployments:</p>
 <div class="sp-dk-dl">
-<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_x64-setup.exe">Download the installer (.exe) →</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_x64_en-US.msi">.msi</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/sera-desktop-v0.1.0-x86_64-pc-windows-msvc.zip">portable .zip</a>
+<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_x64-setup.exe">Download the installer (.exe) →</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_x64_en-US.msi">.msi</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop-v{{latest SeraWorkspace/sera-desktop}}-x86_64-pc-windows-msvc.zip">portable .zip</a>
 </div>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">💡</span>
@@ -46,16 +48,17 @@
 
 <div id="sp-isw-en-linux" class="sp-isw-pane">
 <p class="sp-isw-desc">x64 and ARM64. An AppImage runs anywhere; the packages install system-wide:</p>
-<pre><code class="language-bash">chmod +x Sera.Desktop_0.1.0_amd64.AppImage && ./Sera.Desktop_0.1.0_amd64.AppImage
-sudo apt install ./Sera.Desktop_0.1.0_amd64.deb
-sudo dnf install ./Sera.Desktop-0.1.0-1.x86_64.rpm</code></pre>
+<pre><code class="language-bash">chmod +x Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.AppImage && ./Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.AppImage
+sudo apt install ./Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.deb
+sudo dnf install ./Sera.Desktop-{{latest SeraWorkspace/sera-desktop}}-1.x86_64.rpm</code></pre>
 <div class="sp-dk-dl">
-<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_amd64.AppImage">AppImage x64 →</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_amd64.deb">.deb x64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop-0.1.0-1.x86_64.rpm">.rpm x64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_aarch64.AppImage">AppImage ARM64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_arm64.deb">.deb ARM64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop-0.1.0-1.aarch64.rpm">.rpm ARM64</a>
+<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.AppImage">AppImage x64 →</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.deb">.deb x64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop-{{latest SeraWorkspace/sera-desktop}}-1.x86_64.rpm">.rpm x64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_aarch64.AppImage">AppImage ARM64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_arm64.deb">.deb ARM64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop-{{latest SeraWorkspace/sera-desktop}}-1.aarch64.rpm">.rpm ARM64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop.flatpak">Flatpak</a>
 </div>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">📦</span>
@@ -64,9 +67,11 @@ sudo dnf install ./Sera.Desktop-0.1.0-1.x86_64.rpm</code></pre>
 </div>
 
 <div id="sp-isw-en-mac" class="sp-isw-pane">
-<p class="sp-isw-desc">macOS 11 or later. The <code>.dmg</code> installer is not part of v0.1.0 yet; until it lands, the Apple silicon build ships as a portable archive:</p>
+<p class="sp-isw-desc">macOS 11 or later, on Apple silicon and Intel. Open the image and drag Sera Desktop to Applications:</p>
 <div class="sp-dk-dl">
-<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/sera-desktop-v0.1.0-aarch64-apple-darwin.tar.gz">Apple silicon archive (.tar.gz) →</a>
+<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_universal.dmg">Download the .dmg →</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop-v{{latest SeraWorkspace/sera-desktop}}-aarch64-apple-darwin.tar.gz">portable, Apple silicon</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop-v{{latest SeraWorkspace/sera-desktop}}-x86_64-apple-darwin.tar.gz">portable, Intel</a>
 </div>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">💡</span>
@@ -90,6 +95,10 @@ cargo run --release -p sera-desktop-studio</code></pre>
 </div>
 </div>
 
+</div>
+
+Already installed? The app offers each new version when it starts, or from *Help › Check for updates…*, checks the download against its published checksum and installs it on restart. Projects and settings are kept. [How updates work](https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/updates.md)
+
 ---
 
 ## At a glance
@@ -100,9 +109,12 @@ cargo run --release -p sera-desktop-studio</code></pre>
 <a class="sp-dk-card" href="#themes"><span class="sp-dk-card-t">Themes and appearance</span><span class="sp-dk-card-d">Theme studio, brand kits, app presets, fonts and backgrounds.</span></a>
 <a class="sp-dk-card" href="#data"><span class="sp-dk-card-t">Data sources</span><span class="sp-dk-card-d">Files, URLs, the clipboard, databases and live streams.</span></a>
 <a class="sp-dk-card" href="#explorer"><span class="sp-dk-card-t">Grid and inspector</span><span class="sp-dk-card-d">Column profiles, missing values, duplicates, correlations.</span></a>
+<a class="sp-dk-card" href="#analyse"><span class="sp-dk-card-t">Pivot tables and Insights</span><span class="sp-dk-card-d">Subtotals and shares by drag and drop, findings ranked for you.</span></a>
+<a class="sp-dk-card" href="#prepare"><span class="sp-dk-card-t">Clean, join and compute</span><span class="sp-dk-card-d">Formulas, cleaning steps, joins and data contracts, no code.</span></a>
 <a class="sp-dk-card" href="#pipelines"><span class="sp-dk-card-t">Processes and pipelines</span><span class="sp-dk-card-d">Filters, sandboxed scripts and a pipeline debugger.</span></a>
 <a class="sp-dk-card" href="#notebooks"><span class="sp-dk-card-t">Notebooks and the live link</span><span class="sp-dk-card-d">Jupyter notebooks that trade data with the app both ways.</span></a>
 <a class="sp-dk-card" href="#dashboards"><span class="sp-dk-card-t">Dashboards and exports</span><span class="sp-dk-card-d">Linked dashboards, presentation, PNG to MP4 and code.</span></a>
+<a class="sp-dk-card" href="#canvas"><span class="sp-dk-card-t">Canvas</span><span class="sp-dk-card-d">The whole project as linked cards on one surface.</span></a>
 <a class="sp-dk-card" href="#maps"><span class="sp-dk-card-t">Maps and plugins</span><span class="sp-dk-card-d">GeoJSON on SeraPlot maps, plugins in Rhai or Python.</span></a>
 </div>
 
@@ -132,9 +144,16 @@ The catalog is never a fixed list. Sera Desktop asks the `seraplot` package of y
 | **Bind** | Drag columns onto the chart's roles: labels, values, x, y, color, group |
 | **Shape** | Aggregate with sum, mean, median, percentiles, counts or share of total; group dates by hour, week, month, quarter or fiscal year |
 | **Tune** | Set each variant's own parameters with typed inputs, starting from SeraPlot's example values |
+| **Compare** | Change from the previous period or from last year, running totals, rolling averages, ranks and shares |
 | **Explore** | Zoom, select and annotate on the preview; plot millions of points on lines and areas |
 
 Every chart has a real [3D twin](https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/3d-charts.md) you rotate, zoom and pan with the mouse or a camera pad.
+
+### Craft mode
+
+Turn on **Craft** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd>) and click the title, an axis, the legend, a bar or a note to change it right on the chart. Drag the title or the legend, type a note on a mark, undo, or reset one element. Every change is a chart method, so the code you copy draws the same chart.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/79-chart-craft.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/chart-craft.gif" alt="The craft panel open on the title of a bar chart, with its text, color, size and position tools" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
 
 ### Chart methods
 
@@ -191,6 +210,39 @@ The grid is virtualized and stays smooth on any file size, with sorting, search 
 
 ---
 
+## Pivot tables and Insights {#analyse}
+
+**Pivot** (<kbd>Ctrl</kbd> <kbd>6</kbd>) turns a table into a pivot table. Drag fields into rows, columns, values and filters, group dates by month or fiscal year, read subtotals, and show a value as a share or as a change. Double-click a cell to see the rows behind it, then chart the pivot, save it to Excel or copy it as pandas code.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/84-pivot.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/pivot.gif" alt="A pivot of daily sales by region and year against channels, with subtotals, a grand total and heat colouring" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
+
+**Insights** (<kbd>Ctrl</kbd> <kbd>4</kbd>) reads each dataset as it opens and ranks what stands out: outliers, trends, breaks, seasons, correlations, duplicates and missing data. Each finding is one sentence with its SeraPlot chart, the test behind it and the rows it rests on. Pin it to the dashboard, or dismiss it.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/80-insights.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/insights.gif" alt="The Insights view on a million orders, with cards for a correlation, outliers and a yearly season, each with its chart" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
+
+**Conditional formatting** colours the cells of the grid with scales, data bars, thresholds, top or bottom rows, or matching text.
+
+<a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/pivot.md" target="_blank" rel="noopener">Pivot →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/insights.md" target="_blank" rel="noopener">Insights →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/grid-and-profiles.md" target="_blank" rel="noopener">Conditional formatting →</a>
+
+---
+
+## Clean, join and compute without code {#prepare}
+
+| Tool | What it does |
+|------|--------------|
+| **Formula columns** | A column from a formula, as in a spreadsheet, with completion and a preview while you type; the same formula is ready in pandas, Polars and SQL |
+| **Cleaning steps** | Text into amounts and dates, spellings of one name merged, columns split, gaps filled, outliers handled, columns turned into rows |
+| **Combine** | Join two datasets and see how many rows match before applying, or append a folder of similar files into one table |
+| **Data contracts** | The types, ranges, unique keys and freshness a file must respect, checked each time it opens or reloads, with the failing rows one click away |
+
+Each cleaning step says how many cells it changes, with examples before and after. It can be switched off, reordered and undone, and your file is never modified.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/82-cleaning.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/cleaning.gif" alt="The Clean dialog on an amount column: the French number format is detected, with examples before and after" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
+
+<a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/formulas.md" target="_blank" rel="noopener">Formula columns →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/cleaning.md" target="_blank" rel="noopener">Cleaning steps →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/combining-data.md" target="_blank" rel="noopener">Combining data →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/data-contracts.md" target="_blank" rel="noopener">Data contracts →</a>
+
+---
+
 ## Processes, scripts and pipelines {#pipelines}
 
 - **Processes** filter rows and columns without touching the file, in steps you switch off, reorder and undo.
@@ -215,6 +267,8 @@ Open any `.ipynb`, run cells and see rich outputs: tables, images, matplotlib fi
 
 <figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/71-notebook-round-trip.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/notebooks.gif" alt="A notebook with a linked cell at the top and the resulting data frame listed as a live dataset" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
 
+A pandas or Polars table left in `result` by a Python script comes back the same way, as a dataset ready to chart, filter or export.
+
 Smart re-runs flag stale cells, a variable inspector and run history let you go back in time, a memory profiler catches leaks, and a notebook becomes an HTML or PDF report. Notebooks also work in [live sessions](https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/live-sessions.md) with others on your network.
 
 <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/notebooks.md" target="_blank" rel="noopener">Full guide →</a>
@@ -225,7 +279,12 @@ Smart re-runs flag stale cells, a variable inspector and run history let you go 
 
 Pin any chart, or a notebook cell's output, to a twelve-column dashboard with snapping, then link the charts of a dataset: one click highlights or filters them all. Press <kbd>F5</kbd> to present the charts and the dashboard full screen, slide by slide.
 
-<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/33-linked-selection.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/dashboards.gif" alt="A dashboard where clicking East on the bar chart highlights it on the pie chart" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
+- **Tiles**: key figures with their change from the previous period and a sparkline, ranked tables and text, next to the charts.
+- **Filter bar**: one filter narrows every tile at once.
+- **Refresh all** reads every source again and redraws each tile.
+- **Export** the dashboard to PDF, to PNG or to one web page that stays interactive offline, from the app or from the command line.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/59-dashboard-tiles.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/dashboard-tiles.gif" alt="A sales dashboard with three key figures, a note, the monthly revenue, a table of channels and revenue by region" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
 
 | Export | What you get |
 |--------|--------------|
@@ -241,13 +300,23 @@ Python code opens back as a chart, so a chart can make the round trip between co
 
 ---
 
+## Canvas {#canvas}
+
+**Canvas** (<kbd>Ctrl</kbd> <kbd>5</kbd>) lays the project out on one large surface: datasets, the steps that reshape them, their charts, the notebook cells that feed them and your own notes, as cards linked by where their data comes from. Double-click a card to open it where it lives.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/81-canvas.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/canvas.gif" alt="The canvas with a dataset linked to its script step, its process and two charts, and a note beside them" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
+
+<a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/canvas.md" target="_blank" rel="noopener">Full guide →</a>
+
+---
+
 ## Maps, GeoJSON and plugins {#maps}
 
 Open a `.geojson` and draw its points at their own coordinates and its polygons with their own outlines, coloured or sized by a value, or colour SeraPlot's built-in countries and regions by name or code. Map land and borders follow the app's light or dark colors.
 
 <figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/53-geojson.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/geojson.gif" alt="A GeoJSON file of cities placed on a choropleth and sized by population" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
 
-**Plugins** add file formats, script verbs, export formats, commands, column actions, notebook snippets, chart presets and themes. Install them from the community catalog, write your own in Rhai or Python, and reload them without restarting.
+**Plugins** add file formats, script verbs, export formats, commands, column actions, Insights checks, notebook snippets, chart presets and themes. Install them from the community catalog, write your own in Rhai or Python, and reload them without restarting.
 
 <figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/47-plugin-catalog.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/plugins.gif" alt="The plugin catalog in the plugin manager" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Still image">Play</button></figure>
 
@@ -268,6 +337,8 @@ Open a `.geojson` and draw its points at their own coordinates and its polygons 
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | New chart |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> | Pin the chart to the dashboard |
 | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> | Data, chart and dashboard views |
+| <kbd>Ctrl</kbd> <kbd>4</kbd> / <kbd>Ctrl</kbd> <kbd>5</kbd> / <kbd>Ctrl</kbd> <kbd>6</kbd> | Insights, canvas and pivot views |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> | Craft mode |
 | <kbd>Ctrl</kbd> <kbd>F</kbd> | Find in the table |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> | Run the scripts |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> | Run every notebook cell |
@@ -293,7 +364,7 @@ sales.csv — 2 rows × 3 columns, 165 B in memory
   margin  numeric      0 nulls  24 B
 ```
 
-`sera-desktop help` lists the other verbs: `describe`, `stats`, `bench`, `formats`, `commands`, `engine`.
+`sera-desktop help` lists the other verbs: `describe`, `stats`, `bench`, `refresh`, `formats`, `commands`, `engine`. `refresh sales.sera --export report.pdf` reads the sources of a project again and exports its dashboard.
 
 ---
 
@@ -305,18 +376,26 @@ Each area has its own page in the app's repository, with steps, screenshots and 
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/opening-data.md" target="_blank" rel="noopener">Opening data</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/grid-and-profiles.md" target="_blank" rel="noopener">Grid and column profiles</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/data-explorer.md" target="_blank" rel="noopener">Data Explorer</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/pivot.md" target="_blank" rel="noopener">Pivot</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/insights.md" target="_blank" rel="noopener">Insights</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/formulas.md" target="_blank" rel="noopener">Formula columns</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/cleaning.md" target="_blank" rel="noopener">Cleaning steps</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/combining-data.md" target="_blank" rel="noopener">Combining data</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/data-contracts.md" target="_blank" rel="noopener">Data contracts</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/processes.md" target="_blank" rel="noopener">Processes</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/scripts.md" target="_blank" rel="noopener">Scripts and pipelines</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/versions-and-diff.md" target="_blank" rel="noopener">Versions and data diff</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/reproducibility.md" target="_blank" rel="noopener">Reproducible runs</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/charts.md" target="_blank" rel="noopener">Charts</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/chart-catalog.md" target="_blank" rel="noopener">Chart catalog</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/chart-craft.md" target="_blank" rel="noopener">Craft mode</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/3d-charts.md" target="_blank" rel="noopener">3D charts</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/geojson.md" target="_blank" rel="noopener">GeoJSON and maps</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/themes-and-brand-kits.md" target="_blank" rel="noopener">Themes and brand kits</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/dashboards.md" target="_blank" rel="noopener">Dashboards</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/presentation.md" target="_blank" rel="noopener">Presentation</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/export.md" target="_blank" rel="noopener">Export and copy</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/canvas.md" target="_blank" rel="noopener">Canvas</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/notebooks.md" target="_blank" rel="noopener">Notebooks</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/python.md" target="_blank" rel="noopener">Python</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/pipelines.md" target="_blank" rel="noopener">Pipeline visualizer and data debugger</a>
@@ -347,7 +426,9 @@ License: MIT. Writing in your editor instead? See the [VS Code extension](vscode
 
 **Sera Desktop** est le studio de données de SeraPlot : ouvrez un fichier, regardez ses colonnes, nettoyez-le, faites-en un graphique et partagez-le, hors ligne, sans compte, sous Windows, macOS et Linux. Chaque graphique est dessiné par SeraPlot, et le catalogue vient du SeraPlot installé dans votre propre Python.
 
-**Version** : [pré-version v0.1.0](https://github.com/SeraWorkspace/sera-desktop/releases/tag/v0.1.0) · **Code source** : <https://github.com/SeraWorkspace/sera-desktop>
+<div data-release="SeraWorkspace/sera-desktop" data-version="{{latest SeraWorkspace/sera-desktop}}">
+
+**Dernière version** : [v{{latest SeraWorkspace/sera-desktop}}](https://github.com/SeraWorkspace/sera-desktop/releases/tag/v{{latest SeraWorkspace/sera-desktop}}) · **Code source** : <https://github.com/SeraWorkspace/sera-desktop>
 
 ---
 
@@ -365,9 +446,9 @@ License: MIT. Writing in your editor instead? See the [VS Code extension](vscode
 <div id="sp-isw-fr-win" class="sp-isw-pane on">
 <p class="sp-isw-desc">Windows 10 et 11, x64. Prenez l'installeur, ou le MSI pour un déploiement géré :</p>
 <div class="sp-dk-dl">
-<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_x64-setup.exe">Télécharger l'installeur (.exe) →</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_x64_en-US.msi">.msi</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/sera-desktop-v0.1.0-x86_64-pc-windows-msvc.zip">.zip portable</a>
+<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_x64-setup.exe">Télécharger l'installeur (.exe) →</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_x64_en-US.msi">.msi</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop-v{{latest SeraWorkspace/sera-desktop}}-x86_64-pc-windows-msvc.zip">.zip portable</a>
 </div>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">💡</span>
@@ -377,16 +458,17 @@ License: MIT. Writing in your editor instead? See the [VS Code extension](vscode
 
 <div id="sp-isw-fr-linux" class="sp-isw-pane">
 <p class="sp-isw-desc">x64 et ARM64. L'AppImage se lance partout ; les paquets s'installent pour tout le système :</p>
-<pre><code class="language-bash">chmod +x Sera.Desktop_0.1.0_amd64.AppImage && ./Sera.Desktop_0.1.0_amd64.AppImage
-sudo apt install ./Sera.Desktop_0.1.0_amd64.deb
-sudo dnf install ./Sera.Desktop-0.1.0-1.x86_64.rpm</code></pre>
+<pre><code class="language-bash">chmod +x Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.AppImage && ./Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.AppImage
+sudo apt install ./Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.deb
+sudo dnf install ./Sera.Desktop-{{latest SeraWorkspace/sera-desktop}}-1.x86_64.rpm</code></pre>
 <div class="sp-dk-dl">
-<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_amd64.AppImage">AppImage x64 →</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_amd64.deb">.deb x64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop-0.1.0-1.x86_64.rpm">.rpm x64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_aarch64.AppImage">AppImage ARM64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop_0.1.0_arm64.deb">.deb ARM64</a>
-<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/Sera.Desktop-0.1.0-1.aarch64.rpm">.rpm ARM64</a>
+<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.AppImage">AppImage x64 →</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_amd64.deb">.deb x64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop-{{latest SeraWorkspace/sera-desktop}}-1.x86_64.rpm">.rpm x64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_aarch64.AppImage">AppImage ARM64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_arm64.deb">.deb ARM64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop-{{latest SeraWorkspace/sera-desktop}}-1.aarch64.rpm">.rpm ARM64</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop.flatpak">Flatpak</a>
 </div>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">📦</span>
@@ -395,9 +477,11 @@ sudo dnf install ./Sera.Desktop-0.1.0-1.x86_64.rpm</code></pre>
 </div>
 
 <div id="sp-isw-fr-mac" class="sp-isw-pane">
-<p class="sp-isw-desc">macOS 11 ou plus récent. L'installeur <code>.dmg</code> n'est pas encore dans la v0.1.0 ; en attendant, la version Apple silicon est fournie en archive portable :</p>
+<p class="sp-isw-desc">macOS 11 ou plus récent, sur Apple silicon et Intel. Ouvrez l'image et glissez Sera Desktop dans Applications :</p>
 <div class="sp-dk-dl">
-<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v0.1.0/sera-desktop-v0.1.0-aarch64-apple-darwin.tar.gz">Archive Apple silicon (.tar.gz) →</a>
+<a class="sp-mkt-btn" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/Sera.Desktop_{{latest SeraWorkspace/sera-desktop}}_universal.dmg">Télécharger le .dmg →</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop-v{{latest SeraWorkspace/sera-desktop}}-aarch64-apple-darwin.tar.gz">portable, Apple silicon</a>
+<a class="sp-dk-dl-alt" href="https://github.com/SeraWorkspace/sera-desktop/releases/download/v{{latest SeraWorkspace/sera-desktop}}/sera-desktop-v{{latest SeraWorkspace/sera-desktop}}-x86_64-apple-darwin.tar.gz">portable, Intel</a>
 </div>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">💡</span>
@@ -421,6 +505,10 @@ cargo run --release -p sera-desktop-studio</code></pre>
 </div>
 </div>
 
+</div>
+
+Déjà installée ? L'application propose chaque nouvelle version au démarrage, ou depuis *Help › Check for updates…*, vérifie le fichier avec sa somme de contrôle publiée et l'installe au redémarrage. Projets et réglages sont conservés. [Comment marchent les mises à jour (en anglais)](https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/updates.md)
+
 ---
 
 ## En un coup d'œil
@@ -431,9 +519,12 @@ cargo run --release -p sera-desktop-studio</code></pre>
 <a class="sp-dk-card" href="#themes-fr"><span class="sp-dk-card-t">Thèmes et apparence</span><span class="sp-dk-card-d">Studio de thèmes, kits de marque, préréglages, polices et fonds.</span></a>
 <a class="sp-dk-card" href="#donnees"><span class="sp-dk-card-t">Sources de données</span><span class="sp-dk-card-d">Fichiers, URL, presse-papiers, bases de données et flux en direct.</span></a>
 <a class="sp-dk-card" href="#explorateur"><span class="sp-dk-card-t">Grille et inspecteur</span><span class="sp-dk-card-d">Profils de colonnes, valeurs manquantes, doublons, corrélations.</span></a>
+<a class="sp-dk-card" href="#analyser"><span class="sp-dk-card-t">Tableaux croisés et Insights</span><span class="sp-dk-card-d">Sous-totaux et parts par glisser-déposer, constats classés pour vous.</span></a>
+<a class="sp-dk-card" href="#preparer"><span class="sp-dk-card-t">Nettoyer, joindre, calculer</span><span class="sp-dk-card-d">Formules, nettoyage, jointures et contrats de données, sans code.</span></a>
 <a class="sp-dk-card" href="#pipelines-fr"><span class="sp-dk-card-t">Processus et pipelines</span><span class="sp-dk-card-d">Filtres, scripts isolés et débogueur de pipeline.</span></a>
 <a class="sp-dk-card" href="#notebooks-fr"><span class="sp-dk-card-t">Notebooks et lien direct</span><span class="sp-dk-card-d">Des notebooks Jupyter qui échangent les données avec l'application.</span></a>
 <a class="sp-dk-card" href="#tableaux"><span class="sp-dk-card-t">Tableaux de bord et exports</span><span class="sp-dk-card-d">Tableaux liés, présentation, du PNG au MP4 et code.</span></a>
+<a class="sp-dk-card" href="#canevas"><span class="sp-dk-card-t">Canevas</span><span class="sp-dk-card-d">Tout le projet en cartes reliées sur une seule surface.</span></a>
 <a class="sp-dk-card" href="#cartes"><span class="sp-dk-card-t">Cartes et plugins</span><span class="sp-dk-card-d">GeoJSON sur les cartes SeraPlot, plugins en Rhai ou Python.</span></a>
 </div>
 
@@ -463,9 +554,16 @@ Le catalogue n'est jamais une liste figée. Sera Desktop interroge le paquet `se
 | **Lier** | Glissez les colonnes sur les rôles du graphique : labels, valeurs, x, y, couleur, groupe |
 | **Agréger** | Somme, moyenne, médiane, percentiles, comptes ou part du total ; dates groupées par heure, semaine, mois, trimestre ou exercice fiscal |
 | **Régler** | Chaque paramètre de la variante a son champ typé, pré-rempli avec l'exemple de SeraPlot |
+| **Comparer** | Écart avec la période précédente ou l'an dernier, cumuls, moyennes mobiles, rangs et parts |
 | **Explorer** | Zoom, sélection et annotations sur l'aperçu ; des millions de points sur les courbes et aires |
 
 Chaque graphique a un vrai [jumeau 3D](https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/3d-charts.md) qui tourne, zoome et se déplace à la souris ou avec le pavé caméra.
+
+### Mode Craft
+
+Activez **Craft** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd>), puis cliquez sur le titre, un axe, la légende, une barre ou une note pour les modifier directement sur le graphique. Déplacez le titre ou la légende, écrivez une note sur une barre, annulez, ou réinitialisez un seul élément. Chaque changement est une méthode de graphique : le code copié dessine le même graphique.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/79-chart-craft.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/chart-craft.gif" alt="Le panneau Craft ouvert sur le titre d'un bar chart, avec texte, couleur, taille et position" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
 
 ### Méthodes de graphique
 
@@ -522,6 +620,39 @@ La grille est virtualisée et reste fluide quelle que soit la taille du fichier,
 
 ---
 
+## Tableaux croisés et Insights {#analyser}
+
+**Pivot** (<kbd>Ctrl</kbd> <kbd>6</kbd>) transforme une table en tableau croisé. Glissez les champs en lignes, colonnes, valeurs et filtres, groupez les dates par mois ou exercice fiscal, lisez les sous-totaux, affichez une valeur en part ou en évolution. Un double-clic sur une cellule montre les lignes qui la composent ; faites ensuite un graphique du tableau, enregistrez-le dans Excel ou copiez-le en code pandas.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/84-pivot.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/pivot.gif" alt="Un tableau croisé des ventes par région et année selon le canal, avec sous-totaux, total général et couleurs" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
+
+**Insights** (<kbd>Ctrl</kbd> <kbd>4</kbd>) parcourt chaque jeu de données à l'ouverture et classe ce qui ressort : valeurs aberrantes, tendances, ruptures, saisons, corrélations, doublons et données manquantes. Chaque constat est une phrase avec son graphique SeraPlot, le test utilisé et les lignes concernées. Épinglez-le au tableau de bord, ou écartez-le.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/80-insights.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/insights.gif" alt="La vue Insights sur un million de commandes, avec une corrélation, des valeurs aberrantes et une saison annuelle, chacune avec son graphique" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
+
+La **mise en forme conditionnelle** colore les cellules de la grille : échelles, barres de données, seuils, premières ou dernières lignes, texte correspondant.
+
+<a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/pivot.md" target="_blank" rel="noopener">Tableaux croisés (en anglais) →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/insights.md" target="_blank" rel="noopener">Insights (en anglais) →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/grid-and-profiles.md" target="_blank" rel="noopener">Mise en forme conditionnelle (en anglais) →</a>
+
+---
+
+## Nettoyer, joindre et calculer sans code {#preparer}
+
+| Outil | Ce qu'il fait |
+|-------|---------------|
+| **Colonnes calculées** | Une colonne à partir d'une formule, comme dans un tableur, avec suggestions et aperçu pendant la saisie ; la même formule est prête en pandas, Polars et SQL |
+| **Étapes de nettoyage** | Texte converti en montants et en dates, orthographes d'un même nom fusionnées, colonnes découpées, trous comblés, valeurs aberrantes traitées, colonnes passées en lignes |
+| **Combiner** | Joignez deux jeux de données en voyant combien de lignes correspondent avant d'appliquer, ou réunissez un dossier de fichiers semblables en une table |
+| **Contrats de données** | Les types, plages, clés uniques et la fraîcheur qu'un fichier doit respecter, vérifiés à chaque ouverture ou rechargement, avec les lignes en échec à un clic |
+
+Chaque étape de nettoyage annonce le nombre de cellules modifiées, avec des exemples avant et après. Elle se désactive, se réordonne et s'annule, et votre fichier n'est jamais modifié.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/82-cleaning.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/cleaning.gif" alt="La fenêtre de nettoyage sur une colonne de montants : le format français est détecté, avec des exemples avant et après" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
+
+<a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/formulas.md" target="_blank" rel="noopener">Colonnes calculées (en anglais) →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/cleaning.md" target="_blank" rel="noopener">Nettoyage (en anglais) →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/combining-data.md" target="_blank" rel="noopener">Combiner des données (en anglais) →</a> <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/data-contracts.md" target="_blank" rel="noopener">Contrats de données (en anglais) →</a>
+
+---
+
 ## Processus, scripts et pipelines {#pipelines-fr}
 
 - **Processus** : filtrez lignes et colonnes sans toucher au fichier, par étapes que l'on désactive, réordonne et annule.
@@ -546,6 +677,8 @@ Ouvrez n'importe quel `.ipynb`, exécutez les cellules et voyez des sorties rich
 
 <figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/71-notebook-round-trip.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/notebooks.gif" alt="Un notebook avec une cellule liée en haut et le data frame obtenu listé comme jeu de données en direct" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
 
+Une table pandas ou Polars laissée dans `result` par un script Python revient de la même façon, en jeu de données prêt à tracer, filtrer ou exporter.
+
 Les relances intelligentes signalent les cellules périmées, l'inspecteur de variables et l'historique permettent de revenir en arrière, un profileur mémoire repère les fuites, et un notebook devient un rapport HTML ou PDF. Les notebooks fonctionnent aussi en [session en direct](https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/live-sessions.md) avec d'autres personnes de votre réseau.
 
 <a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/notebooks.md" target="_blank" rel="noopener">Guide complet (en anglais) →</a>
@@ -556,7 +689,12 @@ Les relances intelligentes signalent les cellules périmées, l'inspecteur de va
 
 Épinglez n'importe quel graphique, ou la sortie d'une cellule de notebook, sur un tableau de bord de douze colonnes aimanté, puis liez les graphiques d'un même jeu de données : un clic les met tous en évidence ou les filtre. <kbd>F5</kbd> présente les graphiques et le tableau de bord en plein écran, diapositive par diapositive.
 
-<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/33-linked-selection.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/dashboards.gif" alt="Un tableau de bord où un clic sur East dans le bar chart le met en évidence sur le camembert" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
+- **Tuiles** : chiffres clés avec leur évolution et une mini-courbe, tables classées et textes, à côté des graphiques.
+- **Barre de filtres** : un filtre s'applique à toutes les tuiles à la fois.
+- **Refresh all** relit toutes les sources et redessine chaque tuile.
+- **Export** du tableau de bord en PDF, en PNG ou en une page web qui reste interactive hors ligne, depuis l'application ou la ligne de commande.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/59-dashboard-tiles.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/dashboard-tiles.gif" alt="Un tableau de bord des ventes avec trois chiffres clés, une note, le chiffre d'affaires mensuel, une table des canaux et les régions" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
 
 | Export | Résultat |
 |--------|----------|
@@ -572,13 +710,23 @@ Le code Python se rouvre en graphique : un graphique fait l'aller-retour entre l
 
 ---
 
+## Canevas {#canevas}
+
+**Canvas** (<kbd>Ctrl</kbd> <kbd>5</kbd>) étale le projet sur une grande surface : jeux de données, étapes qui les transforment, graphiques, cellules de notebook qui les alimentent et vos propres notes, en cartes reliées selon l'origine des données. Un double-clic ouvre la carte à sa place dans l'application.
+
+<figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/81-canvas.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/canvas.gif" alt="Le canevas avec un jeu de données relié à son script, son processus et deux graphiques, et une note à côté" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
+
+<a class="sp-dk-more" href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/canvas.md" target="_blank" rel="noopener">Guide complet (en anglais) →</a>
+
+---
+
 ## Cartes, GeoJSON et plugins {#cartes}
 
 Ouvrez un `.geojson` et dessinez ses points à leurs coordonnées et ses polygones avec leurs propres contours, colorés ou dimensionnés par une valeur, ou colorez les pays et régions intégrés à SeraPlot par nom ou par code. Les terres et frontières suivent les couleurs claires ou sombres de l'application.
 
 <figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/53-geojson.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/geojson.gif" alt="Un fichier GeoJSON de villes placées sur une carte choroplèthe et dimensionnées par population" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
 
-Les **plugins** ajoutent des formats de fichier, des verbes de script, des formats d'export, des commandes, des actions de colonne, des extraits de notebook, des préréglages de graphique et des thèmes. Installez-les depuis le catalogue communautaire, écrivez les vôtres en Rhai ou en Python, et rechargez-les sans redémarrer.
+Les **plugins** ajoutent des formats de fichier, des verbes de script, des formats d'export, des commandes, des actions de colonne, des contrôles pour Insights, des extraits de notebook, des préréglages de graphique et des thèmes. Installez-les depuis le catalogue communautaire, écrivez les vôtres en Rhai ou en Python, et rechargez-les sans redémarrer.
 
 <figure class="sp-dk-shot"><img src="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/screenshots/features/47-plugin-catalog.png" data-gif="https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/gifs/plugins.gif" alt="Le catalogue de plugins dans le gestionnaire de plugins" loading="lazy" decoding="async"><button type="button" class="sp-dk-play" data-alt="Image fixe">Lire l'animation</button></figure>
 
@@ -599,6 +747,8 @@ Les **plugins** ajoutent des formats de fichier, des verbes de script, des forma
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Nouveau graphique |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> | Épingler le graphique au tableau de bord |
 | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> | Vues données, graphique et tableau de bord |
+| <kbd>Ctrl</kbd> <kbd>4</kbd> / <kbd>Ctrl</kbd> <kbd>5</kbd> / <kbd>Ctrl</kbd> <kbd>6</kbd> | Vues Insights, canevas et pivot |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> | Mode Craft |
 | <kbd>Ctrl</kbd> <kbd>F</kbd> | Chercher dans la table |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> | Lancer les scripts |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> | Exécuter toutes les cellules du notebook |
@@ -624,7 +774,7 @@ sales.csv — 2 rows × 3 columns, 165 B in memory
   margin  numeric      0 nulls  24 B
 ```
 
-`sera-desktop help` liste les autres verbes : `describe`, `stats`, `bench`, `formats`, `commands`, `engine`.
+`sera-desktop help` liste les autres verbes : `describe`, `stats`, `bench`, `refresh`, `formats`, `commands`, `engine`. `refresh sales.sera --export report.pdf` relit les sources d'un projet et exporte son tableau de bord.
 
 ---
 
@@ -636,18 +786,26 @@ Chaque domaine a sa page (en anglais) dans le dépôt de l'application, avec les
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/opening-data.md" target="_blank" rel="noopener">Ouvrir des données</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/grid-and-profiles.md" target="_blank" rel="noopener">Grille et profils de colonnes</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/data-explorer.md" target="_blank" rel="noopener">Data Explorer</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/pivot.md" target="_blank" rel="noopener">Tableaux croisés</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/insights.md" target="_blank" rel="noopener">Insights</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/formulas.md" target="_blank" rel="noopener">Colonnes calculées</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/cleaning.md" target="_blank" rel="noopener">Nettoyage</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/combining-data.md" target="_blank" rel="noopener">Combiner des données</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/data-contracts.md" target="_blank" rel="noopener">Contrats de données</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/processes.md" target="_blank" rel="noopener">Processus</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/scripts.md" target="_blank" rel="noopener">Scripts et pipelines</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/versions-and-diff.md" target="_blank" rel="noopener">Versions et comparaison</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/reproducibility.md" target="_blank" rel="noopener">Exécutions reproductibles</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/charts.md" target="_blank" rel="noopener">Graphiques</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/chart-catalog.md" target="_blank" rel="noopener">Catalogue de graphiques</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/chart-craft.md" target="_blank" rel="noopener">Mode Craft</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/3d-charts.md" target="_blank" rel="noopener">Graphiques 3D</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/geojson.md" target="_blank" rel="noopener">GeoJSON et cartes</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/themes-and-brand-kits.md" target="_blank" rel="noopener">Thèmes et kits de marque</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/dashboards.md" target="_blank" rel="noopener">Tableaux de bord</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/presentation.md" target="_blank" rel="noopener">Présentation</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/export.md" target="_blank" rel="noopener">Export et copie</a>
+<a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/canvas.md" target="_blank" rel="noopener">Canevas</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/notebooks.md" target="_blank" rel="noopener">Notebooks</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/python.md" target="_blank" rel="noopener">Python</a>
 <a href="https://github.com/SeraWorkspace/sera-desktop/blob/main/docs/features/pipelines.md" target="_blank" rel="noopener">Visualiseur de pipeline et débogueur</a>

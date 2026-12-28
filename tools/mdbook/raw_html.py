@@ -1,7 +1,6 @@
-import json
 import re
-import sys
-from collections.abc import Iterator
+
+from chapters import preprocess
 
 FENCE = r"^[ \t]*(?P<fence>`{3,}|~{3,}).*?^[ \t]*(?P=fence)[ \t]*$"
 
@@ -27,30 +26,9 @@ def keep_whole(match: re.Match[str]) -> str:
     return BLANK_LINES.sub(encode_blank_lines, match.group())
 
 
-def chapters(node: object) -> Iterator[dict]:
-    if isinstance(node, dict):
-        if isinstance(node.get("content"), str):
-            yield node
-
-        for child in node.values():
-            yield from chapters(child)
-
-    elif isinstance(node, list):
-        for child in node:
-            yield from chapters(child)
-
-
-def main() -> None:
-    if sys.argv[1:2] == ["supports"]:
-        return
-
-    _, book = json.loads(sys.stdin.buffer.read())
-
-    for chapter in chapters(book):
-        chapter["content"] = BLOCKS.sub(keep_whole, chapter["content"])
-
-    sys.stdout.buffer.write(json.dumps(book).encode("utf-8"))
+def keep_blocks_whole(content: str) -> str:
+    return BLOCKS.sub(keep_whole, content)
 
 
 if __name__ == "__main__":
-    main()
+    preprocess(keep_blocks_whole)
