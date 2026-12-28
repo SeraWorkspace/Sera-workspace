@@ -67,7 +67,14 @@ function names() {
 }
 
 function line() {
-  THIN = THIN || thin(PTS, N, { left: 0, top: 0, across: 1, down: 1, width: Infinity, whole: true });
+  THIN = THIN || thin(PTS, N, {
+    left: 0,
+    top: 0,
+    across: 1,
+    down: 1,
+    width: Infinity,
+    whole: true
+  });
 
   var spots = thin(THIN, THIN.length / 2, sight());
 
