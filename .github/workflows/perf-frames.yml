@@ -24,12 +24,12 @@ jobs:
         include:
           - side: base
             ref: main
-          - side: dense
-            ref: perf/dense-marks
-          - side: scene
-            ref: perf/scene-3d
-          - side: before
-            ref: 16c84163d9a14e4a0cde94adfde8db450bc8a382
+          - side: runtime
+            ref: perf/hover-runtime
+          - side: entry
+            ref: perf/entry-animation
+          - side: line
+            ref: perf/line-million
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,19 +69,15 @@ jobs:
       max-parallel: 9
       matrix:
         include:
-          - {name: scene-1, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 1/6"}
-          - {name: scene-2, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 2/6"}
-          - {name: scene-3, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 3/6"}
-          - {name: scene-4, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 4/6"}
-          - {name: scene-5, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 5/6"}
-          - {name: scene-6, sides: "base control scene", rounds: 2, args: "--kinds 3d --every-variant --sizes 10k --part 6/6"}
-          - {name: full-1, sides: "base", rounds: 2, args: "--part 1/6"}
-          - {name: full-2, sides: "base", rounds: 2, args: "--part 2/6"}
-          - {name: full-3, sides: "base", rounds: 2, args: "--part 3/6"}
-          - {name: full-4, sides: "base", rounds: 2, args: "--part 4/6"}
-          - {name: full-5, sides: "base", rounds: 2, args: "--part 5/6"}
-          - {name: full-6, sides: "base", rounds: 2, args: "--part 6/6"}
-          - {name: tooltip, sides: "before base control", rounds: 2, args: "--kinds 3d --sizes 10k"}
+          - {name: runtime-1, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 1/6"}
+          - {name: runtime-2, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 2/6"}
+          - {name: runtime-3, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 3/6"}
+          - {name: runtime-4, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 4/6"}
+          - {name: runtime-5, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 5/6"}
+          - {name: runtime-6, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 6/6"}
+          - {name: full-2, sides: "base", rounds: 2, args: "--part 2/6 --sizes 10k,100k"}
+          - {name: full-2m, sides: "base", rounds: 2, args: "--part 2/6 --sizes 1m"}
+          - {name: line, sides: "base control line", rounds: 2, args: "--only line --sizes 100k,1m"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,62 +114,31 @@ jobs:
           path: out
           retention-days: 7
 
-  identity:
-    needs: engine
-    if: always()
+  still:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: perf/dense-marks
 
       - uses: actions/download-artifact@v4
         with:
+          pattern: engine-*
           path: engines
+          run-id: 52253608154
+          github-token: ${{ github.token }}
 
-      - name: Every variant of main and of the layer
-        run: |
+      - run: |
           chmod +x engines/*/engine
-          for side in base dense; do
-            SERA_AUDIT_PAGES=$PWD/pages-$side SERA_AUDIT_OUT=$PWD/report-$side engines/engine-$side/engine > $side.log 2>&1 || tail -5 $side.log
-            ls pages-$side | wc -l
-          done
-          diff -rq pages-base pages-dense | tee differ.txt | head -20
-          wc -l differ.txt
-
-      - name: Pictures of the merged views
-        run: |
-          pip install -q playwright
+          pip install -q playwright pillow
           playwright install --with-deps chromium > /dev/null
-          mkdir -p shots
-          for family in pie lollipop funnel; do
-            for n in 100000 1000000; do
-              SERA_AUDIT_HTML=$PWD/shots engines/engine-dense/engine --case $family basic $n 0 > /dev/null 2>&1
-            done
-          done
-          ls -la shots
-          python - <<'P'
-          from pathlib import Path
-          from playwright.sync_api import sync_playwright
-
-          with sync_playwright() as p:
-              browser = p.chromium.launch()
-              for path in sorted(Path("shots").glob("*.html")):
-                  page = browser.new_page(viewport={"width": 1000, "height": 700})
-                  page.goto(path.resolve().as_uri())
-                  page.wait_for_timeout(1500)
-                  box = page.locator("svg").first.bounding_box()
-                  page.mouse.move(box["x"] + box["width"] * 0.35, box["y"] + box["height"] * 0.6)
-                  page.wait_for_timeout(400)
-                  page.screenshot(path=str(path.with_suffix(".png")))
-                  print(path.stem, repr(page.evaluate("() => { const t = document.getElementById('sp-tip'); return t ? t.innerText : ''; }")[:200]))
-              browser.close()
-          P
+          python still.py
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
-          path: shots/*.png
-          retention-days: 7
+          name: scene-pages
+          path: gpu
+          retention-days: 3
