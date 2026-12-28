@@ -6,9 +6,9 @@
 
 *SeraPlot for visualization, SeraML for machine learning, SeraDFrame for dataframes — compiled into a single native binary, calling each other directly instead of serializing across library boundaries.*
 
-[![PyPI](https://img.shields.io/pypi/v/seraplot)](https://pypi.org/project/seraplot/)
-[![npm](https://img.shields.io/npm/v/seraplot)](https://www.npmjs.com/package/seraplot)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE)
+[![PyPI](https://seraworkspace.github.io/badges/pypi.svg)](https://pypi.org/project/seraplot/)
+[![npm](https://seraworkspace.github.io/badges/npm.svg)](https://www.npmjs.com/package/seraplot)
+[![License](https://seraworkspace.github.io/badges/license.svg)](https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE)
 
 </div>
 

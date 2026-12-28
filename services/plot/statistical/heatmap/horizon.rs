@@ -79,7 +79,7 @@ pub fn render(cfg: &HeatmapConfig) -> String {
             for c in 0..n_cols {
                 let v = row[c];
                 let mag = if positive { v.max(0.0) } else { (-v).max(0.0) };
-                let folded = (mag - lo).clamp(0.0, band_size);
+                let folded = (mag - lo).clamp(0.0, band_size.max(0.0));
                 let px_h = folded / band_size * row_h;
                 push_b(&mut buf, b" L");
                 push_f2(&mut buf, x_of(c));
