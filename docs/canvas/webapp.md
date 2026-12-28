@@ -61,14 +61,14 @@ server-side and pushes the new chart HTML into the page without a reload.
    callbacks and pushes back `{"type":"update","id":...,"html":...}` — the
    same message an `.interval()` tick or a `.push()` call sends. Plain HTML
    is swapped in place; a chart is mounted in its own auto-sized frame, so
-   its scripts (hover, lasso, zoom…) run again after every update and two
+   its scripts (hover, selection, zoom…) run again after every update and two
    charts on one page never interfere — no virtual DOM, no client-side
    framework.
 
 ## Chart events, chained callbacks and stores
 
-A chart output is also an input: clicking a mark or finishing a lasso
-selection (shift-drag) hands the callback a `dict`. A callback may update
+A chart output is also an input: clicking a mark or drawing a box on a
+chart with `select()` hands the callback a `dict`. A callback may update
 several outputs at once, read `state=[...]` values without being triggered
 by them, write to an invisible `store`, and return `sp.no_update` to leave
 an output untouched. Callbacks downstream of a store re-run in dependency
@@ -78,7 +78,7 @@ order, each at most once per event.
 app = sp.App("Drill-down")
 app.dropdown("region", ["North", "South"])
 app.store("picked")
-app.chart("sales", sp.bar(labels=["A", "B", "C"], values=[3, 5, 2]).lasso().html)
+app.chart("sales", sp.bar(labels=["A", "B", "C"], values=[3, 5, 2]).select().html)
 app.chart("detail")
 app.chart("summary")
 
@@ -97,7 +97,7 @@ app.add_callback(
 | Event | Payload |
 |---|---|
 | click | `{"type": "click", "idx": int, "label": str, "value": float \| None, "data": dict}` |
-| lasso | `{"type": "select", "points": [{"idx", "label", "value", "data"}, ...]}` |
+| select | `{"type": "select", "points": [{"idx", "label", "value", "data"}, ...]}` |
 
 ## Component reference
 
@@ -188,14 +188,14 @@ sans rechargement.
    correspondants et repousse `{"type":"update","id":...,"html":...}` — le
    même message qu'envoie un tick `.interval()` ou un appel `.push()`. Le
    HTML simple est remplacé sur place ; un graphique est monté dans son
-   propre cadre auto-dimensionné, donc ses scripts (survol, lasso, zoom…)
+   propre cadre auto-dimensionné, donc ses scripts (survol, sélection, zoom…)
    se relancent après chaque mise à jour et deux graphiques d'une même page
    ne se gênent jamais — pas de DOM virtuel, pas de framework côté client.
 
 ## Événements de graphique, callbacks chaînés et stores
 
-Une sortie graphique est aussi une entrée : cliquer une marque ou terminer
-une sélection lasso (maj + glisser) transmet un `dict` au callback. Un
+Une sortie graphique est aussi une entrée : cliquer une marque ou tracer
+un cadre sur un graphique avec `select()` transmet un `dict` au callback. Un
 callback peut mettre à jour plusieurs sorties à la fois, lire des valeurs
 `state=[...]` sans être déclenché par elles, écrire dans un `store`
 invisible et renvoyer `sp.no_update` pour laisser une sortie intacte. Les
@@ -206,7 +206,7 @@ chacun au plus une fois par événement.
 app = sp.App("Exploration")
 app.dropdown("region", ["Nord", "Sud"])
 app.store("picked")
-app.chart("sales", sp.bar(labels=["A", "B", "C"], values=[3, 5, 2]).lasso().html)
+app.chart("sales", sp.bar(labels=["A", "B", "C"], values=[3, 5, 2]).select().html)
 app.chart("detail")
 app.chart("summary")
 
@@ -225,7 +225,7 @@ app.add_callback(
 | Événement | Contenu |
 |---|---|
 | clic | `{"type": "click", "idx": int, "label": str, "value": float \| None, "data": dict}` |
-| lasso | `{"type": "select", "points": [{"idx", "label", "value", "data"}, ...]}` |
+| select | `{"type": "select", "points": [{"idx", "label", "value", "data"}, ...]}` |
 
 ## Référence des composants
 
