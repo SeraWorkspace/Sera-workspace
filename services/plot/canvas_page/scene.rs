@@ -28,23 +28,112 @@ impl Ink {
     }
 }
 
-pub(super) struct Scene(String);
+pub(crate) struct Squares {
+    pub left: f64,
+    pub top: f64,
+    pub side: f64,
+    pub color: String,
+    pub points: Vec<(i16, i16)>,
+}
+
+impl Squares {
+    pub(crate) fn to_svg(&self) -> String {
+        let Self {
+            left,
+            top,
+            side,
+            color,
+            points,
+        } = self;
+
+        let mut text = String::with_capacity(80 + points.len() * 18);
+
+        let _ = write!(
+            text,
+            "<path transform=\"translate({left} {top})\" fill=\"{color}\" d=\""
+        );
+
+        for (x, y) in points {
+            let _ = write!(text, "M{x} {y}h{side}v{side}h-{side}z");
+        }
+
+        text.push_str("\"/>");
+        text
+    }
+}
+
+pub(crate) enum Layer {
+    Svg(String),
+    Squares(Squares),
+}
+
+pub(crate) struct Picture {
+    pub width: f64,
+    pub height: f64,
+    pub layers: Vec<Layer>,
+}
+
+impl Picture {
+    pub(crate) fn wrap(&self, shapes: &str) -> String {
+        let Self { width, height, .. } = self;
+
+        format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" \
+             viewBox=\"0 0 {width} {height}\">{shapes}</svg>"
+        )
+    }
+
+    pub(crate) fn to_svg(&self) -> String {
+        let mut shapes = String::new();
+
+        for layer in &self.layers {
+            match layer {
+                Layer::Svg(text) => shapes.push_str(text),
+                Layer::Squares(squares) => shapes.push_str(&squares.to_svg()),
+            }
+        }
+
+        self.wrap(&shapes)
+    }
+}
+
+pub(super) struct Scene {
+    picture: Picture,
+    shapes: String,
+}
 
 impl Scene {
     pub(super) fn new(width: f64, height: f64) -> Self {
-        let mut scene = Self(String::new());
+        let mut scene = Self {
+            picture: Picture {
+                width,
+                height,
+                layers: Vec::new(),
+            },
+            shapes: String::new(),
+        };
 
         scene.add(format_args!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" \
-             viewBox=\"0 0 {width} {height}\">\
-             <rect width=\"{width}\" height=\"{height}\" fill=\"#ffffff\"/>"
+            "<rect width=\"{width}\" height=\"{height}\" fill=\"#ffffff\"/>"
         ));
 
         scene
     }
 
     pub(super) fn add(&mut self, shape: std::fmt::Arguments) {
-        let _ = self.0.write_fmt(shape);
+        let _ = self.shapes.write_fmt(shape);
+    }
+
+    pub(super) fn squares(&mut self, squares: Squares) {
+        self.close_shapes();
+        self.picture.layers.push(Layer::Squares(squares));
+    }
+
+    fn close_shapes(&mut self) {
+        if !self.shapes.is_empty() {
+            let shapes = std::mem::take(&mut self.shapes);
+            self.picture.layers.push(Layer::Svg(shapes));
+        }
     }
 
     pub(super) fn line(&mut self, color: &str, width: f64, from: (f64, f64), to: (f64, f64)) {
@@ -89,23 +178,23 @@ impl Scene {
         ));
 
         self.add_escaped(text);
-        self.0.push_str("</text>");
+        self.shapes.push_str("</text>");
     }
 
     fn add_escaped(&mut self, text: &str) {
         for letter in text.chars() {
             match letter {
-                '&' => self.0.push_str("&amp;"),
-                '<' => self.0.push_str("&lt;"),
-                '>' => self.0.push_str("&gt;"),
-                control if control.is_control() => self.0.push(' '),
-                other => self.0.push(other),
+                '&' => self.shapes.push_str("&amp;"),
+                '<' => self.shapes.push_str("&lt;"),
+                '>' => self.shapes.push_str("&gt;"),
+                control if control.is_control() => self.shapes.push(' '),
+                other => self.shapes.push(other),
             }
         }
     }
 
-    pub(super) fn finish(mut self) -> String {
-        self.0.push_str("</svg>");
-        self.0
+    pub(super) fn finish(mut self) -> Picture {
+        self.close_shapes();
+        self.picture
     }
 }
