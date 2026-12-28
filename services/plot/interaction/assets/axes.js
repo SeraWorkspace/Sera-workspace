@@ -14,8 +14,10 @@
   var CURVED = /[AST]/;
   var OPEN = /^(line|polyline)$/;
   var CLIP = 'sp-window';
+  var ALONG = 'sp-window-x';
   var CALM = 'sp-calm';
   var EDGE = 2;
+  var FAR = 1e5;
   var LINEAR = 2.5;
   var SMALL = 1;
 
@@ -137,12 +139,28 @@
       return this;
     },
 
-    inside: function () {
+    within: function (axis) {
+      var at = this.centre[axis];
       var frame = this.frame;
 
-      return this.centre.every(function (at, i) {
-        return at >= frame[i] - EDGE && at <= frame[i] + frame[i + 2] + EDGE;
-      });
+      return at >= frame[axis] - EDGE && at <= frame[axis] + frame[axis + 2] + EDGE;
+    },
+
+    follows: function () {
+      if (!this.within(0)) return false;
+      if (this.within(1)) return true;
+      if (!this.el.hasAttribute('data-idx')) return false;
+
+      this.axes = [0];
+      return true;
+    },
+
+    placed: function (place) {
+      var axes = this.axes;
+
+      return axes.length > 1 ? place : function (p) {
+        return place(p).map(function (at, i) { return axes.indexOf(i) < 0 ? p[i] : at; });
+      };
     },
 
     seat: function () {
@@ -196,7 +214,8 @@
       return this.slides || this.pinned || this.points.length === 1;
     },
 
-    show: function (place, clip) {
+    show: function (around) {
+      var place = this.placed(around);
       var rides = this.rides();
       var now = rides ? this.slide(place) : this.stretch(place);
       var frame = this.frame;
@@ -215,12 +234,12 @@
         return;
       }
 
-      var over = [0, 1].some(function (i) {
+      var over = axes.some(function (i) {
         return now[i] < frame[i] - SMALL || now[i + 2] > frame[i] + frame[i + 2] + SMALL;
       });
 
-      if (over && axes.length > 1 && !this.turned && this.el.tagName !== 'text') {
-        this.el.setAttribute('clip-path', clip);
+      if (over && !this.turned && this.el.tagName !== 'text') {
+        this.el.setAttribute('clip-path', 'url(#' + (axes.length > 1 ? CLIP : ALONG) + ')');
       }
 
       this.enter();
@@ -301,24 +320,26 @@
       }).map(function (el) {
         return new Mark(el, frame, bounds, rigid);
       }).filter(function (mark) {
-        return mark.inside();
+        return mark.follows();
       }).concat(names);
 
       this.marks.forEach(function (mark) { mark.seat(); });
-      this.clip();
+      this.holes = [
+        this.hole(CLIP, frame),
+        this.hole(ALONG, [frame[0], -FAR, frame[2], 2 * FAR])
+      ];
     },
 
-    clip: function () {
+    hole: function (id, box) {
       var svg = this.svg;
       var names = ['x', 'y', 'width', 'height'];
       var hole = doc.createElementNS(svg.namespaceURI, 'clipPath');
       var area = doc.createElementNS(svg.namespaceURI, 'rect');
 
-      names.forEach(function (name, i) { area.setAttribute(name, this.full[i]); }, this);
-      hole.id = CLIP;
+      names.forEach(function (name, i) { area.setAttribute(name, box[i]); });
+      hole.id = id;
       hole.appendChild(area);
-      svg.appendChild(hole);
-      this.hole = hole;
+      return svg.appendChild(hole);
     },
 
     show: function (box) {
@@ -334,7 +355,7 @@
         });
       };
 
-      this.marks.forEach(function (mark) { mark.show(place, 'url(#' + CLIP + ')'); });
+      this.marks.forEach(function (mark) { mark.show(place); });
       this.label(box);
       this.box = box;
     },
@@ -406,7 +427,7 @@
         entry.ruler.release();
       });
       this.marks.forEach(function (mark) { mark.back(); });
-      this.hole.remove();
+      this.holes.forEach(function (hole) { hole.remove(); });
       this.marks = null;
       this.box = null;
     },
