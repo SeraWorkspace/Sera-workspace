@@ -836,6 +836,8 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
 
 #[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
+    let layout = runtime::declared(buf);
+
     buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
     push_pid(buf, id);
