@@ -1,5 +1,6 @@
 use super::series::Series;
 use super::{SeraDFrame, SeraDFrame_, SeraDFrameGroupBy};
+use crate::data::generic::dataset::bounded;
 use crate::sera_doc_impl;
 use pyo3::prelude::*;
 use std::collections::HashMap;
@@ -55,7 +56,7 @@ impl SeraDFrame_ {
         category = "data_method", file = "canvas/dframe.md", en = "Clamps a numeric column between two bounds.", fr = "Borne une colonne numerique entre deux limites.")]
     fn clip(&self, col: &str, lo: f64, hi: f64) -> PyResult<SeraDFrame_> {
         let vals = self.inner.get(col)?.to_f64_vec();
-        let clipped: Vec<f64> = vals.iter().map(|v| v.clamp(lo, hi)).collect();
+        let clipped: Vec<f64> = vals.iter().map(|&v| bounded(v, lo, hi)).collect();
         let mut columns = self.inner.columns.clone();
         columns.insert(col.to_string(), Series::Num(Arc::new(clipped)));
         Ok(SeraDFrame_ {
