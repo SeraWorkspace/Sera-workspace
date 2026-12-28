@@ -23,3 +23,22 @@ function thin(points, count) {
 
   return kept;
 }
+
+function side(x, left, right) {
+  return x < left ? -1 : x > right ? 1 : 0;
+}
+
+function trace(ctx, points, left, right) {
+  var before = 0;
+  var here = side(points[0], left, right);
+
+  for (var i = 0; i < points.length; i += 2) {
+    var after = i + 2 < points.length ? side(points[i + 2], left, right) : 0;
+    var hidden = here !== 0 && before === here && after === here;
+
+    if (!hidden) ctx.lineTo(points[i], points[i + 1]);
+
+    before = here;
+    here = after;
+  }
+}
