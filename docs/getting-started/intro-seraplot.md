@@ -6,11 +6,11 @@
 
 *A Rust-native engine for visualization, machine learning, and zero-friction delivery — benchmarked at a median 8× to 135× faster than Plotly and Matplotlib depending on the chart type, with files up to 149× smaller than Plotly's and NumPy as the only dependency.*
 
-[![PyPI](https://img.shields.io/pypi/v/seraplot)](https://pypi.org/project/seraplot/)
-[![npm](https://img.shields.io/npm/v/seraplot)](https://www.npmjs.com/package/seraplot)
-[![NuGet](https://img.shields.io/nuget/v/SeraPlot)](https://www.nuget.org/packages/SeraPlot)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.feur25/seraplot)](https://central.sonatype.com/artifact/io.github.feur25/seraplot)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE)
+[![PyPI](https://seraworkspace.github.io/badges/pypi.svg)](https://pypi.org/project/seraplot/)
+[![npm](https://seraworkspace.github.io/badges/npm.svg)](https://www.npmjs.com/package/seraplot)
+[![NuGet](https://seraworkspace.github.io/badges/nuget.svg)](https://www.nuget.org/packages/SeraPlot)
+[![Maven Central](https://seraworkspace.github.io/badges/maven.svg)](https://central.sonatype.com/artifact/io.github.feur25/seraplot)
+[![License](https://seraworkspace.github.io/badges/license.svg)](https://github.com/SeraWorkspace/Sera-workspace/blob/main/LICENSE)
 
 </div>
 
