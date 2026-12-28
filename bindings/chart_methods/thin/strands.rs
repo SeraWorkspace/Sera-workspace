@@ -1,3 +1,4 @@
+use super::kept;
 use crate::plot::svg_nodes::{joined, numbers, pairs, Edit, Node, Point};
 use crate::plot::statistical::common::catmull_rom_path;
 
@@ -15,12 +16,13 @@ pub trait Strand {
 
 pub type Read = for<'a> fn(&'a [Node<'a>]) -> Option<(Box<dyn Strand + 'a>, usize)>;
 
-pub const READERS: [Read; 6] = [
+pub const READERS: [Read; 7] = [
     |nodes| Steps::read(nodes),
     |nodes| Curve::read(nodes),
     |nodes| Smooth::read(nodes),
     |nodes| Quads::read(nodes),
     |nodes| Area::read(nodes),
+    |nodes| Ribbon::read(nodes),
     |nodes| Segments::read(nodes),
 ];
 
@@ -246,6 +248,54 @@ impl Strand for Area<'_> {
     fn write(&self, kept: &[usize]) -> Vec<Edit> {
         let mut points = pick(&self.top, kept);
         points.extend(self.base);
+
+        self.node.with("d", &outline(&points)).into_iter().collect()
+    }
+}
+
+struct Ribbon<'a> {
+    node: &'a Node<'a>,
+    top: Vec<Point>,
+    bottom: Vec<Point>,
+}
+
+impl<'a> Ribbon<'a> {
+    fn read(nodes: &'a [Node<'a>]) -> Option<(Box<dyn Strand + 'a>, usize)> {
+        let node = nodes.first()?;
+        let mut top = closed_outline(node)?;
+
+        if top.len() % 2 == 1 && top[0] == top[1] {
+            top.remove(0);
+        }
+
+        let half = top.len() / 2;
+
+        if half < 3 || top.len() % 2 == 1 {
+            return None;
+        }
+
+        let mut bottom = top.split_off(half);
+        bottom.reverse();
+
+        let onwards = top.windows(2).all(|pair| pair[0].0 < pair[1].0);
+        let facing = top.iter().zip(&bottom).all(|(above, below)| above.0 == below.0);
+
+        (onwards && facing).then(|| -> (Box<dyn Strand + 'a>, usize) {
+            (Box::new(Ribbon { node, top, bottom }), 1)
+        })
+    }
+}
+
+impl Strand for Ribbon<'_> {
+    fn points(&self) -> &[Point] {
+        &self.top
+    }
+
+    fn write(&self, shown: &[usize]) -> Vec<Edit> {
+        let below = kept(&self.bottom, shown.len());
+        let mut points = pick(&self.top, shown);
+
+        points.extend(pick(&self.bottom, &below).into_iter().rev());
 
         self.node.with("d", &outline(&points)).into_iter().collect()
     }
