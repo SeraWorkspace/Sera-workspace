@@ -78,8 +78,8 @@ fn attribute<'a>(html: &'a str, tag: &str, name: &str) -> &'a str {
 
 #[test]
 fn an_area_follows_the_line_above_it() {
-    for variant in ["filled", "band"] {
-        let html = downsample(&line(variant, 200), 20);
+    for (variant, count) in [("filled", 200), ("filled", 1500), ("band", 200)] {
+        let html = downsample(&line(variant, count), 20);
         let edge = attribute(&html, "<path", " d=\"");
         let line: Vec<&str> = attribute(&html, "<polyline", " points=\"").split(' ').collect();
 
