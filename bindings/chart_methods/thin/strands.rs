@@ -264,7 +264,7 @@ impl<'a> Ribbon<'a> {
         let node = nodes.first()?;
         let mut top = closed_outline(node)?;
 
-        if top.len() % 2 == 1 && top[0] == top[1] {
+        if top.len() % 2 == 1 && top[0].0 == top[1].0 {
             top.remove(0);
         }
 
@@ -277,7 +277,7 @@ impl<'a> Ribbon<'a> {
         let mut bottom = top.split_off(half);
         bottom.reverse();
 
-        let onwards = top.windows(2).all(|pair| pair[0].0 < pair[1].0);
+        let onwards = top.windows(2).all(|pair| pair[0].0 <= pair[1].0);
         let facing = top.iter().zip(&bottom).all(|(above, below)| above.0 == below.0);
 
         (onwards && facing).then(|| -> (Box<dyn Strand + 'a>, usize) {
