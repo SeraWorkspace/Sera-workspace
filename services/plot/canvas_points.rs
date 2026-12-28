@@ -143,7 +143,7 @@ pub fn pack_indices_u32(indices: &[u32]) -> String {
     b64_encode(&pack_indices_u32_raw(indices))
 }
 
-pub fn push_delta_patch_js(buf: &mut Vec<u8>, hid: u64, target_expr: &[u8]) {
+pub fn push_delta_patch_js(buf: &mut Vec<u8>, hid: u64, target_expr: &[u8], unit: i32) {
     push_b(buf, b"function b64u32(s){var b=atob(s),n=b.length,a=new Uint32Array(n/4);for(var i=0;i<n;i+=4)a[i/4]=b.charCodeAt(i)|(b.charCodeAt(i+1)<<8)|(b.charCodeAt(i+2)<<16)|(b.charCodeAt(i+3)<<24);return a;}");
     push_b(buf, b"window['sp_apply_");
     buf.extend_from_slice(hid.to_string().as_bytes());
@@ -151,7 +151,10 @@ pub fn push_delta_patch_js(buf: &mut Vec<u8>, hid: u64, target_expr: &[u8]) {
     push_b(buf, b"var tgt=");
     buf.extend_from_slice(target_expr);
     push_b(buf, b";");
-    push_b(buf, b"for(var i=0;i<idx.length;i++){tgt[idx[i]*2]=pts[i*2];tgt[idx[i]*2+1]=pts[i*2+1];}");
+    push_b(buf, b"var unit=");
+    push_i(buf, unit);
+    push_b(buf, b";for(var i=0;i<idx.length;i++){tgt[idx[i]*2]=pts[i*2]*unit;");
+    push_b(buf, b"tgt[idx[i]*2+1]=pts[i*2+1]*unit;}");
     push_b(buf, b"GDIRTY=1;draw();};");
     push_b(buf, b"window['sp_push_");
     buf.extend_from_slice(hid.to_string().as_bytes());
@@ -507,7 +510,7 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"var PTS=b64('");
     buf.extend_from_slice(packed.as_bytes());
     push_b(&mut buf, b"');");
-    push_delta_patch_js(&mut buf, hid, b"PTS");
+    push_delta_patch_js(&mut buf, hid, b"PTS", 1);
 
     push_b(&mut buf, b"var scale=1,offX=0,offY=0,maxScale=200;");
     push_b(&mut buf, HOVER_OFF_JS);
