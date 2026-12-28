@@ -59,6 +59,13 @@ Branch off `main` in your fork, one branch per logical change:
 using the same `<type>` vocabulary as commits (below) — e.g. `fix/color-hex-data-idx-fallback`,
 `feat/vector-field-streamlines`, `docs/architecture-overview`.
 
+Anyone can contribute this way, member of the team or not: pick an issue, work in your fork, open a
+pull request.
+
+Members with write access can also work in this repository, on a branch named
+`contrib/<short-description>`. Every other branch belongs to the leaders: only they can create it,
+push to it or delete it.
+
 ## Commit messages — Conventional Commits
 
 This project follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
