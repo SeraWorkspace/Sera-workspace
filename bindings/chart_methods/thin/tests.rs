@@ -68,6 +68,33 @@ fn each_series_keeps_the_requested_number_of_points() {
     assert_eq!(drawn_points(&downsample(&html, 40)), 80);
 }
 
+fn attribute<'a>(html: &'a str, tag: &str, name: &str) -> &'a str {
+    html.split(tag)
+        .skip(1)
+        .find_map(|rest| rest.split('>').next()?.split(name).nth(1))
+        .and_then(|value| value.split('"').next())
+        .unwrap_or_default()
+}
+
+#[test]
+fn an_area_follows_the_line_above_it() {
+    for variant in ["filled", "band"] {
+        let html = downsample(&line(variant, 200), 20);
+        let edge = attribute(&html, "<path", " d=\"");
+        let line: Vec<&str> = attribute(&html, "<polyline", " points=\"").split(' ').collect();
+
+        assert_eq!(line.len(), 20, "{variant}");
+        assert_eq!(edge.split(['M', 'L']).skip(1).count(), 40, "{variant}");
+
+        for point in line {
+            let (x, y) = point.split_once(',').expect("a point");
+            let at: (f64, f64) = (x.parse().expect("x"), y.parse().expect("y"));
+
+            assert!(edge.contains(&format!("{},{}", at.0, at.1)), "{variant} {point}");
+        }
+    }
+}
+
 #[test]
 fn a_short_line_is_left_alone() {
     let html = line("basic", 12);
