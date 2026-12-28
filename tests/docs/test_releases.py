@@ -38,6 +38,11 @@ class ReleaseTest(unittest.TestCase):
     def test_a_page_without_a_mark_is_left_alone(self) -> None:
         self.assertEqual(fill("plain", lambda repo: ()), "plain")
 
+    def test_a_post_release_keeps_its_suffix(self) -> None:
+        found = parse({"tag_name": "v1.0.0.post2", "draft": False, "assets": []})
+
+        self.assertEqual(found, Release("1.0.0.post2", frozenset()))
+
     def test_drafts_and_other_tags_are_ignored(self) -> None:
         self.assertIsNone(parse({"tag_name": "v2.0.0", "draft": True, "assets": []}))
         self.assertIsNone(parse({"tag_name": "nightly", "draft": False, "assets": []}))
