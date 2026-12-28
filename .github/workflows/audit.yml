@@ -49,6 +49,10 @@ jobs:
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- statistical::wordcloud statistical::bar::radial_flow
 
+      - name: Label layout unit tests
+        if: steps.scope.outputs.engine == 'true'
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- plot::label_space plot::svg_nodes
+
       - name: Audit unit tests
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit

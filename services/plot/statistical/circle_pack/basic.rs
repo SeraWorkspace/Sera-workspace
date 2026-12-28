@@ -137,7 +137,13 @@ fn render_impl(cfg: &CirclePackConfig, gradient: bool, outlined: bool, leaves: b
         }
         push_b(&mut buf, b"/>");
 
-        if cfg.show_labels && c.r > 12.0 && (!leaves || is_leaf) {
+        let under_a_child = c.children.iter().any(|&child| {
+            let child = &circles[child];
+
+            (child.x - c.x).hypot(child.y - c.y) < child.r
+        });
+
+        if cfg.show_labels && c.r > 12.0 && !under_a_child && (!leaves || is_leaf) {
             let txt_fill: &[u8] = if (gradient && c.depth <= 1) || (leaves && is_leaf) {
                 b"rgba(255,255,255,0.92)"
             } else {
