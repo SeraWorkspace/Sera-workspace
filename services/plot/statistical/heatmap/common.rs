@@ -259,12 +259,14 @@ pub fn palette_ramp(palette: &[u32], t: f64) -> u32 {
     }
 }
 
+const MOST_DECIMALS: usize = 17;
+
 pub fn push_value(buf: &mut Vec<u8>, v: f64, decimals: usize) {
     if decimals == 2 {
         push_f2(buf, v);
     } else {
         use std::io::Write;
-        let _ = write!(buf, "{:.*}", decimals, v);
+        let _ = write!(buf, "{:.*}", decimals.min(MOST_DECIMALS), v);
     }
 }
 

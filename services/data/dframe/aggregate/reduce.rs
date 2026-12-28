@@ -140,7 +140,7 @@ impl SeraDFrame_ {
             return Ok(f64::NAN);
         }
         let mid = n / 2;
-        vals.select_nth_unstable_by(mid, |a, b| a.partial_cmp(b).unwrap());
+        vals.select_nth_unstable_by(mid, |a, b| a.total_cmp(b));
         if n % 2 == 1 {
             return Ok(vals[mid]);
         }
@@ -169,7 +169,7 @@ impl SeraDFrame_ {
         let pos = q * (n - 1) as f64;
         let lo = pos.floor() as usize;
         let hi = pos.ceil() as usize;
-        let cmp = |a: &f64, b: &f64| a.partial_cmp(b).unwrap();
+        let cmp = |a: &f64, b: &f64| a.total_cmp(b);
         vals.select_nth_unstable_by(lo, cmp);
         let lo_val = vals[lo];
         if hi == lo {

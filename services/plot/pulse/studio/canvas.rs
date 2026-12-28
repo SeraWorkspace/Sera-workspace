@@ -21,10 +21,10 @@ pub(super) fn blank_canvas(width: u32, height: u32) -> RgbaImage {
 
 pub(super) fn fill_rect(img: &mut RgbaImage, x0: i64, y0: i64, x1: i64, y1: i64, color: Rgba<u8>) {
     let (w, h) = (img.width() as i64, img.height() as i64);
-    let x0 = x0.clamp(0, w);
-    let x1 = x1.clamp(0, w);
-    let y0 = y0.clamp(0, h);
-    let y1 = y1.clamp(0, h);
+    let x0 = x0.clamp(0, w.max(0));
+    let x1 = x1.clamp(0, w.max(0));
+    let y0 = y0.clamp(0, h.max(0));
+    let y1 = y1.clamp(0, h.max(0));
     if x0 >= x1 || y0 >= y1 {
         return;
     }
