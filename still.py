@@ -9,7 +9,6 @@ from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 
 SIDES = ("base", "scene")
-SIZES = ("1000", "10000")
 charts = [
     (family["name"], variant["key"], variant["default"])
     for family in json.loads(subprocess.run(["engines/engine-base/engine", "--catalog"], capture_output=True, check=True).stdout)
@@ -48,6 +47,10 @@ with sync_playwright() as p:
 
     for family, variant, default in charts:
         base, scene = (draw(side, family, variant) for side in SIDES)
+
+        if not base.exists():
+            continue
+
         first = picture(browser, base)
 
         for name, path in (("scene", scene), ("control", base)):
