@@ -11,15 +11,15 @@ from pathlib import Path
 
 from playwright.async_api import Browser, Page, async_playwright
 
+from gestures import zooming
 
-ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "services" / "plot" / "interaction" / "assets" / "navigate.js"
 
 SETTINGS = {
     "viewport": {"width": 1300, "height": 900},
     "workers": int(os.environ.get("SERA_AUDIT_WORKERS", "4")),
     "batch": 60,
     "settle_ms": 900,
+    "rest_ms": 350,
     "slack": 1e-6,
 }
 
@@ -30,12 +30,14 @@ STATE = """() => {
   const svg = document.querySelector('svg');
   const area = svg.getBoundingClientRect();
   const text = svg.getAttribute('viewBox');
+  const nav = window.__spNavigate;
 
   return {
     text,
-    box: (text || '').split(/[\\s,]+/).map(Number),
+    box: nav ? nav.box() || nav.open().full : null,
+    full: nav ? nav.open().full : null,
+    drawing: svg.outerHTML.replace(/ style=""/g, ''),
     area: [area.x, area.y, area.width, area.height],
-    page: svg.outerHTML.length,
     hidden: [...svg.querySelectorAll('[data-idx]')].filter(e => e.style.display === 'none').length,
   };
 }"""
@@ -109,7 +111,7 @@ class Inspector:
     async def zoomed(self, page: Page) -> list[str]:
         await page.add_script_tag(content=self.script)
 
-        home = await page.evaluate(STATE)
+        home = await self.rest(page)
         x, y = self.at(home["area"], (0.3, 0.6))
         await page.mouse.move(x, y)
 
@@ -125,19 +127,25 @@ class Inspector:
 
         await self.wheel(page, -100, 4)
         await page.mouse.dblclick(x, y)
-        reset = await page.evaluate(STATE)
+        reset = await self.rest(page)
 
         views = [state["box"] for state in (wide, near, moved, back)]
-        full = home["box"] if home["text"] else [0, 0, *home["area"][2:]]
+        full = home["full"]
 
         rules = {
             "the view leaves the chart": all(inside(view, full) for view in views),
             "the wheel does not zoom in": near["box"][2] < full[2],
             "zooming out does not end on the whole chart": abs(back["box"][2] - full[2]) < 1e-3,
-            "a double click does not reset the view": reset["text"] == home["text"],
+            "a double click does not reset the chart": reset["drawing"] == home["drawing"],
         }
 
         return [name for name, holds in rules.items() if not holds]
+
+    async def rest(self, page: Page) -> dict:
+        await page.mouse.move(1, 1)
+        await page.wait_for_timeout(SETTINGS["rest_ms"])
+
+        return await page.evaluate(STATE)
 
     async def wheel(self, page: Page, by: int, times: int) -> dict:
         for _ in range(times):
@@ -168,8 +176,11 @@ class Inspector:
         )
 
 
-async def survey(paths: list[Path]) -> list[Outcome]:
-    script = SCRIPT.read_text(encoding="utf-8")
+async def survey(
+    paths: list[Path],
+    script: str,
+    kind: type[Inspector] = Inspector,
+) -> list[Outcome]:
     found: list[Outcome | None] = []
     size = SETTINGS["batch"]
 
@@ -177,7 +188,7 @@ async def survey(paths: list[Path]) -> list[Outcome]:
         for start in range(0, len(paths), size):
             gate = asyncio.Semaphore(SETTINGS["workers"])
             browser = await playwright.chromium.launch()
-            inspector = Inspector(browser, script)
+            inspector = kind(browser, script)
 
             async def guarded(path: Path) -> Outcome | None:
                 async with gate:
@@ -191,26 +202,33 @@ async def survey(paths: list[Path]) -> list[Outcome]:
     return [outcome for outcome in found if outcome]
 
 
-def main(folder: Path, names: list[str]) -> int:
+def main(
+    folder: Path,
+    names: list[str],
+    script: str,
+    kind: type[Inspector] = Inspector,
+    title: str = "zoom",
+    sound: str = "stay in their frame",
+) -> int:
     paths = [
         path
         for path in sorted(folder.glob("*.html"))
         if not names or path.stem in names or path.stem.split("__")[0] in names
     ]
 
-    outcomes = asyncio.run(survey(paths))
+    outcomes = asyncio.run(survey(paths, script, kind))
 
     if not outcomes:
         print(f"no page drawn in SVG in {folder}", file=sys.stderr)
         return 2
 
     report = json.dumps([asdict(outcome) for outcome in outcomes], indent=1)
-    (folder / "zoom.json").write_text(report, encoding="utf-8")
+    (folder / f"{title}.json").write_text(report, encoding="utf-8")
 
     lost = [outcome for outcome in outcomes if outcome.broken]
     reasons = Counter(reason for outcome in lost for reason in outcome.broken)
 
-    print(f"zoom: {len(outcomes) - len(lost)} of {len(outcomes)} SVG variants stay in their frame")
+    print(f"{title}: {len(outcomes) - len(lost)} of {len(outcomes)} SVG variants {sound}")
 
     for reason, count in reasons.most_common():
         print(f"  {count:3} {reason}")
@@ -222,4 +240,4 @@ def main(folder: Path, names: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]), sys.argv[2:]))
+    sys.exit(main(Path(sys.argv[1]), sys.argv[2:], zooming()))
