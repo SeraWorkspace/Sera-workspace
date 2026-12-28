@@ -132,8 +132,12 @@
     "media/share/3d-charts.png": "Graphiques 3D réalisés avec SeraPlot",
     "media/share/map-charts.png": "Cartes réalisées avec SeraPlot",
     "media/share/2d-charts.png": "Graphiques 2D réalisés avec SeraPlot",
-    "media/share/chart-methods.png": "Méthodes de graphique et configuration de SeraPlot",
+    "media/share/chart-methods.jpg": "Un graphique SeraPlot avant et après trois méthodes enchaînées",
+    "media/share/configuration.jpg": "Une configuration SeraPlot enregistrée dans un projet et chargée dans un autre",
     "media/share/getting-started.png": "Premiers pas avec SeraPlot",
+    "media/share/desktop.jpg": "Sera Desktop : explorer, nettoyer, tracer et partager vos données hors ligne",
+    "media/share/vscode.jpg": "SeraPlot pour VS Code : aperçu en direct, studio de graphiques et galerie",
+    "media/share/stability.jpg": "Le même graphique dessiné par quatre versions de SeraPlot",
     "media/share/tooling.png": "Outils SeraPlot : VS Code et Sera Desktop",
     "media/share/home.png": "SeraPlot : moteur de graphiques Rust pour Python, JS, C# et C++"
   }
