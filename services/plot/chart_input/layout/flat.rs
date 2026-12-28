@@ -1,7 +1,8 @@
 use std::fmt::Display;
 
 use super::markup::{self, escape_text};
-use super::relayout::relayout;
+use super::relayout::{relayout, with_room};
+use super::titles::Titles;
 use super::surface::{Surface, SurfaceEntry};
 use super::Size;
 use crate::html::hover::extract_svg_dims;
@@ -37,10 +38,13 @@ fn title_over_svg(html: &str, text: &str) -> Option<String> {
 }
 
 fn x_label_node(html: &str, text: &str) -> Option<String> {
+    let titles = Titles::read(html);
+    let roomy = with_room(html, &titles.under());
+    let html = roomy.as_deref().unwrap_or(html);
     let (l, t, w, h) = markup::plot_rect_or_svg_bounds(html)?;
     let (_, svg_h) = extract_svg_dims(html);
     let cx = l + w / 2.0;
-    let y = (t + h + 42.0).min(svg_h as f64 - 4.0);
+    let y = (t + h + titles.drop()).min(svg_h as f64 - 4.0);
 
     let node = format!(
         concat!(
@@ -56,9 +60,12 @@ fn x_label_node(html: &str, text: &str) -> Option<String> {
 }
 
 fn y_label_node(html: &str, text: &str) -> Option<String> {
+    let titles = Titles::read(html);
+    let roomy = with_room(html, &titles.beside());
+    let html = roomy.as_deref().unwrap_or(html);
     let (l, t, _, h) = markup::plot_rect_or_svg_bounds(html)?;
     let cy = t + h / 2.0;
-    let x: f64 = (l - 54.0).max(14.0);
+    let x = titles.across(l);
 
     let node = format!(
         concat!(
