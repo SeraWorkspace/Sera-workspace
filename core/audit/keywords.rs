@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use rayon::prelude::*;
 use serde_json::{Map, Value};
 
@@ -27,8 +29,8 @@ const PROBES: &[Probe] = &[
     Probe("targets", "[[11, 21, 31, 41, 51]]"),
     Probe("bandwidth", "[0.05, 5.0]"),
     Probe("projection", "[\"orthographic\", \"mercator\", \"natural_earth\", \"equirectangular\"]"),
-    Probe("center_lat", "[45.0]"),
-    Probe("center_lon", "[45.0]"),
+    Probe("center_lat", "[45.0, -30.0]"),
+    Probe("center_lon", "[45.0, -120.0]"),
     Probe("region", "[\"europe\", \"asia\"]"),
     Probe("series_names", "[[\"L\", \"R\"], [\"S1\", \"S2\", \"S3\"]]"),
     Probe("color_groups", "[[\"g\", \"h\", \"g\", \"h\", \"i\", \"i\", \"g\", \"h\"]]"),
@@ -41,7 +43,7 @@ const PROBES: &[Probe] = &[
     Probe("stroke_width", "[7.5]"),
     Probe("bins", "[3, 17]"),
     Probe("show_labels", "[true, false]"),
-    Probe("log_scale", "[true]"),
+    Probe("log_scale", "[true, false]"),
     Probe("value_decimals", "[0, 4]"),
     Probe("point_size", "[13.5]"),
     Probe("show_points", "[true, false]"),
@@ -51,14 +53,14 @@ const PROBES: &[Probe] = &[
     Probe("inner_radius_ratio", "[0.2, 0.7]"),
     Probe("labeled", "[true, false]"),
     Probe("sort_order", "[\"asc\", \"desc\"]"),
-    Probe("gridlines", "[true]"),
+    Probe("gridlines", "[true, false]"),
     Probe("overlap", "[0.1, 0.9]"),
     Probe("left_label", "[\"LEFTY\"]"),
     Probe("right_label", "[\"RIGHTY\"]"),
     Probe("min_val", "[-40]"),
     Probe("max_val", "[4000]"),
     Probe("label", "[\"LABELLED\"]"),
-    Probe("notch", "[true]"),
+    Probe("notch", "[true, false]"),
     Probe("gap", "[20]"),
     Probe("filled", "[true, false]"),
     Probe("show_counts", "[true, false]"),
@@ -84,15 +86,106 @@ const PROBES: &[Probe] = &[
     Probe("thresholds", "[[10, 20]]"),
     Probe("proportional", "[true, false]"),
     Probe("max_points", "[3]"),
-    Probe("orientation", "[\"h\"]"),
+    Probe("orientation", "[\"h\", \"v\"]"),
     Probe("secondary_values", "[[9, 1, 5]]"),
     Probe("widths", "[[1, 2, 3, 4, 5, 6, 7, 8]]"),
 ];
 
-const COMPANIONS: &[(&str, &str, &str)] = &[
-    ("overlay_color_hex", "overlay", "[2.5, 3.5, 4.5, 5.5, 4.5, 3.5]"),
-    ("overlay_color_hex", "series_names", "[\"L\", \"R\"]"),
+struct Setting {
+    keywords: &'static [&'static str],
+    with: &'static str,
+    without: &'static [&'static str],
+}
+
+const WORLD: &str = r#"{
+    "labels": ["FRA", "USA", "CHN", "BRA", "AUS", "IND"],
+    "values": [1, 20, 3, 14, 5, 6],
+    "lats": [46, 39, 35, -10, -25, 21],
+    "lons": [2, -98, 104, -52, 134, 78]
+}"#;
+
+const GLOBE: &str = r#"{
+    "labels": ["FRA", "USA", "CHN", "BRA", "AUS", "IND"],
+    "values": [1, 20, 3, 14, 5, 6],
+    "projection": "orthographic"
+}"#;
+
+const NAMED_SERIES: &str = r#"{
+    "labels": ["a", "b", "c", "d", "e"],
+    "x_labels": ["a", "b", "c", "d", "e"],
+    "series": [[1, 2, 3, 4, 50], [12, 3, 14, 5, 6], [3, 14, 5, 16, 7]],
+    "legend_position": "right"
+}"#;
+
+const SETTINGS: &[Setting] = &[
+    Setting {
+        keywords: &["overlay_color_hex", "series_names"],
+        with: r#"{"overlay": [2.5, 3.5, 4.5, 5.5, 4.5, 3.5], "series_names": ["L", "R"]}"#,
+        without: &[],
+    },
+    Setting {
+        keywords: &["series_names"],
+        with: NAMED_SERIES,
+        without: &["values"],
+    },
+    Setting {
+        keywords: &["region"],
+        with: "{}",
+        without: &["map"],
+    },
+    Setting {
+        keywords: &["region", "projection"],
+        with: WORLD,
+        without: &["map", "region"],
+    },
+    Setting {
+        keywords: &["center_lat", "center_lon"],
+        with: GLOBE,
+        without: &["map", "region"],
+    },
+    Setting {
+        keywords: &["show_text"],
+        with: "{}",
+        without: &["show_values"],
+    },
+    Setting {
+        keywords: &["show_text"],
+        with: r#"{
+            "labels": ["a", "b", "c"],
+            "series": [[1, 2, 3, 4, 50], [2, 3, 4, 5, 60], [3, 4, 5, 6, 70]]
+        }"#,
+        without: &["values"],
+    },
+    Setting {
+        keywords: &[
+            "center_text",
+            "center_subtext",
+            "pull",
+            "labeled",
+            "jitter",
+            "show_points",
+        ],
+        with: r#"{"labels": ["a", "b", "c", "d", "e"], "values": [1, 2, 3, 4, 50]}"#,
+        without: &["series", "series_names"],
+    },
+    Setting {
+        keywords: &["proportional"],
+        with: r#"{"series": [[1, 2, 3, 4], [10, 20, 30, 40]]}"#,
+        without: &[],
+    },
+    Setting {
+        keywords: &["color_hex", "color_groups"],
+        with: "{}",
+        without: &["palette", "colorscale", "color_groups", "groups", "categories"],
+    },
+    Setting {
+        keywords: &["value_decimals"],
+        with: r#"{"show_values": true}"#,
+        without: &[],
+    },
 ];
+
+const SILENT: &str = include_str!("../../docs/gen/silent_keywords.txt");
 
 const ALIASES: &[(&str, &str)] = &[
     ("srt", "sort_order"),
@@ -112,15 +205,67 @@ fn render(builder: &str, payload: &Map<String, Value>) -> String {
     normalize(&std::panic::catch_unwind(build).unwrap_or_else(|_| "panic".into()))
 }
 
-fn with_companions(key: &str, payload: &Map<String, Value>) -> Map<String, Value> {
-    let mut full = payload.clone();
+fn parsed<T: serde::de::DeserializeOwned>(json: &str) -> T {
+    serde_json::from_str(json).expect("valid json")
+}
 
-    for (_, name, value) in COMPANIONS.iter().filter(|(owner, ..)| *owner == key) {
-        full.entry(name.to_string())
-            .or_insert_with(|| serde_json::from_str(value).expect("companion value"));
+impl Setting {
+    fn apply(&self, demo: &Map<String, Value>) -> Map<String, Value> {
+        let mut payload = demo.clone();
+        payload.retain(|name, _| !self.without.contains(&name.as_str()));
+        payload.extend(parsed::<Map<String, Value>>(self.with));
+        payload
+    }
+}
+
+impl Probe {
+    fn of(key: &str) -> Option<&'static Self> {
+        PROBES.iter().find(|Probe(name, _)| *name == key)
     }
 
-    full
+    fn values(&self, payload: &Map<String, Value>) -> Vec<Value> {
+        let lengths: BTreeSet<usize> = payload
+            .values()
+            .filter_map(Value::as_array)
+            .map(Vec::len)
+            .collect();
+
+        parsed::<Vec<Value>>(self.1)
+            .into_iter()
+            .flat_map(|value| {
+                let fitted: Vec<Value> = lengths
+                    .iter()
+                    .filter_map(|&length| cycled(&value, length))
+                    .collect();
+
+                std::iter::once(value).chain(fitted)
+            })
+            .collect()
+    }
+
+    fn acts(&self, builder: &str, payload: &Map<String, Value>) -> bool {
+        let base = render(builder, payload);
+
+        self.values(payload).into_iter().any(|value| {
+            let mut changed = payload.clone();
+            changed.insert(self.0.to_string(), value);
+            render(builder, &changed) != base
+        })
+    }
+
+    fn acts_somewhere(&self, builder: &str, demo: &Map<String, Value>) -> bool {
+        self.acts(builder, demo)
+            || SETTINGS
+                .iter()
+                .filter(|setting| setting.keywords.contains(&self.0))
+                .any(|setting| self.acts(builder, &setting.apply(demo)))
+    }
+}
+
+fn cycled(value: &Value, length: usize) -> Option<Value> {
+    let items = value.as_array().filter(|items| !items.is_empty())?;
+
+    Some(items.iter().cycle().take(length).cloned().collect())
 }
 
 fn documented(family: &str, variant: &str) -> Vec<&'static str> {
@@ -136,39 +281,66 @@ fn documented(family: &str, variant: &str) -> Vec<&'static str> {
         .collect()
 }
 
-#[test]
-fn every_documented_keyword_changes_its_chart() {
-    let mut silent: Vec<String> = catalog::families()
+fn listed(family: &str, variant: &str) -> Vec<&'static str> {
+    let chart = format!("{family}/{variant}");
+
+    SILENT
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .filter(|(name, _)| *name == chart)
+        .flat_map(|(_, keywords)| keywords.split_whitespace())
+        .collect()
+}
+
+fn sweep(
+    keywords: fn(&str, &str) -> Vec<&'static str>,
+    wrong: fn(bool) -> bool,
+) -> Vec<String> {
+    let mut found: Vec<String> = catalog::families()
         .into_par_iter()
         .filter(|family| family.resolved)
         .flat_map_iter(|family| {
-            family.variants.clone().into_iter().flat_map(move |variant| {
-                let demo = variant.demo.clone().unwrap_or_default();
-                let Ok(payload) = serde_json::from_str::<Map<String, Value>>(&demo) else {
-                    return Vec::new();
-                };
-                let keys = documented(&family.name, &variant.key);
+            family.variants.clone().into_iter().filter_map(move |variant| {
+                let demo: Map<String, Value> =
+                    serde_json::from_str(variant.demo.as_deref()?).ok()?;
 
-                PROBES
-                    .iter()
-                    .filter(|Probe(key, _)| keys.contains(key))
-                    .filter(|Probe(key, values)| {
-                        let payload = with_companions(key, &payload);
-                        let base = render(&family.builder, &payload);
-                        let values: Vec<Value> = serde_json::from_str(values).expect("probe values");
+                let keys: Vec<&str> = keywords(&family.name, &variant.key)
+                    .into_iter()
+                    .filter_map(Probe::of)
+                    .filter(|probe| wrong(probe.acts_somewhere(&family.builder, &demo)))
+                    .map(|probe| probe.0)
+                    .collect();
 
-                        values.into_iter().all(|value| {
-                            let mut changed = payload.clone();
-                            changed.insert(key.to_string(), value);
-                            render(&family.builder, &changed) == base
-                        })
-                    })
-                    .map(|Probe(key, _)| format!("{key}\t{}/{}", family.name, variant.key))
-                    .collect()
+                (!keys.is_empty())
+                    .then(|| format!("{}/{}: {}", family.name, variant.key, keys.join(" ")))
             })
         })
         .collect();
 
-    silent.sort();
-    assert!(silent.is_empty(), "{} silent keywords\n{}", silent.len(), silent.join("\n"));
+    found.sort();
+    found
+}
+
+#[test]
+fn every_documented_keyword_changes_its_chart() {
+    let silent = sweep(documented, |acts| !acts);
+    assert!(silent.is_empty(), "{} charts\n{}", silent.len(), silent.join("\n"));
+}
+
+#[test]
+fn no_keyword_left_out_of_a_table_changes_its_chart() {
+    let active = sweep(listed, |acts| acts);
+    assert!(active.is_empty(), "{} charts\n{}", active.len(), active.join("\n"));
+}
+
+#[test]
+fn every_keyword_left_out_of_a_table_has_a_probe() {
+    let unknown: Vec<&str> = SILENT
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .flat_map(|(_, keywords)| keywords.split_whitespace())
+        .filter(|keyword| Probe::of(keyword).is_none())
+        .collect();
+
+    assert!(unknown.is_empty(), "{unknown:?}");
 }
