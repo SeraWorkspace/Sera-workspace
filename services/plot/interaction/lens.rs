@@ -7,6 +7,17 @@ static LENS_JS: Asset = Asset::js(include_str!("assets/lens.js"));
 const FINEST: i32 = 32;
 const FRAME: &str = "[pL,pT,pW,pH],";
 
+const CELLS: &str = concat!(
+    "for(var gi=0,at=0;gi<GD.length;gi++){var a=GDD[gi];",
+    "XY.set(a,2*at);KG.fill(gi,at,at+a.length/2);at+=a.length/2;}",
+);
+
+const SEEN_CELLS: &str = concat!(
+    "for(var gi=0,at=0;gi<GD.length;gi++){var a=GDD[gi];KG.fill(gi,at,at+a.length/2);",
+    "for(var i=0;i<a.length;i+=2,at++){",
+    "XY[2*at]=view.x(a[i])-pL;XY[2*at+1]=view.y(a[i+1])-pT;}}",
+);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lens(Option<i32>);
 
@@ -57,6 +68,13 @@ impl Lens {
 
     pub fn point(self, index: &str) -> String {
         self.at(&format!("a[{index}]"), &format!("a[{index}+1]"))
+    }
+
+    pub fn cells(self) -> &'static str {
+        match self.0 {
+            Some(_) => SEEN_CELLS,
+            None => CELLS,
+        }
     }
 
     pub fn pixel(self, x: i32, y: i32) -> String {
