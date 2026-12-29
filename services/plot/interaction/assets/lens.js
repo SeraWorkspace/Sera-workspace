@@ -100,6 +100,7 @@ function lens(groups, hidden, box, unit, cv, scale, moved) {
     rest: function () { return view === base; },
     ticks: ticks,
     rule: rule,
+    stale: function () {},
 
     look: function (wanted) {
       view = wanted || base;
