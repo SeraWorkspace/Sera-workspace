@@ -102,7 +102,6 @@ pub fn build(input: &str) -> String {
     let xl = o.xl();
     let yl = o.yl();
     let srt = o.srt();
-    let lp = o.lp();
 
     let series: Vec<(String, Vec<f64>)> = {
         let sn = o.series_names.clone().unwrap_or_default();
@@ -131,6 +130,10 @@ pub fn build(input: &str) -> String {
     let palette = match o.color_hex.filter(|&color| named_solo && color != 0) {
         Some(color) => vec![color],
         None => palette,
+    };
+    let lp = match o.legend_position.as_deref() {
+        None if named_solo => "right".to_string(),
+        _ => o.lp(),
     };
     let x_labels = if named_solo && x_labels.is_empty() { labels.clone() } else { x_labels };
 
