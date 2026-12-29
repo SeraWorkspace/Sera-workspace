@@ -156,7 +156,7 @@ pub fn push_delta_patch_js(buf: &mut Vec<u8>, hid: u64, target_expr: &[u8], unit
     push_i(buf, unit);
     push_b(buf, b";for(var i=0;i<idx.length;i++){tgt[idx[i]*2]=pts[i*2]*unit;");
     push_b(buf, b"tgt[idx[i]*2+1]=pts[i*2+1]*unit;}");
-    push_b(buf, b"GDIRTY=1;draw();};");
+    push_b(buf, b"GDIRTY=1;view.stale();draw();};");
     push_b(buf, b"window['sp_push_");
     buf.extend_from_slice(hid.to_string().as_bytes());
     push_b(buf, b"']=function(idxB64,ptsB64){window['sp_apply_");
