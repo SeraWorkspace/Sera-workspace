@@ -19,9 +19,10 @@ pub(crate) fn write_demo_registry(out_dir: &Path, demo_entries: &[(String, Strin
 
 pub(crate) fn write_params_registry(
     out_dir: &Path,
+    name: &str,
     param_entries: &[(String, String, Vec<String>)],
 ) {
-    let mut pbody = String::from("pub static PARAMS_REGISTRY: &[(&str, &str, &[&str])] = &[\n");
+    let mut pbody = format!("pub static {name}: &[(&str, &str, &[&str])] = &[\n");
     for (f, v, ps) in param_entries {
         pbody.push_str("    (\"");
         pbody.push_str(f);
@@ -39,7 +40,9 @@ pub(crate) fn write_params_registry(
         pbody.push_str("]),\n");
     }
     pbody.push_str("];\n");
-    fs::write(out_dir.join("params_registry.rs"), pbody).expect("write params_registry.rs");
+    let file = format!("{}.rs", name.to_lowercase());
+
+    fs::write(out_dir.join(file), pbody).expect("write the keywords of the variants");
 }
 
 pub(crate) fn write_required_registry(
