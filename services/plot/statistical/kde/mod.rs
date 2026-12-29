@@ -105,7 +105,7 @@ pub fn build(input: &str) -> String {
         filled: o.filled.unwrap_or(true),
         fill_opacity: o.fill_opacity.unwrap_or(50) as u8,
         gridlines: o.grid(),
-        bins: o.bins.unwrap_or(0) as usize,
+        bins: o.bins.unwrap_or(0).max(0) as usize,
         width: o.w(900),
         height: o.h(420),
         sort_order: &o.srt(),

@@ -13,15 +13,10 @@ from .seraplot import (
     DFrameBuilder,
     LiveStream,
     theme,
-    config as _config_fn,
     _sera_call,
     _call,
     _sera_list,
     _sera_aliases,
-    _alias_add,
-    _alias_remove,
-    _alias_reset,
-    _alias_list_json,
     _alias_resolve,
     _themes as themes,
     _reset_theme as reset_theme,
@@ -30,7 +25,6 @@ from .seraplot import (
     _set_global_background as set_global_background,
     _reset_global_background as reset_global_background,
     _set_auto_display as set_auto_display,
-    _reset_config as reset_config,
     _demos as demos,
     _demo as demo,
     _params_json,
@@ -95,7 +89,9 @@ except ImportError:
     SeraDFrameGroupBy = None
 
 import json as _json
-from functools import lru_cache, singledispatchmethod
+from functools import lru_cache
+
+from ._config import config, list_configs, load_config, reset_config, save_config
 
 
 @lru_cache(maxsize=None)
@@ -209,100 +205,7 @@ for _alias, _target in _alias_map.items():
 del _make_fn, _alias_map, _n, _alias, _target
 
 
-import os as _os
-
-
-def _default_visual_config_path():
-    return _os.path.join(_os.path.expanduser("~"), ".seraplot", "config.json")
-
-
-@lru_cache(maxsize=1)
-def _alias_list_json_cached():
-    return _alias_list_json()
-
-
-class _ConfigProxy:
-    def __init__(self):
-        self._state = {}
-
-    def __call__(self, *args, **kwargs):
-        result = _config_fn(*args, **kwargs)
-        self._state.update(kwargs)
-        return result
-
-    @property
-    def aliases(self):
-        return _json.loads(_alias_list_json_cached())
-
-    @singledispatchmethod
-    def add(self, spec, alias=None):
-        raise TypeError(f"config.add() does not support {type(spec).__name__!r}")
-
-    @add.register
-    def _(self, spec: str, alias=None):
-        return self.add_alias(spec, alias)
-
-    @add.register
-    def _(self, spec: dict, alias=None):
-        return self.add_aliases(spec)
-
-    def add_alias(self, method_name, alias):
-        for a in ([alias] if isinstance(alias, str) else alias):
-            _alias_add(method_name, a)
-        _alias_list_json_cached.cache_clear()
-        return self
-
-    def add_aliases(self, mapping):
-        for method_name, alias in dict(mapping).items():
-            self.add_alias(method_name, alias)
-        return self
-
-    def remove_alias(self, method_name, alias):
-        _alias_remove(method_name, alias)
-        _alias_list_json_cached.cache_clear()
-        return self
-
-    def reset(self):
-        _alias_reset()
-        _alias_list_json_cached.cache_clear()
-        return self
-
-    def save(self, path=None):
-        target = path or _default_visual_config_path()
-        _os.makedirs(_os.path.dirname(target) or ".", exist_ok=True)
-        payload = {"visual": self._state, "aliases": self.aliases}
-        with open(target, "w", encoding="utf-8") as f:
-            _json.dump(payload, f, indent=2)
-        return target
-
-    def load(self, path=None):
-        target = path or _default_visual_config_path()
-        try:
-            with open(target, "r", encoding="utf-8") as f:
-                payload = _json.load(f)
-        except FileNotFoundError:
-            return False
-        visual = payload.get("visual", {})
-        if visual:
-            _config_fn(**visual)
-            self._state.update(visual)
-        for method_name, alias_list in payload.get("aliases", {}).items():
-            self.add_alias(method_name, alias_list)
-        return True
-
-
-config = _ConfigProxy()
-
-
-def save_config(path=None):
-    return config.save(path)
-
-
-def load_config(path=None):
-    return config.load(path)
-
-
-config.load()
+config.restore()
 
 
 def fetch_image(url: str) -> str:

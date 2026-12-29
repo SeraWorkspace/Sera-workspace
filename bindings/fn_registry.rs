@@ -1,6 +1,7 @@
 use crate::bindings::native::{self, NativeInput};
 use crate::plot::chart_input::given::{self, Column, Columns, Field, Fields, Numbers, Payload};
 use crate::plot::chart_input::{keywords, missing, parse_color_hex};
+use crate::plot::label_space;
 use serde_json::Value;
 use std::borrow::Cow;
 
@@ -287,7 +288,9 @@ fn draw_plain(entry: &FnEntry, mut request: Request, json: &str) -> String {
     request.resolve_missing(entry.name);
 
     let Some(mut drawn) = native::draw(entry.name, &request) else {
-        return request.apply_methods(entry.build(&request, json));
+        let html = label_space::tidy(entry.build(&request, json));
+
+        return request.apply_methods(html);
     };
 
     let html = request.apply_methods(std::mem::take(&mut drawn.html));
