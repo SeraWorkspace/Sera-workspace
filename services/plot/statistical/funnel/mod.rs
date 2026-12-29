@@ -10,6 +10,7 @@ pub mod inverted;
 pub mod layout3d;
 pub mod pyramid;
 pub mod rounded;
+pub mod rows;
 pub mod stepped;
 pub mod variant;
 
