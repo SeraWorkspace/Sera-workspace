@@ -405,6 +405,7 @@ pub fn demo(family: &Family) -> Vec<(Outcome, u64)> {
             }
         }
     }
+
     let themed: Vec<(Outcome, u64)> = family
         .variants
         .iter()
