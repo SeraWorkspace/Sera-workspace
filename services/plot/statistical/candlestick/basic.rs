@@ -1,4 +1,6 @@
-use super::common::{draw_candles, draw_volume_pane, finalize, open_with_axes, prepare, reserve_volume};
+use super::common::{
+    draw_candles, draw_volume_pane, finalize, open_with_axes, prepare, reserve_volume,
+};
 use super::config::CandlestickConfig;
 
 #[crate::chart_demo("labels=[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"], open=[100,102,105,103,108], high=[105,107,109,110,114], low=[99,101,103,102,107], close=[102,105,103,108,112]")]
