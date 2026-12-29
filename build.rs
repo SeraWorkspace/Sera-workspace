@@ -11,8 +11,6 @@ mod build_ml;
 mod build_plot;
 #[path = "docs/gen/registry.rs"]
 mod build_registry;
-#[path = "docs/gen/silent.rs"]
-mod build_silent;
 
 const SOURCES: &[&str] = &[
     "lib.rs",
@@ -46,7 +44,7 @@ fn main() {
         &src_root,
         &plot_root,
         &plot_doc_data.demo_entries,
-        &build_silent::merged(&plot_doc_data.param_entries, &plot_doc_data.own_entries),
+        &plot_doc_data.param_entries,
         &plot_doc_data.required_entries,
     );
     build_ml::write_registry(&src_root, &ml_root, &data_root);
@@ -76,16 +74,7 @@ fn main() {
     ml_builder_fns.dedup();
 
     build_registry::write_demo_registry(&out_dir, &plot_doc_data.demo_entries);
-    build_registry::write_params_registry(
-        &out_dir,
-        "PARAMS_REGISTRY",
-        &plot_doc_data.param_entries,
-    );
-    build_registry::write_params_registry(
-        &out_dir,
-        "OWN_PARAMS_REGISTRY",
-        &plot_doc_data.own_entries,
-    );
+    build_registry::write_params_registry(&out_dir, &plot_doc_data.param_entries);
     build_registry::write_required_registry(&out_dir, &plot_doc_data.required_entries);
     build_registry::write_sera_aliases(&out_dir, &plot_doc_data.alias_entries);
     build_registry::write_chart_alias_registry(&out_dir, &chart_alias_pairs);
