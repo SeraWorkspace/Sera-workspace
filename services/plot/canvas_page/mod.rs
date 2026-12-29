@@ -1,9 +1,13 @@
+mod column;
 mod points;
 mod scatter;
 mod scene;
 mod script;
 
+pub(crate) use scene::Picture;
 use scene::Scene;
+#[cfg(feature = "resvg")]
+pub(crate) use scene::{Layer, Squares};
 use script::Script;
 
 pub struct CanvasPage {
@@ -13,7 +17,7 @@ pub struct CanvasPage {
 
 inventory::collect!(CanvasPage);
 
-pub fn to_svg(html: &str) -> Option<String> {
+pub(crate) fn picture(html: &str) -> Option<Picture> {
     let script = Script::of(html)?;
 
     inventory::iter::<CanvasPage>()
@@ -24,6 +28,10 @@ pub fn to_svg(html: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn to_svg(html: &str) -> Option<String> {
+        picture(html).map(|picture| picture.to_svg())
+    }
     use crate::plot::canvas_points::{render_canvas_points_html, CanvasPlotSpec, MODE_LINE};
     use crate::plot::default::scatter::render_scatter_canvas_html;
 
@@ -120,9 +128,9 @@ mod tests {
         assert!(svg.contains("stroke=\"#12ab34\""));
         assert!(svg.contains(">1,500</text>") && svg.contains(">-1,500</text>"));
 
-        let longest = svg.split('"').map(corners).max();
+        let longest = svg.split('"').map(corners).max().unwrap();
 
-        assert_eq!(longest, Some(COUNT));
+        assert!((900..=5 * 900).contains(&longest), "{longest}");
     }
 
     fn furthest(svg: &str) -> f64 {

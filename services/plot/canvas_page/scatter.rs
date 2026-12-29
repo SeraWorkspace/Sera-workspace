@@ -1,6 +1,4 @@
-use std::fmt::Write;
-
-use super::scene::{Ink, Scene};
+use super::scene::{Ink, Scene, Squares};
 use super::script::{fixed, plain, points, round, Script};
 use super::CanvasPage;
 use crate::plot::interaction::Lens;
@@ -18,6 +16,7 @@ const TREND: &str = "#ef4444";
 
 const TICKS: u32 = 5;
 const LEGEND_ROW: f64 = 22.0;
+const SIDE: f64 = 2.0;
 
 struct Page {
     left: f64,
@@ -27,7 +26,7 @@ struct Page {
     min: (f64, f64),
     range: (f64, f64),
     count: f64,
-    groups: Vec<Vec<(i32, i32)>>,
+    groups: Vec<Vec<(i16, i16)>>,
     colors: Vec<String>,
     names: Vec<String>,
     grid: bool,
@@ -80,7 +79,7 @@ impl Page {
         })
     }
 
-    fn draw(self) -> Scene {
+    fn draw(mut self) -> Scene {
         let mut scene = Scene::new(self.size.0, self.size.1);
 
         self.draw_grid(&mut scene);
@@ -153,14 +152,15 @@ impl Page {
         }
     }
 
-    fn draw_groups(&self, scene: &mut Scene) {
-        for (points, color) in self.groups.iter().zip(&self.colors) {
-            scene.add(format_args!(
-                "<path transform=\"translate({} {})\" fill=\"{color}\" d=\"{}\"/>",
-                self.left,
-                self.top,
-                squares(points),
-            ));
+    fn draw_groups(&mut self, scene: &mut Scene) {
+        for (points, color) in self.groups.drain(..).zip(&self.colors) {
+            scene.squares(Squares {
+                left: self.left,
+                top: self.top,
+                side: SIDE,
+                color: color.clone(),
+                points,
+            });
         }
     }
 
@@ -198,25 +198,17 @@ fn share(tick: u32) -> f64 {
     f64::from(tick) / f64::from(TICKS)
 }
 
-fn pixels(packed: &str, lens: Lens) -> Option<Vec<(i32, i32)>> {
-    let place = |value: i16| lens.unpack(i32::from(value));
+fn pixels(packed: &str, lens: Lens) -> Option<Vec<(i16, i16)>> {
+    let place = |value: i16| lens.unpack(i32::from(value)) as i16;
 
-    Some(
-        points(packed)?
-            .into_iter()
-            .map(|(x, y)| (place(x), place(y)))
-            .collect(),
-    )
-}
+    let mut pixels = points(packed)?;
 
-fn squares(points: &[(i32, i32)]) -> String {
-    let mut path = String::with_capacity(points.len() * 18);
-
-    for (x, y) in points {
-        let _ = write!(path, "M{x} {y}h2v2h-2z");
+    for (x, y) in &mut pixels {
+        *x = place(*x);
+        *y = place(*y);
     }
 
-    path
+    Some(pixels)
 }
 
 fn trend(script: &mut Script, lens: Lens, corner: (f64, f64)) -> Option<String> {
