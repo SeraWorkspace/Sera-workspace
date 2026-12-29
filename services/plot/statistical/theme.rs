@@ -468,13 +468,16 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::Aurora => format!(
             "<filter id='{fid}' color-interpolation-filters='sRGB' x='-35%' y='-35%' width='170%' height='170%'>\
-             <feColorMatrix in='SourceGraphic' type='matrix' values='{AURORA_TINT}  {FULL_ALPHA}' result='tinted'/>\
-             <feTurbulence type='fractalNoise' baseFrequency='0.03 0.002' numOctaves='2' seed='29' result='curtain-n'/>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{AURORA_TINT}  {FULL_ALPHA}' \
+               result='tinted'/>\
+             <feTurbulence type='fractalNoise' baseFrequency='0.03 0.002' numOctaves='2' \
+               seed='29' result='curtain-n'/>\
              <feColorMatrix in='curtain-n' type='matrix' values='{CURTAIN}' result='curtain-g'/>\
              <feBlend in='curtain-g' in2='tinted' mode='soft-light' result='curtained'/>\
              <feComposite in='curtained' in2='SourceGraphic' operator='in' result='colored'/>\
              <feGaussianBlur in='SourceAlpha' stdDeviation='6' result='dome'/>\
-             <feSpecularLighting in='dome' surfaceScale='5' specularConstant='0.55' specularExponent='70' \
+             <feSpecularLighting in='dome' surfaceScale='5' specularConstant='0.55' \
+               specularExponent='70' \
                lighting-color='#b8ffe0' result='top-spec'>\
                <feDistantLight azimuth='270' elevation='62'/>\
              </feSpecularLighting>\
@@ -482,7 +485,8 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
              <feBlend in='colored' in2='top-lit' mode='screen' result='lit'/>\
              <feGaussianBlur in='colored' stdDeviation='6' result='halo-b'/>\
              <feColorMatrix in='halo-b' type='matrix' \
-               values='0.3 0 0.5 0 0.05  0.1 0.9 0.1 0 0.1  0.5 0.1 0.6 0 0.12  0 0 0 0.55 0' result='halo-c'/>\
+               values='0.3 0 0.5 0 0.05  0.1 0.9 0.1 0 0.1  0.5 0.1 0.6 0 0.12  0 0 0 0.55 0' \
+                 result='halo-c'/>\
              <feComposite in='halo-c' in2='tinted' operator='out' result='halo'/>\
              <feMerge><feMergeNode in='halo'/><feMergeNode in='lit'/></feMerge>\
              </filter>"
@@ -525,7 +529,8 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::Frost => format!(
             "<filter id='{fid}' color-interpolation-filters='sRGB' x='-30%' y='-30%' width='160%' height='160%'>\
-             <feColorMatrix in='SourceGraphic' type='matrix' values='{FROST_TINT}  {FULL_ALPHA}' result='iced'/>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{FROST_TINT}  {FULL_ALPHA}' \
+               result='iced'/>\
              <feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='23' result='crystal-n'/>\
              <feColorMatrix in='crystal-n' type='saturate' values='0' result='crystal-g'/>\
              <feBlend in='crystal-g' in2='iced' mode='soft-light' result='frosted'/>\
@@ -565,7 +570,8 @@ fn build_filter(fid: &str, t: ChartTheme) -> String {
                <feDistantLight azimuth='300' elevation='55'/>\
              </feSpecularLighting>\
              <feComposite in='spec' in2='SourceGraphic' operator='in' result='lit'/>\
-             <feComponentTransfer in='SourceGraphic' result='soft'><feFuncA type='linear' slope='0.78'/></feComponentTransfer>\
+             <feComponentTransfer in='SourceGraphic' result='soft'>\
+               <feFuncA type='linear' slope='0.78'/></feComponentTransfer>\
              <feBlend in='soft' in2='lit' mode='screen' result='glassed'/>\
              <feMerge><feMergeNode in='glassed'/></feMerge>\
              </filter>"
@@ -660,8 +666,10 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::Aurora => format!(
             "<filter id='{fid}' color-interpolation-filters='sRGB' x='-25%' y='-25%' width='150%' height='150%'>\
-             <feColorMatrix in='SourceGraphic' type='matrix' values='{AURORA_TINT}  {FULL_ALPHA}' result='tinted'/>\
-             <feTurbulence type='fractalNoise' baseFrequency='0.03 0.002' numOctaves='2' seed='29' result='curtain-n'/>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{AURORA_TINT}  {FULL_ALPHA}' \
+               result='tinted'/>\
+             <feTurbulence type='fractalNoise' baseFrequency='0.03 0.002' numOctaves='2' \
+               seed='29' result='curtain-n'/>\
              <feColorMatrix in='curtain-n' type='matrix' values='{CURTAIN}' result='curtain-g'/>\
              <feBlend in='curtain-g' in2='tinted' mode='soft-light' result='curtained'/>\
              <feComposite in='curtained' in2='SourceGraphic' operator='in' result='colored'/>\
@@ -673,7 +681,8 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
              <feBlend in='colored' in2='top-glow' mode='screen' result='lit'/>\
              <feGaussianBlur in='colored' stdDeviation='5' result='halo-b'/>\
              <feColorMatrix in='halo-b' type='matrix' \
-               values='0.3 0 0.5 0 0.05  0.1 0.9 0.1 0 0.1  0.5 0.1 0.6 0 0.12  0 0 0 0.5 0' result='halo-c'/>\
+               values='0.3 0 0.5 0 0.05  0.1 0.9 0.1 0 0.1  0.5 0.1 0.6 0 0.12  0 0 0 0.5 0' \
+                 result='halo-c'/>\
              <feComposite in='halo-c' in2='tinted' operator='out' result='halo'/>\
              <feMerge><feMergeNode in='halo'/><feMergeNode in='lit'/></feMerge>\
              </filter>"
@@ -707,7 +716,8 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
 
         ChartTheme::Frost => format!(
             "<filter id='{fid}' color-interpolation-filters='sRGB' x='-20%' y='-20%' width='140%' height='140%'>\
-             <feColorMatrix in='SourceGraphic' type='matrix' values='{FROST_TINT}  {FULL_ALPHA}' result='iced'/>\
+             <feColorMatrix in='SourceGraphic' type='matrix' values='{FROST_TINT}  {FULL_ALPHA}' \
+               result='iced'/>\
              <feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='23' result='crystal-n'/>\
              <feColorMatrix in='crystal-n' type='saturate' values='0' result='crystal-g'/>\
              <feBlend in='crystal-g' in2='iced' mode='soft-light' result='frosted'/>\
@@ -741,7 +751,8 @@ fn build_flat_filter(fid: &str, t: ChartTheme) -> String {
              <feGaussianBlur in='top-strip' stdDeviation='1' result='top-blur'/>\
              <feFlood flood-color='#ffffff' flood-opacity='0.85' result='wht'/>\
              <feComposite in='wht' in2='top-blur' operator='in' result='top-glow'/>\
-             <feComponentTransfer in='SourceGraphic' result='soft'><feFuncA type='linear' slope='0.8'/></feComponentTransfer>\
+             <feComponentTransfer in='SourceGraphic' result='soft'>\
+               <feFuncA type='linear' slope='0.8'/></feComponentTransfer>\
              <feBlend in='soft' in2='top-glow' mode='screen'/>\
              </filter>"
         ),
@@ -896,7 +907,8 @@ mod tests {
     #[test]
     fn a_chart_nested_in_a_frame_is_themed_like_its_page() {
         let frame = "<title>t</title><body><iframe srcdoc=\"&lt;title&gt;t&lt;/title&gt;\
-                     &lt;div id=&quot;sp4&quot;&gt;&lt;svg&gt;&lt;circle data-idx=&quot;0&quot;/&gt;\
+                     &lt;div id=&quot;sp4&quot;&gt;\
+                     &lt;svg&gt;&lt;circle data-idx=&quot;0&quot;/&gt;\
                      &lt;/svg&gt;&lt;/div&gt;\"></iframe></body>";
 
         let once = apply_chart_theme(frame.to_string(), "frost");
