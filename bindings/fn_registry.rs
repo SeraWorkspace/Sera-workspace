@@ -335,7 +335,11 @@ fn invoke_chart(entry: &FnEntry, json: &str) -> String {
     request.resolve_missing(entry.name);
 
     let html = try_native_fast_path(entry.name, &request.payload)
-        .unwrap_or_else(|| (entry.invoke)(request.text.as_deref().unwrap_or(json)));
+        .unwrap_or_else(|| {
+            let html = (entry.invoke)(request.text.as_deref().unwrap_or(json));
+
+            crate::plot::label_space::tidy(html)
+        });
 
     apply_method_kwargs(html, &request.payload)
 }

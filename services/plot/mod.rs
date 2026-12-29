@@ -15,6 +15,7 @@ pub mod dense;
 pub mod family_macro;
 pub mod html;
 pub mod interaction;
+pub mod label_space;
 pub mod layout;
 pub mod map;
 #[cfg(feature = "sera-pulse")]
@@ -32,6 +33,7 @@ pub mod seaborn;
 pub mod skin;
 pub mod spatial;
 pub mod statistical;
+pub mod svg_nodes;
 pub mod utils;
 #[cfg(feature = "js")]
 pub mod wasm_export;
