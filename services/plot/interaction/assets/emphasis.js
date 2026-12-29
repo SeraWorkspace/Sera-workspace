@@ -81,9 +81,9 @@
       return channels(getComputedStyle(stop).stopColor);
     });
 
-    return colors.concat([channels(value)]).filter(Boolean).reduce(function (peak, rgb) {
-      return Math.max(peak, rgb[0], rgb[1], rgb[2]);
-    }, 0) || 255;
+    var inked = colors.concat([channels(value)]).filter(Boolean);
+
+    return inked.length ? Math.max.apply(null, [].concat.apply([], inked)) : 255;
   }
 
   function put(el, name, value) {
@@ -103,6 +103,13 @@
     current = null;
   }
 
+  function clarify(el, css, names) {
+    names.forEach(function (name) {
+      var clear = +css[name + 'Opacity'];
+      if (clear < 0.5) put(el, name + '-opacity', Math.min(1, clear + 0.25));
+    });
+  }
+
   function shade(el, mode) {
     var css = getComputedStyle(el);
     var names = inks(el, css);
@@ -115,10 +122,7 @@
     if (plain && channels(css[names[0]])) {
       names.map(function (name) { return [name, tone(css[name])]; })
         .forEach(function (ink) { put(el, ink[0], ink[1]); });
-      names.forEach(function (name) {
-        var clear = +css[name + 'Opacity'];
-        if (clear < 0.5) put(el, name + '-opacity', Math.min(1, clear + 0.25));
-      });
+      clarify(el, css, names);
       return;
     }
 
@@ -130,6 +134,7 @@
     var halo = base.indexOf('drop-shadow');
     var at = halo < 0 ? base.length : halo;
     put(el, 'filter', base.slice(0, at) + shift + ' ' + base.slice(at));
+    if (el.tagName !== 'g') clarify(el, css, names);
   }
 
   function twins(el) {
