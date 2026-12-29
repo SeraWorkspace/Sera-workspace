@@ -16,11 +16,11 @@ pub fn render(cfg: &FunnelConfig) -> String {
     let l = &p.layout;
     let mut b = Vec::<u8>::with_capacity(p.n * 320 + 1024);
     open_svg(&mut b, cfg);
-    let r = if l.rows.crowded() { 0 } else { 10 };
     let mut prev_ratio = 1.0_f64;
     for i in 0..p.n {
         let ratio = p.values[i] / p.max_val;
         let row = l.rows.at(i);
+        let r = (row.height / 2).min(10);
         let top_w = (prev_ratio * l.plot_w as f64) as i32;
         let bot_w = (ratio * l.plot_w as f64) as i32;
         let xt0 = l.cx - top_w / 2;
