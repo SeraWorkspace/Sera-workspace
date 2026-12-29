@@ -1,3 +1,10 @@
+use crate::bindings::native::{self, NativeInput};
+use crate::plot::chart_input::given::{self, Column, Columns, Field, Fields, Numbers, Payload};
+use crate::plot::chart_input::{keywords, missing, parse_color_hex};
+use crate::plot::label_space;
+use serde_json::Value;
+use std::borrow::Cow;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum InputKind {
     Json,
@@ -74,204 +81,113 @@ fn method_args_for(key: &str, value: &serde_json::Value) -> Option<String> {
     }
 }
 
-fn json_f64_array(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<Vec<f64>> {
-    let items = obj.get(key)?.as_array()?;
+impl NativeInput for Request {
+    const DRAWS_HIERARCHY: bool = false;
 
-    if items.iter().any(serde_json::Value::is_null) {
-        return None;
+    fn title(&self) -> Cow<'_, str> {
+        self.text("title").unwrap_or_default()
     }
 
-    Some(items.iter().filter_map(|v| v.as_f64()).collect())
-}
-
-fn json_str_array(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> Option<Vec<String>> {
-    obj.get(key)?.as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
-}
-
-fn json_i32(obj: &serde_json::Map<String, serde_json::Value>, key: &str, default: i32) -> i32 {
-    obj.get(key).and_then(|v| v.as_i64()).map(|n| n as i32).unwrap_or(default)
-}
-
-fn json_color_hex(obj: &serde_json::Map<String, serde_json::Value>) -> u32 {
-    ["color_hex", "color"]
-        .iter()
-        .find_map(|k| obj.get(*k).and_then(crate::plot::chart_input::parse_color_hex))
-        .unwrap_or(0)
-}
-
-fn json_bool(obj: &serde_json::Map<String, serde_json::Value>, key: &str, default: bool) -> bool {
-    obj.get(key).and_then(|v| v.as_bool()).unwrap_or(default)
-}
-
-fn json_string(obj: &serde_json::Map<String, serde_json::Value>, key: &str, default: &str) -> String {
-    obj.get(key).and_then(|v| v.as_str()).map(str::to_string).unwrap_or_else(|| default.to_string())
-}
-
-struct RawNativeOpts {
-    width: i32,
-    height: i32,
-    color_hex: u32,
-    gridlines: bool,
-    x_label: String,
-    y_label: String,
-    show_regression: bool,
-    regression_type: String,
-    cols: i32,
-    categories: Vec<String>,
-    variant: String,
-}
-
-impl RawNativeOpts {
-    fn as_opts(&self) -> crate::plot::canvas_points::NativeChartOpts<'_> {
-        crate::plot::canvas_points::NativeChartOpts {
-            width: self.width,
-            height: self.height,
-            color_hex: self.color_hex,
-            gridlines: self.gridlines,
-            x_label: &self.x_label,
-            y_label: &self.y_label,
-            show_regression: self.show_regression,
-            regression_type: &self.regression_type,
-            cols: self.cols,
-            categories: &self.categories,
-            variant: &self.variant,
+    fn numbers(&self, name: &str) -> Option<Cow<'_, [f64]>> {
+        if let Some(column) = self.columns.get(name) {
+            return column.flat().map(Numbers::floats);
         }
-    }
-}
 
-fn raw_native_opts(obj: &serde_json::Map<String, serde_json::Value>, default_w: i32, default_h: i32) -> RawNativeOpts {
-    RawNativeOpts {
-        width: json_i32(obj, "width", default_w),
-        height: json_i32(obj, "height", default_h),
-        color_hex: json_color_hex(obj),
-        gridlines: json_bool(obj, "gridlines", true),
-        x_label: json_string(obj, "x_label", ""),
-        y_label: json_string(obj, "y_label", ""),
-        show_regression: json_bool(obj, "show_regression", false),
-        regression_type: json_string(obj, "regression_type", "linear"),
-        cols: obj.get("col_labels").and_then(|v| v.as_array()).map(|a| a.len() as i32).unwrap_or(0),
-        categories: json_str_array(obj, "categories").unwrap_or_default(),
-        variant: json_string(obj, "variant", ""),
-    }
-}
+        let items = self.payload.get(name)?.as_array()?;
 
-#[allow(unused_variables)]
-#[cfg_attr(feature = "audit", crate::sera_audit(phase = Native))]
-fn try_native_fast_path(target: &str, obj: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
-    for entry in inventory::iter::<crate::plot::canvas_points::NativeChartEntry>() {
-        if entry.name != target {
-            continue;
-        }
-        let y = json_f64_array(obj, "values").or_else(|| json_f64_array(obj, "y"))?;
-        if y.len() <= entry.threshold {
+        if items.iter().any(Value::is_null) {
             return None;
         }
-        let x = json_f64_array(obj, "x").unwrap_or_else(|| (0..y.len()).map(|i| i as f64).collect());
-        let raw = raw_native_opts(obj, 900, 500);
-        let opts = raw.as_opts();
-        let (html, hid) = (entry.render)(&json_string(obj, "title", ""), &x, &y, &opts);
-        #[cfg(feature = "sera-pulse")]
-        {
-            let meta = crate::plot::push_registry::PushMeta::from_xy(&x, &y, opts.width, opts.height);
-            crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, serde_json::Value::Object(obj.clone()).to_string());
-        }
-        let _ = hid;
-        return Some(html);
+
+        Some(items.iter().filter_map(Value::as_f64).collect())
     }
-    for entry in inventory::iter::<crate::plot::canvas_points::LabeledChartEntry>() {
-        if entry.name != target {
-            continue;
-        }
-        let values = json_f64_array(obj, "values")?;
-        if values.len() <= entry.threshold {
-            return None;
-        }
-        let labels = json_str_array(obj, "labels")?;
-        let raw = raw_native_opts(obj, 900, 500);
-        let opts = raw.as_opts();
-        let shape_ok = if opts.cols > 0 { (labels.len() as i64) * (opts.cols as i64) >= values.len() as i64 } else { labels.len() >= values.len() };
-        if !shape_ok {
-            return None;
-        }
-        let (html, hid) = (entry.render)(&json_string(obj, "title", ""), &labels, &values, &opts);
-        #[cfg(feature = "sera-pulse")]
-        {
-            let axis_px = if opts.cols > 0 { 1000 } else { crate::plot::default::bar::bar_plot_h(opts.height) };
-            let meta = crate::plot::push_registry::PushMeta::from_values(&values, axis_px);
-            crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, serde_json::Value::Object(obj.clone()).to_string());
-        }
-        let _ = hid;
-        return Some(html);
+
+    fn positions(&self) -> Option<Cow<'_, [f64]>> {
+        self.numbers("x")
     }
-    for entry in inventory::iter::<crate::plot::canvas_points::OhlcChartEntry>() {
-        if entry.name != target {
-            continue;
-        }
-        let open = json_f64_array(obj, "open")?;
-        let high = json_f64_array(obj, "high")?;
-        let low = json_f64_array(obj, "low")?;
-        let close = json_f64_array(obj, "close")?;
-        if close.len() <= entry.threshold {
-            return None;
-        }
-        let labels = json_str_array(obj, "labels").unwrap_or_default();
-        let raw = raw_native_opts(obj, 1100, 500);
-        let opts = raw.as_opts();
-        let (html, hid) = (entry.render)(&json_string(obj, "title", ""), &labels, &open, &high, &low, &close, &opts);
-        #[cfg(feature = "sera-pulse")]
-        {
-            let plot_h = (opts.height - 36 - 48).max(10);
-            let meta = crate::plot::push_registry::PushMeta::from_vector_shared_scale(&[&open, &high, &low, &close], plot_h);
-            crate::plot::push_registry::register(hid, meta);
-            crate::plot::chart_source_registry::register(hid, entry.name, serde_json::Value::Object(obj.clone()).to_string());
-        }
-        let _ = hid;
-        return Some(html);
+
+    fn texts(&self, name: &str) -> Option<Cow<'_, [String]>> {
+        let items = self.payload.get(name)?.as_array()?;
+        let texts = items.iter().filter_map(|item| item.as_str());
+
+        Some(texts.map(str::to_string).collect())
     }
-    None
+
+    fn whole(&self, name: &str) -> Option<i32> {
+        self.payload
+            .get(name)?
+            .as_i64()
+            .map(|number| number as i32)
+    }
+
+    fn flag(&self, name: &str) -> Option<bool> {
+        self.payload.get(name)?.as_bool()
+    }
+
+    fn text(&self, name: &str) -> Option<Cow<'_, str>> {
+        self.payload.get(name)?.as_str().map(Cow::Borrowed)
+    }
+
+    fn color(&self) -> u32 {
+        ["color_hex", "color"]
+            .iter()
+            .find_map(|name| self.payload.get(*name).and_then(parse_color_hex))
+            .unwrap_or(0)
+    }
+
+    fn column_count(&self) -> usize {
+        self.payload
+            .get("col_labels")
+            .and_then(|labels| labels.as_array())
+            .map_or(0, Vec::len)
+    }
 }
 
 #[cfg_attr(feature = "audit", crate::sera_audit(phase = Methods))]
-pub fn apply_method_kwargs(html: String, obj: &serde_json::Map<String, serde_json::Value>) -> String {
-    let mut out = html;
-    for (key, value) in obj {
-        if crate::bindings::method_registry::find(key).is_none() {
-            continue;
-        }
-        let args_json = match method_args_for(key, value) {
-            Some(a) => a,
-            None => continue,
-        };
-        if let Some(applied) = crate::bindings::method_registry::apply_by_name(&out, key, &args_json) {
-            out = applied;
-        }
-    }
-    out
+fn apply_method_kwargs(html: String, fields: Fields) -> String {
+    let mut methods: Vec<(&str, Field)> = fields
+        .iter()
+        .filter(|(name, _)| crate::bindings::method_registry::find(name).is_some())
+        .collect();
+
+    methods.sort_by_key(|(name, _)| *name);
+
+    let chart = crate::Chart { html, doc_str: "" };
+
+    let drawn = methods.into_iter().fold(chart, |chart, (name, field)| {
+        let applied = method_args_for(name, &field.value())
+            .and_then(|args| crate::bindings::method_registry::apply_to(&chart, name, &args));
+
+        applied.unwrap_or(chart)
+    });
+
+    drawn.html
 }
 
-pub fn apply_method_kwargs_from_json(html: String, json: &str) -> String {
-    match serde_json::from_str::<serde_json::Value>(json) {
-        Ok(serde_json::Value::Object(obj)) => apply_method_kwargs(html, &obj),
-        _ => html,
-    }
-}
-
-type Payload = serde_json::Map<String, serde_json::Value>;
-
-struct Request {
+#[derive(Clone, Default)]
+pub struct Request {
     payload: Payload,
+    columns: Columns,
     text: Option<String>,
+    is_rewritten: bool,
 }
 
 impl Request {
+    pub fn new(payload: Payload, columns: Columns) -> Self {
+        Self {
+            payload,
+            columns,
+            text: None,
+            is_rewritten: true,
+        }
+    }
+
     #[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
     fn read(json: &str) -> Option<Self> {
         if let Ok(payload) = serde_json::from_str(json) {
             return Some(Self {
                 payload,
-                text: None,
+                ..Self::default()
             });
         }
 
@@ -280,30 +196,62 @@ impl Request {
         Some(Self {
             payload: serde_json::from_str(&text).ok()?,
             text: Some(text),
+            ..Self::default()
         })
     }
 
     fn resolve_missing(&mut self, builder: &str) {
-        if crate::plot::chart_input::missing::resolve(builder, &mut self.payload) {
-            self.rewrite();
+        if !missing::is_in(&self.payload) {
+            return;
         }
+
+        for (name, column) in std::mem::take(&mut self.columns) {
+            self.payload.insert(name, column.value());
+        }
+
+        self.is_rewritten |= missing::resolve(builder, &mut self.payload);
     }
 
     fn use_public_keywords(&mut self, builder: &str) {
-        let changed = crate::plot::chart_input::keywords::normalize(&mut self.payload);
+        let changed = keywords::normalize(&mut self.payload);
+        let adopted = self.adopt_rows();
 
-        crate::plot::chart_input::keywords::check(
-            builder,
-            self.payload.keys().map(String::as_str),
-        );
+        keywords::check(builder, self.fields().iter().map(|(name, _)| name));
 
-        if changed {
-            self.rewrite();
+        self.is_rewritten |= changed || adopted;
+    }
+
+    fn adopt_rows(&mut self) -> bool {
+        let nested = self.columns.get("values").is_some_and(Column::is_rows);
+
+        if !nested || self.fields().get("series").is_some() {
+            return false;
+        }
+
+        if let Some(rows) = self.columns.remove("values") {
+            self.columns.insert("series".to_string(), rows);
+        }
+
+        true
+    }
+
+    pub fn fields(&self) -> Fields<'_> {
+        Fields(&self.payload, &self.columns)
+    }
+
+    pub fn json(&self) -> String {
+        self.fields().json()
+    }
+
+    fn text_or<'a>(&'a self, given: &'a str) -> Cow<'a, str> {
+        match self.is_rewritten {
+            true => Cow::Owned(self.json()),
+            false => Cow::Borrowed(self.text.as_deref().unwrap_or(given)),
         }
     }
 
-    fn rewrite(&mut self) {
-        self.text = serde_json::to_string(&self.payload).ok();
+    pub fn apply_methods(&self, html: String) -> String {
+        apply_method_kwargs(html, self.fields())
     }
 }
 
@@ -327,21 +275,58 @@ pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
 }
 
 fn invoke_chart(entry: &FnEntry, json: &str) -> String {
-    let Some(mut request) = Request::read(json) else {
-        return (entry.invoke)(json);
-    };
+    match Request::read(json) {
+        Some(request) => draw_plain(entry, request, json),
+        None => (entry.invoke)(json),
+    }
+}
 
+pub fn draw(entry: &FnEntry, request: Request) -> String {
+    crate::tag_axes(crate::plot::skin::apply_active(draw_plain(entry, request, "{}")))
+}
+
+fn draw_plain(entry: &FnEntry, mut request: Request, json: &str) -> String {
     request.use_public_keywords(entry.name);
     request.resolve_missing(entry.name);
 
-    let html = try_native_fast_path(entry.name, &request.payload)
-        .unwrap_or_else(|| {
-            let html = (entry.invoke)(request.text.as_deref().unwrap_or(json));
+    let Some(mut drawn) = native::draw(entry.name, &request) else {
+        let html = label_space::tidy(entry.build(&request, json));
 
-            crate::plot::label_space::tidy(html)
-        });
+        return request.apply_methods(html);
+    };
 
-    apply_method_kwargs(html, &request.payload)
+    let html = request.apply_methods(std::mem::take(&mut drawn.html));
+
+    #[cfg(feature = "sera-pulse")]
+    drawn.register(request);
+
+    html
+}
+
+const READS_TEXT: [&str; 5] = [
+    "build_facet",
+    "build_joint",
+    "build_hover_json",
+    "build_firehose_chart",
+    "build_sysmon",
+];
+
+impl FnEntry {
+    pub(crate) fn takes_ticket(&self) -> bool {
+        self.name.starts_with("build_") && !READS_TEXT.contains(&self.name)
+    }
+
+    fn build(&self, request: &Request, json: &str) -> String {
+        let ready = match self.takes_ticket() {
+            true => request.fields().input().ok(),
+            false => None,
+        };
+
+        match ready {
+            Some(input) => given::hand(input, self.invoke),
+            None => (self.invoke)(&request.text_or(json)),
+        }
+    }
 }
 
 #[cfg(test)]
