@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import array
+import json
 import re
 import sys
 import threading
@@ -37,6 +38,26 @@ def shape(chart: sp.Chart) -> str:
 
 def column(size: int) -> list[float]:
     return [((at * 37) % 101) * 0.25 for at in range(size)]
+
+
+HIDDEN_LABEL = re.compile(r'<text[^>]* display="none"')
+
+CROWDED = {
+    "gauge": {
+        "title": "Crowded",
+        "value": 72,
+        "min_val": 0,
+        "max_val": 100,
+        "label": "Score",
+        "variant": "radial",
+    },
+    "line": {
+        "title": "Crowded",
+        "x_labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] * 2,
+        "values": [102, 108, 101, 96, 89, 94, 110, 124, 119, 131, 127, 142, 138, 151],
+        "variant": "momentum",
+    },
+}
 
 
 def crossings(draw: Callable[[], object]) -> Counter:
@@ -88,6 +109,17 @@ class Crossings(unittest.TestCase):
 
         self.assertLessEqual(seen["c_call"], 2)
         self.assertLessEqual(seen["call"], 2)
+
+
+class Labels(unittest.TestCase):
+    def test_colliding_labels_are_hidden_as_they_are_from_text(self):
+        for chart, given in CROWDED.items():
+            with self.subTest(chart=chart):
+                drawn = getattr(sp, chart)(**given)
+                written = sp.Chart(sp.seraplot._sera_call(chart, json.dumps(given)))
+
+                self.assertRegex(drawn.html, HIDDEN_LABEL)
+                self.assertEqual(shape(written), shape(drawn))
 
 
 class Kind(NamedTuple):
