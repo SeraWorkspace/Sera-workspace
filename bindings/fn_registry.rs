@@ -183,7 +183,7 @@ impl Request {
     }
 
     #[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
-    fn read(json: &str) -> Option<Self> {
+    pub fn read(json: &str) -> Option<Self> {
         if let Ok(payload) = serde_json::from_str(json) {
             return Some(Self {
                 payload,
