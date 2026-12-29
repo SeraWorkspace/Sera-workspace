@@ -41,10 +41,11 @@ impl Lens {
             buf,
             concat!(
                 "{script}\n",
-                "var view=lens(GDD,hidden,{FRAME}{unit},cv,[minX,rX,minY,rY],",
+                "var view=lens(GDD,hidden,{frame}{unit},cv,[minX,rX,minY,rY],",
                 "function(){{{stale}off();draw();}});",
             ),
             script = LENS_JS.text(),
+            frame = FRAME,
             unit = self.unit(),
             stale = stale,
         );
