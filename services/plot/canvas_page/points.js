@@ -1,4 +1,6 @@
 function draw(){
+offX=held(offX,pW);
+offY=held(offY,pH);
 ctx.setTransform(1,0,0,1,0,0);
 ctx.clearRect(0,0,W,H);
 ctx.fillStyle='#ffffff';
