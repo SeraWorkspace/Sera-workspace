@@ -16,7 +16,8 @@ pub use data::{DataPoint, Dataset, DatasetStats};
 
 #[allow(unused_imports)]
 pub(crate) use crate::bindings::registry_macro::{
-    for_each_html_util_fn, for_each_json_chart_fn, for_each_ml_oneshot_fn, for_each_util_fn,
+    for_each_data_util_fn, for_each_html_util_fn, for_each_json_chart_fn, for_each_ml_oneshot_fn,
+    for_each_util_fn,
 };
 pub use seraplot_macros::{
     chart_demo, ml_doc, model, params, sera_alias, sera_bind, sera_binding, sera_builder,

@@ -900,9 +900,13 @@ pub fn push_i(buf: &mut Vec<u8>, mut n: i32) {
 }
 
 #[inline(always)]
+pub fn hundredths(v: f64) -> (bool, u64) {
+    (v < 0.0, (v.abs() * 100.0 + 0.5) as u64)
+}
+
+#[inline(always)]
 pub fn push_f2(buf: &mut Vec<u8>, v: f64) {
-    let neg = v < 0.0;
-    let vi = (v.abs() * 100.0 + 0.5) as u64;
+    let (neg, vi) = hundredths(v);
     let whole = vi / 100;
     let frac = vi % 100;
     if neg {
