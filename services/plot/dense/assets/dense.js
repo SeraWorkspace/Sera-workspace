@@ -471,9 +471,12 @@
     canvas.getContext("2d").drawImage(sheet, 0, 0);
     canvas.style.cssText = "display:block;max-width:none;width:100%;height:100%";
 
-    ["x", "y", "width", "height"].forEach(function (name) {
-      frame.setAttribute(name, area[name]);
-    });
+    frame.setAttribute("width", sheet.width);
+    frame.setAttribute("height", sheet.height);
+    frame.setAttribute("transform", [
+      "translate(" + area.x + " " + area.y + ")",
+      "scale(" + area.width / sheet.width + " " + area.height / sheet.height + ")"
+    ].join(" "));
   }
 
   function paint() {
