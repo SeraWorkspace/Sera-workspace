@@ -126,7 +126,7 @@ class Inspector:
         back = await self.wheel(page, 100, 12)
 
         await self.wheel(page, -100, 4)
-        await page.mouse.dblclick(x, y)
+        await page.mouse.dblclick(*self.at(home["area"], (0.01, 0.01)))
         reset = await self.rest(page)
 
         views = [state["box"] for state in (wide, near, moved, back)]
