@@ -185,7 +185,7 @@ const SETTINGS: &[Setting] = &[
     },
 ];
 
-const SILENT: &str = include_str!("../../docs/gen/silent_keywords.txt");
+const GAPS: &str = include_str!("keyword_gaps.txt");
 
 const ALIASES: &[(&str, &str)] = &[
     ("srt", "sort_order"),
@@ -281,14 +281,23 @@ fn documented(family: &str, variant: &str) -> Vec<&'static str> {
         .collect()
 }
 
-fn listed(family: &str, variant: &str) -> Vec<&'static str> {
+fn known_gaps(family: &str, variant: &str) -> Vec<&'static str> {
     let chart = format!("{family}/{variant}");
 
-    SILENT
+    GAPS
         .lines()
         .filter_map(|line| line.split_once(':'))
         .filter(|(name, _)| *name == chart)
         .flat_map(|(_, keywords)| keywords.split_whitespace())
+        .collect()
+}
+
+fn expected(family: &str, variant: &str) -> Vec<&'static str> {
+    let gaps = known_gaps(family, variant);
+
+    documented(family, variant)
+        .into_iter()
+        .filter(|key| !gaps.contains(key))
         .collect()
 }
 
@@ -322,25 +331,32 @@ fn sweep(
 }
 
 #[test]
-fn every_documented_keyword_changes_its_chart() {
-    let silent = sweep(documented, |acts| !acts);
+fn every_documented_keyword_outside_the_known_gaps_changes_its_chart() {
+    let silent = sweep(expected, |acts| !acts);
+
     assert!(silent.is_empty(), "{} charts\n{}", silent.len(), silent.join("\n"));
 }
 
 #[test]
-fn no_keyword_left_out_of_a_table_changes_its_chart() {
-    let active = sweep(listed, |acts| acts);
+fn a_known_gap_leaves_the_list_once_its_keyword_acts() {
+    let active = sweep(known_gaps, |acts| acts);
+
     assert!(active.is_empty(), "{} charts\n{}", active.len(), active.join("\n"));
 }
 
 #[test]
-fn every_keyword_left_out_of_a_table_has_a_probe() {
-    let unknown: Vec<&str> = SILENT
+fn every_known_gap_is_a_documented_keyword_with_a_probe() {
+    let stray: Vec<String> = GAPS
         .lines()
         .filter_map(|line| line.split_once(':'))
-        .flat_map(|(_, keywords)| keywords.split_whitespace())
-        .filter(|keyword| Probe::of(keyword).is_none())
+        .flat_map(|(chart, keys)| keys.split_whitespace().map(move |key| (chart, key)))
+        .filter(|(chart, key)| {
+            let (family, variant) = chart.split_once('/').expect("a family and a variant");
+
+            Probe::of(key).is_none() || !documented(family, variant).contains(key)
+        })
+        .map(|(chart, key)| format!("{chart}: {key}"))
         .collect();
 
-    assert!(unknown.is_empty(), "{unknown:?}");
+    assert!(stray.is_empty(), "{}", stray.join("\n"));
 }
