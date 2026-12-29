@@ -21,8 +21,8 @@ pub const READERS: [Read; 7] = [
     |nodes| Curve::read(nodes),
     |nodes| Smooth::read(nodes),
     |nodes| Quads::read(nodes),
-    |nodes| Area::read(nodes),
     |nodes| Ribbon::read(nodes),
+    |nodes| Area::read(nodes),
     |nodes| Segments::read(nodes),
 ];
 
