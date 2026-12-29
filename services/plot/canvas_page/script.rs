@@ -70,6 +70,15 @@ impl<'a> Script<'a> {
     }
 
     fn literal(&mut self) -> Option<String> {
+        let end = self.0.find(['\'', '\\'])?;
+
+        if self.0[end..].starts_with('\'') {
+            let text = self.0[..end].to_string();
+            self.0 = &self.0[end + 1..];
+
+            return Some(text);
+        }
+
         let mut text = String::new();
         let mut letters = self.0.char_indices();
 
@@ -103,12 +112,16 @@ fn escaped(letter: char, rest: &mut std::str::CharIndices) -> Option<char> {
     char::from_u32(u32::from_str_radix(&code, 16).ok()?)
 }
 
-pub(super) fn pixels(packed: &str, lens: Lens) -> Option<Vec<(i32, i32)>> {
+pub(super) fn pixels(packed: &str, lens: Lens) -> Option<Vec<(i16, i16)>> {
     let raw = base64::engine::general_purpose::STANDARD
         .decode(packed)
         .ok()?;
 
-    let place = |low: u8, high: u8| lens.unpack(i32::from(i16::from_le_bytes([low, high])));
+    let place = |low: u8, high: u8| {
+        let value = i16::from_le_bytes([low, high]);
+
+        lens.unpack(i32::from(value)) as i16
+    };
 
     let pairs = raw
         .chunks_exact(4)

@@ -41,13 +41,17 @@ pub fn find(name: &str) -> Option<&'static MethodEntry> {
     }
 }
 
+pub fn apply_to(chart: &crate::Chart, name: &str, args_json: &str) -> Option<crate::Chart> {
+    find(name).map(|entry| (entry.apply)(chart, args_json))
+}
+
 pub fn apply_by_name(html: &str, name: &str, args_json: &str) -> Option<String> {
-    let entry = find(name)?;
     let chart = crate::Chart {
         html: html.to_string(),
         doc_str: "",
     };
-    Some((entry.apply)(&chart, args_json).html)
+
+    apply_to(&chart, name, args_json).map(|chart| chart.html)
 }
 
 #[cfg(test)]

@@ -14,7 +14,7 @@ const KEEPS_NULL: [&str; 3] = ["images", "node_x", "node_y"];
 const INDEXED_BY: [&str; 3] = ["edges_i", "mesh_i", "parents"];
 
 pub fn resolve(builder: &str, payload: &mut Payload) -> bool {
-    if !payload.values().any(holds_null) {
+    if !is_in(payload) {
         return false;
     }
 
@@ -23,6 +23,10 @@ pub fn resolve(builder: &str, payload: &mut Payload) -> bool {
     Missing(payload).apply(rule);
 
     true
+}
+
+pub fn is_in(payload: &Payload) -> bool {
+    payload.values().any(holds_null)
 }
 
 fn holds_null(value: &Value) -> bool {
