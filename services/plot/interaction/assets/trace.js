@@ -72,7 +72,7 @@ function line() {
     top: 0,
     across: 1,
     down: 1,
-    width: Infinity,
+    width: Number.MAX_VALUE,
     whole: true
   });
 

@@ -57,7 +57,7 @@ ctx.restore();
 
 function line(){
 THIN=THIN||thin(PTS,N,{
-left:0,top:0,across:1,down:1,width:Infinity,whole:true});
+left:0,top:0,across:1,down:1,width:Number.MAX_VALUE,whole:true});
 var spots=thin(THIN,THIN.length/2,sight());
 ctx.strokeStyle=COLOR;
 ctx.lineWidth=1.6;
@@ -99,6 +99,7 @@ left:left,top:top,across:pW/(range[0][1]-left),down:pH/(range[1][1]-top),width:p
 }
 
 function thin(points,count,sight){
+var FAR=Number.MAX_VALUE;
 var kept=[];
 var round=sight.whole?Math.floor:Number;
 var least=sight.left-1/sight.across;
@@ -109,8 +110,8 @@ return round((points[2*at+1]-sight.top)*sight.down);
 }function keep(at){
 kept.push(round((points[2*at]-sight.left)*sight.across),level(at));
 }function ends(x){
-if(x<least)return[-Infinity,least];
-if(x>=most)return[most,Infinity];
+if(x<least)return[-FAR,least];
+if(x>=most)return[most,FAR];
 var column=Math.floor((x-sight.left)*sight.across);
 return[column,column+1].map(function(at){
 return sight.left+at/sight.across;

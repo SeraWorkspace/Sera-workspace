@@ -1,4 +1,5 @@
 function thin(points, count, sight) {
+  var FAR = Number.MAX_VALUE;
   var kept = [];
   var round = sight.whole ? Math.floor : Number;
   var least = sight.left - 1 / sight.across;
@@ -14,8 +15,8 @@ function thin(points, count, sight) {
   }
 
   function ends(x) {
-    if (x < least) return [-Infinity, least];
-    if (x >= most) return [most, Infinity];
+    if (x < least) return [-FAR, least];
+    if (x >= most) return [most, FAR];
 
     var column = Math.floor((x - sight.left) * sight.across);
 

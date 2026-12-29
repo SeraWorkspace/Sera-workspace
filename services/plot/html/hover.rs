@@ -710,13 +710,8 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     push_pid(&mut buf, id);
     buf.extend_from_slice(b"\" style=\"position:relative;display:inline-block;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04)\">");
     buf.extend_from_slice(svg.as_bytes());
-    buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
-    buf.extend_from_slice(JS_P1.as_bytes());
-    push_pid(&mut buf, id);
-    buf.extend_from_slice(JS_P2.as_bytes());
-    buf.extend_from_slice(hover_json.as_bytes());
-    buf.extend_from_slice(JS_P3.as_bytes());
-    buf.extend_from_slice(b"</div></div></body></html>");
+    html_suffix(&mut buf, id, hover_json);
+
     unsafe { String::from_utf8_unchecked(buf) }
 }
 
