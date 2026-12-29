@@ -44,7 +44,8 @@ fn write_source(file: &mut File, source: Option<&super::chart_source_registry::C
             let family_bytes = src.family.as_bytes();
             file.write_all(&(family_bytes.len() as u32).to_le_bytes())?;
             file.write_all(family_bytes)?;
-            let json_bytes = src.json.as_bytes();
+            let json = src.json();
+            let json_bytes = json.as_bytes();
             file.write_all(&(json_bytes.len() as u32).to_le_bytes())?;
             file.write_all(json_bytes)?;
         }
@@ -158,7 +159,7 @@ pub fn start(hid: u64, path: &str, meta: &PushMeta) -> std::io::Result<()> {
     file.write_all(&[VERSION, 0, 0, 0])?;
     write_scale(&mut file, meta)?;
     file.write_all(&crate::plot::now_ms().to_le_bytes())?;
-    write_source(&mut file, super::chart_source_registry::get(hid).as_ref())?;
+    write_source(&mut file, super::chart_source_registry::get(hid).as_deref())?;
     let state = Arc::new(RecordState {
         file: Mutex::new(file),
         start: Instant::now(),
