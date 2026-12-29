@@ -56,6 +56,8 @@ jobs:
           fi
 
       - name: Build docs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mdbook build -d book/html
           mkdir -p book/html/docs/theme/wasm book/html/docs/theme/images
@@ -76,6 +78,9 @@ jobs:
 
       - name: Check the scripts each page loads
         run: python3 tests/docs/test_assets.py
+
+      - name: Check how the pages follow the releases
+        run: python3 tests/docs/test_releases.py
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -62,6 +62,7 @@ ASSETS = (
     Asset("js/method-registry", lambda page: page.is_live),
     Asset("js/ml-registry", lambda page: page.has(*ML_MARKS)),
     Asset("wasm/seraplot-web", lambda page: page.is_live),
+    Asset("js/release-links", lambda page: page.has("data-release=")),
 )
 
 
