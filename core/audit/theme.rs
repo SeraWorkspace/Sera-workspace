@@ -137,7 +137,10 @@ fn root_classed(reach: &Reach, _: &Signature) -> Result<(), String> {
     let name = tag[1..].split(|c: char| c.is_whitespace()).next().unwrap_or("");
 
     if name == "svg" {
-        return Err(format!("`{}` sits on the <svg> itself, the theme selectors need an ancestor", reach.class()));
+        return Err(format!(
+            "`{}` sits on the <svg> itself, the theme selectors need an ancestor",
+            reach.class(),
+        ));
     }
 
     match tag.matches(" class=").count() {
@@ -201,7 +204,10 @@ fn canvas_filtered(reach: &Reach, _: &Signature) -> Result<(), String> {
         .unwrap_or("");
 
     match value.trim().is_empty() {
-        true => Err(format!("theme=\"{}\" adds no canvas filter to the 3D scene", reach.theme.name())),
+        true => Err(format!(
+            "theme=\"{}\" adds no canvas filter to the 3D scene",
+            reach.theme.name(),
+        )),
         false => Ok(()),
     }
 }
