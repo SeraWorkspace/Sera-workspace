@@ -98,12 +98,6 @@ g[data-legend] text {
   color: #666666;
 }
 
-.sp-cpanel {
-  background: #ffffff;
-  color: #191919;
-  box-shadow: 0 2px 8px rgba(11, 11, 11, 0.12), 0 0 0 1px rgba(11, 11, 11, 0.1);
-}
-
 .sp-uline {
   stroke: #9e9e9e;
 }
