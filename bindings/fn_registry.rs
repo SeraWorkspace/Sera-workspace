@@ -269,9 +269,13 @@ pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
         return (entry.invoke)(json);
     }
 
-    let html = crate::tag_axes(crate::plot::skin::apply_active(invoke_chart(entry, json)));
+    finish(entry, invoke_chart(entry, json))
+}
 
-    crate::plot::dense::tag(entry.name, html)
+fn finish(entry: &FnEntry, html: String) -> String {
+    let dressed = crate::tag_axes(crate::plot::skin::apply_active(html));
+
+    crate::plot::dense::tag(entry.name, dressed)
 }
 
 fn invoke_chart(entry: &FnEntry, json: &str) -> String {
@@ -282,7 +286,7 @@ fn invoke_chart(entry: &FnEntry, json: &str) -> String {
 }
 
 pub fn draw(entry: &FnEntry, request: Request) -> String {
-    crate::tag_axes(crate::plot::skin::apply_active(draw_plain(entry, request, "{}")))
+    finish(entry, draw_plain(entry, request, "{}"))
 }
 
 fn draw_plain(entry: &FnEntry, mut request: Request, json: &str) -> String {
