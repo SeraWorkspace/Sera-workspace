@@ -109,12 +109,12 @@ fn a_reduced_page_says_so_and_keeps_the_extremes() {
 
 #[test]
 fn a_reduced_page_counts_the_marks_outside_the_chart() {
-    let n = Limits::default().merge + 1;
-    let funnel = leave(&raw("build_funnel", n)).into_owned();
-    let pie = leave(&raw("build_pie", n)).into_owned();
+    let inside = raw("build_pie", Limits::default().merge + 1);
+    let mark = "<path data-idx=\"0\" d=\"M0 9000 L10 9000 L10 9010 Z\" fill=\"#000000\"/>";
+    let outside = inside.replacen("</svg>", &format!("{mark}</svg>"), 1);
 
-    assert!(funnel.contains(" outside the chart</text>"));
-    assert!(!pie.contains(" outside the chart</text>"));
+    assert!(leave(&outside).contains(", 1 outside the chart</text>"));
+    assert!(!leave(&inside).contains(" outside the chart</text>"));
 }
 
 #[test]
