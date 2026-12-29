@@ -182,7 +182,7 @@ The comparisons above cover three libraries. This one adds Altair and Bokeh and 
 
 <!-- benchmark machine en -->
 
-Measured on 2026-12-27 at commit `b3b4dd03`, Intel(R) Xeon(R) 6973P-C, 4 logical cores, 15.6 GB, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, Python 3.12.16 (GitHub-hosted runner). Each value is the median of up to 45 runs in 3 separate processes, after 5 warm-up runs per process, with the middle half of the runs in brackets. Browser and import times come from 15 runs in one pass. A `*` marks a value whose middle half is wider than 25% of the median.
+Measured on 2026-12-29 at commit `68ab9f95`, AMD EPYC 9V45 96-Core Processor, 4 logical cores, 15.6 GB, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, Python 3.12.16 (GitHub-hosted runner). Each value is the median of up to 45 runs in 3 separate processes, after 5 warm-up runs per process, with the middle half of the runs in brackets. Browser and import times come from 15 runs in one pass. A `*` marks a value whose middle half is wider than 25% of the median.
 
 Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplotlib 3.11.2, altair 6.4.0, vl-convert-python 1.9.0.post1, pandas 3.1.2, bokeh 3.10.2, selenium 4.55.0, rust rustc 1.101.0 (4fe83d837 2026-12-22), node v22.24.0, java openjdk version "17.0.21.1" 2026-11-17, dotnet 11.0.101, c++ c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0, chromium 161.0.8219.4.
 
@@ -194,21 +194,21 @@ Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplo
 
 | Chart | Items | SeraPlot | Plotly | Altair | Bokeh |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Bar | 10 | 28.8 (26.8 to 30.5) | 388 (386 to 399) | 123 (121 to 125) | 217 (213 to 223) |
-| Bar | 100 | 34.9 (34.2 to 36.2) | 403 (394 to 410) | 128 (126 to 136) | 223 (220 to 234) |
-| Bar | 1,000 | 33.4 (31.4 to 34.1) | 434 (421 to 455) | 176 (174 to 185) | 270 (264 to 278) |
-| Pie | 5 | 26.7\* (25.1 to 27.4) | 433 (420 to 437) | 109 (107 to 121) | 223 (221 to 230) |
-| Pie | 20 | 28.2\* (27.3 to 31.1) | 466 (464 to 486) | 123 (121 to 124) | 230 (228 to 242) |
-| Pie | 100 | 33.1 (31.9 to 34.2) | 550 (546 to 564) | 127 (122 to 133) | 249 (239 to 258) |
-| Histogram | 100 | 27.5 (26.6 to 28.7) | 400 (388 to 409) | 119 (118 to 121) | 218 (212 to 223) |
-| Histogram | 10,000 | 28.8 (27.8 to 30.5) | 392 (388 to 403) | 150 (149 to 153) | 212 (210 to 226) |
-| Histogram | 100,000 | 45.5 (44.0 to 48.2) | 443 (437 to 460) | 396 (391 to 401) | 223 (212 to 225) |
-| Line | 100 | 25.2\* (17.1 to 26.2) | 386 (383 to 395) | 123 (122 to 126) | 212 (206 to 227) |
-| Line | 10,000 | 40.3 (36.6 to 41.3) | 656 (642 to 662) | 200 (198 to 218) | 236 (231 to 244) |
-| Line | 100,000 | 142 (135 to 143) | 1,900 (1,855 to 1,930) | 829 (820 to 842) | 308 (302 to 324) |
-| Scatter | 100 | 30.8 (29.9 to 32.5) | 387 (386 to 388) | 124 (122 to 126) | 214 (210 to 223) |
-| Scatter | 10,000 | 37.3 (35.5 to 42.1) | 551 (538 to 570) | 294 (282 to 299) | 279 (276 to 283) |
-| Scatter | 100,000 | 138 (133 to 153) | 749 (726 to 757) | 1,855 (1,829 to 1,896) | 622 (614 to 624) |
+| Bar | 10 | 25.7\* (21.2 to 29.4) | 380 (367 to 397) | 117 (109 to 122) | 223 (217 to 230) |
+| Bar | 100 | 31.5\* (31.1 to 32.4) | 388 (368 to 405) | 120 (112 to 126) | 220 (205 to 230) |
+| Bar | 1,000 | 32.6 (31.0 to 33.1) | 415 (402 to 433) | 174 (163 to 183) | 258 (245 to 274) |
+| Pie | 5 | 26.7\* (24.7 to 27.9) | 412 (386 to 421) | 112 (107 to 122) | 218 (207 to 237) |
+| Pie | 20 | 28.5\* (26.3 to 30.3) | 449 (425 to 464) | 119 (108 to 121) | 224 (208 to 238) |
+| Pie | 100 | 32.4\* (30.3 to 34.4) | 532 (502 to 552) | 121 (117 to 128) | 240 (226 to 252) |
+| Histogram | 100 | 28.7\* (25.3 to 30.0) | 380 (353 to 397) | 120 (108 to 121) | 210 (205 to 217) |
+| Histogram | 10,000 | 29.9 (27.4 to 31.0) | 386 (351 to 397) | 146 (134 to 149) | 210 (206 to 220) |
+| Histogram | 100,000 | 42.2 (38.1 to 44.9) | 421 (394 to 442) | 366 (352 to 373) | 213 (202 to 221) |
+| Line | 100 | 27.4\* (23.4 to 28.0) | 383 (363 to 398) | 119 (110 to 122) | 210 (203 to 216) |
+| Line | 10,000 | 39.8 (37.8 to 44.4) | 591 (561 to 622) | 193 (185 to 204) | 229 (223 to 237) |
+| Line | 100,000 | 121 (117 to 124) | 1,269 (1,213 to 1,321) | 770 (760 to 787) | 302 (275 to 314) |
+| Scatter | 100 | 30.7\* (29.2 to 31.1) | 382 (360 to 397) | 121 (111 to 123) | 208 (205 to 223) |
+| Scatter | 10,000 | 37.4 (34.8 to 41.4) | 515 (493 to 532) | 285 (270 to 293) | 275 (261 to 285) |
+| Scatter | 100,000 | 132 (122 to 134) | 671 (627 to 693) | 1,765 (1,736 to 1,801) | 618 (591 to 636) |
 
 <!-- /benchmark -->
 
@@ -218,19 +218,19 @@ Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplo
 
 | Comparison | Chart | Items | SeraPlot | Faster than SeraPlot | Tied with SeraPlot |
 | --- | --- | ---: | ---: | ---: | ---: |
-| HTML text in memory | Line | 100,000 | 74.8 | Plotly 38.1, Bokeh 44.3 | – |
-| HTML text in memory | Scatter | 100,000 | 70.6 | Plotly 39.5, Bokeh 61.4 | – |
-| entry animation finished | Bar | 10 | 693 | Plotly 401, Altair 138, Bokeh 231 | – |
-| entry animation finished | Bar | 100 | 1,195 | Plotly 416, Altair 141, Bokeh 240 | – |
-| entry animation finished | Pie | 5 | 594 | Plotly 448, Altair 125, Bokeh 237 | – |
-| entry animation finished | Pie | 20 | 866 | Plotly 483, Altair 138, Bokeh 245 | – |
-| entry animation finished | Pie | 100 | 1,179 | Plotly 566, Altair 142, Bokeh 256 | – |
-| entry animation finished | Histogram | 100 | 1,063 | Plotly 416, Altair 135, Bokeh 228 | – |
-| entry animation finished | Histogram | 10,000 | 1,062 | Plotly 408, Altair 167, Bokeh 225 | – |
-| entry animation finished | Histogram | 100,000 | 1,079 | Plotly 457, Altair 412, Bokeh 236 | – |
-| entry animation finished | Scatter | 100 | 1,108 | Plotly 402, Altair 141, Bokeh 226 | – |
-| as PNG | Line | 100,000 | 106 | Matplotlib 51.2 | – |
-| as PNG | Scatter | 100,000 | 143 | Matplotlib 88.3 | – |
+| HTML text in memory | Line | 100,000 | 58.7 | Plotly 32.2, Bokeh 42.7 | – |
+| HTML text in memory | Scatter | 100,000 | 56.2 | Plotly 32.2 | Bokeh 57.0 |
+| entry animation finished | Bar | 10 | 704 | Plotly 396, Altair 134, Bokeh 239 | – |
+| entry animation finished | Bar | 100 | 1,183 | Plotly 399, Altair 137, Bokeh 236 | – |
+| entry animation finished | Pie | 5 | 596 | Plotly 428, Altair 125, Bokeh 226 | – |
+| entry animation finished | Pie | 20 | 866 | Plotly 465, Altair 136, Bokeh 241 | – |
+| entry animation finished | Pie | 100 | 1,177 | Plotly 544, Altair 136, Bokeh 248 | – |
+| entry animation finished | Histogram | 100 | 1,062 | Plotly 396, Altair 133, Bokeh 223 | – |
+| entry animation finished | Histogram | 10,000 | 1,064 | Plotly 403, Altair 162, Bokeh 225 | – |
+| entry animation finished | Histogram | 100,000 | 1,078 | Plotly 438, Altair 382, Bokeh 224 | – |
+| entry animation finished | Scatter | 100 | 1,098 | Plotly 398, Altair 137, Bokeh 224 | – |
+| as PNG | Line | 100,000 | 86.2 | Matplotlib 45.9 | – |
+| as PNG | Scatter | 100,000 | 109 | Matplotlib 74.0 | – |
 
 <!-- /benchmark -->
 
@@ -525,7 +525,7 @@ Les comparaisons ci-dessus portent sur trois bibliothèques. Celle-ci ajoute Alt
 
 <!-- benchmark machine fr -->
 
-Mesuré le 2026-12-27 au commit `b3b4dd03`, Intel(R) Xeon(R) 6973P-C, 4 cœurs logiques, 15.6 GB, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, Python 3.12.16 (machine hébergée par GitHub). Chaque valeur est la médiane de 45 mesures au plus dans 3 processus séparés, après 5 mesures de chauffe par processus, avec la moitié centrale des mesures entre parenthèses. Les temps du navigateur et d'import viennent de 15 mesures en une seule passe. Un `*` signale une moitié centrale plus large que 25 % de la médiane.
+Mesuré le 2026-12-29 au commit `68ab9f95`, AMD EPYC 9V45 96-Core Processor, 4 cœurs logiques, 15.6 GB, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, Python 3.12.16 (machine hébergée par GitHub). Chaque valeur est la médiane de 45 mesures au plus dans 3 processus séparés, après 5 mesures de chauffe par processus, avec la moitié centrale des mesures entre parenthèses. Les temps du navigateur et d'import viennent de 15 mesures en une seule passe. Un `*` signale une moitié centrale plus large que 25 % de la médiane.
 
 Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplotlib 3.11.2, altair 6.4.0, vl-convert-python 1.9.0.post1, pandas 3.1.2, bokeh 3.10.2, selenium 4.55.0, rust rustc 1.101.0 (4fe83d837 2026-12-22), node v22.24.0, java openjdk version "17.0.21.1" 2026-11-17, dotnet 11.0.101, c++ c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0, chromium 161.0.8219.4.
 
@@ -537,21 +537,21 @@ Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplo
 
 | Graphique | Éléments | SeraPlot | Plotly | Altair | Bokeh |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Barres | 10 | 28.8 (26.8 à 30.5) | 388 (386 à 399) | 123 (121 à 125) | 217 (213 à 223) |
-| Barres | 100 | 34.9 (34.2 à 36.2) | 403 (394 à 410) | 128 (126 à 136) | 223 (220 à 234) |
-| Barres | 1,000 | 33.4 (31.4 à 34.1) | 434 (421 à 455) | 176 (174 à 185) | 270 (264 à 278) |
-| Camembert | 5 | 26.7\* (25.1 à 27.4) | 433 (420 à 437) | 109 (107 à 121) | 223 (221 à 230) |
-| Camembert | 20 | 28.2\* (27.3 à 31.1) | 466 (464 à 486) | 123 (121 à 124) | 230 (228 à 242) |
-| Camembert | 100 | 33.1 (31.9 à 34.2) | 550 (546 à 564) | 127 (122 à 133) | 249 (239 à 258) |
-| Histogramme | 100 | 27.5 (26.6 à 28.7) | 400 (388 à 409) | 119 (118 à 121) | 218 (212 à 223) |
-| Histogramme | 10,000 | 28.8 (27.8 à 30.5) | 392 (388 à 403) | 150 (149 à 153) | 212 (210 à 226) |
-| Histogramme | 100,000 | 45.5 (44.0 à 48.2) | 443 (437 à 460) | 396 (391 à 401) | 223 (212 à 225) |
-| Courbe | 100 | 25.2\* (17.1 à 26.2) | 386 (383 à 395) | 123 (122 à 126) | 212 (206 à 227) |
-| Courbe | 10,000 | 40.3 (36.6 à 41.3) | 656 (642 à 662) | 200 (198 à 218) | 236 (231 à 244) |
-| Courbe | 100,000 | 142 (135 à 143) | 1,900 (1,855 à 1,930) | 829 (820 à 842) | 308 (302 à 324) |
-| Nuage de points | 100 | 30.8 (29.9 à 32.5) | 387 (386 à 388) | 124 (122 à 126) | 214 (210 à 223) |
-| Nuage de points | 10,000 | 37.3 (35.5 à 42.1) | 551 (538 à 570) | 294 (282 à 299) | 279 (276 à 283) |
-| Nuage de points | 100,000 | 138 (133 à 153) | 749 (726 à 757) | 1,855 (1,829 à 1,896) | 622 (614 à 624) |
+| Barres | 10 | 25.7\* (21.2 à 29.4) | 380 (367 à 397) | 117 (109 à 122) | 223 (217 à 230) |
+| Barres | 100 | 31.5\* (31.1 à 32.4) | 388 (368 à 405) | 120 (112 à 126) | 220 (205 à 230) |
+| Barres | 1,000 | 32.6 (31.0 à 33.1) | 415 (402 à 433) | 174 (163 à 183) | 258 (245 à 274) |
+| Camembert | 5 | 26.7\* (24.7 à 27.9) | 412 (386 à 421) | 112 (107 à 122) | 218 (207 à 237) |
+| Camembert | 20 | 28.5\* (26.3 à 30.3) | 449 (425 à 464) | 119 (108 à 121) | 224 (208 à 238) |
+| Camembert | 100 | 32.4\* (30.3 à 34.4) | 532 (502 à 552) | 121 (117 à 128) | 240 (226 à 252) |
+| Histogramme | 100 | 28.7\* (25.3 à 30.0) | 380 (353 à 397) | 120 (108 à 121) | 210 (205 à 217) |
+| Histogramme | 10,000 | 29.9 (27.4 à 31.0) | 386 (351 à 397) | 146 (134 à 149) | 210 (206 à 220) |
+| Histogramme | 100,000 | 42.2 (38.1 à 44.9) | 421 (394 à 442) | 366 (352 à 373) | 213 (202 à 221) |
+| Courbe | 100 | 27.4\* (23.4 à 28.0) | 383 (363 à 398) | 119 (110 à 122) | 210 (203 à 216) |
+| Courbe | 10,000 | 39.8 (37.8 à 44.4) | 591 (561 à 622) | 193 (185 à 204) | 229 (223 à 237) |
+| Courbe | 100,000 | 121 (117 à 124) | 1,269 (1,213 à 1,321) | 770 (760 à 787) | 302 (275 à 314) |
+| Nuage de points | 100 | 30.7\* (29.2 à 31.1) | 382 (360 à 397) | 121 (111 à 123) | 208 (205 à 223) |
+| Nuage de points | 10,000 | 37.4 (34.8 à 41.4) | 515 (493 à 532) | 285 (270 à 293) | 275 (261 à 285) |
+| Nuage de points | 100,000 | 132 (122 à 134) | 671 (627 à 693) | 1,765 (1,736 à 1,801) | 618 (591 à 636) |
 
 <!-- /benchmark -->
 
@@ -561,19 +561,19 @@ Versions: numpy 2.5.5, seraplot 2.8.9.post5, plotly 7.3.0, kaleido 1.5.2, matplo
 
 | Comparaison | Graphique | Éléments | SeraPlot | Plus rapides que SeraPlot | À égalité avec SeraPlot |
 | --- | --- | ---: | ---: | ---: | ---: |
-| texte HTML en mémoire | Courbe | 100,000 | 74.8 | Plotly 38.1, Bokeh 44.3 | – |
-| texte HTML en mémoire | Nuage de points | 100,000 | 70.6 | Plotly 39.5, Bokeh 61.4 | – |
-| animation d'entrée terminée | Barres | 10 | 693 | Plotly 401, Altair 138, Bokeh 231 | – |
-| animation d'entrée terminée | Barres | 100 | 1,195 | Plotly 416, Altair 141, Bokeh 240 | – |
-| animation d'entrée terminée | Camembert | 5 | 594 | Plotly 448, Altair 125, Bokeh 237 | – |
-| animation d'entrée terminée | Camembert | 20 | 866 | Plotly 483, Altair 138, Bokeh 245 | – |
-| animation d'entrée terminée | Camembert | 100 | 1,179 | Plotly 566, Altair 142, Bokeh 256 | – |
-| animation d'entrée terminée | Histogramme | 100 | 1,063 | Plotly 416, Altair 135, Bokeh 228 | – |
-| animation d'entrée terminée | Histogramme | 10,000 | 1,062 | Plotly 408, Altair 167, Bokeh 225 | – |
-| animation d'entrée terminée | Histogramme | 100,000 | 1,079 | Plotly 457, Altair 412, Bokeh 236 | – |
-| animation d'entrée terminée | Nuage de points | 100 | 1,108 | Plotly 402, Altair 141, Bokeh 226 | – |
-| en PNG | Courbe | 100,000 | 106 | Matplotlib 51.2 | – |
-| en PNG | Nuage de points | 100,000 | 143 | Matplotlib 88.3 | – |
+| texte HTML en mémoire | Courbe | 100,000 | 58.7 | Plotly 32.2, Bokeh 42.7 | – |
+| texte HTML en mémoire | Nuage de points | 100,000 | 56.2 | Plotly 32.2 | Bokeh 57.0 |
+| animation d'entrée terminée | Barres | 10 | 704 | Plotly 396, Altair 134, Bokeh 239 | – |
+| animation d'entrée terminée | Barres | 100 | 1,183 | Plotly 399, Altair 137, Bokeh 236 | – |
+| animation d'entrée terminée | Camembert | 5 | 596 | Plotly 428, Altair 125, Bokeh 226 | – |
+| animation d'entrée terminée | Camembert | 20 | 866 | Plotly 465, Altair 136, Bokeh 241 | – |
+| animation d'entrée terminée | Camembert | 100 | 1,177 | Plotly 544, Altair 136, Bokeh 248 | – |
+| animation d'entrée terminée | Histogramme | 100 | 1,062 | Plotly 396, Altair 133, Bokeh 223 | – |
+| animation d'entrée terminée | Histogramme | 10,000 | 1,064 | Plotly 403, Altair 162, Bokeh 225 | – |
+| animation d'entrée terminée | Histogramme | 100,000 | 1,078 | Plotly 438, Altair 382, Bokeh 224 | – |
+| animation d'entrée terminée | Nuage de points | 100 | 1,098 | Plotly 398, Altair 137, Bokeh 224 | – |
+| en PNG | Courbe | 100,000 | 86.2 | Matplotlib 45.9 | – |
+| en PNG | Nuage de points | 100,000 | 109 | Matplotlib 74.0 | – |
 
 <!-- /benchmark -->
 
