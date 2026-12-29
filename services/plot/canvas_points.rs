@@ -209,7 +209,8 @@ pub fn nearest_grid_js(
     push_b(buf, b");var gx=lx/GcW|0;if(gx<0)gx=0;if(gx>=GQ)gx=GQ-1;var gy=ly/GcH|0;if(gy<0)gy=0;if(gy>=GQ)gy=GQ-1;");
     push_b(buf, b"var bd=1e18,bi=-1;");
     push_b(buf, b"for(var ring=0;ring<=GQ;ring++){var x0=gx-ring;if(x0<0)x0=0;var x1=gx+ring;if(x1>=GQ)x1=GQ-1;var y0=gy-ring;if(y0<0)y0=0;var y1=gy+ring;if(y1>=GQ)y1=GQ-1;");
-    push_b(buf, b"for(var ny=y0;ny<=y1;ny++)for(var nx=x0;nx<=x1;nx++){var c=ny*GQ+nx,s=GH[c],e=GH[c+1];");
+    push_b(buf, b"for(var ny=y0;ny<=y1;ny++){var edge=ny===gy-ring||ny===gy+ring,step=edge?1:2*ring;");
+    push_b(buf, b"for(var nx=edge?x0:gx-ring;nx<=x1;nx+=step){if(nx<0)continue;var c=ny*GQ+nx,s=GH[c],e=GH[c+1];");
     push_b(buf, b"for(var k=s;k<e;k++){var i=GS[k];");
     if !skip_expr.is_empty() {
         push_b(buf, b"if(");
@@ -220,7 +221,7 @@ pub fn nearest_grid_js(
     buf.extend_from_slice(x_expr);
     push_b(buf, b")-qx,dy=(");
     buf.extend_from_slice(y_expr);
-    push_b(buf, b")-qy,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}}");
+    push_b(buf, b")-qy,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}}}");
     push_b(buf, b"if(x0===0&&y0===0&&x1===GQ-1&&y1===GQ-1)break;");
     push_b(buf, b"if(bi>=0){var eL=x0>0?lx-x0*GcW:1e18,eR=x1<GQ-1?(x1+1)*GcW-lx:1e18,eT=y0>0?ly-y0*GcH:1e18,eB=y1<GQ-1?(y1+1)*GcH-ly:1e18;");
     push_b(buf, b"var em=Math.min(eL,eR,eT,eB);if(em*em>=bd)break;}}");
