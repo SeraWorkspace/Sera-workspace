@@ -49,6 +49,10 @@ jobs:
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- statistical::wordcloud statistical::bar::radial_flow
 
+      - name: Label layout unit tests
+        if: steps.scope.outputs.engine == 'true'
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- plot::label_space plot::svg_nodes
+
       - name: Audit unit tests
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit
@@ -73,6 +77,13 @@ jobs:
           python3 -m pip install --quiet --break-system-packages playwright pillow
           python3 -m playwright install --with-deps chromium
           python3 tests/audit/hover.py audit-pages
+
+      - name: Hover a million points
+        if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
+        shell: bash
+        run: |
+          cargo test --release --no-run --no-default-features --features ${{ env.AUDIT_FEATURES }} --test audit --message-format=json > build.json
+          python3 tests/audit/lookup.py "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)"
 
       - name: Publish the summary
         if: always()
