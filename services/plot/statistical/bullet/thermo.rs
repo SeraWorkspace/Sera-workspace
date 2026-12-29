@@ -1,4 +1,4 @@
-use super::common::{max_for, prepare};
+use super::common::{mark_line, max_for, prepare};
 use super::config::BulletConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, push_b, push_f2, push_i, truncate};
@@ -99,6 +99,11 @@ pub fn render(cfg: &BulletConfig) -> String {
         push_b(&mut b, b"\" fill=\"#");
         b.extend_from_slice(&hx_value);
         push_b(&mut b, b"\"/>");
+        if p.comparisons[i] > 0.0 {
+            let share = (p.comparisons[i] / max_v).min(1.0);
+            let y = by - (share * tube_h as f64) as i32;
+            mark_line(&mut b, p.comparisons[i], (cx - tube_w, y), (cx + tube_w, y));
+        }
         if p.targets[i] > 0.0 {
             let yt = by - ((p.targets[i] / max_v).min(1.0) * tube_h as f64) as i32;
             push_b(&mut b, b"<line x1=\"");

@@ -1,5 +1,6 @@
 use super::common::{
-    arc_path, color_for, finalize, label_text, min_max_labels, open_svg, prepare, value_text,
+    arc_path, color_for, comparison_tick, finalize, label_text, min_max_labels, open_svg, prepare,
+    value_text,
 };
 use super::config::GaugeConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_f2};
@@ -91,6 +92,7 @@ pub fn draw(b: &mut Vec<u8>, cfg: &GaugeConfig, p: &super::common::Prepared) {
     push_b(b, b"\" cy=\"");
     push_f2(b, p.cy);
     push_b(b, b"\" r=\"4\" fill=\"#fff\"/>");
+    comparison_tick(b, cfg, p, start_a, total);
     value_text(b, cfg, p.cx, p.cy + 30.0, 28);
     label_text(b, cfg, p.cx, p.cy + 50.0);
     min_max_labels(b, cfg, &p);

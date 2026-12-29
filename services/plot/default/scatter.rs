@@ -132,6 +132,8 @@ fn push_js_str(buf: &mut Vec<u8>, s: &str) {
 
 use crate::plot::canvas_points::b64_encode;
 
+const CURVE_STEPS: usize = 80;
+
 fn scatter_reg_curve(
     x_values: &[f64],
     y_values: &[f64],
@@ -149,168 +151,24 @@ fn scatter_reg_curve(
     if n < 2 {
         return None;
     }
-    let nf = n as f64;
-    let steps = 80usize;
     let inv_rx = plot_w as f64 / (max_x - min_x).max(1e-12);
     let inv_ry = plot_h as f64 / range_y.max(1e-12);
-    match regression_type {
-        "linear" => {
-            let (sx, sy, sxx, sxy) = x_values
-                .iter()
-                .zip(y_values.iter())
-                .fold((0.0f64, 0.0, 0.0, 0.0), |(sx, sy, sxx, sxy), (&xi, &yi)| {
-                    (sx + xi, sy + yi, sxx + xi * xi, sxy + xi * yi)
-                });
-            let denom = nf * sxx - sx * sx;
-            if denom.abs() < 1e-12 {
-                return None;
-            }
-            let slope = (nf * sxy - sx * sy) / denom;
-            let intercept = (sy - slope * sx) / nf;
-            let pts: Vec<(i32, i32)> = (0..=steps)
-                .map(|k| {
-                    let xv = min_x + k as f64 / steps as f64 * (max_x - min_x);
-                    let yv = intercept + slope * xv;
-                    let px = pad_l + ((xv - min_x) * inv_rx) as i32;
-                    let py = (pad_t + plot_h - ((yv - min_y) * inv_ry) as i32)
-                        .clamp(0, pad_t + plot_h + 100);
-                    (px, py)
-                })
-                .collect();
-            Some(pts)
-        }
-        "polynomial2" => {
-            let (sx, sy, sx2, sx3, sx4, sxy, sx2y) = x_values.iter().zip(y_values.iter()).fold(
-                (0.0f64, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-                |(sx, sy, sx2, sx3, sx4, sxy, sx2y), (&xi, &yi)| {
-                    let x2 = xi * xi;
-                    (
-                        sx + xi,
-                        sy + yi,
-                        sx2 + x2,
-                        sx3 + x2 * xi,
-                        sx4 + x2 * x2,
-                        sxy + xi * yi,
-                        sx2y + x2 * yi,
-                    )
-                },
-            );
-            let a = [[nf, sx, sx2], [sx, sx2, sx3], [sx2, sx3, sx4]];
-            let b = [sy, sxy, sx2y];
-            fn det3(m: [[f64; 3]; 3]) -> f64 {
-                m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
-                    - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
-                    + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
-            }
-            let d = det3(a);
-            if d.abs() < 1e-12 {
-                return None;
-            }
-            let c0 = det3([
-                [b[0], a[0][1], a[0][2]],
-                [b[1], a[1][1], a[1][2]],
-                [b[2], a[2][1], a[2][2]],
-            ]) / d;
-            let c1 = det3([
-                [a[0][0], b[0], a[0][2]],
-                [a[1][0], b[1], a[1][2]],
-                [a[2][0], b[2], a[2][2]],
-            ]) / d;
-            let c2 = det3([
-                [a[0][0], a[0][1], b[0]],
-                [a[1][0], a[1][1], b[1]],
-                [a[2][0], a[2][1], b[2]],
-            ]) / d;
-            let pts: Vec<(i32, i32)> = (0..=steps)
-                .map(|k| {
-                    let xv = min_x + k as f64 / steps as f64 * (max_x - min_x);
-                    let yv = c0 + c1 * xv + c2 * xv * xv;
-                    let px = pad_l + ((xv - min_x) * inv_rx) as i32;
-                    let py = (pad_t + plot_h - ((yv - min_y) * inv_ry) as i32)
-                        .clamp(0, pad_t + plot_h + 100);
-                    (px, py)
-                })
-                .collect();
-            Some(pts)
-        }
-        "log" => {
-            let valid: Vec<(f64, f64)> = x_values
-                .iter()
-                .zip(y_values.iter())
-                .filter(|(&xi, _)| xi > 0.0)
-                .map(|(&xi, &yi)| (xi.ln(), yi))
-                .collect();
-            let m = valid.len();
-            if m < 2 {
-                return None;
-            }
-            let mf = m as f64;
-            let (slx, sy, slxx, slxy) = valid
-                .iter()
-                .fold((0.0f64, 0.0, 0.0, 0.0), |(a, b, c, d), (lx, y)| {
-                    (a + lx, b + y, c + lx * lx, d + lx * y)
-                });
-            let denom = mf * slxx - slx * slx;
-            if denom.abs() < 1e-12 {
-                return None;
-            }
-            let slope = (mf * slxy - slx * sy) / denom;
-            let intercept = (sy - slope * slx) / mf;
-            let x0 = x_values
-                .iter()
-                .cloned()
-                .filter(|&v| v > 0.0)
-                .fold(f64::INFINITY, f64::min)
-                .max(1e-9);
-            let pts: Vec<(i32, i32)> = (0..=steps)
-                .map(|k| {
-                    let xv = x0 + k as f64 / steps as f64 * (max_x - x0).max(1e-12);
-                    let yv = intercept + slope * xv.ln();
-                    let px = pad_l + ((xv - min_x) * inv_rx) as i32;
-                    let py = (pad_t + plot_h - ((yv - min_y) * inv_ry) as i32)
-                        .clamp(0, pad_t + plot_h + 100);
-                    (px, py)
-                })
-                .collect();
-            Some(pts)
-        }
-        "exp" => {
-            let valid: Vec<(f64, f64)> = x_values
-                .iter()
-                .zip(y_values.iter())
-                .filter(|(_, &yi)| yi > 0.0)
-                .map(|(&xi, &yi)| (xi, yi.ln()))
-                .collect();
-            let m = valid.len();
-            if m < 2 {
-                return None;
-            }
-            let mf = m as f64;
-            let (sx2, sly, sxx2, sx2ly) = valid
-                .iter()
-                .fold((0.0f64, 0.0, 0.0, 0.0), |(a, b, c, d), (x, ly)| {
-                    (a + x, b + ly, c + x * x, d + x * ly)
-                });
-            let denom = mf * sxx2 - sx2 * sx2;
-            if denom.abs() < 1e-12 {
-                return None;
-            }
-            let b = (mf * sx2ly - sx2 * sly) / denom;
-            let a = ((sly - b * sx2) / mf).exp();
-            let pts: Vec<(i32, i32)> = (0..=steps)
-                .map(|k| {
-                    let xv = min_x + k as f64 / steps as f64 * (max_x - min_x);
-                    let yv = a * (b * xv).exp();
-                    let px = pad_l + ((xv - min_x) * inv_rx) as i32;
-                    let py = (pad_t + plot_h - ((yv - min_y) * inv_ry) as i32)
-                        .clamp(0, pad_t + plot_h + 100);
-                    (px, py)
-                })
-                .collect();
-            Some(pts)
-        }
-        _ => None,
-    }
+    let bottom = (pad_t + plot_h + 100).max(0);
+    let curve = crate::plot::curve_fit::fit(regression_type, x_values, y_values)?;
+
+    let points = curve
+        .sample(min_x, max_x, CURVE_STEPS)
+        .into_iter()
+        .map(|(x, y)| {
+            let px = pad_l + ((x - min_x) * inv_rx) as i32;
+            let drop = ((y - min_y) * inv_ry) as i32;
+            let py = (pad_t + plot_h).saturating_sub(drop).clamp(0, bottom);
+
+            (px, py)
+        })
+        .collect();
+
+    Some(points)
 }
 
 pub fn render_scatter_family_native(

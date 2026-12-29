@@ -57,6 +57,7 @@ pub fn build(input: &str) -> String {
         y_label: &o.yl(),
         overlap: o.overlap.unwrap_or(0.5),
         bandwidth: o.bandwidth.unwrap_or(0.0),
+        fill_opacity: o.fill_opacity.map_or(56, |pct| (pct.clamp(0, 100) * 255 / 100) as u8),
         width: o.w(900),
         height: o.h(520),
         gridlines: o.grid(),

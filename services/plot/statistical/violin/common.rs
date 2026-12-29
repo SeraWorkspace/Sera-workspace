@@ -48,7 +48,7 @@ pub fn density_at(points: &[f64], x: f64, bw: f64) -> f64 {
 pub fn estimate_bw(sorted_vals: &[f64], scale: f64) -> f64 {
     let n = sorted_vals.len() as f64;
     if n < 2.0 {
-        return 1.0;
+        return scale.max(0.05);
     }
     let mean = sorted_vals.iter().sum::<f64>() / n;
     let var: f64 = sorted_vals.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n;

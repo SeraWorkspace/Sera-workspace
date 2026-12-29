@@ -1,7 +1,10 @@
 use super::common::{compute_layout, draw_marker, make_frame, point_px};
 use super::config::ScatterConfig;
+use crate::plot::curve_fit::fit;
 use crate::html::hover::slots_to_json;
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
+
+const CURVE_STEPS: usize = 60;
 
 pub fn fit_logistic(xs: &[f64], ys: &[f64]) -> Option<(f64, f64)> {
     let n = xs.len();
@@ -137,50 +140,16 @@ fn group_indices(cfg: &ScatterConfig, n: usize) -> Vec<(String, Vec<usize>)> {
         .collect()
 }
 
-fn fit_curve(xs: &[f64], ys: &[f64], regression_type: &str, xmin: f64, xmax: f64) -> (Vec<(f64, f64)>, String) {
-    let steps = 60usize;
-    let dx = (xmax - xmin) / steps as f64;
-    match regression_type {
-        "polynomial2" | "poly2" | "quadratic" => {
-            if let Some((c0, c1, c2)) = fit_poly2(xs, ys) {
-                let pts: Vec<(f64, f64)> = (0..=steps)
-                    .map(|k| {
-                        let xv = xmin + dx * k as f64;
-                        (xv, c0 + c1 * xv + c2 * xv * xv)
-                    })
-                    .collect();
-                (pts, format!("y = {:.3}x² + {:.3}x + {:.3}", c2, c1, c0))
-            } else {
-                (Vec::new(), String::new())
-            }
-        }
-        "logistic" | "logit" => {
-            if let Some((b0, b1)) = fit_logistic(xs, ys) {
-                let pts: Vec<(f64, f64)> = (0..=steps)
-                    .map(|k| {
-                        let xv = xmin + dx * k as f64;
-                        (xv, 1.0 / (1.0 + (-(b0 + b1 * xv)).exp()))
-                    })
-                    .collect();
-                (pts, format!("p = σ({:.3} + {:.3}x)", b0, b1))
-            } else {
-                (Vec::new(), String::new())
-            }
-        }
-        _ => {
-            if let Some((slope, intercept, r2)) = fit_linear(xs, ys) {
-                let pts: Vec<(f64, f64)> = (0..=steps)
-                    .map(|k| {
-                        let xv = xmin + dx * k as f64;
-                        (xv, intercept + slope * xv)
-                    })
-                    .collect();
-                (pts, format!("y = {:.3}x + {:.3}   R² = {:.3}", slope, intercept, r2))
-            } else {
-                (Vec::new(), String::new())
-            }
-        }
-    }
+fn fit_curve(
+    xs: &[f64],
+    ys: &[f64],
+    regression_type: &str,
+    xmin: f64,
+    xmax: f64,
+) -> (Vec<(f64, f64)>, String) {
+    fit(regression_type, xs, ys)
+        .map(|curve| (curve.sample(xmin, xmax, CURVE_STEPS), curve.equation))
+        .unwrap_or_default()
 }
 
 pub fn render(cfg: &ScatterConfig) -> String {

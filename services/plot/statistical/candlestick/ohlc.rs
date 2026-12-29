@@ -1,14 +1,18 @@
-use super::common::{color_hex, cx_at, data_attrs, finalize, open_with_axes, prepare, val_to_y};
+use super::common::{
+    color_hex, cx_at, data_attrs, draw_volume_pane, finalize, open_with_axes, prepare,
+    reserve_volume, val_to_y,
+};
 use super::config::CandlestickConfig;
 use crate::plot::statistical::common::{push_b, push_i};
 
 #[crate::chart_demo("labels=[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"], open=[100,102,105,103,108], high=[105,107,109,110,114], low=[99,101,103,102,107], close=[102,105,103,108,112]")]
 
 pub fn render(cfg: &CandlestickConfig) -> String {
-    let p = match prepare(cfg) {
+    let mut p = match prepare(cfg) {
         Some(v) => v,
         None => return String::new(),
     };
+    let volume_h = reserve_volume(&mut p, cfg);
     let mut b = Vec::<u8>::with_capacity(p.n * 240 + 4096);
     open_with_axes(&mut b, cfg, &p);
     let l = &p.layout;
@@ -58,5 +62,6 @@ pub fn render(cfg: &CandlestickConfig) -> String {
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" stroke-width=\"1.6\"/>");
     }
+    draw_volume_pane(&mut b, cfg, &p, volume_h);
     finalize(b, cfg)
 }

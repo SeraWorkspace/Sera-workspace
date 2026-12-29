@@ -21,8 +21,11 @@ pub fn prepare(cfg: &LollipopConfig) -> Option<Prepared> {
     if n == 0 {
         return None;
     }
-    let (labels, values, groups) = if cfg.groups.len() == n {
-        apply_sort_groups(cfg.labels, cfg.values, cfg.groups, cfg.sort_order)
+    let mut groups = cfg.groups.to_vec();
+    groups.resize(n, String::new());
+
+    let (labels, values, groups) = if !cfg.groups.is_empty() {
+        apply_sort_groups(&cfg.labels[..n], &cfg.values[..n], &groups, cfg.sort_order)
     } else {
         let (l, v) = apply_sort(cfg.labels, cfg.values, cfg.sort_order);
         (l, v, Vec::new())

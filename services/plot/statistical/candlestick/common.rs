@@ -207,17 +207,24 @@ pub fn color_hex(c: u32) -> [u8; 6] {
     hex6(c)
 }
 
+const VOLUME_GAP: i32 = 22;
+
 pub fn layout_with_volume(p: &mut Prepared, has_vol: bool, vol_frac: f64) -> i32 {
-    let gap = 10;
     let orig_h = p.layout.plot_h;
     let vol_h = if has_vol {
         (orig_h as f64 * vol_frac) as i32
     } else {
         0
     };
-    let candle_h = (orig_h - vol_h - if has_vol { gap } else { 0 }).max(10);
+    let candle_h = (orig_h - vol_h - if has_vol { VOLUME_GAP } else { 0 }).max(10);
     p.layout.plot_h = candle_h;
     vol_h
+}
+
+pub fn reserve_volume(p: &mut Prepared, cfg: &CandlestickConfig) -> i32 {
+    let shown = !cfg.volume.is_empty() && cfg.volume.len() >= p.n;
+
+    layout_with_volume(p, shown, 0.18)
 }
 
 pub fn draw_candles(buf: &mut Vec<u8>, p: &Prepared, opacity: f64) {
@@ -278,8 +285,7 @@ pub fn draw_volume_pane(buf: &mut Vec<u8>, cfg: &CandlestickConfig, p: &Prepared
     if vol_h <= 0 || cfg.volume.len() < n {
         return;
     }
-    let gap = 10;
-    let vol_top = l.pad_t + l.plot_h + gap;
+    let vol_top = l.pad_t + l.plot_h + VOLUME_GAP;
     let vmax = cfg.volume[..n]
         .iter()
         .cloned()

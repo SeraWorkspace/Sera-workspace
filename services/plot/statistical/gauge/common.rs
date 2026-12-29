@@ -151,6 +151,27 @@ pub fn label_text(buf: &mut Vec<u8>, cfg: &GaugeConfig, x: f64, y: f64) {
     push_b(buf, b"</text>");
 }
 
+pub fn comparison_tick(buf: &mut Vec<u8>, cfg: &GaugeConfig, p: &Prepared, start: f64, total: f64) {
+    if cfg.comparison <= 0.0 {
+        return;
+    }
+
+    let angle = start - p.frac_cmp * total;
+    let (inner, outer) = (p.radius - p.arc_w * 0.8, p.radius + p.arc_w * 0.8);
+
+    push_b(buf, b"<line class=\"sp-cmp\" x1=\"");
+    push_f2(buf, p.cx + inner * angle.cos());
+    push_b(buf, b"\" y1=\"");
+    push_f2(buf, p.cy - inner * angle.sin());
+    push_b(buf, b"\" x2=\"");
+    push_f2(buf, p.cx + outer * angle.cos());
+    push_b(buf, b"\" y2=\"");
+    push_f2(buf, p.cy - outer * angle.sin());
+    push_b(buf, b"\" stroke=\"#0f172a\" stroke-width=\"3\" stroke-linecap=\"round\"><title>vs ");
+    push_f2(buf, cfg.comparison);
+    push_b(buf, b"</title></line>");
+}
+
 pub fn min_max_labels(buf: &mut Vec<u8>, cfg: &GaugeConfig, p: &Prepared) {
     push_b(buf, b"<text x=\"");
     push_f2(buf, p.cx - p.radius - 10.0);

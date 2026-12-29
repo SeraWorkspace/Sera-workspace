@@ -47,7 +47,7 @@ jobs:
 
       - name: Chart builder unit tests
         if: steps.scope.outputs.engine == 'true'
-        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- statistical::wordcloud statistical::bar::radial_flow
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- statistical::wordcloud statistical::bar::radial_flow plot::curve_fit statistical::scatter statistical::heatmap statistical::candlestick
 
       - name: Label layout unit tests
         if: steps.scope.outputs.engine == 'true'

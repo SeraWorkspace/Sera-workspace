@@ -1,0 +1,342 @@
+bar/stacked: show_text
+bar_3d/basic: color_groups color_hex show_text
+bar_3d/circular: show_text
+bar_3d/circular_grouped: show_text
+bar_3d/diverging: color_hex color_high color_low show_text
+bar_3d/grouped: orientation show_text
+bar_3d/grouped_stacked: corner_radius
+bar_3d/hedgehog: color_high color_low
+bar_3d/horizontal: color_groups color_hex show_text
+bar_3d/marimekko: show_text
+bar_3d/pictogram: color_hex show_text
+bar_3d/relative: corner_radius
+bar_3d/stacked: orientation show_text
+boxplot/grouped: show_text
+boxplot3d/basic: box_stroke_width fill_opacity_real jitter notch show_points show_text
+boxplot3d/grouped: box_stroke_width fill_opacity_real jitter notch show_points show_text
+boxplot3d/horizontal: box_stroke_width fill_opacity_real
+boxplot3d/notched: show_points
+boxplot3d/outliers: notch
+boxplot3d/points: notch
+boxplot3d/violin: box_stroke_width fill_opacity_real notch
+bubble/burst: color_high color_low color_values colorscale
+bubble/split: max_size min_size
+bubble3d/basic: color_hex max_size min_size stroke_width
+bubble3d/burst: color_groups color_hex color_high color_low color_values colorscale max_size min_size
+bubble3d/categorical: color_groups max_size min_size stroke_width
+bubble3d/labeled: color_groups color_hex max_size min_size stroke_width
+bubble3d/negative: color_high color_low max_size min_size stroke_width
+bubble3d/outlined: color_groups color_hex max_size min_size stroke_width
+bubble3d/radial_rows: color_groups color_high color_low max_size min_size
+bubble3d/split: color_groups max_size min_size stroke_width
+bubble_map/hexbin: region
+bubble_map/pie_markers: region
+bubble_map3d/globe: center_lat center_lon region
+bubble_map3d/hexbin: region
+bubble_map3d/pie_markers: region
+bullet3d/basic: show_text
+bullet3d/compare: show_text
+bullet3d/dot: show_text
+bullet3d/minimal: show_text
+bullet3d/progress: show_text
+bullet3d/segmented: show_text
+bullet3d/stacked: show_text
+candlestick3d/basic: volume
+candlestick3d/heikin: volume
+candlestick3d/hollow: volume
+candlestick3d/indicators: volume
+candlestick3d/line: volume
+candlestick3d/milestone: volume
+candlestick3d/mountain: volume
+candlestick3d/ohlc: volume
+candlestick3d/outlined: volume
+candlestick3d/range: volume
+cartogram3d/demers: color_high color_low region
+cartogram3d/dorling: color_high color_low region
+choropleth/bivariate: center_lat center_lon colorscale palette projection
+choropleth/daynight: colorscale projection region
+choropleth/dot_density: center_lat center_lon colorscale palette projection
+choropleth/orthographic: projection
+choropleth/polar: projection
+choropleth3d/binned: center_lat center_lon colorscale projection region
+choropleth3d/bivariate: center_lat center_lon colorscale projection region
+choropleth3d/daynight: center_lat center_lon colorscale projection region
+choropleth3d/diverging: center_lat center_lon colorscale projection region
+choropleth3d/dot_density: center_lat center_lon colorscale projection region
+choropleth3d/orthographic: center_lat center_lon colorscale projection region
+choropleth3d/polar: center_lat center_lon colorscale projection region
+choropleth3d/sequential: center_lat center_lon colorscale projection region
+circle_pack3d/basic: show_text
+circle_pack3d/bubble: show_text
+circle_pack3d/flat: show_text
+circle_pack3d/leaf_focus: show_text
+circle_pack3d/matrix: color_values
+circle_pack3d/outlined: show_text
+contour_map3d/extrema: color_high color_low
+contour_map3d/filled: color_high color_low
+contour_map3d/isolines: color_high color_low
+correlogram/text: show_values
+correlogram3d/circle: show_values
+correlogram3d/circle_legend: show_values
+correlogram3d/ellipse: show_values
+correlogram3d/heatmap: show_values
+correlogram3d/mixed: show_values
+correlogram3d/pie_square: show_values
+correlogram3d/text: show_values
+dendrogram3d/bloom: show_values stroke_width
+dendrogram3d/compact: show_values stroke_width
+dendrogram3d/elegant: show_values stroke_width
+dendrogram3d/genealogy: show_values stroke_width
+dendrogram3d/horizontal: show_values stroke_width
+dendrogram3d/radial: show_values stroke_width
+dendrogram3d/triangular: show_values stroke_width
+dendrogram3d/vertical: show_values stroke_width
+dumbbell3d/arrow: series_names
+dumbbell3d/barbell: series_names
+dumbbell3d/basic: series_names
+dumbbell3d/delta: series_names
+dumbbell3d/dotted: series_names
+dumbbell3d/glow: series_names
+dumbbell3d/ranked: series_names show_text
+flow_map/animated: targets
+flow_map/arc: targets
+flow_map/range_rings: region targets
+flow_map/ribbon: targets
+flow_map/straight: targets
+flow_map/track: region targets
+flow_map3d/animated: region targets
+flow_map3d/arc: region targets
+flow_map3d/range_rings: region targets
+flow_map3d/ribbon: region targets
+flow_map3d/straight: region targets
+flow_map3d/track: region targets
+funnel3d/basic: show_text
+funnel3d/chevron: show_text
+funnel3d/compare: show_text
+funnel3d/conversion: show_text
+funnel3d/grouped: show_text
+funnel3d/inverted: show_text
+funnel3d/pyramid: show_text
+funnel3d/rounded: show_text
+funnel3d/stepped: show_text
+gantt/basic: color_values
+gantt/milestone: color_values
+gauge3d/arc270: comparison
+gauge3d/basic: comparison
+gauge3d/glow: comparison
+gauge3d/radial: comparison
+gauge3d/segmented: comparison
+gauge3d/sleek: comparison
+gauge3d/sparkline: comparison
+gauge3d/tick: comparison
+graticule_map3d/globe: center_lat center_lon
+graticule_map3d/tissot: color_high color_low
+heatmap/annotated: palette show_values
+heatmap/basic: palette
+heatmap/bubble: border_color show_values value_decimals widths
+heatmap/categorical: bins color_high color_low color_mid colorscale zmax zmin
+heatmap/cluster: border_color palette
+heatmap/confusion: border_color color_high color_low color_mid palette show_values
+heatmap/contour: border_color palette show_values
+heatmap/correlation: palette show_values
+heatmap/density: border_color palette
+heatmap/hex_grid: bins border_color color_high color_low color_mid colorscale value_decimals widths zmax zmin
+heatmap/horizon: bins border_color color_mid colorscale show_values value_decimals widths zmax zmin
+heatmap/log: palette
+heatmap/marginal: border_color show_values value_decimals widths
+heatmap/moods: bins border_color color_high color_low color_mid colorscale show_values value_decimals widths zmax zmin
+heatmap/pivot: border_color show_values value_decimals widths
+heatmap/polar: border_color show_values value_decimals widths zmax zmin
+heatmap/radial_cluster: border_color show_values value_decimals widths
+heatmap/temporal: border_color color_high color_low color_mid palette show_values
+heatmap/unequal: palette
+heatmap3d/annotated: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/basic: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/bubble: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/categorical: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/cluster: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/confusion: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/contour: border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/correlation: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/density: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/discrete: border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/hex_grid: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/horizon: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/log: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/marginal: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/moods: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/pivot: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/polar: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/radial_cluster: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/temporal: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals widths zmax zmin
+heatmap3d/unequal: bins border_color color_high color_low color_mid colorscale origin_lower show_values value_decimals zmax zmin
+hexbin/bloom: bins colorscale
+hexbin/nested: colorscale
+hexbin/neural: bins
+hexbin/voronoi: bins
+hexbin3d/basic: colorscale
+hexbin3d/bloom: colorscale
+hexbin3d/dotted: colorscale
+hexbin3d/highlight: colorscale
+hexbin3d/log_counts: colorscale
+hexbin3d/marginals: colorscale
+hexbin3d/mincnt: colorscale
+hexbin3d/nested: colorscale
+hexbin3d/neural: colorscale
+hexbin3d/outlined: colorscale
+hexbin3d/spaced: colorscale
+hexbin3d/voronoi: colorscale
+hexbin3d/weighted: colorscale
+histogram3d/basic: overlay_color_hex show_counts
+histogram3d/horizontal: show_counts
+histogram3d/overlay: overlay_color_hex
+histogram3d/step: stroke_width
+joint/hexbin_kde: color_hex
+joint/hexbin_outlined_kde: color_hex
+joint/kde_histogram: colorscale
+joint/layered_bivariate: colorscale
+joint/scatter_bar: bins colorscale
+kde3d/basic: bandwidth fill_opacity filled
+kde3d/contour: bandwidth
+kde3d/cumulative: bandwidth
+kde3d/fill: bandwidth
+kde3d/histogram: bandwidth
+kde3d/levels: bandwidth
+kde3d/normalized: bandwidth fill_opacity filled
+kde3d/outline: bandwidth
+kde3d/rug: bandwidth fill_opacity filled
+kde3d/stack: bandwidth
+kde3d/stepped: bandwidth fill_opacity
+line_3d/basic: show_points
+line_3d/connected_scatter: marker_size show_points stroke_width
+line_3d/dashed: stroke_width
+line_3d/epoch: show_points stroke_width
+line_3d/filled: fill_opacity stroke_width
+line_3d/gapped: marker_size stroke_width
+line_3d/momentum: show_points stroke_width
+line_3d/multi: show_points
+line_3d/pace: show_points stroke_width
+line_3d/sparkline: color_hex stroke_width
+line_3d/spline: marker_size show_points stroke_width
+line_3d/stepped: marker_size show_points stroke_width
+lollipop/basic: color_groups
+lollipop/circular: color_groups
+lollipop/cleveland: color_groups
+lollipop/conditional_color: color_groups color_hex
+lollipop/custom: color_groups
+lollipop/diverging: color_groups color_hex
+lollipop/trend: color_groups color_hex
+lollipop3d/basic: color_groups color_hex show_values
+lollipop3d/circular: color_groups color_hex
+lollipop3d/cleveland: color_groups color_hex show_values
+lollipop3d/conditional_color: color_groups color_hex show_values
+lollipop3d/custom: color_groups color_hex show_values
+lollipop3d/diverging: color_groups color_hex show_values
+lollipop3d/duel: color_hex
+lollipop3d/office: color_hex
+lollipop3d/trend: color_groups color_hex
+pie/nested: labeled pull
+pie/nightingale: center_subtext center_text inner_radius_ratio labeled min_label_frac
+pie/proportional: proportional secondary_values
+pie/waffle: center_subtext center_text inner_radius_ratio labeled min_label_frac show_pct
+pie3d/basic: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/donut: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/exploded: center_subtext center_text inner_radius_ratio labeled min_label_frac show_pct
+pie3d/kpi: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/nested: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/nightingale: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/pattern: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/proportional: center_subtext center_text inner_radius_ratio labeled min_label_frac proportional pull secondary_values show_pct
+pie3d/semi: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/subplots: center_subtext center_text inner_radius_ratio labeled min_label_frac pull show_pct
+pie3d/waffle: center_subtext center_text inner_radius_ratio labeled min_label_frac show_pct
+plot_web3d/radial: max_size min_size
+plot_web3d/scatter: max_size min_size
+radar3d/basic: fill_opacity
+radar3d/filled: fill_opacity
+radar3d/polar_bar: fill_opacity
+radar3d/stacked: fill_opacity
+ridgeline/spaced: overlap
+ridgeline3d/basic: bandwidth fill_opacity overlap
+ridgeline3d/heatmap: bandwidth overlap
+ridgeline3d/lines: bandwidth overlap
+ridgeline3d/mean: bandwidth fill_opacity overlap
+ridgeline3d/quartiles: bandwidth fill_opacity overlap
+ridgeline3d/rug: bandwidth fill_opacity overlap
+ridgeline3d/spaced: bandwidth fill_opacity overlap
+scatter3d/basic: color_hex point_size stroke_width symbol
+scatter3d/categorical: point_size stroke_width symbol
+scatter3d/continuous_hue: color_high color_low point_size stroke_width symbol
+scatter3d/dual_style: point_size stroke_width
+scatter3d/facet: point_size stroke_width
+scatter3d/labeled: color_hex point_size stroke_width symbol
+scatter3d/regression: color_hex color_high point_size regression_type stroke_width symbol
+scatter3d/residual: color_hex point_size regression_type stroke_width symbol
+scatter3d/rug: color_hex point_size stroke_width symbol
+scatter3d/sized: color_high color_low max_size min_size stroke_width
+scatter3d/symbols: color_hex point_size stroke_width
+scatter3d/wide_form: point_size stroke_width
+scatter_3d/default: color_hex point_size stroke_width symbol
+scatter_3d/podium: color_hex point_size stroke_width symbol
+scatter_3d/radial: color_hex point_size stroke_width symbol
+scatter_3d/terrain: color_hex point_size stroke_width symbol
+scatter_3d/tower: color_hex point_size stroke_width symbol
+scatterternary3d/basic: point_size
+scatterternary3d/bubble: point_size
+scatterternary3d/contour: bandwidth bins colorscale
+scatterternary3d/labeled: point_size
+scatterternary3d/lines: point_size
+slope3d/basic: left_label right_label show_text
+slope3d/bumps: left_label right_label show_text
+slope3d/curved: left_label right_label show_text
+slope3d/diverging: left_label right_label show_text
+slope3d/highlighted: left_label right_label show_text
+slope3d/monochrome: left_label right_label show_text
+slope3d/stepped: left_label right_label show_text
+slope3d/thick: left_label right_label show_text
+splom3d/basic: point_size
+splom3d/correlation: colorscale point_size
+splom3d/density: point_size
+splom3d/regression: point_size
+treemap3d/basic: show_text
+treemap3d/flat: show_text
+treemap3d/gapped: show_text
+treemap3d/heat: show_text
+treemap3d/mono: show_text
+treemap3d/nested: show_text
+treemap3d/outlined: show_text
+treemap3d/trend: show_text
+vector_field_map3d/arrows: color_high color_low
+vector_field_map3d/streamlines: color_high color_low
+vector_field_map3d/wind_barbs: color_high color_low
+violin3d/basic: bandwidth box_stroke_width fill_opacity_real
+violin3d/box: bandwidth box_stroke_width fill_opacity_real
+violin3d/half: bandwidth box_stroke_width fill_opacity_real
+violin3d/horizontal: bandwidth box_stroke_width fill_opacity_real
+violin3d/mean: bandwidth box_stroke_width fill_opacity_real
+violin3d/points: bandwidth box_stroke_width fill_opacity_real jitter
+violin3d/quartile: bandwidth box_stroke_width fill_opacity_real
+violin3d/split: bandwidth box_stroke_width fill_opacity_real
+violin3d/strip: bandwidth box_stroke_width fill_opacity_real jitter
+waterfall3d/arrowed: show_text
+waterfall3d/basic: show_text
+waterfall3d/delta: show_text
+waterfall3d/horizontal: show_text
+waterfall3d/lollipop: show_text
+waterfall3d/stepped: show_text
+waterfall3d/trend: show_text
+wordcloud/bubble: shape
+wordcloud/context: shape
+wordcloud/cosmos: min_font shape
+wordcloud/image: shape
+wordcloud/labelmap: max_font min_font palette shape
+wordcloud/network: shape
+wordcloud/neuron: shape
+wordcloud3d/basic: max_font min_font shape
+wordcloud3d/bubble: max_font min_font shape
+wordcloud3d/context: max_font min_font shape
+wordcloud3d/cosmos: max_font min_font shape
+wordcloud3d/image: max_font min_font shape
+wordcloud3d/labelmap: max_font min_font shape
+wordcloud3d/network: max_font min_font shape
+wordcloud3d/neuron: max_font min_font shape

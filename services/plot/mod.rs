@@ -7,6 +7,7 @@ pub mod chart_input;
 pub mod cloud;
 pub mod containers_3d;
 pub mod controller;
+pub mod curve_fit;
 #[cfg(feature = "python")]
 pub mod dashboard;
 pub mod decimate;
