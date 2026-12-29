@@ -16,6 +16,7 @@ CHARTS = {
     "pie": {"en": "Pie", "fr": "Camembert"},
     "histogram": {"en": "Histogram", "fr": "Histogramme"},
     "line": {"en": "Line", "fr": "Courbe"},
+    "jagged": {"en": "Jagged line", "fr": "Courbe en dents de scie"},
     "scatter": {"en": "Scatter", "fr": "Nuage de points"},
 }
 
@@ -124,6 +125,13 @@ class Report:
         rows = self.results["html"] + self.results["png"]
 
         return tuple(dict.fromkeys((row["chart"], row["size"]) for row in rows))
+
+    def called(self) -> Iterator[tuple[str, int]]:
+        found = self.results["languages"].values()
+
+        for chart, size in self.workloads():
+            if any(f"{chart}-{size}" in stages for stages in found):
+                yield chart, size
 
     def lead(self, chart: str, size: int) -> tuple[str, str]:
         return CHARTS[chart][self.language], f"{size:,}"
@@ -300,7 +308,7 @@ def engine(report: Report) -> str:
 
     return table(
         (report.word("chart"), report.word("items"), *map(report.word, stages)),
-        (row(*workload) for workload in report.workloads()),
+        (row(*workload) for workload in report.called()),
     )
 
 
@@ -318,7 +326,7 @@ def languages(report: Report) -> str:
         (report.word("chart"), report.word("items"), *names),
         (
             (*report.lead(chart, size), *(value(name, f"{chart}-{size}") for name in names))
-            for chart, size in report.workloads()
+            for chart, size in report.called()
         ),
     )
 

@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from .plan import Workload
+from .plan import DRAWN_BY, Workload
 
 TITLE = "Benchmark"
 WIDTH = 900
@@ -47,6 +47,14 @@ def walk(rng: np.random.Generator, size: int) -> Data:
     }
 
 
+@maker("jagged")
+def noise(rng: np.random.Generator, size: int) -> Data:
+    return {
+        "x": np.arange(size, dtype=float),
+        "y": rng.uniform(0, 1_000, size).round(2),
+    }
+
+
 @maker("scatter")
 def cloud(rng: np.random.Generator, size: int) -> Data:
     return {
@@ -80,6 +88,9 @@ def write_payloads(folder: Path, workloads: tuple[Workload, ...]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
 
     for workload in workloads:
+        if workload.chart in DRAWN_BY:
+            continue
+
         arguments = {
             key: value.tolist() if isinstance(value, np.ndarray) else value
             for key, value in seraplot_arguments(workload).items()
