@@ -113,11 +113,12 @@ pub fn open_series_path(buf: &mut Vec<u8>, cfg: &StackplotConfig, si: usize) {
 
     push_b(buf, b"<path data-idx=\"");
     push_i(buf, si as i32);
-    push_b(buf, b"\" data-series=\"");
-    push_i(buf, si as i32);
     push_b(buf, b"\" data-lbl=\"");
     escape_xml(buf, name);
+    push_b(buf, b"\" data-series=\"");
+    push_i(buf, si as i32);
     push_b(buf, b"\"");
+
     Flow::values(
         buf,
         (0..count).map(|i| values.get(i).copied().unwrap_or(0.0).max(0.0)),
