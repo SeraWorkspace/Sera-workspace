@@ -291,7 +291,10 @@ impl StateStorage {
     }
 
     pub fn list_keys(&self) -> Vec<String> {
-        self.cache.keys().cloned().collect()
+        let mut keys: Vec<String> = self.cache.keys().cloned().collect();
+        keys.sort_unstable();
+
+        keys
     }
 
     pub fn clear(&mut self) {
