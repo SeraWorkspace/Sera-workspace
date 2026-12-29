@@ -1,4 +1,6 @@
-use super::common::{cell_color, hierarchical_dendrogram, value_range, DendroMerge};
+use super::common::{
+    cell_color, finite_minmax, hierarchical_dendrogram, value_range, DendroMerge,
+};
 use super::config::HeatmapConfig;
 use crate::html::hover::{build_chart_html, slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{angle_at, escape_xml, hex6, push_b, push_f2, push_i};
@@ -55,7 +57,10 @@ pub fn render(cfg: &HeatmapConfig) -> String {
     let ring_h = (outer_r - inner_r) / nr as f64;
     let gap_rad = PI / 180.0 * 0.35;
 
-    let (v_min, v_max) = value_range(&new_mat, cfg);
+    let (v_min, v_max) = match (cfg.zmin, cfg.zmax) {
+        (None, None) => finite_minmax(&new_mat),
+        _ => value_range(&new_mat, cfg),
+    };
     let norm_v = |v: f64| -> f64 {
         if v_max > v_min {
             ((v - v_min) / (v_max - v_min)).clamp(0.0, 1.0)
