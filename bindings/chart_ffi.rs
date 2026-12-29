@@ -134,7 +134,8 @@ pub unsafe extern "C" fn sera_pulse_call(
     let html = unsafe { CStr::from_ptr(html) }.to_str().unwrap_or("");
     let name = unsafe { CStr::from_ptr(name) }.to_str().unwrap_or("");
     let json = unsafe { CStr::from_ptr(json) }.to_str().unwrap_or("{}");
-    let out = match crate::bindings::pulse_registry::invoke(&crate::plot::dense::open(html), name, json) {
+    let page = crate::plot::dense::open(html);
+    let out = match crate::bindings::pulse_registry::invoke(&page, name, json) {
         Ok(result) => format!("{{\"ok\":true,\"result\":{result}}}"),
         Err(e) => format!("{{\"ok\":false,\"error\":{}}}", serde_json::to_string(&e).unwrap_or_else(|_| "\"error\"".to_string())),
     };
