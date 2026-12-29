@@ -487,7 +487,12 @@ mod three_d_compositing_tests {
     #[test]
     fn compose_reaches_scenes_pages_and_markup_alike() {
         let flat = Chart {
-            html: "<html><head></head><body><svg width=\"9\" height=\"9\"></svg></body></html>".to_string(),
+            html: concat!(
+                "<html><head></head><body>",
+                "<svg width=\"9\" height=\"9\"></svg>",
+                "</body></html>",
+            )
+            .to_string(),
             doc_str: "",
         };
 
