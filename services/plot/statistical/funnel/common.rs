@@ -1,4 +1,5 @@
 use super::config::FunnelConfig;
+use super::rows::Rows;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{
     apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate,
@@ -7,12 +8,9 @@ use crate::plot::statistical::common::{
 pub struct Layout {
     pub pad_l: i32,
     pub pad_r: i32,
-    pub pad_t: i32,
     pub pad_b: i32,
     pub plot_w: i32,
-    pub plot_h: i32,
-    pub gap: i32,
-    pub step_h: i32,
+    pub rows: Rows,
     pub cx: i32,
 }
 
@@ -21,6 +19,7 @@ pub struct Prepared {
     pub labels: Vec<String>,
     pub values: Vec<f64>,
     pub max_val: f64,
+    pub show_text: bool,
     pub layout: Layout,
 }
 
@@ -35,25 +34,27 @@ pub fn prepare(cfg: &FunnelConfig) -> Option<Prepared> {
     let pad_r: i32 = 80;
     let pad_t: i32 = 46;
     let pad_b: i32 = 20;
-    let gap: i32 = 3;
     let plot_w = cfg.width - pad_l - pad_r;
-    let plot_h = cfg.height - pad_t - pad_b;
-    let step_h = (plot_h - gap * (n as i32 - 1).max(0)) / n as i32;
     let cx = cfg.width / 2;
+    let rows = Rows {
+        top: pad_t,
+        room: cfg.height - pad_t - pad_b,
+        gap: 3,
+        count: n,
+    };
+
     Some(Prepared {
         n,
         labels,
         values,
         max_val,
+        show_text: cfg.show_text && !rows.crowded(),
         layout: Layout {
             pad_l,
             pad_r,
-            pad_t,
             pad_b,
             plot_w,
-            plot_h,
-            gap,
-            step_h,
+            rows,
             cx,
         },
     })
