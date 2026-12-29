@@ -1,4 +1,6 @@
-use super::common::{arc_path, color_for, comparison_tick, finalize, label_text, open_svg, prepare, value_text};
+use super::common::{
+    arc_path, color_for, comparison_tick, finalize, label_text, open_svg, prepare, value_text,
+};
 use super::config::GaugeConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_f2};
 
