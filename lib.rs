@@ -25,6 +25,7 @@ pub use seraplot_macros::{
 
 include!(concat!(env!("OUT_DIR"), "/demo_registry.rs"));
 include!(concat!(env!("OUT_DIR"), "/params_registry.rs"));
+include!(concat!(env!("OUT_DIR"), "/own_params_registry.rs"));
 include!(concat!(env!("OUT_DIR"), "/required_registry.rs"));
 include!(concat!(env!("OUT_DIR"), "/sera_aliases.rs"));
 include!(concat!(env!("OUT_DIR"), "/chart_alias_registry.rs"));
@@ -108,7 +109,20 @@ pub fn demo_kwargs(family: &str, variant: &str) -> Option<&'static str> {
         .or_else(|| registry_kwargs(family, variant))
 }
 
+fn own_params_for(family: &str, variant: &str) -> Option<&'static [&'static str]> {
+    let target = strip_3d_underscore(family);
+
+    OWN_PARAMS_REGISTRY
+        .iter()
+        .find(|(name, key, _)| *key == variant && strip_3d_underscore(name) == target)
+        .map(|(_, _, keywords)| *keywords)
+}
+
 pub fn required_params_for(family: &str, variant: &str) -> Option<&'static [&'static str]> {
+    if let Some(keywords) = own_params_for(family, variant) {
+        return Some(keywords);
+    }
+
     let family = geometry_base(family).unwrap_or(family);
     if let Some(e) = PARAMS_REGISTRY
         .iter()
