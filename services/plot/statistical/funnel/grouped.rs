@@ -1,4 +1,5 @@
 use super::config::FunnelConfig;
+use super::rows::Rows;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate};
 
@@ -29,8 +30,13 @@ pub fn render(cfg: &FunnelConfig) -> String {
     let pad_b = 20i32;
     let plot_w = (cfg.width - pad_l - pad_r).max(1);
     let plot_h = (cfg.height - pad_t - pad_b).max(1);
-    let gap = 3i32;
-    let step_h = (plot_h - gap * (n_stages as i32 - 1).max(0)) / n_stages as i32;
+    let rows = Rows {
+        top: pad_t,
+        room: plot_h,
+        gap: 3,
+        count: n_stages,
+    };
+    let show_text = cfg.show_text && !rows.crowded();
     let cx = pad_l + plot_w / 2;
     let scale = plot_w as f64 / max_total;
 
@@ -61,8 +67,8 @@ pub fn render(cfg: &FunnelConfig) -> String {
         .collect();
 
     for i in 0..n_stages {
-        let y0 = pad_t + i as i32 * (step_h + gap);
-        let y1 = y0 + step_h;
+        let row = rows.at(i);
+        let (y0, y1) = (row.y, row.bottom());
         let top_total = prev_vals.iter().sum::<f64>() * scale;
         let bot_total = row_totals[i] * scale;
         let mut cursor_top = cx as f64 - top_total / 2.0;
@@ -102,11 +108,11 @@ pub fn render(cfg: &FunnelConfig) -> String {
             b.extend_from_slice(&color);
             push_b(&mut b, b"\" opacity=\"0.9\"/>");
 
-            if cfg.show_text && bot_w > 16.0 {
+            if show_text && bot_w > 16.0 {
                 push_b(&mut b, b"<text class=\"sp-val\" x=\"");
                 push_f2(&mut b, cursor_bot + bot_w / 2.0);
                 push_b(&mut b, b"\" y=\"");
-                push_i(&mut b, y0 + step_h / 2 + 4);
+                push_i(&mut b, row.middle() + 4);
                 push_b(&mut b, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#fff\" pointer-events=\"none\">");
                 push_f2(&mut b, cur_val);
                 push_b(&mut b, b"</text>");
@@ -118,13 +124,15 @@ pub fn render(cfg: &FunnelConfig) -> String {
             idx += 1;
         }
 
-        push_b(&mut b, b"<text x=\"");
-        push_i(&mut b, pad_l - 12);
-        push_b(&mut b, b"\" y=\"");
-        push_i(&mut b, y0 + step_h / 2 + 4);
-        push_b(&mut b, b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\">");
-        escape_xml(&mut b, truncate(&cfg.labels[i], 22));
-        push_b(&mut b, b"</text>");
+        if !rows.crowded() {
+            push_b(&mut b, b"<text x=\"");
+            push_i(&mut b, pad_l - 12);
+            push_b(&mut b, b"\" y=\"");
+            push_i(&mut b, row.middle() + 4);
+            push_b(&mut b, b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"11\" fill=\"#374151\">");
+            escape_xml(&mut b, truncate(&cfg.labels[i], 22));
+            push_b(&mut b, b"</text>");
+        }
     }
 
     let leg_x = cfg.width - pad_r + 24;
