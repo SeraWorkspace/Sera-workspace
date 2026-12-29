@@ -1,5 +1,6 @@
 use super::common::{
-    color_hex, cx_at, data_attrs, draw_volume_pane, finalize, heikin_ashi, open_with_axes, prepare, reserve_volume, val_to_y,
+    color_hex, cx_at, data_attrs, draw_volume_pane, finalize, heikin_ashi, open_with_axes, prepare,
+    reserve_volume, val_to_y,
 };
 use super::config::CandlestickConfig;
 use crate::plot::statistical::common::{push_b, push_i};
