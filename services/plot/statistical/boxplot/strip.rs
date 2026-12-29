@@ -1,6 +1,6 @@
 use super::common::{
-    compute_box, draw_cat_label, finish_frame, global_range, group_values, make_frame, open_axes, open_group, open_mark,
-    rng_next, sorted_groups,
+    compute_box, draw_cat_label, finish_frame, global_range, group_values, make_frame, open_axes,
+    open_group, open_mark, rng_next, sorted_groups,
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
