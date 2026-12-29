@@ -26,10 +26,6 @@ jobs:
             ref: main
           - side: runtime
             ref: perf/hover-runtime
-          - side: hover3d
-            ref: fix/hover-3d
-          - side: line
-            ref: perf/line-million
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,19 +62,25 @@ jobs:
     timeout-minutes: 170
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
         include:
-          - {name: runtime-1, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 1/6"}
-          - {name: runtime-2, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 2/6"}
-          - {name: runtime-3, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 3/6"}
-          - {name: runtime-4, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 4/6"}
-          - {name: runtime-5, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 5/6"}
-          - {name: runtime-6, sides: "base control runtime", rounds: 1, args: "--only arc_diagram,bar,boxplot,bubble,bullet,chord,circle_pack,dendrogram,dumbbell,eventplot,flow_map,funnel,gantt,heatmap,hexbin,histogram,hive,kde,lollipop,orbita,parallel,pie,plot_web,pulse,sankey,scatterternary,slope --every-variant --sizes 10k --part 6/6"}
-          - {name: full-2, sides: "base", rounds: 2, args: "--part 2/6 --sizes 10k,100k"}
-          - {name: full-2m, sides: "base", rounds: 2, args: "--part 2/6 --sizes 1m"}
-          - {name: hover3d, sides: "base control hover3d", rounds: 2, args: "--kinds 3d --sizes 10k"}
-          - {name: line, sides: "base control line", rounds: 2, args: "--only line --sizes 100k,1m"}
+          - {name: full-1, sides: "base", rounds: 2, args: "--part 1/12"}
+          - {name: full-2, sides: "base", rounds: 2, args: "--part 2/12"}
+          - {name: full-3, sides: "base", rounds: 2, args: "--part 3/12"}
+          - {name: full-4, sides: "base", rounds: 2, args: "--part 4/12"}
+          - {name: full-5, sides: "base", rounds: 2, args: "--part 5/12"}
+          - {name: full-6, sides: "base", rounds: 2, args: "--part 6/12"}
+          - {name: full-7, sides: "base", rounds: 2, args: "--part 7/12"}
+          - {name: full-8, sides: "base", rounds: 2, args: "--part 8/12"}
+          - {name: full-9, sides: "base", rounds: 2, args: "--part 9/12"}
+          - {name: full-10, sides: "base", rounds: 2, args: "--part 10/12"}
+          - {name: full-11, sides: "base", rounds: 2, args: "--part 11/12"}
+          - {name: full-12, sides: "base", rounds: 2, args: "--part 12/12"}
+          - {name: again-1, sides: "base control runtime", rounds: 3, args: "--only flow_map,bullet,parallel,plot_web,slope --every-variant --sizes 10k --part 1/4"}
+          - {name: again-2, sides: "base control runtime", rounds: 3, args: "--only flow_map,bullet,parallel,plot_web,slope --every-variant --sizes 10k --part 2/4"}
+          - {name: again-3, sides: "base control runtime", rounds: 3, args: "--only flow_map,bullet,parallel,plot_web,slope --every-variant --sizes 10k --part 3/4"}
+          - {name: again-4, sides: "base control runtime", rounds: 3, args: "--only flow_map,bullet,parallel,plot_web,slope --every-variant --sizes 10k --part 4/4"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -114,32 +116,3 @@ jobs:
           name: frames-${{ matrix.name }}
           path: out
           retention-days: 7
-
-  still:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: engine-*
-          path: engines
-          run-id: 52253608154
-          github-token: ${{ github.token }}
-
-      - run: |
-          chmod +x engines/*/engine
-          pip install -q playwright pillow
-          playwright install --with-deps chromium > /dev/null
-          python still.py
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: scene-pages
-          path: gpu
-          retention-days: 3
