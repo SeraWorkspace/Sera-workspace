@@ -355,7 +355,9 @@ pub fn render_pie_svg(
         push_f2(buf, cx);
         push_b(buf, b"\" y=\"");
         push_f2(buf, cy + drop);
-        push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"11\" fill=\"");
+        push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\"");
+        push_b(buf, b" font-family=\"Arial,sans-serif\" font-weight=\"600\"");
+        push_b(buf, b" font-size=\"11\" fill=\"");
         push_b(buf, ink);
         push_b(buf, b"\" letter-spacing=\"0.08em\" pointer-events=\"none\">");
         escape_xml(buf, &piece.center_subtext);
