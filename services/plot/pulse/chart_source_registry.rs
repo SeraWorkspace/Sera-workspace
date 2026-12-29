@@ -1,22 +1,48 @@
+use crate::bindings::fn_registry::Request;
 use std::collections::{HashMap, VecDeque};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 const CAPACITY: usize = 2048;
 
-#[derive(Clone)]
+pub enum Source {
+    Text(String),
+    Call(Request),
+}
+
+impl From<String> for Source {
+    fn from(text: String) -> Self {
+        Source::Text(text)
+    }
+}
+
+impl From<Request> for Source {
+    fn from(request: Request) -> Self {
+        Source::Call(request)
+    }
+}
+
 pub struct ChartSource {
     pub family: String,
-    pub json: String,
+    source: Source,
+}
+
+impl ChartSource {
+    pub fn json(&self) -> String {
+        match &self.source {
+            Source::Text(text) => text.clone(),
+            Source::Call(request) => request.json(),
+        }
+    }
 }
 
 struct Registry {
-    map: HashMap<u64, ChartSource>,
+    map: HashMap<u64, Arc<ChartSource>>,
     order: VecDeque<u64>,
 }
 
 static REGISTRY: Mutex<Option<Registry>> = Mutex::new(None);
 
-pub fn register(hid: u64, family: &str, json: String) {
+pub fn register(hid: u64, family: &str, source: impl Into<Source>) {
     let Ok(mut guard) = REGISTRY.lock() else { return };
     let reg = guard.get_or_insert_with(|| Registry { map: HashMap::new(), order: VecDeque::new() });
     if !reg.map.contains_key(&hid) {
@@ -27,10 +53,16 @@ pub fn register(hid: u64, family: &str, json: String) {
             }
         }
     }
-    reg.map.insert(hid, ChartSource { family: family.to_string(), json });
+    reg.map.insert(
+        hid,
+        Arc::new(ChartSource {
+            family: family.to_string(),
+            source: source.into(),
+        }),
+    );
 }
 
-pub fn get(hid: u64) -> Option<ChartSource> {
+pub fn get(hid: u64) -> Option<Arc<ChartSource>> {
     let guard = REGISTRY.lock().ok()?;
     let reg = guard.as_ref()?;
     reg.map.get(&hid).cloned()
@@ -46,7 +78,7 @@ mod tests {
         register(hid, "build_bar", "{\"values\":[1,2,3]}".to_string());
         let src = get(hid).expect("should be registered");
         assert_eq!(src.family, "build_bar");
-        assert_eq!(src.json, "{\"values\":[1,2,3]}");
+        assert_eq!(src.json(), "{\"values\":[1,2,3]}");
     }
 
     #[test]
@@ -61,7 +93,7 @@ mod tests {
         register(hid, "build_heatmap", "second".to_string());
         let src = get(hid).unwrap();
         assert_eq!(src.family, "build_heatmap");
-        assert_eq!(src.json, "second");
+        assert_eq!(src.json(), "second");
     }
 
     #[test]

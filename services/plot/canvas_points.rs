@@ -522,7 +522,8 @@ pub fn render_canvas_points_html_id(spec: &CanvasPlotSpec, x_values: &[f64], y_v
     push_b(&mut buf, b"var vy1=maxY-(ly0/pH)*rY,vy0=maxY-(ly1/pH)*rY;");
     push_b(&mut buf, b"return [vx0,vx1,vy0,vy1];}");
 
-    push_b(&mut buf, b"function draw(){");
+    push_b(&mut buf, b"function held(at,size){return Math.min(0,Math.max(size*(1-scale),at));}");
+    push_b(&mut buf, b"function draw(){offX=held(offX,pW);offY=held(offY,pH);");
     push_b(&mut buf, b"ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);");
     push_b(&mut buf, b"ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);");
     push_b(&mut buf, b"ctx.font='11px Arial,sans-serif';ctx.fillStyle='#1a202c';ctx.textAlign='center';");

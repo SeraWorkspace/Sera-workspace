@@ -559,11 +559,6 @@ mod inject_labels_tests {
 
 const SP_CROSSHAIR_JS: &str = crate::bindings::chart_methods::js::SP_CROSSHAIR_JS;
 
-const SP_ZOOM_JS: &str = crate::bindings::chart_methods::js::SP_ZOOM_JS;
-
-
-
-
 pub(crate) const SP_LEGEND_JS: &str = crate::bindings::chart_methods::js::SP_LEGEND_JS;
 
 const SP_AUTOCLASS_JS: &str = crate::bindings::chart_methods::js::SP_AUTOCLASS_JS;
@@ -744,7 +739,7 @@ fn inject_global_cfg(html: String) -> String {
         js.push(';');
     }
     if GLOBAL_ZOOM.load(Relaxed) {
-        js.push_str(SP_ZOOM_JS);
+        js.push_str(&crate::plot::interaction::Navigation::default().code());
         js.push(';');
     }
     if GLOBAL_EXPORT_BTN.load(Relaxed) {
@@ -1913,7 +1908,7 @@ chart_html_fns! {
     show_grid_html() => show_grid();
     flip_html() => flip();
     crosshair_html() => crosshair();
-    zoom_html() => zoom();
+    zoom_html() => zoom(false);
     export_button_html() => export_button();
     inject_css_html(css: String) => inject_css(&css);
     inject_js_html(js: String) => inject_js(&js);
