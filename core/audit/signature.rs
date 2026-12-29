@@ -513,7 +513,8 @@ mod tests {
         let s = Signature::of(
             "<svg viewBox=\"0 0 9 9\"><line data-idx=\"0\" x2=\"9\"/>\
              <g data-idx=\"1\"><rect width=\"2\" height=\"2\"/><title>t</title></g>\
-             <g data-legend=\"1\" data-series=\"0\"><rect width=\"2\" height=\"2\"/><text>a</text></g></svg>",
+             <g data-legend=\"1\" data-series=\"0\">\
+             <rect width=\"2\" height=\"2\"/><text>a</text></g></svg>",
         );
 
         assert_eq!(s.mark_tags, vec!["line".to_string(), "g[data-idx] rect".to_string()]);
