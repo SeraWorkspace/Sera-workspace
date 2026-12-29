@@ -58,9 +58,7 @@ impl Navigation {
             ..self
         }
     }
-}
 
-impl Navigation {
     pub fn over_canvas() -> String {
         [&TICKS_JS, &SHEET_JS, &NAVIGATE_JS]
             .map(Asset::text)
