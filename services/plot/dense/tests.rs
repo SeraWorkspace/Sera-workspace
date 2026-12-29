@@ -5,13 +5,17 @@ const BUILDERS: [&str; 3] = ["build_pie", "build_lollipop_chart", "build_funnel"
 
 const PACKED: &str = "class=\"sp-dense-data\"";
 
-fn raw(builder: &str, n: usize) -> String {
+fn input(n: usize) -> String {
     let labels: Vec<String> = (0..n).map(|i| format!("Item <{i}>")).collect();
     let values: Vec<f64> = (0..n).map(|i| 1.0 + (i * 7919 % 997) as f64).collect();
-    let input = serde_json::json!({ "title": "Many", "labels": labels, "values": values });
+
+    serde_json::json!({ "title": "Many", "labels": labels, "values": values }).to_string()
+}
+
+fn raw(builder: &str, n: usize) -> String {
     let entry = fn_registry::find(builder).expect(builder);
 
-    fn_registry::invoke_noting(entry, &input.to_string())
+    fn_registry::invoke_noting(entry, &input(n))
 }
 
 fn marks(html: &str) -> usize {
@@ -45,6 +49,17 @@ fn a_packed_page_opens_to_the_same_bytes() {
         assert!(marks(&packed) < 20, "{builder}: {}", marks(&packed));
         assert_eq!(open(&packed), html, "{builder}");
         assert_eq!(leave(&packed), packed, "{builder}");
+    }
+}
+
+#[test]
+fn a_chart_drawn_from_columns_is_packed_too() {
+    for builder in BUILDERS {
+        let entry = fn_registry::find(builder).expect(builder);
+        let request = fn_registry::Request::read(&input(3_000)).expect("a request");
+        let html = fn_registry::draw(entry, request);
+
+        assert!(leave(&html).contains(PACKED), "{builder}");
     }
 }
 
