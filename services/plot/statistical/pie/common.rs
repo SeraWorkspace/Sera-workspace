@@ -349,11 +349,15 @@ pub fn render_pie_svg(
 
     if !piece.center_subtext.is_empty() {
         let drop = if piece.center_text.is_empty() { 0.0 } else { main_size * 0.85 };
+        let ink: &[u8] = if r_inner > 0.0 { b"#94a3b8" } else { b"#1a202c" };
+
         push_b(buf, b"<text x=\"");
         push_f2(buf, cx);
         push_b(buf, b"\" y=\"");
         push_f2(buf, cy + drop);
-        push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"11\" fill=\"#94a3b8\" letter-spacing=\"0.08em\" pointer-events=\"none\">");
+        push_b(buf, b"\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"11\" fill=\"");
+        push_b(buf, ink);
+        push_b(buf, b"\" letter-spacing=\"0.08em\" pointer-events=\"none\">");
         escape_xml(buf, &piece.center_subtext);
         push_b(buf, b"</text>");
     }
