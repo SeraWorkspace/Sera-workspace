@@ -14,6 +14,7 @@ pub mod default;
 pub mod family_macro;
 pub mod html;
 pub mod interaction;
+pub mod label_space;
 pub mod layout;
 pub mod map;
 #[cfg(feature = "sera-pulse")]

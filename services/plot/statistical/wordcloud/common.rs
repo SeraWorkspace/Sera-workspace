@@ -1,4 +1,5 @@
 use super::config::WordCloudConfig;
+use super::settle::{settle, Area};
 use super::shape::WordCloudShape;
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{
@@ -927,6 +928,15 @@ pub fn render_context(cfg: &WordCloudConfig) -> String {
         pos_x[i] = cx_init + (pos_x[i] - (x_min + x_max) / 2.0) * scale;
         pos_y[i] = cy_init + (pos_y[i] - (y_min + y_max) / 2.0) * scale;
     }
+
+    let area = Area {
+        left: 0.0,
+        top: pad_t,
+        right: w,
+        bottom: h,
+    };
+
+    settle(&p.words, &p.sizes, &mut pos_x, &mut pos_y, &area);
 
     let has_clusters = cfg.point_clusters.len() >= n;
 
