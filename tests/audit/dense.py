@@ -10,6 +10,10 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
+ROOT = Path(__file__).resolve().parents[2]
+
+NAVIGATE = (ROOT / "services/plot/interaction/assets/navigate.js").read_text(encoding="utf-8")
+
 VIEWPORT = {"width": 1000, "height": 700}
 
 STRONG = 48
@@ -155,32 +159,30 @@ def keyboard(pair: Pair) -> Iterator[str]:
 
 
 @register
-def select(pair: Pair) -> Iterator[str]:
-    def drag(page: Page) -> str:
-        page.mouse.move(*spot(page, 0.25, 0.25))
-        page.mouse.down()
-        page.mouse.move(*spot(page, 0.5, 0.8), steps=4)
-        page.mouse.up()
-        settle(page)
+def zoom(pair: Pair) -> Iterator[str]:
+    def closer(page: Page) -> None:
+        if not page.evaluate("() => !!window.__spNavigate"):
+            page.add_script_tag(content=NAVIGATE)
 
-        return page.locator(".sp-cpanel").inner_text()
+        page.mouse.move(*spot(page, 0.4, 0.5))
 
-    svg, canvas = pair.both(drag)
+        for _ in range(12):
+            page.mouse.wheel(0, -100)
 
-    if svg != canvas:
-        yield f"selection: {svg!r} became {canvas!r}"
-
-    yield from compared(pair, "after a selection")
-
-    def clear(page: Page) -> None:
-        if page.locator(".sp-cls-x").count():
-            page.locator(".sp-cls-x").click()
         page.mouse.move(2, 2)
         settle(page)
 
-    pair.both(clear)
+    def reset(page: Page) -> None:
+        page.evaluate("() => __spNavigate.reset()")
+        settle(page)
 
-    yield from compared(pair, "after clearing it")
+    for when in ("zoomed in", "zoomed in further"):
+        pair.both(closer)
+        yield from compared(pair, when)
+
+    pair.both(reset)
+
+    yield from compared(pair, "after leaving the zoom")
 
 
 @register
@@ -200,21 +202,6 @@ def legend(pair: Pair) -> Iterator[str]:
     for when in ("after a legend click", "after a second one"):
         if any(pair.both(press)):
             yield from compared(pair, when)
-
-
-@register
-def double_click(pair: Pair) -> Iterator[str]:
-    def press(page: Page) -> str:
-        page.mouse.dblclick(*spot(page, 0.35, 0.6))
-        settle(page)
-        page.mouse.move(2, 2)
-
-        return page.locator("svg").first.get_attribute("viewBox")
-
-    svg, canvas = pair.both(press)
-
-    if svg != canvas:
-        yield f"double click: view {svg!r} became {canvas!r}"
 
 
 def opened(browser: Browser, path: Path, errors: list[str]) -> Page:
