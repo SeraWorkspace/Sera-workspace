@@ -359,8 +359,14 @@ mod native_fast_path_tests {
         let entry = find("build_scatter_chart").expect("build_scatter_chart is registered");
         let x: Vec<f64> = (0..20_000).map(f64::from).collect();
 
-        let plain = invoke(entry, &serde_json::json!({ "x": x, "y": x }).to_string());
-        let frost = invoke(entry, &serde_json::json!({ "x": x, "y": x, "theme": "frost" }).to_string());
+        let draw = |theme: &str| {
+            let payload = serde_json::json!({ "x": x, "y": x, "theme": theme });
+
+            invoke(entry, &payload.to_string())
+        };
+
+        let plain = draw("none");
+        let frost = draw("frost");
 
         assert!(!plain.contains("sp-t-"));
         assert!(frost.contains("class=\"sp-t-frost\""));
