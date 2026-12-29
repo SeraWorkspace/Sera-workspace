@@ -341,7 +341,6 @@ fn doc_js_str(s: &str) -> String {
 pub struct PlotDocData {
     pub demo_entries: Vec<(String, String, String)>,
     pub param_entries: Vec<(String, String, Vec<String>)>,
-    pub own_entries: Vec<(String, String, Vec<String>)>,
     pub required_entries: Vec<(String, String, Vec<String>)>,
     pub alias_entries: Vec<(String, Vec<String>)>,
 }
@@ -740,13 +739,9 @@ pub fn collect(plot_root: &Path) -> PlotDocData {
     required_entries.sort();
     inherit_dispatch_params(plot_root, &mut param_entries, &mut demo_entries, &mut required_entries);
     alias_entries.sort();
-
-    let own_entries = crate::build_silent::subtract(&mut param_entries);
-
     PlotDocData {
         demo_entries,
         param_entries,
-        own_entries,
         required_entries,
         alias_entries,
     }
