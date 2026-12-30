@@ -1,6 +1,6 @@
 use super::common::{
     compute_box, draw_box_vertical, draw_cat_label, draw_outliers_vertical, finish_frame,
-    global_range, group_values, make_frame, open_axes, sorted_groups,
+    global_range, group_values, make_frame, open_axes, open_group, sorted_groups,
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
@@ -32,9 +32,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        push_b(&mut f.buf, b"<g data-series=\"");
-        push_i(&mut f.buf, ci as i32);
-        push_b(&mut f.buf, b"\">");
+        open_group(&mut f, ci, st, &gr);
 
         let density = kde_profile(grp, gr.y_min, gr.y_max, 64);
         let max_d = density.iter().map(|d| d.1).fold(0f64, f64::max).max(1e-9);

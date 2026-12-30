@@ -322,7 +322,7 @@
     "scatter_3d": "dc1f8339f8f6d87c"
   },
   "x_label": {
-    "bar": "b225e60ffc471852",
+    "bar": "efb59bc6679ac6c8",
     "bar_3d": "e491ce5dd30ed177",
     "boxplot": "f71e43542621df8b",
     "choropleth": "48546b3bc7519b73",
@@ -336,7 +336,7 @@
     "scatter_3d": "e491ce5dd30ed177"
   },
   "y_label": {
-    "bar": "d041f83e5fd416f9",
+    "bar": "d052d795cfaa23e5",
     "bar_3d": "4a950ca33ac6f428",
     "boxplot": "eaa0a7ae0df0d6f9",
     "choropleth": "52315d20f2a9425d",
