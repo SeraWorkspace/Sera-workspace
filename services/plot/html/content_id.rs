@@ -1,5 +1,7 @@
 use std::fmt;
 
+use crate::plot::statistical::common::hundredths;
+
 const START: u64 = 0xcbf2_9ce4_8422_2325;
 const STEP: u64 = 0x0000_0100_0000_01b3;
 
@@ -45,6 +47,15 @@ impl ContentId {
             .map(|number| number.to_bits())
             .fold(self.whole(numbers.len() as u64), Self::whole)
     }
+
+    pub fn written(self, numbers: impl ExactSizeIterator<Item = f64>) -> Self {
+        let start = self.whole(numbers.len() as u64);
+
+        numbers
+            .map(hundredths)
+            .map(|(negative, value)| (value << 1) | u64::from(negative))
+            .fold(start, Self::whole)
+    }
 }
 
 impl fmt::Display for ContentId {
@@ -78,6 +89,17 @@ mod tests {
         let right = ContentId::new("scene").numbers(&[1.0]).numbers(&[2.0, 3.0]);
 
         assert_ne!(left, right);
+    }
+
+    #[test]
+    fn a_last_bit_that_is_not_written_keeps_the_id() {
+        let id = |number: f64| ContentId::new("scene").written([number].into_iter());
+
+        assert_ne!((0.1_f64 + 0.2).to_bits(), 0.3_f64.to_bits());
+        assert_eq!(id(0.1 + 0.2), id(0.3));
+
+        assert_ne!(id(0.3), id(0.31));
+        assert_ne!(id(0.3), id(-0.3));
     }
 
     #[test]

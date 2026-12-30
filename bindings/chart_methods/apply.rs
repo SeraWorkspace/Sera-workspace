@@ -490,7 +490,25 @@ pub(crate) fn apply_rank_badges(html: String, top_n: usize, color: &str) -> Stri
     crate::html::hover::inject_before_body(&html, &snippet)
 }
 
+pub(crate) fn apply_sort(html: &str, order: &str) -> String {
+    if let Some(sorted) = crate::plot::chart_input::sort_groups(html, order) {
+        return sorted;
+    }
+
+    let snippet = format!(
+        "<script>window.__sp_sort__={};{}</script></body>",
+        json_str(order),
+        SP_SORT_JS
+    );
+
+    crate::html::hover::inject_before_body(html, &snippet)
+}
+
 pub(crate) fn apply_log_scale(html: String) -> String {
+    if let Some(logged) = crate::plot::chart_input::log_groups(&html) {
+        return logged;
+    }
+
     let snippet = format!("<script>{}</script></body>", SP_LOG_SCALE_JS);
     crate::html::hover::inject_before_body(&html, &snippet)
 }
