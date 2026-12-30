@@ -1,6 +1,6 @@
 use super::common::{
     compute_box, draw_box_vertical, draw_cat_label, draw_outliers_vertical, finish_frame,
-    global_range, group_values, make_frame, open_axes, rng_next, sorted_groups,
+    global_range, group_values, make_frame, open_axes, open_group, rng_next, sorted_groups,
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
@@ -40,9 +40,7 @@ pub fn render_with(
     for (ci, ((cat, st), grp)) in cats.iter().zip(stats.iter()).zip(groups.iter()).enumerate() {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
-        push_b(&mut f.buf, b"<g data-series=\"");
-        push_i(&mut f.buf, ci as i32);
-        push_b(&mut f.buf, b"\">");
+        open_group(&mut f, ci, st, &gr);
         draw_box_vertical(
             &mut f,
             cx,

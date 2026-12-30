@@ -94,6 +94,10 @@ pub fn parse_all(input: &str) -> (String, ChartArgs, ChartOpts) {
         #[serde(flatten)]
         opts: ChartOpts,
     }
+    if let Some(ready) = super::given::take(input) {
+        return ready;
+    }
+
     let sanitized = sanitize_non_finite_json(input);
     let all: All = parse_or_default(&sanitized, "chart input");
     (all.title, all.args, all.opts)

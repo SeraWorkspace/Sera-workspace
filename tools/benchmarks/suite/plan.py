@@ -7,6 +7,10 @@ class Workload:
     size: int
 
     @property
+    def method(self) -> str:
+        return DRAWN_BY.get(self.chart, self.chart)
+
+    @property
     def key(self) -> str:
         return f"{self.chart}-{self.size}"
 
@@ -22,11 +26,16 @@ class Profile:
     sizes: slice
 
 
+DRAWN_BY = {
+    "jagged": "line",
+}
+
 SIZES = {
     "bar": (10, 100, 1_000),
     "pie": (5, 20, 100),
     "histogram": (100, 10_000, 100_000),
     "line": (100, 10_000, 100_000),
+    "jagged": (10_000, 100_000),
     "scatter": (100, 10_000, 100_000),
 }
 
