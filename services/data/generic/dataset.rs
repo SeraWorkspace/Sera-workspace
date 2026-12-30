@@ -23,6 +23,16 @@ impl<T: Copy> DataPoint<T> {
     }
 }
 
+pub fn bounded(value: f64, lo: f64, hi: f64) -> f64 {
+    let raised = if value < lo { lo } else { value };
+
+    if raised > hi {
+        hi
+    } else {
+        raised
+    }
+}
+
 pub struct Dataset<T: Copy> {
     pub name: String,
     points: Vec<DataPoint<T>>,
@@ -161,7 +171,7 @@ impl Dataset<f64> {
 
     #[inline]
     pub fn clamp(&self, lo: f64, hi: f64) -> Self {
-        self.map(|v| v.clamp(lo, hi))
+        self.map(|v| bounded(v, lo, hi))
     }
 
     pub fn map_par<F: Fn(f64) -> f64 + Sync + Send>(&self, f: F) -> Dataset<f64> {
@@ -260,5 +270,19 @@ impl FromIterator<(f64, String)> for Dataset<f64> {
 impl<T: Copy + Default> Default for Dataset<T> {
     fn default() -> Self {
         Self::new("")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bounded;
+
+    #[test]
+    fn bounds_in_any_order_never_panic() {
+        assert_eq!(bounded(5.0, 0.0, 3.0), 3.0);
+        assert_eq!(bounded(-5.0, 0.0, 3.0), 0.0);
+        assert_eq!(bounded(5.0, 3.0, 0.0), 0.0);
+        assert_eq!(bounded(5.0, f64::NAN, f64::NAN), 5.0);
+        assert!(bounded(f64::NAN, 0.0, 3.0).is_nan());
     }
 }

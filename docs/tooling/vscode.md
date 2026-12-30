@@ -42,7 +42,7 @@ Official **SeraPlot** extension for Visual Studio Code — live preview for Pyth
 
 <div id="sp-isw-en-vsix" class="sp-isw-pane">
 <p class="sp-isw-desc">Download the <code>.vsix</code> from the <a href="https://github.com/SeraWorkspace/seraplot-extention-vsce/releases/latest" target="_blank" rel="noopener">GitHub releases page</a>, then install via terminal:</p>
-<pre><code class="language-bash">code --install-extension seraplot-vscode-0.14.1.vsix</code></pre>
+<pre data-release="SeraWorkspace/seraplot-extention-vsce" data-version="{{latest SeraWorkspace/seraplot-extention-vsce}}"><code class="language-bash">code --install-extension seraplot-vscode-{{latest SeraWorkspace/seraplot-extention-vsce}}.vsix</code></pre>
 <p class="sp-isw-desc" style="margin-top:12px">Or drag the <code>.vsix</code> file directly into the VS Code Extensions panel.</p>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">📦</span>
@@ -195,7 +195,7 @@ Extension officielle **SeraPlot** pour Visual Studio Code — aperçu en direct 
 
 <div id="sp-isw-fr-vsix" class="sp-isw-pane">
 <p class="sp-isw-desc">Téléchargez le <code>.vsix</code> depuis la <a href="https://github.com/SeraWorkspace/seraplot-extention-vsce/releases/latest" target="_blank" rel="noopener">page des releases GitHub</a>, puis installez via le terminal :</p>
-<pre><code class="language-bash">code --install-extension seraplot-vscode-0.14.1.vsix</code></pre>
+<pre data-release="SeraWorkspace/seraplot-extention-vsce" data-version="{{latest SeraWorkspace/seraplot-extention-vsce}}"><code class="language-bash">code --install-extension seraplot-vscode-{{latest SeraWorkspace/seraplot-extention-vsce}}.vsix</code></pre>
 <p class="sp-isw-desc" style="margin-top:12px">Ou glissez-déposez le fichier <code>.vsix</code> directement dans le panneau Extensions de VS Code.</p>
 <div class="sp-isw-note">
 <span class="sp-isw-note-ico">📦</span>

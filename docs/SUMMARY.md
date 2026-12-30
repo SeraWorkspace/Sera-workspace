@@ -17,6 +17,7 @@
 - [Showcase](showcase.md)
 - [Chart Methods](getting-started/chart-methods.md)
   - [Configuration](config/index.md)
+    - [Save and share](config/saving.md)
     - [Background](config/background.md)
     - [Palette](config/palette.md)
     - [Themes](config/themes.md)
@@ -214,6 +215,7 @@
 
 # About
 
+- [Compatibility](about/compatibility.md)
 - [FAQ](about/faq.md)
 - [Stability and compatibility](about/stability.md)
 - [Support & Contact](about/support.md)

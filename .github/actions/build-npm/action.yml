@@ -13,3 +13,12 @@ runs:
       run: |
         wasm-pack build --target nodejs --out-dir v2/npm/pkg \
           --no-default-features --features js
+
+    - name: Loader for browsers, on the same wasm module
+      shell: bash
+      run: |
+        wasm-pack build --target web --out-dir pkg-web --no-opt \
+          --no-default-features --features js
+
+        cp pkg-web/seraplot.js v2/npm/pkg/seraplot.web.mjs
+        rm -r pkg-web

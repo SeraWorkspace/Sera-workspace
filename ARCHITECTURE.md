@@ -60,17 +60,17 @@ Take `sp.funnel("Sales", labels=..., values=..., variant="rounded")`.
 
 | Step | What happens | Where |
 |---|---|---|
-| 1 | `funnel` is an alias of `build_funnel`, declared with `#[sera_alias]` | `python/seraplot/__init__.py` |
-| 2 | the arguments become one JSON object | `_py.rs` (`_sera_call_fast`) |
-| 3 | large data takes a native canvas renderer; otherwise the registered entry is invoked | `bindings/fn_registry.rs` (`invoke`) |
+| 1 | `funnel` is an alias of `build_funnel`, declared with `#[sera_alias]`; it hands its arguments over as they are, in one native call | `python/seraplot/__init__.py`, `_py/call.rs` |
+| 2 | number columns are copied from the memory of NumPy, pandas, Polars or a list; everything else becomes a plain value | `_py/buffer.rs`, `_py/read.rs`, `_py/draft.rs` |
+| 3 | the interpreter is released; large data takes a native canvas renderer, otherwise the registered entry is invoked | `bindings/native.rs`, `bindings/fn_registry.rs` (`draw`) |
 | 4 | the entry was submitted for every `#[sera_builder]` function found by `build.rs` | `bindings/exports.rs`, `bindings/codegen/mod.rs` |
-| 5 | the builder parses the JSON into `ChartArgs` and `ChartOpts` and fills a `FunnelConfig` | `services/plot/statistical/funnel/mod.rs`, `services/plot/chart_input/` |
+| 5 | the builder takes its `ChartArgs` and `ChartOpts`, read from the arguments without writing them as text, and fills a `FunnelConfig` | `services/plot/statistical/funnel/mod.rs`, `services/plot/chart_input/given/` |
 | 6 | the variant name selects a renderer, which writes the SVG | `funnel/variant.rs`, `funnel/rounded.rs` |
 | 7 | the SVG is wrapped in a page with the hover runtime | `funnel/common.rs` (`finalize`), `services/plot/html/hover.rs` |
 | 8 | shared options, then chart method keywords, then the active theme are applied | `services/plot/chart_input/html.rs`, `bindings/fn_registry.rs` |
-| 9 | the string comes back as a `Chart` | `python/seraplot/__init__.py` |
+| 9 | the string comes back as a `Chart` | `_py/call.rs` |
 
-JavaScript, C#, Java and C++ join at step 3 with the same JSON.
+JavaScript, C#, Java and C++ join at step 3 with one JSON object (`invoke`).
 
 ### How a family, a variant and the bindings are added
 
@@ -89,6 +89,7 @@ JavaScript, C#, Java and C++ join at step 3 with the same JSON.
 | Rust unit tests | `#[cfg(test)]` modules next to the code | `Chart audit` workflow for the ones it lists |
 | chart audit | `tests/audit/`, `core/audit/` | `Chart audit` workflow |
 | public API | `tools/api/` | `Wheels` workflow |
+| one native call per chart, whatever holds the numbers | `tests/python/` | `Wheels` workflow |
 | packages load and draw | `tools/release/smoke.py`, `smoke_native.py` | `Wheels` and release workflows |
 | one workspace, generated files up to date | `tools/workspace/check.py` | `Workspace` workflow |
 
@@ -473,3 +474,35 @@ It maps every family from the registries (`chart_variants()`, `fn_registry`,
 
 It writes `report.json` and `report.md` (summary, budgets, failures, warnings, timings per family,
 full inventory). It exits non-zero on any failure not listed in `tests/audit/known.json`.
+
+## 10. The compatibility matrix
+
+`.github/workflows/compatibility.yml` proves that a chart is the same file in Python, JavaScript,
+C#, Java and C++, on Linux, Windows and macOS.
+
+1. `core/audit/corpus.rs` lists the cases from the registries and draws each one with the engine on
+   Linux. `cargo test ... --test audit -- --corpus <folder>` writes `cases.tsv` (one case per line:
+   id, function, JSON arguments, then pairs of method and JSON arguments) and `outputs/`.
+2. `tools/compatibility/check.py` installs the real package of a language with the classes of
+   `tools/internal_builds/smoke.py`, runs `tools/compatibility/runners/<language>` on the same
+   cases, and compares each file byte for byte.
+3. `tools/compatibility/table.py` writes the tables of `docs/about/compatibility.md` from the
+   results. Never edit them by hand. The documentation build takes the results of the last nightly
+   run.
+
+A chart without an SVG gives `None` in Python and an empty string in the other languages; the Python
+runner writes that `None` as an empty file.
+
+No reference drawing is stored: each run draws them again from its own commit, so a chart that
+changes on purpose needs no update here. The failure message of `check.py` gives the command that
+draws them.
+
+A new family, variant or chart method needs no change here. What is removed from both drawings
+before they are compared is listed in `NORMALISERS` (`tools/compatibility/compare.py`), and an
+accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
+page. A pull request that touches a binding covers Linux. The nightly run covers the three systems,
+and so does a pull request that changes the C++ binding or the matrix itself.
+
+GitHub sometimes has no macOS runner to give. `tools/compatibility/verdict.py`, the last step of the
+`matrix` job, tells that apart from a failure: a macOS job that never started gives a warning and
+"not run" in the table, and a macOS job that started and did not pass fails the run.

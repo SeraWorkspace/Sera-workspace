@@ -13,17 +13,10 @@ from .seraplot import (
     DFrameBuilder,
     LiveStream,
     theme,
-    config as _config_fn,
     _sera_call,
-    _sera_call_fast,
-    _take_notes,
-    _keyword_aliases,
+    _call,
     _sera_list,
     _sera_aliases,
-    _alias_add,
-    _alias_remove,
-    _alias_reset,
-    _alias_list_json,
     _alias_resolve,
     _themes as themes,
     _reset_theme as reset_theme,
@@ -32,7 +25,6 @@ from .seraplot import (
     _set_global_background as set_global_background,
     _reset_global_background as reset_global_background,
     _set_auto_display as set_auto_display,
-    _reset_config as reset_config,
     _demos as demos,
     _demo as demo,
     _params_json,
@@ -97,8 +89,9 @@ except ImportError:
     SeraDFrameGroupBy = None
 
 import json as _json
-import warnings as _warnings
-from functools import lru_cache, singledispatch, singledispatchmethod
+from functools import lru_cache
+
+from ._config import config, list_configs, load_config, reset_config, save_config
 
 
 @lru_cache(maxsize=None)
@@ -191,109 +184,14 @@ def chart_methods():
     return _json.loads(_chart_methods_json_cached())
 
 
-def _json_ready(value):
-    if isinstance(value, Chart):
-        return value.html
-    if isinstance(value, (list, tuple)):
-        return [_json_ready(v) for v in value]
-    if isinstance(value, dict):
-        return {k: _json_ready(v) for k, v in value.items()}
-    if hasattr(value, "tolist"):
-        return value.tolist()
-    return value
-
-
-@singledispatch
-def _coerce_call_args(first, kwargs):
-    kwargs.setdefault("title", first)
-    return kwargs
-
-
-@_coerce_call_args.register(list)
-@_coerce_call_args.register(tuple)
-def _(first, kwargs):
-    if "charts" not in kwargs:
-        kwargs["charts"] = list(first)
-    return kwargs
-
-
-@_coerce_call_args.register(dict)
-def _(first, kwargs):
-    merged = dict(first)
-    merged.update(kwargs)
-    return merged
-
-
-_KEYWORD_ALIASES = dict(_keyword_aliases())
-
-
-def _public_keywords(kwargs):
-    named = {}
-
-    for key, value in kwargs.items():
-        vector_component = key == "w" and isinstance(value, list)
-        public = key if vector_component else _KEYWORD_ALIASES.get(key, key)
-
-        if public == key or public not in kwargs:
-            named[public] = value
-
-    return named
-
-
-def _needed_keywords(name, variant):
-    family = name.removeprefix("build_").removesuffix("_chart").replace("_3d", "3d")
-    needed = _json.loads(_true_required_params_json_cached(family, variant or "basic"))
-
-    return needed if isinstance(needed, list) else []
-
-
-def _explain_empty(name, kwargs):
-    given = [key for key, value in kwargs.items() if isinstance(value, list) and value]
-    needed = _needed_keywords(name, kwargs.get("variant"))
-    expected = f"; it needs {', '.join(needed)}" if needed else ""
-
-    if given:
-        raise ValueError(f"{name}() could not draw a chart from {', '.join(given)}{expected}")
-
-    _warnings.warn(f"{name}() got no data, the chart is empty{expected}", stacklevel=3)
-
-
 def _make_fn(name):
-    native = name.startswith("build_")
-
     def _fn(*args, **kwargs):
-        if len(args) > 1:
-            raise TypeError(
-                f"{name}() only takes the title as a positional argument; "
-                f"pass labels/values/x/y and the rest as keyword arguments "
-                f"(got {len(args)} positional arguments)"
-            )
-        if args:
-            kwargs = _coerce_call_args(args[0], kwargs)
-        kwargs = _public_keywords({k: _json_ready(v) for k, v in kwargs.items()})
-        given = dict(kwargs)
-        if native:
-            title = kwargs.pop("title", "") or ""
-            labels = kwargs.pop("labels", None)
-            values = kwargs.pop("values", None)
-            theme = kwargs.pop("theme", None)
-            result = _sera_call_fast(name, title, labels, values, theme, **kwargs)
-        else:
-            result = _sera_call(name, _json.dumps(kwargs))
-        for note in _take_notes():
-            _warnings.warn(f"{name}(): {note}", stacklevel=2)
-        stripped = result.lstrip()
-        if native and not stripped:
-            _explain_empty(name, given)
-        if stripped.startswith("{") or stripped.startswith("["):
-            try:
-                return _json.loads(result)
-            except ValueError:
-                raise ValueError(f"Failed to parse JSON result from {name!r}: {result!r}")
-        return Chart(result)
+        return _call(name, args, kwargs)
+
     _fn.__name__ = name
     _fn.__qualname__ = name
     return _fn
+
 
 _alias_map = dict(_sera_aliases())
 
@@ -307,100 +205,7 @@ for _alias, _target in _alias_map.items():
 del _make_fn, _alias_map, _n, _alias, _target
 
 
-import os as _os
-
-
-def _default_visual_config_path():
-    return _os.path.join(_os.path.expanduser("~"), ".seraplot", "config.json")
-
-
-@lru_cache(maxsize=1)
-def _alias_list_json_cached():
-    return _alias_list_json()
-
-
-class _ConfigProxy:
-    def __init__(self):
-        self._state = {}
-
-    def __call__(self, *args, **kwargs):
-        result = _config_fn(*args, **kwargs)
-        self._state.update(kwargs)
-        return result
-
-    @property
-    def aliases(self):
-        return _json.loads(_alias_list_json_cached())
-
-    @singledispatchmethod
-    def add(self, spec, alias=None):
-        raise TypeError(f"config.add() does not support {type(spec).__name__!r}")
-
-    @add.register
-    def _(self, spec: str, alias=None):
-        return self.add_alias(spec, alias)
-
-    @add.register
-    def _(self, spec: dict, alias=None):
-        return self.add_aliases(spec)
-
-    def add_alias(self, method_name, alias):
-        for a in ([alias] if isinstance(alias, str) else alias):
-            _alias_add(method_name, a)
-        _alias_list_json_cached.cache_clear()
-        return self
-
-    def add_aliases(self, mapping):
-        for method_name, alias in dict(mapping).items():
-            self.add_alias(method_name, alias)
-        return self
-
-    def remove_alias(self, method_name, alias):
-        _alias_remove(method_name, alias)
-        _alias_list_json_cached.cache_clear()
-        return self
-
-    def reset(self):
-        _alias_reset()
-        _alias_list_json_cached.cache_clear()
-        return self
-
-    def save(self, path=None):
-        target = path or _default_visual_config_path()
-        _os.makedirs(_os.path.dirname(target) or ".", exist_ok=True)
-        payload = {"visual": self._state, "aliases": self.aliases}
-        with open(target, "w", encoding="utf-8") as f:
-            _json.dump(payload, f, indent=2)
-        return target
-
-    def load(self, path=None):
-        target = path or _default_visual_config_path()
-        try:
-            with open(target, "r", encoding="utf-8") as f:
-                payload = _json.load(f)
-        except FileNotFoundError:
-            return False
-        visual = payload.get("visual", {})
-        if visual:
-            _config_fn(**visual)
-            self._state.update(visual)
-        for method_name, alias_list in payload.get("aliases", {}).items():
-            self.add_alias(method_name, alias_list)
-        return True
-
-
-config = _ConfigProxy()
-
-
-def save_config(path=None):
-    return config.save(path)
-
-
-def load_config(path=None):
-    return config.load(path)
-
-
-config.load()
+config.restore()
 
 
 def fetch_image(url: str) -> str:

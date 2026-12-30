@@ -13,10 +13,22 @@ class Chart {
     return this;
   }
 
+  exportSvg() {
+    return sp.call('export_svg', JSON.stringify({ html: this.html }));
+  }
+
   toSvg() {
-    const start = this.html.indexOf('<svg');
-    const end = this.html.lastIndexOf('</svg>');
-    return start === -1 || end === -1 ? '' : this.html.slice(start, end + 6);
+    return this.exportSvg();
+  }
+
+  async exportPng(scale = 2) {
+    const png = await import('./png.mjs');
+
+    return png.exportPng(this.exportSvg(), scale);
+  }
+
+  chartInfo() {
+    return sp.call('chart_info', JSON.stringify({ html: this.html }));
   }
 
   save(path) {
@@ -33,4 +45,8 @@ function call(name, json) {
   return new Chart(sp.call(name, json));
 }
 
-module.exports = Object.assign({}, sp, { Chart, call });
+async function init() {
+  return sp;
+}
+
+module.exports = Object.assign({}, sp, { Chart, call, default: init });

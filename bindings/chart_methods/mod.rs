@@ -1,5 +1,6 @@
 pub(crate) mod apply;
-#[cfg(test)]
+#[cfg(any(test, feature = "audit"))]
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) mod census;
 pub(crate) mod compose;
 pub(crate) mod methods;

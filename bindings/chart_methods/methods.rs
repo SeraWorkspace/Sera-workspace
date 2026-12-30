@@ -7,7 +7,7 @@ use crate::{
 use super::apply::*;
 use super::js::*;
 use crate::plot::chart_input::{AxisHide, ChartLayout};
-use crate::plot::interaction::{Emphasis, HoverEffect};
+use crate::plot::interaction::{Emphasis, HoverEffect, Navigation};
 
 #[sera_impl(html_display, pickle, export)]
 impl Chart {
@@ -365,8 +365,8 @@ impl Chart {
     #[sera_doc(
         category = "chart_method",
         file = "charts/export.md",
-        en = "Rasterizes the chart's SVG to a PNG file, natively in Rust (no browser involved). Not available for 3D/WebGL charts, which have no SVG to rasterize.",
-        fr = "Rasterise le SVG du graphique en fichier PNG, nativement en Rust (sans navigateur). Indisponible pour les graphiques 3D/WebGL, qui n'ont pas de SVG a rasteriser.",
+        en = "Draws the chart to a PNG file, natively in Rust (no browser involved), large line and scatter charts included. Not available for 3D/WebGL charts.",
+        fr = "Dessine le graphique dans un fichier PNG, nativement en Rust (sans navigateur), y compris les grands graphiques en ligne et en nuage de points. Indisponible pour les graphiques 3D/WebGL.",
         aliases("save_png", "png_export", "write_png", "to_png"),
         param(
             name = "path",
@@ -440,11 +440,18 @@ impl Chart {
         category = "chart_method",
         aliases("magnify"),
         file = "charts/chart.md",
-        en = "Enables mouse-wheel zoom and click-drag panning on the chart. Double-click to reset.",
-        fr = "Active le zoom à la molette et le déplacement par glisser-cliquer. Double-clic pour réinitialiser."
+        en = "Enables mouse-wheel zoom and click-drag panning on the chart. The view never goes wider than the chart itself and panning stops at its edges. Double-click to reset.",
+        fr = "Active le zoom à la molette et le déplacement par glisser-cliquer. La vue ne dépasse jamais le graphique lui-même et le déplacement s'arrête à ses bords. Double-clic pour réinitialiser.",
+        param(
+            name = "unlimited",
+            ty = "bool",
+            en = "Lifts the limit: the chart can be zoomed out and moved beyond its own edges. Default: False.",
+            fr = "Lève la limite : le graphique peut être dézoomé et déplacé au-delà de ses bords. Défaut : False."
+        )
     )]
-    pub fn zoom(&self) -> Chart {
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &format!("<script>{}</script></body>", SP_ZOOM_JS)))
+    #[sera_sig(unlimited = false)]
+    pub fn zoom(&self, unlimited: bool) -> Chart {
+        self.propagate(Navigation::new(unlimited).apply(&self.html))
     }
 
     #[sera_doc(
@@ -624,13 +631,16 @@ impl Chart {
         category = "chart_method",
         aliases("disable_select", "prevent_select", "unselectable", "no_text_select"),
         file = "charts/chart.md",
-        en = "Disables the chart's drag-to-select overlay and browser text selection — combine with draw_tool() so dragging only draws, never activates the selection rectangle.",
-        fr = "Désactive le rectangle de sélection par glisser du graphique et la sélection de texte — à combiner avec draw_tool() pour que le glisser ne dessine que, sans activer la sélection."
+        en = "Disables browser text selection on the chart, so dragging never highlights its labels. Combine with draw_tool() to draw freely.",
+        fr = "Désactive la sélection de texte du navigateur sur le graphique, pour que le glisser ne surligne jamais ses textes. À combiner avec draw_tool() pour dessiner librement."
     )]
     pub fn no_select(&self) -> Chart {
-        const JS: &str = "(function(){var ov=document.querySelector('.sp-sel-ov');if(!ov)return;var obs=new MutationObserver(function(){if(ov.style.display!=='none'){obs.disconnect();ov.style.display='none';obs.observe(ov,{attributes:true,attributeFilter:['style']});}});obs.observe(ov,{attributes:true,attributeFilter:['style']});})()";
-        let h = crate::html::hover::inject_before_head(&self.html, "<style>body,body *{user-select:none!important;-webkit-user-select:none!important}</style></head>");
-        self.propagate(crate::html::hover::inject_before_body(&h, &format!("<script>{}</script></body>", JS)))
+        const CSS: &str = concat!(
+            "<style>body,body *{user-select:none!important;",
+            "-webkit-user-select:none!important}</style></head>",
+        );
+
+        self.propagate(crate::html::hover::inject_before_head(&self.html, CSS))
     }
 
     #[sera_doc(
@@ -838,12 +848,8 @@ impl Chart {
             "asc" | "desc" | "alpha" | "alpha_desc" | "none" => order,
             _ => "desc",
         };
-        let snippet = format!(
-            "<script>window.__sp_sort__={};{}</script></body>",
-            json_str(ord),
-            SP_SORT_JS
-        );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+
+        self.propagate(apply_sort(&self.html, ord))
     }
 
     #[sera_doc(

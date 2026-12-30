@@ -26,6 +26,8 @@ EXPECTED = {
     "getting-started/chart-methods.html": LIVE,
     "config/themes.html": {"js/doc-registry"},
     "ml/adaboost.html": {"js/ml-registry"},
+    "tooling/desktop.html": {"js/release-links"},
+    "tooling/vscode.html": {"js/release-links"},
 }
 
 BASIC_ONLY = re.compile(re.escape(PreviewList.marker) + r" = (\[[^\]]*\]);")

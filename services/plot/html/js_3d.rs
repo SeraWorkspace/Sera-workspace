@@ -1,8 +1,6 @@
+use super::content_id::ContentId;
 use crate::plot::interaction::emphasis::EMPHASIS_JS;
 use crate::plot::statistical::common::{escape_xml_s, push_b, push_f2, push_i, PALETTE};
-use std::sync::atomic::{AtomicU32, Ordering};
-
-static ID3D: AtomicU32 = AtomicU32::new(0);
 
 fn js_esc(buf: &mut Vec<u8>, s: &str) {
     for ch in s.chars() {
@@ -39,8 +37,22 @@ pub(crate) fn render_3d_html_impl(
         return String::new();
     }
 
-    let uid = ID3D.fetch_add(1, Ordering::Relaxed);
-    let cid = format!("c3d{uid}");
+    let id = ContentId::new("scene")
+        .whole(mode.into())
+        .text(title)
+        .written(x.iter().copied())
+        .written(y.iter().copied())
+        .written(z.iter().copied())
+        .texts(&[axis_labels.0, axis_labels.1, axis_labels.2])
+        .written(colors.iter().map(|color| color.round()))
+        .texts(color_labels)
+        .whole(w as u64)
+        .whole(h as u64)
+        .text(bg_color.unwrap_or(""))
+        .text(scene)
+        .bytes(extra_js);
+    let cid = format!("c3d{id}");
+
     let uc = !colors.is_empty() && colors.len() >= n;
     let (xl, yl, zl) = axis_labels;
 

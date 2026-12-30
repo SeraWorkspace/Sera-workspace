@@ -6,12 +6,14 @@ import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from catalog import PACKAGES, PLATFORMS
+from catalog import PACKAGES, PLATFORMS, Platform
 from version import current
 
 Row = dict[str, str]
 Matrix = Callable[[], Iterator[Row]]
 MATRICES: dict[str, Matrix] = {}
+
+MAIN_ONLY = ("macos-arm64",)
 
 
 def matrix(name: str) -> Callable[[Matrix], Matrix]:
@@ -20,6 +22,12 @@ def matrix(name: str) -> Callable[[Matrix], Matrix]:
         return fn
 
     return register
+
+
+def platforms() -> dict[str, Platform]:
+    skipped = MAIN_ONLY if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" else ()
+
+    return {name: platform for name, platform in PLATFORMS.items() if name not in skipped}
 
 
 def interpreters(platform: str, pythons: tuple[str, ...]) -> str:
@@ -31,7 +39,7 @@ def interpreters(platform: str, pythons: tuple[str, ...]) -> str:
 
 @matrix("wheels")
 def wheels() -> Iterator[Row]:
-    for platform in PLATFORMS.values():
+    for platform in platforms().values():
         yield {
             "platform": platform.name,
             "runner": platform.runner,
@@ -44,7 +52,7 @@ def wheels() -> Iterator[Row]:
 
 @matrix("natives")
 def natives() -> Iterator[Row]:
-    for platform in PLATFORMS.values():
+    for platform in platforms().values():
         yield {
             "platform": platform.name,
             "runner": platform.runner,
@@ -55,14 +63,16 @@ def natives() -> Iterator[Row]:
 
 @matrix("smokes")
 def smokes() -> Iterator[Row]:
+    built = platforms()
+
     for package in PACKAGES.values():
-        for name in package.platforms:
+        for name in filter(built.get, package.platforms):
             yield {
                 "package": package.name,
                 "language": package.language,
                 "artifact": package.artifact,
                 "platform": name,
-                "runner": PLATFORMS[name].runner,
+                "runner": built[name].runner,
                 "python": package.python,
             }
 

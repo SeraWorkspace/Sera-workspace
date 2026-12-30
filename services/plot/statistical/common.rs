@@ -275,6 +275,15 @@ pub fn svg_open_rescalable(
     plot_w: i32,
     plot_h: i32,
 ) {
+    svg_open_marked(buf, (w, h), (pad_l, pad_t, plot_w, plot_h), "");
+}
+
+pub fn svg_open_marked(
+    buf: &mut Vec<u8>,
+    (w, h): (i32, i32),
+    (pad_l, pad_t, plot_w, plot_h): (i32, i32, i32, i32),
+    marks: &str,
+) {
     push_b(buf, b"<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"group\" width=\"");
     push_i(buf, w);
     push_b(buf, b"\" height=\"");
@@ -291,7 +300,9 @@ pub fn svg_open_rescalable(
     push_i(buf, plot_w);
     push_b(buf, b",");
     push_i(buf, plot_h);
-    push_b(buf, b"\">");
+    push_b(buf, b"\"");
+    push_b(buf, marks.as_bytes());
+    push_b(buf, b">");
     push_b(
         buf,
         b"<rect class=\"sp-bg\" width=\"100%\" height=\"100%\"/>",
@@ -900,9 +911,13 @@ pub fn push_i(buf: &mut Vec<u8>, mut n: i32) {
 }
 
 #[inline(always)]
+pub fn hundredths(v: f64) -> (bool, u64) {
+    (v < 0.0, (v.abs() * 100.0 + 0.5) as u64)
+}
+
+#[inline(always)]
 pub fn push_f2(buf: &mut Vec<u8>, v: f64) {
-    let neg = v < 0.0;
-    let vi = (v.abs() * 100.0 + 0.5) as u64;
+    let (neg, vi) = hundredths(v);
     let whole = vi / 100;
     let frac = vi % 100;
     if neg {

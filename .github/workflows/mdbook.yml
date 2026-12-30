@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -41,7 +42,22 @@ jobs:
           chmod +x /usr/local/bin/mdbook
           mdbook --version
 
+      - name: Compatibility table of the last nightly run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(
+            gh run list --workflow compatibility.yml --event schedule --status completed \
+              --limit 1 --json databaseId --jq '.[0].databaseId' || true
+          )
+
+          if [ -n "$run" ] && gh run download "$run" --name matrix --dir matrix; then
+            python3 tools/compatibility/table.py matrix/results
+          fi
+
       - name: Build docs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mdbook build -d book/html
           mkdir -p book/html/docs/theme/wasm book/html/docs/theme/images
@@ -62,6 +78,9 @@ jobs:
 
       - name: Check the scripts each page loads
         run: python3 tests/docs/test_assets.py
+
+      - name: Check how the pages follow the releases
+        run: python3 tests/docs/test_releases.py
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
