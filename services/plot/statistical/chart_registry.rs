@@ -41,6 +41,7 @@ pub fn dispatch(family: &str) -> Option<BuilderFn> {
         "pulse" => st::build_pulse,
         "radar" | "polar" => st::build_radar_chart,
         "ridgeline" => st::build_ridgeline_chart,
+        "roc" => st::build_roc,
         "sankey" => st::build_sankey,
         "scatter" => st::build_scatter_chart,
         "scatterternary" => st::build_scatter_ternary,
@@ -64,7 +65,7 @@ pub fn family_names() -> &'static [&'static str] {
         "circle_pack", "circos", "correlogram", "dendrogram", "donut", "dumbbell", "eventplot", "facet",
         "funnel", "gantt", "gauge", "grouped_bar", "hive", "heatmap", "hexbin", "histogram",
         "icicle", "joint", "kde", "line", "lollipop", "multiline", "orbita", "parallel",
-        "parcats", "pie", "plot_web", "pulse", "radar", "ridgeline", "sankey", "scatter",
+        "parcats", "pie", "plot_web", "pulse", "radar", "ridgeline", "roc", "sankey", "scatter",
         "scatterternary", "slope", "splom", "stackplot", "stacked_bar", "sunburst", "treemap",
         "venn", "violin", "waterfall", "wordcloud",
     ]

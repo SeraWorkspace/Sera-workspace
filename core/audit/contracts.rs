@@ -79,3 +79,7 @@ contract!("choropleth/light_land", "build_choropleth", r#"{"labels":["FR","DE"],
 contract!("joint/named_preset", "build_joint",
     r#"{"x":[1.2,2.4,2.1,3.6,3.1,3.9,4.2,4.6],"y":[1.1,2.3,3.2,2.4,3.6,4.1,3.3,4.7],"variant":"hexbin_kde"}"#,
     |html| expect(html, "<iframe"));
+
+contract!("roc/pos_label", "build_roc",
+    r#"{"y_true":["ham","spam","ham","spam"],"y_score":[0.9,0.2,0.8,0.1],"pos_label":"ham","width":900,"height":600}"#,
+    |html| expect(html, "AUC 1.00"));

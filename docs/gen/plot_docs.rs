@@ -708,17 +708,19 @@ pub fn collect(plot_root: &Path) -> PlotDocData {
             let dir = f.parent();
             let true_required = dir.map(crate::build_common::required_data_fields).unwrap_or_default();
             let alias_map = dir.map(crate::build_common::field_to_kwarg_map).unwrap_or_default();
+            let is_required = |name: &String| {
+                true_required.contains(name)
+                    || true_required.iter().any(|field| alias_map.get(field) == Some(name))
+            };
             let to_kwarg = |field: &String| {
-                let name = alias_map.get(field).unwrap_or(field);
-
                 match explicit {
-                    true => Some(name.clone()),
-                    false => keywords.public(name),
+                    true => Some(field.clone()),
+                    false => keywords.public(alias_map.get(field).unwrap_or(field)),
                 }
             };
             let required: Vec<String> = params
                 .iter()
-                .filter(|p| true_required.contains(p))
+                .filter(|name| is_required(name))
                 .filter_map(&to_kwarg)
                 .collect();
             if !required.is_empty() {
