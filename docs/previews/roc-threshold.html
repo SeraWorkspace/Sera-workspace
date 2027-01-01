@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Which threshold to choose?</title><style>#sp-tip{position:absolute;z-index:999999;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;transform:translateY(6px) scale(.97);background:#0b0e18;color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;border-radius:10px;min-width:160px;max-width:340px;box-shadow:0 4px 20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);overflow:hidden}#sp-tip.sp-vis{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}.sp-nav{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-top:1px solid rgba(255,255,255,.08)}.sp-nav-btn{cursor:pointer;padding:0 10px;border-radius:5px;height:22px;line-height:22px;font-size:18px;background:rgba(255,255,255,.10);color:#e2e8f0;user-select:none;flex-shrink:0}.sp-nav-btn:hover{background:rgba(255,255,255,.22)}.sp-nav-dis{opacity:.25;pointer-events:none}.sp-nav-ctr{flex:1;text-align:center;font-size:11px;color:#94a3b8}.sp-head{padding:10px 14px 6px;font-weight:700;font-size:14px;color:#e2e8f0;border-bottom:1px solid rgba(255,255,255,.08)}.sp-head-av{display:flex;align-items:center;gap:8px}#sp-tip .sp-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0}.sp-subtitle{padding:0 14px 8px;font-size:11.5px;font-style:italic;color:#cbd5e1;line-height:1.4}.sp-body{padding:8px 14px 12px}.sp-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}.sp-row:last-child{border-bottom:none}.sp-key{color:#94a3b8;font-size:12px;white-space:nowrap}.sp-val{font-weight:600;font-size:12px;color:#f8fafc;text-align:right;word-break:break-all}#sp-tip img{display:block;width:100%;max-height:210px;object-fit:contain;border-top:1px solid rgba(255,255,255,.07)}#sp-tip video{display:block;width:100%;border-top:1px solid rgba(255,255,255,.07)}.sp-html{padding:8px 14px;font-size:12px;border-top:1px solid rgba(255,255,255,.07)}[data-idx]{cursor:pointer;transition:opacity .25s,filter .2s,transform .25s}</style><style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}.sp-bg{fill:#ffffff}@media (prefers-contrast: more){.sp-xt,.sp-yt,.sp-xl,.sp-yl{fill:#1f2937!important}.sp-ax-x,.sp-ax-y{stroke:#000000!important;stroke-width:1.5!important}.sp-gl{stroke:#94a3b8!important}}.sp-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><style>html,body{max-width:100%;overflow:hidden}body>div{max-width:100%;min-width:0}svg{max-width:100%;width:100%;height:auto;display:block}canvas,.c3w,.sp-wrap,.chart-container{max-width:100%;overflow:hidden}</style></head><body><div role="main"><h1 class="sp-sr-only">Which threshold to choose?</h1><div id="spp4" style="position:relative;display:inline-block;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04)"><svg xmlns="http://www.w3.org/2000/svg" role="group" width="760" height="560" viewBox="0 0 760 560" data-sp="62,46,546,466"><rect class="sp-bg" width="100%" height="100%"/><title>Which threshold to choose?</title><text x="335" y="26" text-anchor="middle" font-family="-apple-system,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a202c" class="sp-ttl">Which threshold to choose?</text><desc>Score against Threshold. Forest (F1). Forest (Precision). Forest (Recall).</desc><text x="58" y="516" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.00</text><line x1="62" y1="418" x2="608" y2="418" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="422" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.20</text><line x1="62" y1="325" x2="608" y2="325" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="329" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.40</text><line x1="62" y1="232" x2="608" y2="232" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="236" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.60</text><line x1="62" y1="139" x2="608" y2="139" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="143" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.80</text><line x1="62" y1="46" x2="608" y2="46" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="50" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">1.00</text><text x="62" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.00</text><line x1="171" y1="46" x2="171" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="171" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.20</text><line x1="280" y1="46" x2="280" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="280" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.40</text><line x1="389" y1="46" x2="389" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="389" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.60</text><line x1="498" y1="46" x2="498" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="498" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.80</text><line x1="608" y1="46" x2="608" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="608" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">1.00</text><line x1="62" y1="46" x2="62" y2="512" stroke="#6b7280" stroke-width="1" class="sp-ax-y"/><line x1="62" y1="512" x2="608" y2="512" stroke="#6b7280" stroke-width="1" class="sp-ax-x"/><text x="335" y="556" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6b7280" class="sp-xl">Threshold</text><text x="14" y="279" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6b7280" transform="rotate(-90,14,279)" class="sp-yl">Score</text><g data-series="0" data-lbl="Forest (F1)"><path d="M63.86,241.78L64.40,241.45L64.68,241.13L64.73,240.81L64.84,240.17L65.11,240.95L65.71,240.63L66.42,240.31L66.53,239.98L66.75,239.66L66.91,239.33L68.83,239.00L69.04,238.67L69.43,238.34L69.53,238.01L69.64,237.35L70.30,237.02L71.12,236.35L71.83,236.02L72.10,235.68L72.43,235.01L72.81,234.67L73.08,234.00L73.52,234.80L73.85,234.46L73.96,234.12L74.50,233.77L74.78,233.43L75.38,233.09L76.09,232.74L77.12,232.40L77.34,232.05L77.40,231.71L77.56,231.36L77.78,231.01L77.89,230.66L77.94,230.31L78.33,229.96L78.93,229.61L79.31,228.90L81.22,228.55L81.33,228.20L81.82,227.84L83.29,227.48L83.35,228.30L83.89,227.94L84.06,227.58L85.04,227.22L85.21,226.86L85.53,226.50L86.52,226.14L86.90,225.78L86.95,225.41L88.37,225.05L88.70,224.68L89.79,224.32L89.90,223.95L92.25,223.58L93.18,223.21L93.29,223.67L93.50,223.30L93.67,222.92L94.43,222.55L94.92,223.38L95.91,222.63L96.78,222.26L98.15,221.88L98.31,221.51L98.96,221.13L99.46,220.75L101.31,220.37L103.00,219.99L103.17,219.61L103.39,219.23L104.04,218.84L104.42,218.46L104.70,218.07L104.86,217.68L105.41,217.30L105.57,216.91L105.68,216.52L106.28,216.13L106.50,215.74L106.55,215.34L106.72,214.95L106.77,214.55L108.19,215.40L109.28,215.00L110.10,214.61L110.59,213.81L110.70,213.41L111.63,213.01L112.45,212.61L112.61,212.20L113.38,211.80L113.65,211.40L114.91,210.99L116.16,210.17L117.75,209.76L117.91,210.62L118.18,210.21L118.67,211.07L118.84,210.66L119.22,210.25L119.99,209.83L120.15,209.42L120.70,209.00L120.91,208.59L121.02,207.75L121.24,207.33L121.30,208.20L122.11,207.78L123.15,207.36L123.48,206.93L123.53,206.51L124.41,206.09L124.52,205.66L125.66,205.23L125.72,204.37L126.43,203.94L126.48,203.51L126.59,202.64L127.25,202.21L127.57,201.77L127.68,202.65L128.99,202.21L129.05,201.77L129.43,202.66L131.18,202.22L131.62,201.78L131.83,201.33L132.11,200.89L132.16,200.00L132.32,199.55L133.20,199.10L133.69,198.66L133.74,198.20L134.29,197.75L134.51,197.30L134.62,196.84L139.42,196.39L140.57,195.93L142.37,196.37L142.48,195.91L143.08,195.45L144.39,194.98L144.50,195.88L144.66,195.42L145.10,194.96L146.19,194.49L146.52,194.02L148.05,193.56L148.16,193.09L148.65,192.61L149.85,192.14L150.40,193.05L151.00,192.58L151.16,192.10L151.87,191.63L153.29,191.15L153.51,190.67L154.11,190.19L155.37,189.71L156.95,189.22L157.28,188.74L157.50,188.25L157.60,187.77L157.99,188.68L158.04,188.19L158.21,187.70L158.86,187.21L158.97,187.64L159.52,187.15L159.62,186.65L161.37,186.16L162.30,185.66L162.85,185.16L163.01,184.66L163.17,184.15L163.77,185.08L163.83,186.02L165.74,185.51L165.96,185.01L166.40,184.50L167.00,183.99L167.32,183.48L167.38,182.97L171.20,183.91L173.71,183.40L173.88,182.89L174.09,182.37L174.48,181.86L175.51,181.34L175.84,180.82L176.00,181.76L177.10,181.24L177.32,180.72L178.79,180.20L179.77,181.15L180.54,182.10L181.85,181.58L182.07,181.05L182.45,180.52L183.16,179.99L183.76,179.46L186.43,180.42L186.60,179.89L187.74,179.36L188.24,178.82L189.05,179.79L189.16,179.25L190.09,178.71L191.18,178.17L193.04,177.63L193.42,177.09L194.19,176.54L195.17,177.51L196.04,176.97L197.41,176.42L200.36,177.40L200.79,176.85L200.85,176.30L201.39,177.28L201.50,176.73L201.99,176.17L204.12,175.62L204.83,176.60L206.42,176.05L206.85,174.93L207.13,175.92L208.71,175.36L210.35,176.36L212.59,175.79L214.33,176.79L215.37,176.23L215.75,175.66L215.86,175.09L216.30,174.52L216.90,173.95L218.87,174.96L219.14,173.81L219.52,174.83L220.39,174.25L220.50,173.67L220.94,174.69L221.27,174.11L221.81,173.53L222.14,174.55L222.58,175.58L224.27,176.61L226.29,176.03L228.91,175.44L229.62,176.48L230.55,175.90L230.77,175.31L231.26,174.72L231.64,174.13L232.19,173.54L232.46,172.94L236.99,173.99L239.12,173.39L239.50,172.79L239.89,172.19L240.92,171.59L241.47,170.98L242.73,170.38L243.00,171.43L243.60,172.49L244.80,171.88L247.53,171.27L249.88,170.66L250.21,170.04L250.59,169.43L251.52,170.49L252.23,169.87L252.34,169.25L252.50,168.63L254.03,168.01L256.81,169.08L257.03,168.45L258.83,169.53L261.24,170.61L261.84,171.69L262.27,172.78L263.31,173.87L264.07,173.25L265.33,172.62L265.82,171.99L267.13,173.09L268.12,172.46L268.44,173.56L268.55,172.93L268.61,172.30L269.92,171.66L273.52,172.77L274.50,172.14L275.38,171.50L276.25,170.85L276.63,171.97L277.89,171.33L278.65,170.68L278.87,171.80L279.20,172.93L281.66,172.28L283.02,171.63L283.57,172.77L284.39,172.12L284.77,171.46L285.26,172.60L287.12,171.95L288.59,171.29L288.64,170.63L289.35,171.77L290.06,172.93L291.43,174.08L293.23,175.24L294.10,174.58L296.34,173.92L296.83,173.26L298.31,172.59L299.46,171.92L299.84,173.09L301.58,172.42L303.88,171.75L304.37,171.07L304.59,170.39L305.57,171.57L306.61,170.89L307.43,170.20L307.86,169.52L308.30,170.70L310.43,171.90L310.76,171.21L312.45,170.52L314.03,171.72L314.25,171.02L314.69,172.23L315.02,173.44L316.05,172.74L316.93,173.96L317.26,175.18L317.58,176.40L317.69,177.63L318.57,176.94L319.17,178.18L322.39,177.49L323.42,176.79L323.53,176.09L324.79,177.34L325.50,178.59L325.83,179.84L326.92,181.10L329.49,182.37L330.14,183.64L330.58,182.94L330.85,184.22L332.16,183.52L333.31,184.81L333.85,184.11L335.82,183.41L336.42,182.71L338.66,182.00L339.86,181.29L340.46,182.59L343.24,183.89L343.95,185.19L346.08,184.49L350.89,183.77L351.22,183.06L351.93,184.38L352.14,183.66L352.85,182.94L353.95,182.22L354.93,183.54L357.11,184.87L358.10,184.15L359.52,183.42L361.15,182.69L361.43,184.04L361.54,186.74L361.86,186.01L362.08,187.37L364.10,188.74L364.76,188.01L364.92,187.28L366.56,186.54L368.74,187.92L370.38,187.18L371.80,188.57L371.96,189.96L372.95,191.36L375.73,190.62L378.90,189.88L379.88,189.14L380.92,188.39L384.96,189.80L385.23,191.22L386.16,192.64L386.32,191.90L388.07,193.33L390.86,192.58L391.62,194.02L394.30,193.27L396.10,194.72L397.79,196.18L400.57,197.64L401.89,199.11L402.43,198.37L403.52,199.85L404.78,199.10L405.49,200.59L407.45,199.84L407.62,201.33L410.13,202.84L412.26,204.35L418.16,205.87L420.45,205.12L421.21,206.65L421.27,208.19L421.76,209.73L422.09,211.28L424.27,210.54L427.16,209.79L427.82,211.35L428.91,212.93L429.84,212.18L431.75,211.43L432.95,210.68L434.21,209.92L434.75,211.51L436.28,213.10L436.34,214.70L437.10,216.31L437.43,215.56L438.36,217.18L440.27,218.81L441.14,219.70L441.85,221.35L442.18,223.01L445.46,224.67L446.66,226.35L450.10,225.60L454.46,227.29L455.12,228.98L455.94,230.69L458.07,234.12L458.23,233.39L458.94,232.65L459.11,234.38L460.74,236.13L461.56,237.88L462.60,239.65L462.71,241.42L462.98,243.20L463.09,244.99L463.53,246.80L465.93,248.61L466.80,250.43L466.97,249.72L467.84,249.00L469.15,250.84L470.14,252.68L476.69,254.54L476.74,253.83L477.07,255.70L483.02,257.58L484.93,259.47L485.20,258.77L486.30,259.97L486.62,261.89L487.39,263.82L488.32,265.76L490.61,267.72L491.81,267.02L492.25,268.99L492.30,270.97L492.85,272.96L494.54,274.96L494.87,274.27L494.92,273.58L497.93,275.60L498.85,277.64L500.06,279.68L501.15,281.74L502.46,281.06L507.43,280.38L509.61,282.46L510.81,284.55L511.19,286.65L511.25,288.77L511.41,290.89L512.89,290.23L513.27,292.37L513.32,294.53L513.92,296.71L514.80,298.89L518.24,301.09L518.84,303.30L519.66,305.53L519.88,307.77L525.88,310.02L527.90,312.29L528.45,311.66L528.94,313.95L531.12,316.25L531.45,318.57L532.05,320.90L533.42,323.24L533.74,325.60L534.34,327.97L534.62,327.39L534.67,326.79L534.73,329.20L535.00,331.61L535.49,334.05L536.75,336.49L537.29,338.96L538.11,341.44L538.49,343.93L538.77,346.45L539.64,348.98L542.70,351.52L544.12,354.09L546.36,356.67L546.58,359.26L549.25,361.88L552.20,361.37L553.35,360.86L557.28,363.51L558.15,366.18L558.37,368.86L559.84,371.56L560.77,371.08L561.21,370.59L563.56,373.33L568.85,376.08L571.25,378.86L574.04,381.65L574.53,384.46L574.91,387.30L575.24,390.15L575.29,395.91L576.00,398.83L576.11,401.76L578.73,404.72L580.15,407.70L580.32,410.70L580.65,413.72L581.52,416.76L582.56,419.82L582.94,422.91L583.76,426.02L583.87,429.16L584.19,432.31L584.74,435.49L585.23,438.70L585.34,441.92L586.60,441.66L587.63,444.92L588.02,448.21L588.51,451.53L589.11,454.87L589.65,458.23L589.71,461.62L591.40,465.04L593.86,468.48L594.79,471.95L595.82,475.45L598.72,478.98L598.83,482.53L598.94,486.11L600.08,489.72L601.23,493.36L601.39,497.03L602.32,500.73L602.98,504.45L604.29,508.21" fill="none" stroke="#0072b2" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="0" data-lbl="Forest (F1): Threshold 0.003, F1 0.580" cx="63.86" cy="241.78" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="1" data-lbl="Forest (F1): Threshold 0.057, F1 0.620" cx="93.18" cy="223.21" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="2" data-lbl="Forest (F1): Threshold 0.108, F1 0.653" cx="121.02" cy="207.75" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="3" data-lbl="Forest (F1): Threshold 0.159, F1 0.685" cx="148.65" cy="192.61" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="4" data-lbl="Forest (F1): Threshold 0.211, F1 0.710" cx="177.10" cy="181.24" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="5" data-lbl="Forest (F1): Threshold 0.265, F1 0.723" cx="206.85" cy="174.93" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="6" data-lbl="Forest (F1): Threshold 0.321, F1 0.725" cx="236.99" cy="173.99" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="7" data-lbl="Forest (F1): Threshold 0.352, F1 0.738" cx="254.03" cy="168.01" r="6.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="8" data-lbl="Forest (F1): Threshold 0.373, F1 0.730" cx="265.82" cy="171.99" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="9" data-lbl="Forest (F1): Threshold 0.423, F1 0.723" cx="293.23" cy="175.24" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="10" data-lbl="Forest (F1): Threshold 0.471, F1 0.716" cx="319.17" cy="178.18" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="11" data-lbl="Forest (F1): Threshold 0.529, F1 0.704" cx="350.89" cy="183.77" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="12" data-lbl="Forest (F1): Threshold 0.570, F1 0.688" cx="372.95" cy="191.36" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="13" data-lbl="Forest (F1): Threshold 0.628, F1 0.671" cx="404.78" cy="199.10" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="14" data-lbl="Forest (F1): Threshold 0.682, F1 0.648" cx="434.21" cy="209.92" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="15" data-lbl="Forest (F1): Threshold 0.725, F1 0.596" cx="458.07" cy="234.12" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="16" data-lbl="Forest (F1): Threshold 0.771, F1 0.546" cx="483.02" cy="257.58" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="17" data-lbl="Forest (F1): Threshold 0.802, F1 0.499" cx="500.06" cy="279.68" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="18" data-lbl="Forest (F1): Threshold 0.838, F1 0.443" cx="519.66" cy="305.53" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="19" data-lbl="Forest (F1): Threshold 0.870, F1 0.377" cx="536.75" cy="336.49" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="20" data-lbl="Forest (F1): Threshold 0.907, F1 0.319" cx="557.28" cy="363.51" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="21" data-lbl="Forest (F1): Threshold 0.940, F1 0.249" cx="575.29" cy="395.91" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="22" data-lbl="Forest (F1): Threshold 0.956, F1 0.171" cx="584.19" cy="432.31" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="23" data-lbl="Forest (F1): Threshold 0.976, F1 0.086" cx="594.79" cy="471.95" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="24" data-lbl="Forest (F1): Threshold 0.993, F1 0.008" cx="604.29" cy="508.21" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/></g><g data-series="1" data-lbl="Forest (Precision)"><path d="M63.86,321.72L64.40,321.40L64.68,321.08L64.73,320.76L64.84,320.12L65.11,320.58L65.71,320.26L66.42,319.93L66.53,319.61L66.75,319.28L66.91,318.95L68.83,318.63L69.04,318.30L69.43,317.97L69.53,317.63L69.64,316.97L70.30,316.63L71.12,315.96L71.83,315.62L72.10,315.28L72.43,314.60L72.81,314.25L73.08,313.56L73.52,314.03L73.85,313.68L73.96,313.34L74.50,312.99L74.78,312.64L75.38,312.29L76.09,311.93L77.12,311.58L77.34,311.22L77.40,310.87L77.56,310.51L77.78,310.15L77.89,309.79L77.94,309.43L78.33,309.06L78.93,308.70L79.31,307.97L81.22,307.60L81.33,307.23L81.82,306.86L83.29,306.49L83.35,306.96L83.89,306.59L84.06,306.21L85.04,305.84L85.21,305.46L85.53,305.08L86.52,304.70L86.90,304.32L86.95,303.93L88.37,303.55L88.70,303.16L89.79,302.78L89.90,302.39L92.25,302.00L93.18,301.60L93.29,301.69L93.50,301.29L93.67,300.90L94.43,300.50L94.92,300.98L95.91,300.18L96.78,299.78L98.15,299.38L98.31,298.97L98.96,298.56L99.46,298.16L101.31,297.75L103.00,297.34L103.17,296.92L103.39,296.51L104.04,296.09L104.42,295.68L104.70,295.26L104.86,294.83L105.41,294.41L105.57,293.99L105.68,293.56L106.28,293.14L106.50,292.71L106.55,292.28L106.72,291.84L106.77,291.41L108.19,291.89L109.28,291.46L110.10,291.02L110.59,290.14L110.70,289.70L111.63,289.25L112.45,288.81L112.61,288.36L113.38,287.91L113.65,287.46L114.91,287.00L116.16,286.09L117.75,285.63L117.91,286.12L118.18,285.66L118.67,286.15L118.84,285.68L119.22,285.22L119.99,284.75L120.15,284.28L120.70,283.81L120.91,283.34L121.02,282.39L121.24,281.91L121.30,282.41L122.11,281.92L123.15,281.44L123.48,280.96L123.53,280.47L124.41,279.98L124.52,279.49L125.66,279.00L125.72,278.01L126.43,277.51L126.48,277.01L126.59,276.00L127.25,275.49L127.57,274.98L127.68,275.48L128.99,274.97L129.05,274.45L129.43,274.95L131.18,274.43L131.62,273.91L131.83,273.39L132.11,272.87L132.16,271.81L132.32,271.28L133.20,270.75L133.69,270.22L133.74,269.68L134.29,269.14L134.51,268.60L134.62,268.05L139.42,267.51L140.57,266.96L142.37,266.90L142.48,266.35L143.08,265.79L144.39,265.23L144.50,265.73L144.66,265.17L145.10,264.60L146.19,264.04L146.52,263.47L148.05,262.89L148.16,262.32L148.65,261.74L149.85,261.16L150.40,261.66L151.00,261.08L151.16,260.49L151.87,259.90L153.29,259.31L153.51,258.72L154.11,258.12L155.37,257.52L156.95,256.91L157.28,256.31L157.50,255.70L157.60,255.09L157.99,255.59L158.04,254.97L158.21,254.36L158.86,253.73L158.97,253.61L159.52,252.99L159.62,252.36L161.37,251.72L162.30,251.09L162.85,250.45L163.01,249.80L163.17,249.16L163.77,249.66L163.83,250.16L165.74,249.51L165.96,248.86L166.40,248.20L167.00,247.55L167.32,246.88L167.38,246.22L171.20,246.72L173.71,246.05L173.88,245.38L174.09,244.70L174.48,244.02L175.51,243.34L175.84,242.65L176.00,243.15L177.10,242.46L177.32,241.77L178.79,241.07L179.77,241.58L180.54,242.08L181.85,241.38L182.07,240.67L182.45,239.96L183.16,239.25L183.76,238.53L186.43,239.04L186.60,238.32L187.74,237.59L188.24,236.86L189.05,237.37L189.16,236.64L190.09,235.90L191.18,235.16L193.04,234.41L193.42,233.66L194.19,232.91L195.17,233.41L196.04,232.65L197.41,231.89L200.36,232.40L200.79,231.63L200.85,230.86L201.39,231.37L201.50,230.59L201.99,229.81L204.12,229.03L204.83,229.54L206.42,228.75L206.85,227.15L207.13,227.66L208.71,226.86L210.35,227.37L212.59,226.56L214.33,227.07L215.37,226.26L215.75,225.44L215.86,224.61L216.30,223.78L216.90,222.94L218.87,223.46L219.14,221.77L219.52,222.29L220.39,221.44L220.50,220.58L220.94,221.09L221.27,220.23L221.81,219.36L222.14,219.88L222.58,220.40L224.27,220.92L226.29,220.05L228.91,219.17L229.62,219.69L230.55,218.80L230.77,217.91L231.26,217.01L231.64,216.10L232.19,215.19L232.46,214.28L236.99,214.80L239.12,213.88L239.50,212.95L239.89,212.01L240.92,211.07L241.47,210.13L242.73,209.17L243.00,209.69L243.60,210.21L244.80,209.25L247.53,208.28L249.88,207.31L250.21,206.33L250.59,205.34L251.52,205.86L252.23,204.86L252.34,203.86L252.50,202.86L254.03,201.84L256.81,202.36L257.03,201.33L258.83,201.85L261.24,202.37L261.84,202.89L262.27,203.41L263.31,203.94L264.07,202.90L265.33,201.86L265.82,200.81L267.13,201.33L268.12,200.27L268.44,200.80L268.55,199.73L268.61,198.66L269.92,197.57L273.52,198.10L274.50,197.00L275.38,195.90L276.25,194.79L276.63,195.32L277.89,194.20L278.65,193.07L278.87,193.59L279.20,194.12L281.66,192.98L283.02,191.83L283.57,192.36L284.39,191.20L284.77,190.04L285.26,190.56L287.12,189.38L288.59,188.20L288.64,187.00L289.35,187.53L290.06,188.05L291.43,188.58L293.23,189.12L294.10,187.90L296.34,186.68L296.83,185.45L298.31,184.21L299.46,182.95L299.84,183.48L301.58,182.22L303.88,180.94L304.37,179.66L304.59,178.37L305.57,178.88L306.61,177.58L307.43,176.26L307.86,174.93L308.30,175.44L310.43,175.96L310.76,174.62L312.45,173.26L314.03,173.77L314.25,172.40L314.69,172.92L315.02,173.44L316.05,172.05L316.93,172.57L317.26,173.09L317.58,173.62L317.69,174.15L318.57,172.74L319.17,173.27L322.39,171.84L323.42,170.40L323.53,168.94L324.79,169.47L325.50,170.00L325.83,170.53L326.92,171.07L329.49,171.62L330.14,172.17L330.58,170.68L330.85,171.22L332.16,169.72L333.31,170.27L333.85,168.74L335.82,167.20L336.42,165.65L338.66,164.08L339.86,162.50L340.46,163.03L343.24,163.57L343.95,164.11L346.08,162.50L350.89,160.87L351.22,159.23L351.93,159.77L352.14,158.10L352.85,156.43L353.95,154.73L354.93,155.25L357.11,155.78L358.10,154.06L359.52,152.32L361.15,150.57L361.43,151.08L361.54,152.12L361.86,150.33L362.08,150.85L364.10,151.38L364.76,149.56L364.92,147.72L366.56,145.86L368.74,146.37L370.38,144.48L371.80,144.99L371.96,145.51L372.95,146.03L375.73,144.11L378.90,142.16L379.88,140.19L380.92,138.20L384.96,138.70L385.23,139.20L386.16,139.71L386.32,137.67L388.07,138.18L390.86,136.11L391.62,136.61L394.30,134.51L396.10,135.01L397.79,135.51L400.57,136.02L401.89,136.54L402.43,134.38L403.52,134.89L404.78,132.70L405.49,133.20L407.45,130.98L407.62,131.48L410.13,131.99L412.26,132.50L418.16,133.02L420.45,130.73L421.21,131.24L421.27,131.77L421.76,132.30L422.09,132.83L424.27,130.46L427.16,128.06L427.82,128.58L428.91,129.11L429.84,126.65L431.75,124.17L432.95,121.65L434.21,119.10L434.75,119.58L436.28,120.07L436.34,120.56L437.10,121.06L437.43,118.42L438.36,118.91L440.27,119.41L441.14,117.19L441.85,117.69L442.18,118.20L445.46,118.71L446.66,119.23L450.10,116.40L454.46,116.91L455.12,117.43L455.94,117.96L458.07,119.03L458.23,116.08L458.94,113.08L459.11,113.59L460.74,114.11L461.56,114.64L462.60,115.17L462.71,115.72L462.98,116.27L463.09,116.83L463.53,117.40L465.93,117.98L466.80,118.57L466.97,115.32L467.84,112.02L469.15,112.57L470.14,113.14L476.69,113.71L476.74,110.28L477.07,110.83L483.02,111.40L484.93,111.98L485.20,108.41L486.30,105.31L486.62,105.85L487.39,106.41L488.32,106.97L490.61,107.55L491.81,103.70L492.25,104.25L492.30,104.82L492.85,105.39L494.54,105.98L494.87,101.92L494.92,97.78L497.93,98.31L498.85,98.85L500.06,99.40L501.15,99.96L502.46,95.57L507.43,91.10L509.61,91.59L510.81,92.09L511.19,92.60L511.25,93.12L511.41,93.66L512.89,88.85L513.27,89.35L513.32,89.86L513.92,90.38L514.80,90.92L518.24,91.46L518.84,92.02L519.66,92.60L519.88,93.19L525.88,93.79L527.90,94.42L528.45,88.92L528.94,89.49L531.12,90.08L531.45,90.68L532.05,91.31L533.42,91.94L533.74,92.60L534.34,93.28L534.62,87.12L534.67,80.78L534.73,81.30L535.00,81.85L535.49,82.41L536.75,82.98L537.29,83.58L538.11,84.20L538.49,84.83L538.77,85.49L539.64,86.17L542.70,86.88L544.12,87.61L546.36,88.36L546.58,89.15L549.25,89.96L552.20,81.85L553.35,73.41L557.28,73.96L558.15,74.53L558.37,75.13L559.84,75.74L560.77,66.26L561.21,56.36L563.56,56.59L568.85,56.84L571.25,57.10L574.04,57.37L574.53,57.65L574.91,57.95L575.24,58.26L575.29,58.94L576.00,59.31L576.11,59.71L578.73,60.12L580.15,60.56L580.32,61.03L580.65,61.53L581.52,62.07L582.56,62.64L582.94,63.26L583.76,63.92L583.87,64.64L584.19,65.42L584.74,66.26L585.23,67.18L585.34,68.19L586.60,46.00L604.29,46.00" fill="none" stroke="#d55e00" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="25" data-lbl="Forest (Precision): Threshold 0.003, Precision 0.408" cx="63.86" cy="321.72" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="26" data-lbl="Forest (Precision): Threshold 0.049, Precision 0.448" cx="88.70" cy="303.16" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="27" data-lbl="Forest (Precision): Threshold 0.099, Precision 0.485" cx="116.16" cy="286.09" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="28" data-lbl="Forest (Precision): Threshold 0.142, Precision 0.525" cx="139.42" cy="267.51" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="29" data-lbl="Forest (Precision): Threshold 0.185, Precision 0.563" cx="163.01" cy="249.80" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="30" data-lbl="Forest (Precision): Threshold 0.233, Precision 0.589" cx="189.05" cy="237.37" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="31" data-lbl="Forest (Precision): Threshold 0.282, Precision 0.615" cx="215.75" cy="225.44" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="32" data-lbl="Forest (Precision): Threshold 0.326, Precision 0.644" cx="239.89" cy="212.01" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="33" data-lbl="Forest (Precision): Threshold 0.373, Precision 0.668" cx="265.82" cy="200.81" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="34" data-lbl="Forest (Precision): Threshold 0.415, Precision 0.697" cx="288.64" cy="187.00" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="35" data-lbl="Forest (Precision): Threshold 0.459, Precision 0.727" cx="312.45" cy="173.26" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="36" data-lbl="Forest (Precision): Threshold 0.501, Precision 0.740" cx="335.82" cy="167.20" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="37" data-lbl="Forest (Precision): Threshold 0.545, Precision 0.772" cx="359.52" cy="152.32" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="38" data-lbl="Forest (Precision): Threshold 0.584, Precision 0.802" cx="380.92" cy="138.20" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="39" data-lbl="Forest (Precision): Threshold 0.638, Precision 0.815" cx="410.13" cy="131.99" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="40" data-lbl="Forest (Precision): Threshold 0.682, Precision 0.843" cx="434.21" cy="119.10" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="41" data-lbl="Forest (Precision): Threshold 0.727, Precision 0.856" cx="458.94" cy="113.08" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="42" data-lbl="Forest (Precision): Threshold 0.775, Precision 0.858" cx="484.93" cy="111.98" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="43" data-lbl="Forest (Precision): Threshold 0.807, Precision 0.894" cx="502.46" cy="95.57" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="44" data-lbl="Forest (Precision): Threshold 0.854, Precision 0.908" cx="528.45" cy="88.92" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="45" data-lbl="Forest (Precision): Threshold 0.883, Precision 0.911" cx="544.12" cy="87.61" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="46" data-lbl="Forest (Precision): Threshold 0.913, Precision 0.957" cx="560.77" cy="66.26" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="47" data-lbl="Forest (Precision): Threshold 0.956, Precision 0.958" cx="584.19" cy="65.42" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="48" data-lbl="Forest (Precision): Threshold 0.993, Precision 1.000" cx="604.29" cy="46.00" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/></g><g data-series="2" data-lbl="Forest (Recall)"><path d="M63.86,46.00L64.68,46.00L65.11,47.90L73.08,47.90L73.52,49.80L83.29,49.80L83.35,51.71L93.18,51.71L93.29,53.61L94.43,53.61L94.92,55.51L106.72,55.51L108.19,57.41L117.75,57.41L117.91,59.31L118.18,59.31L118.67,61.22L121.24,61.22L121.30,63.12L127.57,63.12L127.68,65.02L128.99,65.02L129.43,66.92L140.57,66.92L142.37,68.82L144.39,68.82L144.50,70.73L149.85,70.73L150.40,72.63L157.50,72.63L157.99,74.53L158.86,74.53L158.97,76.43L163.17,76.43L163.77,78.33L163.83,80.24L167.38,80.24L171.20,82.14L175.84,82.14L176.00,84.04L178.79,84.04L179.77,85.94L180.54,87.84L183.76,87.84L186.43,89.75L188.24,89.75L189.05,91.65L194.19,91.65L195.17,93.55L197.41,93.55L200.36,95.45L200.79,95.45L201.39,97.36L204.12,97.36L204.83,99.26L206.85,99.26L207.13,101.16L208.71,101.16L210.35,103.06L212.59,103.06L214.33,104.96L216.90,104.96L218.87,106.87L219.14,106.87L219.52,108.77L220.39,108.77L220.94,110.67L221.81,110.67L222.14,112.57L222.58,114.47L224.27,116.38L228.91,116.38L229.62,118.28L232.46,118.28L236.99,120.18L242.73,120.18L243.00,122.08L243.60,123.98L250.59,123.98L251.52,125.89L254.03,125.89L256.81,127.79L257.03,127.79L258.83,129.69L261.24,131.59L261.84,133.49L262.27,135.40L263.31,137.30L265.82,137.30L267.13,139.20L268.12,139.20L268.44,141.10L269.92,141.10L273.52,143.00L276.25,143.00L276.63,144.91L278.65,144.91L278.87,146.81L279.20,148.71L283.02,148.71L283.57,150.61L284.77,150.61L285.26,152.51L288.64,152.51L289.35,154.42L290.06,156.32L291.43,158.22L293.23,160.12L299.46,160.12L299.84,162.02L304.59,162.02L305.57,163.93L307.86,163.93L308.30,165.83L310.43,167.73L312.45,167.73L314.03,169.63L314.25,169.63L314.69,171.53L315.02,173.44L316.05,173.44L316.93,175.34L317.26,177.24L317.58,179.14L317.69,181.04L318.57,181.04L319.17,182.95L323.42,182.95L324.79,184.85L325.50,186.75L325.83,188.65L326.92,190.56L329.49,192.46L330.14,194.36L330.58,194.36L330.85,196.26L332.16,196.26L333.31,198.16L339.86,198.16L340.46,200.07L343.24,201.97L343.95,203.87L351.22,203.87L351.93,205.77L353.95,205.77L354.93,207.67L357.11,209.58L361.15,209.58L361.43,211.48L361.54,215.28L361.86,215.28L362.08,217.18L364.10,219.09L366.56,219.09L368.74,220.99L370.38,220.99L371.80,222.89L371.96,224.79L372.95,226.69L380.92,226.69L384.96,228.60L385.23,230.50L386.16,232.40L388.07,234.30L390.86,234.30L391.62,236.20L394.30,236.20L396.10,238.11L397.79,240.01L400.57,241.91L401.89,243.81L402.43,243.81L403.52,245.71L404.78,245.71L405.49,247.62L407.45,247.62L407.62,249.52L410.13,251.42L412.26,253.32L418.16,255.22L420.45,255.22L421.21,257.13L421.27,259.03L421.76,260.93L422.09,262.83L427.16,262.83L427.82,264.73L428.91,266.64L434.21,266.64L434.75,268.54L436.28,270.44L436.34,272.34L437.10,274.24L437.43,274.24L438.36,276.15L440.27,278.05L441.14,279.95L441.85,281.85L442.18,283.76L445.46,285.66L446.66,287.56L450.10,287.56L454.46,289.46L455.12,291.36L455.94,293.27L458.07,297.07L458.94,297.07L459.11,298.97L460.74,300.87L461.56,302.78L462.60,304.68L462.71,306.58L462.98,308.48L463.09,310.38L463.53,312.29L465.93,314.19L466.80,316.09L467.84,316.09L469.15,317.99L470.14,319.89L476.69,321.80L477.07,323.70L483.02,325.60L484.93,327.50L485.20,327.50L486.30,329.40L486.62,331.31L487.39,333.21L488.32,335.11L490.61,337.01L491.81,337.01L492.25,338.91L492.30,340.82L492.85,342.72L494.54,344.62L494.92,344.62L497.93,346.52L498.85,348.42L500.06,350.33L501.15,352.23L507.43,352.23L509.61,354.13L510.81,356.03L511.19,357.93L511.25,359.84L511.41,361.74L512.89,361.74L513.27,363.64L513.32,365.54L513.92,367.44L514.80,369.35L518.24,371.25L518.84,373.15L519.66,375.05L519.88,376.96L525.88,378.86L527.90,380.76L528.45,380.76L528.94,382.66L531.12,384.56L531.45,386.47L532.05,388.37L533.42,390.27L533.74,392.17L534.34,394.07L534.67,394.07L534.73,395.98L535.00,397.88L535.49,399.78L536.75,401.68L537.29,403.58L538.11,405.49L538.49,407.39L538.77,409.29L539.64,411.19L542.70,413.09L544.12,415.00L546.36,416.90L546.58,418.80L549.25,420.70L553.35,420.70L557.28,422.60L558.15,424.51L558.37,426.41L559.84,428.31L561.21,428.31L563.56,430.21L568.85,432.11L571.25,434.02L574.04,435.92L574.53,437.82L574.91,439.72L575.24,441.62L575.29,445.43L576.00,447.33L576.11,449.23L578.73,451.13L580.15,453.04L580.32,454.94L580.65,456.84L581.52,458.74L582.56,460.64L582.94,462.55L583.76,464.45L583.87,466.35L584.19,468.25L584.74,470.16L585.23,472.06L585.34,473.96L586.60,473.96L587.63,475.86L588.02,477.76L588.51,479.67L589.11,481.57L589.65,483.47L589.71,485.37L591.40,487.27L593.86,489.18L594.79,491.08L595.82,492.98L598.72,494.88L598.83,496.78L598.94,498.69L600.08,500.59L601.23,502.49L601.39,504.39L602.32,506.29L602.98,508.20L604.29,510.10" fill="none" stroke="#009e73" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="49" data-lbl="Forest (Recall): Threshold 0.003, Recall 1.000" cx="63.86" cy="46.00" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="50" data-lbl="Forest (Recall): Threshold 0.072, Recall 0.980" cx="101.31" cy="55.51" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="51" data-lbl="Forest (Recall): Threshold 0.131, Recall 0.955" cx="133.69" cy="66.92" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="52" data-lbl="Forest (Recall): Threshold 0.190, Recall 0.927" cx="165.74" cy="80.24" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="53" data-lbl="Forest (Recall): Threshold 0.248, Recall 0.898" cx="197.41" cy="93.55" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="54" data-lbl="Forest (Recall): Threshold 0.293, Recall 0.857" cx="222.14" cy="112.57" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="55" data-lbl="Forest (Recall): Threshold 0.352, Recall 0.829" cx="254.03" cy="125.89" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="56" data-lbl="Forest (Recall): Threshold 0.397, Recall 0.788" cx="278.65" cy="144.91" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="57" data-lbl="Forest (Recall): Threshold 0.446, Recall 0.747" cx="305.57" cy="163.93" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="58" data-lbl="Forest (Recall): Threshold 0.483, Recall 0.698" cx="325.50" cy="186.75" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="59" data-lbl="Forest (Recall): Threshold 0.529, Recall 0.661" cx="350.89" cy="203.87" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="60" data-lbl="Forest (Recall): Threshold 0.570, Recall 0.612" cx="372.95" cy="226.69" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="61" data-lbl="Forest (Recall): Threshold 0.620, Recall 0.580" cx="400.57" cy="241.91" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="62" data-lbl="Forest (Recall): Threshold 0.663, Recall 0.535" cx="424.27" cy="262.83" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="63" data-lbl="Forest (Recall): Threshold 0.702, Recall 0.486" cx="445.46" cy="285.66" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="64" data-lbl="Forest (Recall): Threshold 0.735, Recall 0.433" cx="463.09" cy="310.38" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="65" data-lbl="Forest (Recall): Threshold 0.777, Recall 0.392" cx="486.30" cy="329.40" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="66" data-lbl="Forest (Recall): Threshold 0.816, Recall 0.343" cx="507.43" cy="352.23" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="67" data-lbl="Forest (Recall): Threshold 0.850, Recall 0.286" cx="525.88" cy="378.86" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="68" data-lbl="Forest (Recall): Threshold 0.873, Recall 0.224" cx="538.49" cy="407.39" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="69" data-lbl="Forest (Recall): Threshold 0.912, Recall 0.180" cx="559.84" cy="428.31" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="70" data-lbl="Forest (Recall): Threshold 0.949, Recall 0.127" cx="580.15" cy="453.04" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="71" data-lbl="Forest (Recall): Threshold 0.966, Recall 0.061" cx="589.65" cy="483.47" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="72" data-lbl="Forest (Recall): Threshold 0.993, Recall 0.004" cx="604.29" cy="510.10" r="3.00" fill="#009e73" stroke="#ffffff" stroke-width="1.4"/></g><g data-series="0"><text x="150.03" y="158.01" font-family="Arial,sans-serif" font-size="11" font-weight="600" fill="#374151" data-ink="2" pointer-events="none">Best F1 at 0.35</text></g><g data-legend="1" tabindex="0" role="button" aria-label="Forest (F1)" data-series="0"><rect x="624" y="46" width="12" height="12" rx="2" fill="#0072b2"/><text x="640" y="56" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Forest (F1)</text></g><g data-legend="1" tabindex="0" role="button" aria-label="Forest (Precision)" data-series="1"><rect x="624" y="68" width="12" height="12" rx="2" fill="#d55e00"/><text x="640" y="78" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Forest (Precision)</text></g><g data-legend="1" tabindex="0" role="button" aria-label="Forest (Recall)" data-series="2"><rect x="624" y="90" width="12" height="12" rx="2" fill="#009e73"/><text x="640" y="100" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Forest (Recall)</text></g></svg><script>(function(win,doc){
+if(win.__spEmphasis)return;
+var MARKS='[data-idx],rect.bar,[data-series]:not([data-legend])';
+var VEIL='rgba(127,127,127,.22)';
+var FLOOR=100;
+var DIM=0.78;
+var PALE=200;
+var LIFT=[1.25,0.75];
+var held=[];
+var current=null;
+var spot=null;
+function setting(name){
+return getComputedStyle(doc.documentElement).getPropertyValue(name).trim();
+}
+function effect(){
+return setting('--sp-hover')||'darken';
+}
+function growth(){
+return parseFloat(setting('--sp-dot'))||1;
+}
+function lifts(peak,mode){
+return mode==='lighten'||peak<FLOOR;
+}
+function channels(color){
+if(color.charAt(0)==='#'){
+var n=parseInt(color.slice(1),16);
+return[n>>16&255,n>>8&255,n&255];
+}
+var parts=(color.match(/[\d.]+/g)||[]).map(Number);
+return parts.length>2&&parts[3]!==0?parts.slice(0,3):null;
+}
+function hex(rgb){
+return'#'+rgb.map(function(c){
+return(256+Math.round(Math.max(0,Math.min(255,c)))).toString(16).slice(1);
+}).join('');
+}
+function tone(color){
+var mode=effect();
+var rgb=channels(color);
+if(mode==='none'||!rgb)return color;
+var lift=lifts(Math.max.apply(null,rgb),mode);
+return hex(rgb.map(function(c){
+return lift?c*LIFT[0]*LIFT[1]+127.5*(1-LIFT[1]):c*DIM;
+}));
+}
+function painted(css){
+return css.fill!=='none'&&css.fillOpacity!=='0'?'fill':'stroke';
+}
+function inks(el,css){
+if(el.tagName==='line')return['stroke'];
+var name=painted(css);
+var outlined=name==='fill'&&css.stroke!=='none'
+&&(css.stroke===css.fill||+css.fillOpacity<0.5);
+return outlined?['fill','stroke']:[name];
+}
+function stopsOf(value){
+var ref=/url\("?#([^")]+)/.exec(value);
+var source=ref&&doc.getElementById(ref[1]);
+return source?Array.prototype.slice.call(source.querySelectorAll('stop')):[];
+}
+function peakOf(el){
+var shape=el.tagName==='g'?el.querySelector('path,rect,circle,polygon,polyline,line'):el;
+var css=shape&&getComputedStyle(shape);
+var value=css?css[painted(css)]:'';
+var colors=stopsOf(value).map(function(stop){
+return channels(getComputedStyle(stop).stopColor);
+});
+var inked=colors.concat([channels(value)]).filter(Boolean);
+return inked.length?Math.max.apply(null,[].concat.apply([],inked)):255;
+}
+function put(el,name,value){
+held.push({
+el:el,
+name:name,
+value:el.style.getPropertyValue(name),
+rank:el.style.getPropertyPriority(name)
+});
+el.style.setProperty(name,value,'important');
+}
+function release(){
+held.splice(0).reverse().forEach(function(h){
+h.el.style.setProperty(h.name,h.value,h.rank);
+});
+current=null;
+}
+function clarify(el,css,names){
+names.forEach(function(name){
+var clear=+css[name+'Opacity'];
+if(clear<0.5)put(el,name+'-opacity',Math.min(1,clear+0.25));
+});
+}
+function shade(el,mode){
+var css=getComputedStyle(el);
+var names=inks(el,css);
+var plain=el.tagName!=='g'&&css.filter==='none';
+if(plain&&css.fill==='rgba(0, 0, 0, 0)'&&css.stroke==='none'){
+put(el,'fill',VEIL);
+return;
+}
+if(plain&&channels(css[names[0]])){
+names.map(function(name){return[name,tone(css[name])];})
+.forEach(function(ink){put(el,ink[0],ink[1]);});
+clarify(el,css,names);
+return;
+}
+var shift=lifts(peakOf(el),mode)
+?'brightness('+LIFT[0]+') contrast('+LIFT[1]+')'
+:'brightness('+DIM+')';
+if(Math.min.apply(null,channels(css.stroke)||[0])>PALE)put(el,'stroke','transparent');
+var base=css.filter==='none'?'':css.filter+' ';
+var halo=base.indexOf('drop-shadow');
+var at=halo<0?base.length:halo;
+put(el,'filter',base.slice(0,at)+shift+' '+base.slice(at));
+if(el.tagName!=='g')clarify(el,css,names);
+}
+function twins(el){
+var idx=el.getAttribute('data-idx');
+var svg=el.ownerSVGElement;
+if(idx===null||!svg)return[el];
+var series=el.getAttribute('data-series');
+return Array.prototype.filter.call(
+svg.querySelectorAll('[data-idx="'+idx+'"]'),
+function(t){return t.getAttribute('data-series')===series;}
+);
+}
+function hold(el){
+if(el===current)return;
+release();
+if(!el)return;
+current=el;
+var mode=effect();
+if(mode==='none')return;
+twins(el).forEach(function(t){shade(t,mode);});
+}
+function seen(el){
+return el&&getComputedStyle(el).opacity!=='0';
+}
+function markAt(target,event){
+if(!target.closest||!target.closest('svg'))return null;
+var under=event.clientX===undefined
+?[target]
+:doc.elementsFromPoint(event.clientX,event.clientY);
+return under.map(function(el){return el.closest(MARKS);}).filter(seen)[0]||null;
+}
+function dot(canvas,x,y,radius,color){
+if(!spot){
+spot=doc.createElement('div');
+spot.className='sp-spot';
+}
+if(!canvas||effect()==='none'){
+spot.style.display='none';
+return;
+}
+if(spot.parentNode!==canvas.parentNode)canvas.parentNode.appendChild(spot);
+var size=radius*growth();
+spot.style.cssText='position:absolute;pointer-events:none;border-radius:50%;'
++'left:'+(canvas.offsetLeft+x-size)+'px;top:'+(canvas.offsetTop+y-size)+'px;'
++'width:'+2*size+'px;height:'+2*size+'px;background:'+tone(color);
+}
+doc.addEventListener('pointerover',function(e){hold(markAt(e.target,e));});
+doc.addEventListener('focusin',function(e){hold(markAt(e.target,e));});
+doc.addEventListener('focusout',release);
+doc.documentElement.addEventListener('pointerleave',release);
+win.__spEmphasis={growth:growth,tone:tone,dot:dot};
+})(window,document);</script><script>(function(){
+var wrap=document.getElementById('spp4');if(!wrap)return;wrap.id='spp-'+Math.random().toString(36).slice(2);
+var svg=wrap.querySelector('svg:last-of-type')||wrap.querySelector('svg');if(!svg)return;var data=[{"title":"Forest (F1)","kv":[["Threshold","0.003"],["F1","0.580"]]},{"title":"Forest (F1)","kv":[["Threshold","0.057"],["F1","0.620"]]},{"title":"Forest (F1)","kv":[["Threshold","0.108"],["F1","0.653"]]},{"title":"Forest (F1)","kv":[["Threshold","0.159"],["F1","0.685"]]},{"title":"Forest (F1)","kv":[["Threshold","0.211"],["F1","0.710"]]},{"title":"Forest (F1)","kv":[["Threshold","0.265"],["F1","0.723"]]},{"title":"Forest (F1)","kv":[["Threshold","0.321"],["F1","0.725"]]},{"title":"Forest (F1)","kv":[["Threshold","0.352"],["F1","0.738"]]},{"title":"Forest (F1)","kv":[["Threshold","0.373"],["F1","0.730"]]},{"title":"Forest (F1)","kv":[["Threshold","0.423"],["F1","0.723"]]},{"title":"Forest (F1)","kv":[["Threshold","0.471"],["F1","0.716"]]},{"title":"Forest (F1)","kv":[["Threshold","0.529"],["F1","0.704"]]},{"title":"Forest (F1)","kv":[["Threshold","0.570"],["F1","0.688"]]},{"title":"Forest (F1)","kv":[["Threshold","0.628"],["F1","0.671"]]},{"title":"Forest (F1)","kv":[["Threshold","0.682"],["F1","0.648"]]},{"title":"Forest (F1)","kv":[["Threshold","0.725"],["F1","0.596"]]},{"title":"Forest (F1)","kv":[["Threshold","0.771"],["F1","0.546"]]},{"title":"Forest (F1)","kv":[["Threshold","0.802"],["F1","0.499"]]},{"title":"Forest (F1)","kv":[["Threshold","0.838"],["F1","0.443"]]},{"title":"Forest (F1)","kv":[["Threshold","0.870"],["F1","0.377"]]},{"title":"Forest (F1)","kv":[["Threshold","0.907"],["F1","0.319"]]},{"title":"Forest (F1)","kv":[["Threshold","0.940"],["F1","0.249"]]},{"title":"Forest (F1)","kv":[["Threshold","0.956"],["F1","0.171"]]},{"title":"Forest (F1)","kv":[["Threshold","0.976"],["F1","0.086"]]},{"title":"Forest (F1)","kv":[["Threshold","0.993"],["F1","0.008"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.003"],["Precision","0.408"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.049"],["Precision","0.448"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.099"],["Precision","0.485"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.142"],["Precision","0.525"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.185"],["Precision","0.563"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.233"],["Precision","0.589"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.282"],["Precision","0.615"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.326"],["Precision","0.644"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.373"],["Precision","0.668"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.415"],["Precision","0.697"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.459"],["Precision","0.727"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.501"],["Precision","0.740"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.545"],["Precision","0.772"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.584"],["Precision","0.802"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.638"],["Precision","0.815"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.682"],["Precision","0.843"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.727"],["Precision","0.856"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.775"],["Precision","0.858"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.807"],["Precision","0.894"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.854"],["Precision","0.908"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.883"],["Precision","0.911"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.913"],["Precision","0.957"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.956"],["Precision","0.958"]]},{"title":"Forest (Precision)","kv":[["Threshold","0.993"],["Precision","1.000"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.003"],["Recall","1.000"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.072"],["Recall","0.980"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.131"],["Recall","0.955"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.190"],["Recall","0.927"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.248"],["Recall","0.898"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.293"],["Recall","0.857"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.352"],["Recall","0.829"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.397"],["Recall","0.788"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.446"],["Recall","0.747"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.483"],["Recall","0.698"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.529"],["Recall","0.661"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.570"],["Recall","0.612"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.620"],["Recall","0.580"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.663"],["Recall","0.535"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.702"],["Recall","0.486"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.735"],["Recall","0.433"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.777"],["Recall","0.392"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.816"],["Recall","0.343"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.850"],["Recall","0.286"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.873"],["Recall","0.224"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.912"],["Recall","0.180"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.949"],["Recall","0.127"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.966"],["Recall","0.061"]]},{"title":"Forest (Recall)","kv":[["Threshold","0.993"],["Recall","0.004"]]}];
+
+var dpts=Array.prototype.slice.call(svg.querySelectorAll('[data-idx]'));svg.__spData=data;
+dpts.forEach(function(el,i){el.setAttribute('tabindex',i===0?'0':'-1');if(!el.hasAttribute('role'))el.setAttribute('role','img');var lb=el.getAttribute('data-lbl'),v=el.getAttribute('data-v'),dx=el.getAttribute('data-x'),dy=el.getAttribute('data-y');var lbl;if(lb!=null||v!=null)lbl=(lb||'')+(v!=null?' '+v:'');else if(dx!=null||dy!=null)lbl='x '+(dx||'')+', y '+(dy||'');else lbl='Data point '+(i+1);el.setAttribute('aria-label',lbl.trim());});
+if(dpts.length)svg.addEventListener('keydown',function(ev){var cur=document.activeElement;var i=dpts.indexOf(cur);if(i<0)return;var ni=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')ni=(i+1)%dpts.length;else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')ni=(i-1+dpts.length)%dpts.length;else if(ev.key==='Home')ni=0;else if(ev.key==='End')ni=dpts.length-1;if(ni===null)return;ev.preventDefault();dpts[i].setAttribute('tabindex','-1');dpts[ni].setAttribute('tabindex','0');dpts[ni].focus();});
+
+var tip=document.getElementById('sp-tip');
+if(!tip){tip=document.createElement('div');tip.id='sp-tip';document.body.appendChild(tip);}
+tip.setAttribute('role','status');tip.setAttribute('aria-live','polite');tip.setAttribute('aria-atomic','true');
+var tipIdxs=[],tipPos=0,lastE=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function cardHTML(d){
+ var h='';
+ if(d.title)h+='<div class="sp-head'+(d.avatar?' sp-head-av':'')+'">'+(d.avatar?'<img class="sp-avatar" src="'+esc(d.avatar)+'" alt="" loading="lazy">':'')+'<span>'+esc(d.title)+'</span></div>';
+ if(d.subtitle)h+='<div class="sp-subtitle">'+esc(d.subtitle)+'</div>';
+ var rows='';(d.kv||[]).forEach(function(p){
+  rows+='<div class="sp-row"><span class="sp-key">'+esc(p[0])+'</span><span class="sp-val">'+esc(p[1])+'</span></div>';});
+ if(rows)h+='<div class="sp-body">'+rows+'</div>';
+ var _si=d.image||(d.imgIdx!=null&&typeof _hsImgs!=='undefined'?_hsImgs[d.imgIdx]:null);
+ if(_si)h+='<img src="'+esc(_si)+'" alt="" loading="lazy">';
+ if(d.video)h+='<video src="'+esc(d.video)+'" controls muted playsinline></video>';
+ if(d.html)h+='<div class="sp-html">'+d.html+'</div>';
+ return h;}
+function placeTip(e){
+ var sx=window.scrollX||0,sy=window.scrollY||0;
+ var x=e.pageX+16,y=e.pageY-14;
+ var tw=tip.offsetWidth||220,th=tip.offsetHeight||60;
+ if(x+tw>sx+window.innerWidth-6)x=e.pageX-tw-16;
+ if(x<sx+4)x=sx+4;
+ if(y<sy+6)y=e.pageY+20;
+ if(y+th>sy+window.innerHeight-6)y=sy+window.innerHeight-th-6;
+ tip.style.left=x+'px';tip.style.top=y+'px';}
+
+function num(v,d){var n=parseFloat(v);return n===n?String(+n.toFixed(d)):v;}
+function getSlot(idx){
+ var d=data[idx];if(d)return d;
+ var el=svg.querySelector('[data-idx="'+idx+'"]');if(!el)return null;
+ var kv=[];
+ var lbl=el.getAttribute('data-lbl');
+ var vAttr=el.getAttribute('data-v');
+ var an=el.attributes;
+ if(lbl!=null&&vAttr!=null){
+  kv.push(['Value',num(vAttr,2)]);
+  if(an){for(var bi=0;bi<an.length;bi++){var b=an[bi];if(b.name.substring(0,8)==='data-kv-'){kv.push([b.name.substring(8),b.value]);}}}
+  return{title:lbl,kv:kv};
+ }
+ var x=el.getAttribute('data-x'),y=el.getAttribute('data-y');
+ var xl=el.getAttribute('data-xl');
+ if(x!=null){kv.push(['X',num(x,2)]);}
+ if(y!=null){kv.push(['Value',num(y,2)]);}
+ else{
+ if(vAttr!=null){
+  var r=el.getAttribute('data-r'),c=el.getAttribute('data-c');
+  kv.push(['Value',num(vAttr,3)]);
+  if(r)kv.push(['Row',r]);if(c)kv.push(['Column',c]);}}
+ var z=el.getAttribute('data-z');
+ if(z!=null){kv.push(['Z',num(z,2)]);}
+ if(an){for(var ai=0;ai<an.length;ai++){var a=an[ai];if(a.name.substring(0,8)==='data-kv-'){kv.push([a.name.substring(8),a.value]);}}}
+ var cell=vAttr!=null&&el.getAttribute('data-r')!=null?el.getAttribute('data-r')+' \u00d7 '+el.getAttribute('data-c'):null;
+ var named=lbl&&xl?lbl+' \u00b7 '+xl:lbl||xl;
+ var title=cell||named||'Point '+(idx+1);
+ return{title:title,kv:kv};}
+function renderTip(){
+ if(!tipIdxs.length){tip.classList.remove('sp-vis');return;}
+ var d=getSlot(tipIdxs[tipPos]);if(!d){tip.classList.remove('sp-vis');return;}
+ var h=cardHTML(d);
+ if(tipIdxs.length>1){
+  var p=tipPos,n=tipIdxs.length;
+  h+='<div class="sp-nav">'
+   +'<span class="sp-nav-btn'+(p>0?'':' sp-nav-dis')+'" data-d="-1">&#8249;</span>'
+   +'<span class="sp-nav-ctr">'+(p+1)+' / '+n+'</span>'
+   +'<span class="sp-nav-btn'+(p<n-1?'':' sp-nav-dis')+'" data-d="1">&#8250;</span>'
+   +'</div>';}
+ tip.innerHTML=h;tip.classList.add('sp-vis');
+ if(lastE)placeTip(lastE);
+ tip.querySelectorAll('.sp-nav-btn:not(.sp-nav-dis)').forEach(function(btn){
+  btn.onclick=function(ev){ev.stopPropagation();
+   var nd=tipPos+parseInt(btn.getAttribute('data-d'),10);
+   if(nd>=0&&nd<tipIdxs.length){tipPos=nd;renderTip();}};});}
+dpts.forEach(function(el){
+ el.addEventListener('focus',function(){
+  var idx=parseInt(el.getAttribute('data-idx'),10);
+  var r=el.getBoundingClientRect();
+  tipIdxs=[idx];tipPos=0;renderTip();
+  placeTip({pageX:r.left+r.width/2+(window.scrollX||0),pageY:r.top+(window.scrollY||0)});
+ });
+ el.addEventListener('blur',function(){tip.classList.remove('sp-vis');tipIdxs=[];});
+});
+var pressed=null,pinned=false;
+function released(){pinned=false;tip.classList.remove('sp-vis');tipIdxs=[];}
+
+wrap.addEventListener('mouseleave',function(e){
+ if(pinned)return;
+ var rt=e.relatedTarget;
+ if(rt&&(rt===tip||tip.contains(rt)))return;
+ tip.classList.remove('sp-vis');tipIdxs=[];});
+var mmPending=false,mmEvt=null;
+wrap.addEventListener('mousemove',function(e){
+ if(pressed||pinned)return;
+ lastE=e;mmEvt=e;
+ if(mmPending)return;
+ mmPending=true;
+ requestAnimationFrame(function(){
+  mmPending=false;
+  var ev=mmEvt;if(!ev)return;
+  var hits=[];
+  document.elementsFromPoint(ev.clientX,ev.clientY).forEach(function(el){
+   if(el===tip||tip.contains(el))return;
+   var found=null;
+   for(var n=el;n&&n!==document.body;n=n.parentElement){
+    if(found===null&&n.getAttribute&&n.getAttribute('data-idx')!==null)found=n;
+    if(n===wrap){
+     if(found!==null){var idx=parseInt(found.getAttribute('data-idx'),10);
+      if(hits.indexOf(idx)===-1)hits.push(idx);}
+     return;}
+   }
+  });
+  if(hits.length){
+   var same=hits.length===tipIdxs.length&&hits.every(function(v,i){return v===tipIdxs[i];});
+   if(!same){tipIdxs=hits;tipPos=0;renderTip();}else placeTip(ev);
+  }else{tip.classList.remove('sp-vis');tipIdxs=[];}
+ });});
+
+wrap.addEventListener('mousedown',function(e){
+ if(window.__sp_no_select__||e.button!==0)return;
+ if(e.target===tip||tip.contains(e.target))return;
+ pressed=[e.clientX,e.clientY];
+ e.preventDefault();});
+document.addEventListener('mouseup',function(e){
+ if(!pressed)return;
+ var still=Math.abs(e.clientX-pressed[0])<8&&Math.abs(e.clientY-pressed[1])<8;
+ pressed=null;
+ if(!still)return;
+ var ch=[];
+ document.elementsFromPoint(e.clientX,e.clientY).forEach(function(el){
+  if(el===tip||tip.contains(el))return;
+  var fd=null;
+  for(var n2=el;n2&&n2!==document.body;n2=n2.parentElement){
+   if(fd===null&&n2.getAttribute&&n2.getAttribute('data-idx')!==null)fd=n2;
+   if(n2===wrap){
+    if(fd!==null){var idx=parseInt(fd.getAttribute('data-idx'),10);if(ch.indexOf(idx)===-1)ch.push(idx);}
+    return;}
+  }});
+ if(!ch.length){released();return;}
+ pinned=true;tipIdxs=ch;tipPos=0;lastE=e;renderTip();});
+document.addEventListener('mousemove',function(e){
+ if(!pressed||!tip.classList.contains('sp-vis'))return;
+ if(Math.abs(e.clientX-pressed[0])>=8||Math.abs(e.clientY-pressed[1])>=8)released();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pinned)released();});
+var legs=svg.querySelectorAll('[data-legend]');
+legs.forEach(function(lg){lg.style.cursor='pointer';
+lg.addEventListener('click',function(){
+ var s=lg.getAttribute('data-series');if(!s)return;
+ var h=lg.getAttribute('data-hidden')==='1';
+ var els=svg.querySelectorAll('[data-series="'+s+'"]:not([data-legend])');
+ if(h){els.forEach(function(el){el.style.display='';el.style.opacity='';el.style.transform='';el.style.transformBox='';el.style.transformOrigin='';el.style.transition='';});lg.style.opacity='';lg.removeAttribute('data-hidden');}
+ else{els.forEach(function(el){
+  el.style.transformBox='fill-box';el.style.transformOrigin='center';
+  el.style.transition='transform 0.3s cubic-bezier(.4,0,.2,1),opacity 0.3s';
+  el.style.transform='scale(0,0)';el.style.opacity='0';
+  setTimeout(function(){el.style.display='none';el.style.transition='';},320);});
+  lg.style.opacity='0.3';lg.setAttribute('data-hidden','1');}spRescale();});});
+function spRescale(){
+ var m=svg.getAttribute('data-sp');if(!m)return;
+ var p=m.split(',').map(Number),pL=p[0],pT=p[1],pW=p[2],pH=p[3];
+ var vals=[];
+ svg.querySelectorAll('[data-pts]').forEach(function(el){if(el.style.display==='none')return;el.getAttribute('data-pts').split(',').forEach(function(v){var f=parseFloat(v);if(isFinite(f))vals.push(f);});});
+ svg.querySelectorAll('circle[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=parseFloat(el.getAttribute('data-y'));if(isFinite(f))vals.push(f);});
+ svg.querySelectorAll('rect[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=parseFloat(el.getAttribute('data-y'));if(isFinite(f))vals.push(f);});
+ svg.querySelectorAll('rect[data-v]').forEach(function(el){if(el.style.display==='none')return;if(el.hasAttribute('data-y'))return;var f=parseFloat(el.getAttribute('data-v'));if(isFinite(f))vals.push(f);});
+ if(!vals.length)return;
+ var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mn>0)mn=0;var rg=mx-mn;if(rg<1e-12)rg=1;
+ svg.querySelectorAll('polyline[data-pts]').forEach(function(el){if(el.style.display==='none')return;var vs=el.getAttribute('data-pts').split(','),n=vs.length,sx=pW/Math.max(n-1,1),r='';for(var i=0;i<n;i++){var f=(parseFloat(vs[i])-mn)/rg;if(i>0)r+=' ';r+=(pL+Math.round(i*sx))+','+(pT+Math.round((1-f)*pH));}el.setAttribute('points',r);});
+ svg.querySelectorAll('circle[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=(parseFloat(el.getAttribute('data-y'))-mn)/rg;el.setAttribute('cy',pT+Math.round((1-f)*pH));});
+ svg.querySelectorAll('rect[data-y]').forEach(function(el){if(el.style.display==='none')return;var v=parseFloat(el.getAttribute('data-y'));if(!isFinite(v))return;var f=(v-mn)/rg;var ny=pT+Math.round((1-f)*pH);var base=pT+pH;if(mn<0){base=pT+Math.round((0-mn)/rg*pH);}if(v>=0){el.setAttribute('y',ny);el.setAttribute('height',Math.max(1,base-ny));}else{el.setAttribute('y',base);el.setAttribute('height',Math.max(1,ny-base));}});
+ svg.querySelectorAll('rect[data-v]').forEach(function(el){if(el.style.display==='none')return;if(el.hasAttribute('data-y'))return;var v=parseFloat(el.getAttribute('data-v'));if(!isFinite(v))return;var f=(v-mn)/rg;var ny=pT+Math.round((1-f)*pH);var base=pT+pH;if(mn<0){base=pT+Math.round((0-mn)/rg*pH);}if(v>=0){el.setAttribute('y',ny);el.setAttribute('height',Math.max(1,base-ny));}else{el.setAttribute('y',base);el.setAttribute('height',Math.max(1,ny-base));}});
+ var tks=svg.querySelectorAll('.sp-yt'),nT=tks.length;if(nT>1)for(var i=0;i<nT;i++){var f=i/(nT-1);var v=mn+f*rg;tks[i].textContent=v>=1000?Math.round(v)+'':v.toFixed(2);tks[i].setAttribute('y',pT+Math.round((1-f)*pH)+3);}
+ var gls=svg.querySelectorAll('.sp-gl');if(gls.length&&nT>1)for(var j=0;j<gls.length;j++){var f=(j+1)/(nT-1);var gy=pT+Math.round((1-f)*pH);gls[j].setAttribute('y1',gy);gls[j].setAttribute('y2',gy);}
+}
+var _dpe=svg.querySelectorAll('[data-idx]');var _dst=Math.min(18,650/Math.max(_dpe.length,1));_dpe.forEach(function(el,i){el.style.animationDelay=(i*_dst)+'ms';});
+})();</script></div></div><script>(function(){if(window.__spac__)return;window.__spac__=1;var svgs=document.querySelectorAll('svg');svgs.forEach(function(svg){var d=svg.getAttribute('data-sp');if(!d)return;var p=d.split(',').map(Number),pL=p[0]||0,pT=p[1]||0,pW=p[2]||0,pH=p[3]||0;if(pW<=0||pH<=0)return;var bX=pT+pH;var lX=pL;svg.querySelectorAll('text').forEach(function(t){if(t.getAttribute('class'))return;if(t.hasAttribute('data-idx'))return;if(t.hasAttribute('data-series'))return;var tx=parseFloat(t.getAttribute('x'));var ty=parseFloat(t.getAttribute('y'));if(!isFinite(tx)||!isFinite(ty))return;var ta=t.getAttribute('text-anchor')||'';var inXBand=ty>=bX-2&&ty<=bX+30;var inYBand=ty>=pT-4&&ty<=pT+pH+4&&tx<=lX+2&&tx>=lX-80;if(inXBand&&tx>=pL-5&&tx<=pL+pW+5){t.setAttribute('class','sp-xt');}else if(inYBand||(ta==='end'&&tx<lX&&ty>=pT-2&&ty<=pT+pH+12)){t.setAttribute('class','sp-yt');}});});})();</script></body></html>
