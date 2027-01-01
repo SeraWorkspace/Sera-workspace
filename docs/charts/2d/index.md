@@ -35,6 +35,7 @@ SeraPlot provides 47 two-dimensional chart types, from basic bar and line charts
 | [Lollipop](lollipop.md) | `lollipop()` |
 | [KDE](kde.md) | `kde()` |
 | [Ridgeline](ridgeline.md) | `ridgeline()` |
+| [ROC and classifier evaluation](roc.md) | `roc()` |
 | [Radar](radar.md) | `radar()` |
 | [Sankey](sankey.md) | `sankey()` |
 | [Chord Diagram](chord.md) | `chord()` |
@@ -84,6 +85,7 @@ SeraPlot propose 47 types de graphiques 2D, des barres et courbes basiques aux g
 | [Sucette](lollipop.md) | `lollipop()` |
 | [KDE](kde.md) | `kde()` |
 | [Ridgeline](ridgeline.md) | `ridgeline()` |
+| [ROC et évaluation de classifieurs](roc.md) | `roc()` |
 | [Radar](radar.md) | `radar()` |
 | [Sankey](sankey.md) | `sankey()` |
 | [Diagramme de corde](chord.md) | `chord()` |
