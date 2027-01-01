@@ -5,6 +5,23 @@ use crate::ml::metrics::ranking::{Cut, Ranking};
 use crate::plot::statistical::common::format_axis_label;
 
 #[crate::chart_demo("y_true=[0,0,1,0,1,0,0,1,1,0,1,0,1,1,0,1,0,1,1,1], y_score=[[0.08,0.14,0.62,0.22,0.48,0.31,0.27,0.71,0.66,0.44,0.83,0.52,0.58,0.91,0.18,0.77,0.61,0.39,0.88,0.95],[0.21,0.35,0.44,0.52,0.38,0.18,0.47,0.63,0.41,0.55,0.69,0.33,0.72,0.58,0.49,0.81,0.66,0.57,0.43,0.78]], series_names=[\"Gradient boosting\",\"Logistic regression\"]")]
+#[crate::params(paramsList[
+    "title",
+    "y_true",
+    "y_score",
+    "pos_label",
+    "series_names",
+    "palette",
+    "show_points",
+    "fill_opacity",
+    "gridlines",
+    "legend_position",
+    "x_label",
+    "y_label",
+    "width",
+    "height",
+    "hover_json",
+])]
 pub fn render(cfg: &RocConfig) -> String {
     let mut sheet = Sheet::new(
         Axis::share("False positive rate"),
