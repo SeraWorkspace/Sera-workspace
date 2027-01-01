@@ -6,6 +6,23 @@ use crate::ml::metrics::calibration::{Bin, Calibration};
 use crate::plot::chart_input::diagnostics;
 
 #[crate::chart_demo("y_true=[0,0,0,0,1,0,0,1,0,1,0,1,1,0,1,1,1,0,1,1], y_score=[[0.04,0.08,0.13,0.18,0.22,0.27,0.31,0.36,0.42,0.47,0.52,0.56,0.61,0.66,0.71,0.76,0.82,0.87,0.91,0.96],[0.31,0.34,0.36,0.39,0.41,0.43,0.45,0.47,0.49,0.51,0.52,0.54,0.56,0.58,0.61,0.63,0.66,0.68,0.71,0.74]], series_names=[\"Gradient boosting\",\"Logistic regression\"], bins=5, variant=\"calibration\"")]
+#[crate::params(paramsList[
+    "title",
+    "y_true",
+    "y_score",
+    "pos_label",
+    "series_names",
+    "bins",
+    "palette",
+    "show_points",
+    "gridlines",
+    "legend_position",
+    "x_label",
+    "y_label",
+    "width",
+    "height",
+    "hover_json",
+])]
 pub fn render(cfg: &RocConfig) -> String {
     let mut sheet = Sheet::new(
         Axis::share("Mean predicted probability"),
