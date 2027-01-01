@@ -99,6 +99,12 @@ impl<'a> Board<'a> {
         }
 
         for guide in &sheet.guides {
+            let path: Vec<Point> = guide.points.iter().map(|&at| self.place(sheet, at)).collect();
+
+            self.seats.cross(&path);
+        }
+
+        for guide in &sheet.guides {
             self.guide_label(sheet, guide);
         }
 
@@ -161,8 +167,6 @@ impl<'a> Board<'a> {
         push_points(buf, &path);
         push_b(buf, b"\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1\" ");
         push_b(buf, b"stroke-dasharray=\"5,4\" pointer-events=\"none\"/>");
-
-        self.seats.cross(&path);
     }
 
     fn guide_label(&mut self, sheet: &Sheet, guide: &Guide) {
