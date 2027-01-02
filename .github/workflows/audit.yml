@@ -94,6 +94,11 @@ jobs:
         shell: bash
         run: python3 tests/audit/zoom.py audit-pages
 
+      - name: Format the tooltip numbers in Chromium
+        if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
+        shell: bash
+        run: python3 tests/audit/number_format.py audit-pages
+
       - name: Publish the summary
         if: always()
         shell: bash
