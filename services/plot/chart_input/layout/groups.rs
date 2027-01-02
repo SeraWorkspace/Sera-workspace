@@ -171,6 +171,12 @@ impl Groups<'_> {
             .collect()
     }
 
+    fn handed(&self, group: &Group, slot: &Group) -> Option<Edit> {
+        let now = self.nodes[slot.nodes.start].attr("data-slot")?;
+
+        self.nodes[group.nodes.start].with("data-slot", now)
+    }
+
     fn placed(&self, group: &Group, slot: &Group) -> Option<String> {
         let shift = slot.centre - group.centre;
         let frame = match self.slots {
@@ -181,6 +187,7 @@ impl Groups<'_> {
         let mut edits = redraw(self.members(group), &frame)?;
         edits.extend(self.repainted(group, slot));
         edits.extend(self.renumbered(group, slot));
+        edits.extend(self.handed(group, slot));
 
         let span = self.span(group);
         let local = edits

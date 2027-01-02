@@ -3,6 +3,7 @@ use super::common::{
     area_path, close_svg, finalize, open_svg, polyline, prepare, project_pts, ridge_label,
 };
 use super::config::RidgelineConfig;
+use crate::plot::interaction::Slot;
 use crate::plot::statistical::common::{hex6, lerp_rgb, push_b, push_i};
 
 fn viridis(t: f64) -> u32 {
@@ -42,11 +43,13 @@ pub fn render(cfg: &RidgelineConfig) -> String {
         let base_y = p.layout.title_h + (gi + 1) as i32 * p.layout.row_h;
         let pts = project_pts(&p, &p.curves[gi], base_y);
 
-        push_b(&mut b, b"<g data-series=\"");
+        push_b(&mut b, b"<g data-idx=\"");
         push_i(&mut b, gi as i32);
-        push_b(&mut b, b"\" data-idx=\"");
+        push_b(&mut b, b"\" data-series=\"");
         push_i(&mut b, gi as i32);
-        push_b(&mut b, b"\">");
+        push_b(&mut b, b"\"");
+        Slot::nth(gi, p.layout.title_h, p.layout.row_h as f64).tag(&mut b);
+        push_b(&mut b, b">");
         area_path(&mut b, &pts, base_y as f64);
         push_b(&mut b, b" fill=\"#");
         b.extend_from_slice(&hx);

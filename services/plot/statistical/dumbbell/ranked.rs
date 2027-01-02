@@ -1,4 +1,4 @@
-use super::common::{data_dot, finalize, open_frame, prepare, x_at};
+use super::common::{data_dot, finalize, open_frame, owned, prepare, x_at};
 use super::config::DumbbellConfig;
 use crate::plot::statistical::common::{escape_xml, push_b, push_i, truncate};
 
@@ -35,7 +35,8 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         push_b(&mut f.buf, b"\" text-anchor=\"end\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#374151\">");
         escape_xml(&mut f.buf, truncate(&p.labels[i], 16));
         push_b(&mut f.buf, b"</text>");
-        push_b(&mut f.buf, b"<line x1=\"");
+        owned(&mut f, "line", "0 1");
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x1);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy);

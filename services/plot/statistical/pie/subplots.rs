@@ -1,5 +1,6 @@
 use super::common::{render_pie_svg, PiePiece};
 use super::config::PieConfig;
+use crate::plot::interaction::{Drawn, Slots};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_i, truncate};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\",\"D\"], series=[[40,25,20,15],[30,30,20,20],[50,20,15,15]], series_names=[\"P1\",\"P2\",\"P3\"]")]
@@ -38,6 +39,7 @@ pub fn render(cfg: &PieConfig) -> String {
 
     let title_h: f64 = if cfg.title.is_empty() { 8.0 } else { 30.0 };
     super::common::write_title(&mut buf, w, cfg.title);
+    Drawn::slotted(Slots::Around).declare(&mut buf);
 
     let legend_h: f64 = 30.0;
     let avail_h = h as f64 - title_h - legend_h - 10.0;
@@ -81,6 +83,7 @@ pub fn render(cfg: &PieConfig) -> String {
             donut: cfg.donut,
             radius_scale,
             draw_legend: false,
+            region: pi,
             title_top: !sub_title.is_empty(),
             title: sub_title,
             ..PiePiece::default()

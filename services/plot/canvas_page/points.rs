@@ -2,7 +2,7 @@ use std::fmt::Write;
 
 use super::column::shortest;
 use super::scene::{Ink, Scene};
-use super::script::{grouped, plain, points, round, Script};
+use super::script::{grouped, pixels, plain, round, Script};
 use super::CanvasPage;
 use crate::plot::canvas_points::MODE_LINE;
 
@@ -52,10 +52,11 @@ impl Page {
 
         script.skip("var PTS=b64('")?;
 
-        let mut points = points(script.until("'")?)?;
+        let packed = script.until("'")?;
+        let mut points = pixels(packed, script.lens())?;
         points.truncate(count as usize);
 
-        let title = script.text("ctx.font='700 15px -apple-system,Arial,sans-serif';ctx.fillText(");
+        let title = script.text("var TITLE=").filter(|title| !title.is_empty());
 
         Some(Self {
             left,

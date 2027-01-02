@@ -1,5 +1,6 @@
 use super::common::{area_path, finalize, open_frame, open_series_path, x_labels_row, Prepared};
 use super::config::StackplotConfig;
+use crate::plot::interaction::{Flow, Pile};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_i, svg_legend_item};
 
 fn prepare_normalized(cfg: &StackplotConfig) -> Option<Prepared> {
@@ -48,7 +49,7 @@ pub fn render(cfg: &StackplotConfig) -> String {
         Some(v) => v,
         None => return String::new(),
     };
-    let mut f = open_frame(cfg, &p);
+    let mut f = open_frame(cfg, &p, Flow::new(Pile::Percent).whole(1.0));
     let step = f.pw as f64 / (p.n_pts - 1).max(1) as f64;
     x_labels_row(&mut f, cfg, &p, step);
     let (pl, pt, ph) = (f.pl, f.pt, f.ph);

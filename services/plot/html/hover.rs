@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::plot::interaction::emphasis::EMPHASIS_JS;
+use crate::plot::interaction::runtime;
 
 static CHART_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -613,6 +614,7 @@ var legs=svg.querySelectorAll('[data-legend]');
 legs.forEach(function(lg){lg.style.cursor='pointer';
 lg.addEventListener('click',function(){
  var s=lg.getAttribute('data-series');if(!s)return;
+ if(svg.__spFlow)return svg.__spFlow.press(lg,s);
  var h=lg.getAttribute('data-hidden')==='1';
  var els=svg.querySelectorAll('[data-series="'+s+'"]:not([data-legend])');
  if(h){els.forEach(function(el){el.style.display='';el.style.opacity='';el.style.transform='';el.style.transformBox='';el.style.transformOrigin='';el.style.transition='';});lg.style.opacity='';lg.removeAttribute('data-hidden');}
@@ -708,13 +710,8 @@ pub fn build_chart_html(title: &str, svg: &str, hover_json: &str) -> String {
     push_pid(&mut buf, id);
     buf.extend_from_slice(b"\" style=\"position:relative;display:inline-block;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04)\">");
     buf.extend_from_slice(svg.as_bytes());
-    buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
-    buf.extend_from_slice(JS_P1.as_bytes());
-    push_pid(&mut buf, id);
-    buf.extend_from_slice(JS_P2.as_bytes());
-    buf.extend_from_slice(hover_json.as_bytes());
-    buf.extend_from_slice(JS_P3.as_bytes());
-    buf.extend_from_slice(b"</div></div></body></html>");
+    html_suffix(&mut buf, id, hover_json);
+
     unsafe { String::from_utf8_unchecked(buf) }
 }
 
@@ -834,12 +831,19 @@ pub fn html_prefix(buf: &mut Vec<u8>, title: &str, id: u64) {
 
 #[cfg_attr(feature = "audit", crate::sera_audit(phase = Emit))]
 pub fn html_suffix(buf: &mut Vec<u8>, id: u64, hover_json: &str) {
+    let layout = runtime::declared(buf);
+
     buf.extend_from_slice(EMPHASIS_JS.script().as_bytes());
     buf.extend_from_slice(JS_P1.as_bytes());
     push_pid(buf, id);
     buf.extend_from_slice(JS_P2.as_bytes());
     buf.extend_from_slice(hover_json.as_bytes());
     buf.extend_from_slice(JS_P3.as_bytes());
+
+    if let Some(scripts) = layout {
+        buf.extend_from_slice(scripts.as_bytes());
+    }
+
     buf.extend_from_slice(b"</div></div></body></html>");
 }
 

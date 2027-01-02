@@ -82,11 +82,22 @@ mod tests {
         )
     }
 
-    fn drawing(page: &str) -> &str {
-        let (_, script) = page.split_once("function draw(){").unwrap();
-        let end = ["var GQ=Math.min(", "draw();"].map(|next| script.find(next).unwrap());
+    fn body<'a>(page: &'a str, opening: &str) -> &'a str {
+        let at = page.find(opening).expect(opening);
+        let script = &page[at + opening.len()..];
+        let mut open = 1;
 
-        &script[..end[0].min(end[1])]
+        let end = script.find(|letter| {
+            match letter {
+                '{' => open += 1,
+                '}' => open -= 1,
+                _ => {}
+            }
+
+            open == 0
+        });
+
+        &script[..end.expect("the function ends")]
     }
 
     fn statements(drawing: &str) -> Vec<String> {
@@ -103,19 +114,22 @@ mod tests {
         ["ctx.moveTo(", "ctx.lineTo("].iter().any(|call| {
             statement
                 .strip_prefix(call)
+                .map(|point| point.strip_prefix("view.x(").unwrap_or(point))
                 .is_some_and(|point| point.starts_with(|digit: char| digit.is_ascii_digit()))
         })
     }
 
     fn assert_drawing_is(page: &str, known: &str) {
-        let (_, known) = known.split_once("function draw(){").unwrap();
+        for function in known.replace('\r', "").trim().split("\n\n") {
+            let (opening, _) = function.split_once('\n').unwrap();
 
-        assert_eq!(
-            statements(drawing(page)),
-            statements(known),
-            "the browser draws another picture: \
-             make the same change in services/plot/canvas_page, then update its .js file",
-        );
+            assert_eq!(
+                statements(body(page, opening)),
+                statements(body(function, opening)),
+                "the browser draws another picture: \
+                 make the same change in services/plot/canvas_page, then update its .js file",
+            );
+        }
     }
 
     #[test]
@@ -130,6 +144,12 @@ mod tests {
         let longest = svg.split('"').map(corners).max().unwrap();
 
         assert!((900..=5 * 900).contains(&longest), "{longest}");
+    }
+
+    fn furthest(svg: &str) -> f64 {
+        svg.split(['M', 'h'])
+            .filter_map(|step| step.split_once(' ')?.0.parse().ok())
+            .fold(0.0, f64::max)
     }
 
     fn corners(path: &str) -> usize {
@@ -154,6 +174,7 @@ mod tests {
         assert_eq!(svg.matches("<circle").count(), 2);
         assert!(svg.contains(">G0</text>") && svg.contains(">G1</text>"));
         assert!(svg.contains("stroke-dasharray"));
+        assert_eq!(furthest(&svg), 653.0);
     }
 
     #[test]

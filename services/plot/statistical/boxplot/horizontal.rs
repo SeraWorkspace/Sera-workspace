@@ -1,6 +1,7 @@
 use super::common::{compute_box, global_range, group_values, open_group, open_mark, sorted_groups};
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_axis_lines, svg_legend_item,
     svg_x_label, svg_y_label, truncate, Frame,
@@ -33,6 +34,10 @@ pub fn render(cfg: &BoxplotConfig) -> String {
     f.open(cfg.title, false);
     f.x_grid(5, gr.y_min, gr.y_max, cfg.gridlines);
     svg_axis_lines(&mut f.buf, f.pl, f.pt, f.pw, f.ph);
+    Drawn::scaled(Scale::Across)
+        .slots(Slots::Down)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let slot_h = f.ph as f64 / n_cats as f64;
     let box_hh = (slot_h * 0.28) as i32;
@@ -50,7 +55,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let box_left = x_q1.min(x_q3);
         let box_right = x_q1.max(x_q3);
 
-        open_group(&mut f, ci, st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pt, slot_h), st, &gr);
 
         open_mark(&mut f.buf, "line", &[st.whisker_lo, st.q1]);
         push_b(&mut f.buf, b" x1=\"");

@@ -1,5 +1,6 @@
 use super::config::RidgelineConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
+use crate::plot::interaction::{Drawn, Slots};
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_f2, push_i, sort_indices, sorted, svg_legend_item,
     svg_open, svg_title, svg_x_label, svg_y_label, truncate,
@@ -184,6 +185,8 @@ pub fn open_svg(buf: &mut Vec<u8>, cfg: &RidgelineConfig, layout: &Layout, x0: f
         cfg.width / 2,
         if layout.title_h > 0 { 24 } else { 0 },
     );
+    Drawn::slotted(Slots::Down).declare(buf);
+
     let n_xticks: i32 = 6;
     push_b(buf, b"<line x1=\"");
     push_i(buf, layout.pad_l);

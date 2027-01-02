@@ -1,4 +1,4 @@
-use super::common::{data_dot, finalize, label_left, open_frame, prepare, x_at};
+use super::common::{data_dot, finalize, label_left, open_frame, owned, prepare, x_at};
 use super::config::DumbbellConfig;
 use crate::plot::statistical::common::{push_b, push_i};
 
@@ -18,7 +18,8 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         let x1 = x_at(&f, &p, p.start[i]);
         let x2 = x_at(&f, &p, p.end[i]);
         label_left(&mut f, &p, i, cy);
-        push_b(&mut f.buf, b"<line x1=\"");
+        owned(&mut f, "line", "0 1");
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, x1);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, cy);

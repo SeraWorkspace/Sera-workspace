@@ -7,7 +7,7 @@ use crate::{
 use super::apply::*;
 use super::js::*;
 use crate::plot::chart_input::{AxisHide, ChartLayout};
-use crate::plot::interaction::{Emphasis, HoverEffect, Navigation};
+use crate::plot::interaction::{Emphasis, Gesture, HoverEffect, Navigation};
 
 #[sera_impl(html_display, pickle, export)]
 impl Chart {
@@ -452,11 +452,17 @@ impl Chart {
             ty = "bool",
             en = "Lifts the limit: the chart can be zoomed out and moved beyond its own edges. Default: False.",
             fr = "Lève la limite : le graphique peut être dézoomé et déplacé au-delà de ses bords. Défaut : False."
+        ),
+        param(
+            name = "select",
+            ty = "bool",
+            en = "Turns on box selection with Shift+drag, as select() does. Default: False.",
+            fr = "Active la sélection rectangulaire avec Maj+glisser, comme select(). Défaut : False."
         )
     )]
-    #[sera_sig(unlimited = false)]
-    pub fn zoom(&self, unlimited: bool) -> Chart {
-        self.propagate(Navigation::new(unlimited).apply(&self.html))
+    #[sera_sig(unlimited = false, select = false)]
+    pub fn zoom(&self, unlimited: bool, select: bool) -> Chart {
+        self.propagate(Navigation::new(unlimited).select(select).apply(&self.html))
     }
 
     #[sera_doc(
@@ -884,7 +890,9 @@ impl Chart {
             json_str(pos),
             SP_LEGEND_JS
         );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+        let page = crate::html::hover::inject_before_body(&self.html, &snippet);
+
+        self.propagate(crate::plot::interaction::runtime::ensure(page))
     }
 
     #[sera_doc(

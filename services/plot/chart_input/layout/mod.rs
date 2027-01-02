@@ -1,3 +1,4 @@
+mod declared;
 mod flat;
 #[cfg(test)]
 mod golden;

@@ -1,5 +1,7 @@
 use base64::Engine;
 
+use crate::plot::interaction::Lens;
+
 const START: &str = "(function(){var cv=document.getElementById('spcv";
 
 #[derive(Clone)]
@@ -11,6 +13,10 @@ impl<'a> Script<'a> {
         let start = canvas + html[canvas..].find(START)?;
 
         Some(Self(&html[start..]))
+    }
+
+    pub(super) fn lens(&self) -> Lens {
+        Lens::declared(self.0)
     }
 
     pub(super) fn skip(&mut self, marker: &str) -> Option<()> {
@@ -106,17 +112,20 @@ fn escaped(letter: char, rest: &mut std::str::CharIndices) -> Option<char> {
     char::from_u32(u32::from_str_radix(&code, 16).ok()?)
 }
 
-pub(super) fn points(packed: &str) -> Option<Vec<(i16, i16)>> {
+pub(super) fn pixels(packed: &str, lens: Lens) -> Option<Vec<(i16, i16)>> {
     let raw = base64::engine::general_purpose::STANDARD
         .decode(packed)
         .ok()?;
 
-    let pairs = raw.chunks_exact(4).map(|pair| {
-        (
-            i16::from_le_bytes([pair[0], pair[1]]),
-            i16::from_le_bytes([pair[2], pair[3]]),
-        )
-    });
+    let place = |low: u8, high: u8| {
+        let value = i16::from_le_bytes([low, high]);
+
+        lens.unpack(i32::from(value)) as i16
+    };
+
+    let pairs = raw
+        .chunks_exact(4)
+        .map(|pair| (place(pair[0], pair[1]), place(pair[2], pair[3])));
 
     Some(pairs.collect())
 }

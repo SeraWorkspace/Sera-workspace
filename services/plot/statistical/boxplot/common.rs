@@ -1,3 +1,4 @@
+use crate::plot::interaction::Slot;
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, sort_indices, sorted, svg_axis_lines,
     svg_legend_item, svg_x_label, svg_y_label, truncate, Frame,
@@ -207,14 +208,14 @@ pub fn open_mark(buf: &mut Vec<u8>, tag: &str, values: &[f64]) {
     push_b(buf, format!("<{tag} data-at=\"{}\"", values.join(" ")).as_bytes());
 }
 
-pub fn open_group(f: &mut Frame, at: usize, st: &BoxStats, range: &GlobalRange) {
+pub fn open_group(buf: &mut Vec<u8>, at: usize, slot: Slot, st: &BoxStats, range: &GlobalRange) {
     let known = [st.whisker_lo, st.q1, st.median, st.q3, st.whisker_hi];
     let drawn = || known.iter().chain(&st.outliers).copied();
     let low = drawn().filter(|v| *v > 0.0).fold(f64::INFINITY, f64::min);
     let high = drawn().fold(f64::NEG_INFINITY, f64::max);
 
     push_b(
-        &mut f.buf,
+        buf,
         format!(
             "<g data-series=\"{at}\" data-median=\"{}\" data-axis=\"{} {}\"",
             st.median, range.y_min, range.range_y,
@@ -223,10 +224,11 @@ pub fn open_group(f: &mut Frame, at: usize, st: &BoxStats, range: &GlobalRange) 
     );
 
     if low.is_finite() {
-        push_b(&mut f.buf, format!(" data-span=\"{low} {high}\"").as_bytes());
+        push_b(buf, format!(" data-span=\"{low} {high}\"").as_bytes());
     }
 
-    push_b(&mut f.buf, b">");
+    slot.tag(buf);
+    push_b(buf, b">");
 }
 
 pub fn draw_box_vertical(

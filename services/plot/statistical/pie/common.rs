@@ -1,4 +1,5 @@
 use super::config::PieConfig;
+use crate::plot::interaction::{drawn, Drawn, Slot, Slots, Wedge};
 use crate::plot::statistical::common::{
     apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate,
 };
@@ -21,6 +22,8 @@ pub struct PiePiece {
     pub center_text: String,
     pub center_subtext: String,
     pub floating_labels: bool,
+    pub region: usize,
+    pub toggles: bool,
 }
 
 impl Default for PiePiece {
@@ -43,6 +46,8 @@ impl Default for PiePiece {
             center_text: String::new(),
             center_subtext: String::new(),
             floating_labels: false,
+            region: 0,
+            toggles: true,
         }
     }
 }
@@ -235,6 +240,26 @@ pub fn render_pie_svg(
         let y1 = cyy + r * angle.sin();
         let full = sweep >= std::f64::consts::TAU - 1e-6;
 
+        push_b(buf, b"<g");
+
+        if piece.toggles {
+            drawn::item(buf, i);
+        }
+
+        if piece.toggles && sweep > 1e-9 {
+            Slot(piece.region, angle, sweep).tag(buf);
+            Wedge {
+                x: cx,
+                y: cy,
+                pull: pull_v * r,
+                inner: r_inner,
+                outer: r,
+            }
+            .tag(buf);
+        }
+
+        push_b(buf, b">");
+
         if sweep <= 1e-9 {
             push_b(buf, b"<path data-idx=\"");
             push_i(buf, i as i32);
@@ -326,6 +351,7 @@ pub fn render_pie_svg(
             push_i(buf, (frac * 100.0 + 0.5) as i32);
             push_b(buf, b"%</text>");
         }
+        push_b(buf, b"</g>");
         angle = end_angle;
     }
 
@@ -434,6 +460,7 @@ where
     let mut buf = Vec::<u8>::with_capacity(n * 380 + 1024);
     open_svg(&mut buf, w, h);
     write_title(&mut buf, w, cfg.title);
+    Drawn::slotted(Slots::Around).declare(&mut buf);
 
     let title_pad = if cfg.title.is_empty() { 0.0 } else { 30.0 };
     let mut piece = PiePiece {

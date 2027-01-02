@@ -1341,7 +1341,7 @@ Aliases: `labels_at`
 
 ### `lasso`
 
-Enables box selection on scatter charts. Shift+drag to select points inside a rectangle; unselected points are dimmed. Shift+click an empty area clears the selection.
+Turns on box selection. Same method as select(), kept under its first name.
 
 Aliases: `box_select`, `rect_select`, `rubber_band`
 
@@ -1541,7 +1541,7 @@ Aliases: `hide_legend`
 
 ### `no_select`
 
-Disables the chart's drag-to-select overlay and browser text selection — combine with draw_tool() so dragging only draws, never activates the selection rectangle.
+Disables browser text selection on the chart, so dragging never highlights its labels. Combine with draw_tool() to draw freely.
 
 Aliases: `disable_select`, `prevent_select`, `unselectable`, `no_text_select`
 
@@ -1775,6 +1775,12 @@ Aliases: `y2`, `right_axis`, `dual_axis`, `twin_axis`, `second_axis`
 ### `segment_bars`
 
 Replaces grid lines with white stripes drawn directly inside each bar.
+
+### `select`
+
+Turns on box selection, off by default. Drag a box and the chart is laid out again for that part only: the axes take the new range with round ticks, and the other marks leave the page until the view is reset. A thin box selects one axis. On a chart without axes, the picked marks fill the view. Double-click or Escape restores the whole chart. With zoom(), dragging moves the view and Shift+drag selects.
+
+Aliases: `selection`, `select_range`, `focus_on`
 
 ### `set_bg`
 
@@ -2106,9 +2112,14 @@ Aliases: `rotate_y_labels`, `y_label_angle`, `tilt_y`
 
 ### `zoom`
 
-Enables mouse-wheel zoom and click-drag panning on the chart. Double-click to reset.
+Enables mouse-wheel zoom and click-drag panning on the chart. The view never goes wider than the chart itself and panning stops at its edges. Double-click to reset.
 
 Aliases: `magnify`
+
+  | Param | Type | Description |
+  |---|---|---|
+  | `unlimited` | `bool` | Lifts the limit: the chart can be zoomed out and moved beyond its own edges. Default: False. |
+  | `select` | `bool` | Turns on box selection with Shift+drag, as select() does. Default: False. |
 
 ### `zscore_heat`
 
@@ -3460,7 +3471,7 @@ Alias: `labels_at`
 
 ### `lasso`
 
-Active la selection rectangulaire sur les nuages de points. Shift+drag selectionne les points dans un rectangle ; les autres points sont attenues. Shift+clic dans une zone vide efface la selection.
+Active la sélection rectangulaire. Même méthode que select(), conservée sous son premier nom.
 
 Alias: `box_select`, `rect_select`, `rubber_band`
 
@@ -3660,7 +3671,7 @@ Alias: `hide_legend`
 
 ### `no_select`
 
-Désactive le rectangle de sélection par glisser du graphique et la sélection de texte — à combiner avec draw_tool() pour que le glisser ne dessine que, sans activer la sélection.
+Désactive la sélection de texte du navigateur sur le graphique, pour que le glisser ne surligne jamais ses textes. À combiner avec draw_tool() pour dessiner librement.
 
 Alias: `disable_select`, `prevent_select`, `unselectable`, `no_text_select`
 
@@ -3894,6 +3905,12 @@ Alias: `y2`, `right_axis`, `dual_axis`, `twin_axis`, `second_axis`
 ### `segment_bars`
 
 Remplace la grille par des segments blancs.
+
+### `select`
+
+Active la sélection rectangulaire, désactivée par défaut. Tracez un cadre et le graphique est redessiné pour cette partie seulement : les axes prennent la nouvelle plage avec des graduations rondes, et les autres éléments quittent la page jusqu'à la réinitialisation. Un cadre très fin sélectionne un seul axe. Sur un graphique sans axes, les éléments choisis remplissent la vue. Double-clic ou Échap rétablit le graphique entier. Avec zoom(), glisser déplace la vue et Maj+glisser sélectionne.
+
+Alias: `selection`, `select_range`, `focus_on`
 
 ### `set_bg`
 
@@ -4225,9 +4242,14 @@ Alias: `rotate_y_labels`, `y_label_angle`, `tilt_y`
 
 ### `zoom`
 
-Active le zoom à la molette et le déplacement par glisser-cliquer. Double-clic pour réinitialiser.
+Active le zoom à la molette et le déplacement par glisser-cliquer. La vue ne dépasse jamais le graphique lui-même et le déplacement s'arrête à ses bords. Double-clic pour réinitialiser.
 
 Alias: `magnify`
+
+  | Param | Type | Description |
+  |---|---|---|
+  | `unlimited` | `bool` | Lève la limite : le graphique peut être dézoomé et déplacé au-delà de ses bords. Défaut : False. |
+  | `select` | `bool` | Active la sélection rectangulaire avec Maj+glisser, comme select(). Défaut : False. |
 
 ### `zscore_heat`
 

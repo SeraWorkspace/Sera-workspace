@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\"], series=[[1.2,2.4,2.7,3.1,3.5,3.8,4.2,5.1,6.0],[2.0,2.8,3.2,3.6,4.1,4.5,5.0,5.7,6.5],[1.8,2.2,2.6,3.0,3.4,3.9,4.3,4.9,5.5]]")]
@@ -27,12 +28,16 @@ pub fn render(cfg: &BoxplotConfig) -> String {
     let depth = cfg.boxen_depth.max(2).min(7);
 
     open_axes(&mut f, cfg.title, cfg.gridlines, gr.y_min, gr.y_max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     for (ci, ((cat, grp), st)) in cats.iter().zip(groups.iter()).zip(stats.iter()).enumerate() {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        open_group(&mut f, ci, st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
 
         let mut sorted_vals: Vec<f64> = grp.iter().copied().filter(|v| v.is_finite()).collect();
         sorted_vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));

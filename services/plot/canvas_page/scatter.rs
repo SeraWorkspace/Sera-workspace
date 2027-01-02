@@ -1,6 +1,7 @@
 use super::scene::{Ink, Scene, Squares};
-use super::script::{fixed, plain, points, round, Script};
+use super::script::{fixed, pixels, plain, round, Script};
 use super::CanvasPage;
+use crate::plot::interaction::Lens;
 
 const TITLE: Ink = Ink::new("#1a202c", 14.0, "middle").bold();
 const X_TICK: Ink = Ink::new("#6b7280", 9.0, "middle");
@@ -43,10 +44,11 @@ impl Page {
         let [min_x, min_y, range_x, range_y, count] =
             script.numbers([",minX", ",minY", ",rX", ",rY", ",N"])?;
 
+        let lens = script.lens();
         let packed = script.texts("GD")?;
         let groups = packed
             .iter()
-            .map(|group| points(group))
+            .map(|group| pixels(group, lens))
             .collect::<Option<_>>()?;
 
         Some(Self {
@@ -73,7 +75,7 @@ impl Page {
                 "ctx.font='700 14px -apple-system,Arial,sans-serif';ctx.fillStyle='#1a202c';",
                 "ctx.textAlign='center';ctx.fillText(",
             )),
-            trend: trend(&mut script),
+            trend: trend(&mut script, lens, (left, top)),
         })
     }
 
@@ -196,17 +198,35 @@ fn share(tick: u32) -> f64 {
     f64::from(tick) / f64::from(TICKS)
 }
 
-fn trend(script: &mut Script) -> Option<String> {
+fn trend(script: &mut Script, lens: Lens, corner: (f64, f64)) -> Option<String> {
     script.skip("ctx.setLineDash([8,4]);ctx.beginPath();")?;
 
     let curve = script.until("ctx.stroke()")?;
 
-    Some(
-        curve
-            .replace("ctx.moveTo(", "M")
-            .replace("ctx.lineTo(", "L")
-            .replace(");", ""),
-    )
+    curve
+        .split_terminator(';')
+        .enumerate()
+        .map(|(at, step)| {
+            let (x, y) = step.split_once('(')?.1.strip_suffix(')')?.split_once(',')?;
+            let command = if at == 0 { 'M' } else { 'L' };
+
+            Some(format!(
+                "{command}{},{}",
+                placed(x, "view.x(", lens, corner.0)?,
+                placed(y, "view.y(", lens, corner.1)?,
+            ))
+        })
+        .collect()
+}
+
+fn placed(text: &str, view: &str, lens: Lens, start: f64) -> Option<f64> {
+    let Some(value) = text.strip_prefix(view) else {
+        return text.parse().ok();
+    };
+
+    let value = value.strip_suffix(')')?.parse().ok()?;
+
+    Some(start + f64::from(lens.unpack(value)))
 }
 
 fn tick_text(value: f64) -> String {

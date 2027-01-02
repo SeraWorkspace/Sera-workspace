@@ -59,6 +59,7 @@
     palette: ["color_hex", "set_opacity", "set_font_size"],
     export_png: ["export_svg", "save", "to_svg", "png_button", "export_button"],
     crosshair: ["zoom", "no_hover", "hover", "no_select"],
+    lasso: ["select"],
     config: ["reset_config"],
     config_aliases: ["save_config", "load_config"],
     bind_colors: ["clear_color_bindings"],

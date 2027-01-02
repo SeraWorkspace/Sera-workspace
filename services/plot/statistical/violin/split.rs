@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::ViolinConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{escape_xml, palette_color, push_b, push_i, truncate};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\"], values=[1.2,2.4,2.7,3.1,3.5,3.8,2.0,2.8,3.2,3.6,4.1,4.5,1.8,2.2,2.6,3.0,3.4,3.9], categories=[\"A\",\"A\",\"A\",\"A\",\"A\",\"A\",\"B\",\"B\",\"B\",\"B\",\"B\",\"B\",\"C\",\"C\",\"C\",\"C\",\"C\",\"C\"], color_groups=[\"L\",\"L\",\"L\",\"R\",\"R\",\"R\",\"L\",\"L\",\"L\",\"R\",\"R\",\"R\",\"L\",\"L\",\"L\",\"R\",\"R\",\"R\"]")]
@@ -23,6 +24,10 @@ pub fn render(cfg: &ViolinConfig) -> String {
     let slot_w = f.pw as f64 / n_pairs as f64;
     let half_w = (slot_w * 0.45) as i32;
     open_axes_y(&mut f, cfg.title, cfg.gridlines, vr.min, vr.max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     for (ci, g) in groups.iter().enumerate() {
         let pair_idx = ci / 2;
@@ -34,9 +39,7 @@ pub fn render(cfg: &ViolinConfig) -> String {
         } else {
             Side::Right
         };
-        push_b(&mut f.buf, b"<g data-series=\"");
-        push_i(&mut f.buf, ci as i32);
-        push_b(&mut f.buf, b"\">");
+        Slot::nth(pair_idx, f.pl, slot_w).open(&mut f.buf, ci);
         let bw = estimate_bw(&g.sorted, cfg.bandwidth);
         let dens = kde_curve(&g.sorted, vr.min, vr.range, cfg.kde_steps, bw);
         let max_d = dens.iter().copied().fold(0.0_f64, f64::max).max(1e-12);
@@ -76,6 +79,12 @@ pub fn render(cfg: &ViolinConfig) -> String {
             Some(lb) => format!("{} | {}", a.label, lb),
             None => a.label.clone(),
         };
+        let last = (pair_idx * 2 + 1).min(n_cats - 1);
+
+        push_b(&mut f.buf, b"<g");
+        drawn::item(&mut f.buf, format_args!("{}|{last}", pair_idx * 2));
+        Slot::nth(pair_idx, f.pl, slot_w).tag(&mut f.buf);
+        push_b(&mut f.buf, b">");
         push_b(&mut f.buf, b"<line x1=\"");
         push_i(&mut f.buf, cx);
         push_b(&mut f.buf, b"\" y1=\"");
@@ -94,7 +103,7 @@ pub fn render(cfg: &ViolinConfig) -> String {
         push_i(&mut f.buf, f.pt + f.ph + 16);
         push_b(&mut f.buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"10\" fill=\"#6b7280\">");
         escape_xml(&mut f.buf, truncate(&combined, 22));
-        push_b(&mut f.buf, b"</text>");
+        push_b(&mut f.buf, b"</text></g>");
     }
     let _ = draw_cat_label_v;
 

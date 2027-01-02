@@ -1,5 +1,8 @@
+use std::io::Write;
+
 use super::config::ParallelConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
+use crate::plot::interaction::{Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_legend_item, svg_open, svg_title,
 };
@@ -65,7 +68,12 @@ pub fn open(cfg: &ParallelConfig, p: &Prepared) -> Vec<u8> {
     let mut buf = Vec::<u8>::with_capacity(p.n_series * p.n_axes * 200 + 4096);
     svg_open(&mut buf, cfg.width, cfg.height);
     svg_title(&mut buf, cfg.title, cfg.width / 2, 26);
+    Drawn::scaled(Scale::Up).declare(&mut buf);
     buf
+}
+
+fn rail(buf: &mut Vec<u8>, value: f64, end: &str) {
+    let _ = write!(buf, " data-rail=\"{value}\" data-end=\"{end}\">");
 }
 
 pub fn axes_grid(buf: &mut Vec<u8>, cfg: &ParallelConfig, p: &Prepared) {
@@ -91,7 +99,8 @@ pub fn axes_grid(buf: &mut Vec<u8>, cfg: &ParallelConfig, p: &Prepared) {
         push_i(buf, x);
         push_b(buf, b"\" y=\"");
         push_i(buf, p.pad_t + p.plot_h + 32);
-        push_b(buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#94a3b8\">");
+        push_b(buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#94a3b8\"");
+        rail(buf, p.mins[ai], "low");
         let s = format!("{:.1}", p.mins[ai]);
         buf.extend_from_slice(s.as_bytes());
         push_b(buf, b"</text>");
@@ -99,7 +108,8 @@ pub fn axes_grid(buf: &mut Vec<u8>, cfg: &ParallelConfig, p: &Prepared) {
         push_i(buf, x);
         push_b(buf, b"\" y=\"");
         push_i(buf, p.pad_t - 6);
-        push_b(buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#94a3b8\">");
+        push_b(buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#94a3b8\"");
+        rail(buf, p.maxs[ai], "high");
         let s = format!("{:.1}", p.maxs[ai]);
         buf.extend_from_slice(s.as_bytes());
         push_b(buf, b"</text>");

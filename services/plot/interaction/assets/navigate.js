@@ -1,94 +1,126 @@
 (function (win, doc) {
   if (win.__spNavigate) return;
 
-  var svg = doc.querySelector('svg');
+  var sheet = win.__spSheet;
+  var svg = sheet ? sheet.cv : doc.querySelector('svg');
   if (!svg) return;
 
   var IN = 0.88;
   var OUT = 1.14;
   var DEEPEST = 500;
 
-  var home = null;
+  var views = win.__spViews || [];
   var view = null;
+  var box = null;
   var held = null;
+  var kept = null;
+  var ticket = 0;
 
   function free() {
     return !!(win.__spNavigation && win.__spNavigation.unlimited);
+  }
+
+  function deepest() {
+    return view.deepest || DEEPEST;
   }
 
   function number(name, fallback) {
     return parseFloat(svg.getAttribute(name)) || fallback;
   }
 
-  function open() {
-    if (home) return;
-
-    var text = svg.getAttribute('viewBox');
-    var box = text
-      ? text.trim().split(/[\s,]+/).map(Number)
+  function Picture(svg) {
+    this.svg = svg;
+    this.text = svg.getAttribute('viewBox');
+    this.full = this.text
+      ? this.text.trim().split(/[\s,]+/).map(Number)
       : [0, 0, number('width', 800), number('height', 600)];
+  }
 
-    home = { text: text, box: box };
-    view = box.slice();
+  Picture.prototype = {
+    show: function (box) {
+      this.svg.setAttribute('viewBox', box.join(' '));
+    },
+
+    seat: function () {
+      return box;
+    },
+
+    restore: function () {
+      if (this.text === null) this.svg.removeAttribute('viewBox');
+      else this.svg.setAttribute('viewBox', this.text);
+    },
+
+    at: function (event) {
+      var area = this.svg.getBoundingClientRect();
+
+      return [(event.clientX - area.left) / area.width, (event.clientY - area.top) / area.height];
+    }
+  };
+
+  function open() {
+    if (view) return view;
+
+    view = sheet || views.reduce(function (found, source) { return found || source(svg); }, null);
+    view = view || new Picture(svg);
+    box = view.full.slice();
+    return view;
   }
 
   function between(value, low, high) {
     return Math.max(low, Math.min(high, value));
   }
 
-  function bounded(box) {
-    if (free()) return box;
+  function bounded(wanted) {
+    var full = view.full;
+    if (free()) return wanted;
 
-    var full = home.box;
+    var size = [2, 3].map(function (i) {
+      return between(wanted[i], full[i] / deepest(), full[i]);
+    });
 
-    return [
-      between(box[0], full[0], full[0] + full[2] - box[2]),
-      between(box[1], full[1], full[1] + full[3] - box[3]),
-      box[2],
-      box[3]
-    ];
+    return [0, 1].map(function (i) {
+      return between(wanted[i], full[i], full[i] + full[i + 2] - size[i]);
+    }).concat(size);
   }
 
-  function show(box) {
-    view = bounded(box);
-    svg.setAttribute('viewBox', view.join(' '));
+  function paint() {
+    ticket = 0;
+    if (view) view.show(box);
   }
 
-  function share(event) {
-    var area = svg.getBoundingClientRect();
-
-    return [(event.clientX - area.left) / area.width, (event.clientY - area.top) / area.height];
+  function show(wanted) {
+    box = bounded(wanted);
+    if (!ticket) ticket = requestAnimationFrame(paint);
   }
 
   function scale(event) {
     var wanted = event.deltaY < 0 ? IN : OUT;
-    var full = home.box[2] / view[2];
+    var full = [2, 3].map(function (i) { return view.full[i] / box[i]; });
 
-    return free() ? wanted : between(wanted, full / DEEPEST, full);
+    return free() ? [wanted, wanted] : full.map(function (most) {
+      return between(wanted, most / deepest(), most);
+    });
   }
 
   function wheel(event) {
     event.preventDefault();
     if (!event.deltaY) return;
 
-    open();
-
-    var at = share(event);
+    var at = open().at(event);
     var by = scale(event);
 
     show([
-      view[0] + at[0] * view[2] * (1 - by),
-      view[1] + at[1] * view[3] * (1 - by),
-      view[2] * by,
-      view[3] * by
+      box[0] + at[0] * box[2] * (1 - by[0]),
+      box[1] + at[1] * box[3] * (1 - by[1]),
+      box[2] * by[0],
+      box[3] * by[1]
     ]);
   }
 
   function hold(event) {
     if (event.button !== 0 || event.shiftKey) return;
 
-    open();
-    held = { at: share(event), box: view };
+    held = { at: open().at(event), box: box, moved: false };
     svg.style.cursor = 'grabbing';
     event.preventDefault();
   }
@@ -96,8 +128,9 @@
   function drag(event) {
     if (!held) return;
 
-    var at = share(event);
+    var at = view.at(event);
 
+    held.moved = true;
     show([
       held.box[0] - (at[0] - held.at[0]) * held.box[2],
       held.box[1] - (at[1] - held.at[1]) * held.box[3],
@@ -106,27 +139,79 @@
     ]);
   }
 
+  function mute() {
+    function stop(event) { event.stopPropagation(); }
+
+    win.addEventListener('click', stop, true);
+    setTimeout(function () { win.removeEventListener('click', stop, true); }, 0);
+  }
+
   function release() {
+    if (held && held.moved) mute();
     held = null;
     svg.style.cursor = 'grab';
   }
 
   function reset() {
-    release();
-    if (!home) return;
-
-    if (home.text === null) svg.removeAttribute('viewBox');
-    else svg.setAttribute('viewBox', home.text);
-
-    home = null;
+    cancelAnimationFrame(ticket);
+    ticket = 0;
+    held = null;
+    if (view) view.restore();
+    view = null;
+    svg.dispatchEvent(new CustomEvent('sp-view-reset'));
   }
 
-  svg.style.cursor = 'grab';
-  svg.addEventListener('wheel', wheel, { passive: false });
-  svg.addEventListener('mousedown', hold);
-  svg.addEventListener('dblclick', reset);
-  win.addEventListener('mousemove', drag);
-  win.addEventListener('mouseup', release);
+  function escape(event) {
+    if (event.key === 'Escape') reset();
+  }
 
-  win.__spNavigate = { reset: reset };
+  function pause() {
+    svg.__spStill = !!view;
+    if (!view) return;
+
+    cancelAnimationFrame(ticket);
+    ticket = 0;
+    view.show(box);
+    kept = view.hold ? view.hold() : box;
+    view.restore();
+  }
+
+  function resume() {
+    if (!kept) return;
+
+    show(view.resume ? view.resume(kept) : kept);
+    kept = null;
+  }
+
+  function exits() {
+    if (win.__spNavigate.exits) return;
+
+    win.__spNavigate.exits = true;
+    svg.addEventListener('dblclick', reset);
+    doc.addEventListener('keydown', escape);
+    svg.addEventListener('sp-flow-before', pause);
+    svg.addEventListener('sp-flow-end', resume);
+  }
+
+  win.__spNavigate = {
+    surface: svg,
+    open: open,
+    show: show,
+    reset: reset,
+    mute: mute,
+    listen: exits,
+    box: function () { return view && box; },
+
+    start: function () {
+      if (win.__spNavigate.started) return;
+
+      win.__spNavigate.started = true;
+      svg.style.cursor = 'grab';
+      svg.addEventListener('wheel', wheel, { passive: false });
+      svg.addEventListener('mousedown', hold);
+      exits();
+      win.addEventListener('mousemove', drag);
+      win.addEventListener('mouseup', release);
+    }
+  };
 })(window, document);

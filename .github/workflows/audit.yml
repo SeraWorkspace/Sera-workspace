@@ -89,10 +89,20 @@ jobs:
           cargo test --release --no-run --no-default-features --features ${{ env.AUDIT_FEATURES }} --test audit --message-format=json > build.json
           python3 tests/audit/lookup.py "$(jq -r 'select(.executable != null and .target.name == "audit") | .executable' build.json | tail -1)"
 
+      - name: Click every legend in Chromium
+        if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
+        shell: bash
+        run: python3 tests/audit/toggle.py audit-pages
+
       - name: Zoom every chart in Chromium
         if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
         shell: bash
         run: python3 tests/audit/zoom.py audit-pages
+
+      - name: Select a part of every chart in Chromium
+        if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
+        shell: bash
+        run: python3 tests/audit/selection.py audit-pages
 
       - name: Publish the summary
         if: always()

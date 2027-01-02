@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::ViolinConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\"], values=[1.2,2.4,2.7,3.1,3.5,3.8,2.0,2.8,3.2,3.6,4.1,4.5,1.8,2.2,2.6,3.0,3.4,3.9], categories=[\"A\",\"A\",\"A\",\"A\",\"A\",\"A\",\"B\",\"B\",\"B\",\"B\",\"B\",\"B\",\"C\",\"C\",\"C\",\"C\",\"C\",\"C\"]")]
@@ -22,13 +23,15 @@ pub fn render(cfg: &ViolinConfig) -> String {
     let slot_w = f.pw as f64 / n_cats as f64;
     let half_w = (slot_w * 0.55) as i32;
     open_axes_y(&mut f, cfg.title, cfg.gridlines, vr.min, vr.max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     for (ci, g) in groups.iter().enumerate() {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32 - half_w / 2;
         let color = palette_color(cfg.palette, ci);
-        push_b(&mut f.buf, b"<g data-series=\"");
-        push_i(&mut f.buf, ci as i32);
-        push_b(&mut f.buf, b"\">");
+        Slot::nth(ci, f.pl, slot_w).open(&mut f.buf, ci);
         let bw = estimate_bw(&g.sorted, cfg.bandwidth);
         let dens = kde_curve(&g.sorted, vr.min, vr.range, cfg.kde_steps, bw);
         let max_d = dens.iter().copied().fold(0.0_f64, f64::max).max(1e-12);

@@ -1,4 +1,5 @@
 use super::config::LineConfig;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, push_line_runs, truncate, Frame,
     LineStroke, PointScale,
@@ -66,6 +67,12 @@ pub fn render(cfg: &LineConfig) -> String {
     f.y_grid(6, mn, mx, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
 
+    if multi {
+        Drawn::scaled(Scale::Up)
+            .within(&f)
+            .declare(&mut f.buf);
+    }
+
     let scale = PointScale::new(f.pl, f.pw, n);
     let (top, plot_h) = (f.pt, f.ph as f64);
     let y_at = |v: f64| top + ((1.0 - (v - mn) / range) * plot_h) as i32;
@@ -86,7 +93,9 @@ pub fn render(cfg: &LineConfig) -> String {
         let hx = hex6(color);
 
         let mut open = Vec::with_capacity(160);
-        push_b(&mut open, b"<polyline data-idx=\"");
+        push_b(&mut open, b"<polyline");
+        drawn::item(&mut open, si);
+        push_b(&mut open, b" data-idx=\"");
         push_i(&mut open, si as i32);
         push_b(&mut open, b"\" fill=\"none\" stroke=\"#");
         open.extend_from_slice(&hx);
@@ -116,7 +125,9 @@ pub fn render(cfg: &LineConfig) -> String {
                 let xi = scale.at(i);
                 let yi = y_at(v);
 
-                push_b(&mut f.buf, b"<circle cx=\"");
+                push_b(&mut f.buf, b"<circle");
+                drawn::item(&mut f.buf, si);
+                push_b(&mut f.buf, b" cx=\"");
                 push_i(&mut f.buf, xi);
                 push_b(&mut f.buf, b"\" cy=\"");
                 push_i(&mut f.buf, yi);

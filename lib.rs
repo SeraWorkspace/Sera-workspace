@@ -278,6 +278,7 @@ pub use viewer::gui;
 
 #[cfg(feature = "python")]
 use crate::bindings::chart_methods::{build_compare_page, build_grid_page, cmp_score};
+use crate::plot::interaction::{Gesture, Navigation};
 pub use wiki::{MethodDoc, ModuleDoc, WikiExport};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -412,13 +413,13 @@ pub(crate) fn build_labels_js(pos: &str, forced: &str) -> String {
         "var rb=document.createElement('span');rb.textContent='\\u21BA';rb.title='Show all';",
     );
     s.push_str("rb.style.cssText='display:none;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#f1f5f9;font-size:13px;cursor:pointer;border:1px solid rgba(255,255,255,.2);align-items:center;justify-content:center;flex-shrink:0;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);';");
-    s.push_str("rb.addEventListener('click',function(){dis.forEach(function(d){d.b.style.display='';setTimeout(function(){d.b.style.opacity='1';},10);if(svg){if(d.se!=null)svg.querySelectorAll('[data-series=\"'+d.se+'\"]:not([data-legend])').forEach(function(e){e.style.display='';});else if(d.ix!=null)svg.querySelectorAll('[data-idx=\"'+d.ix+'\"]').forEach(function(e){e.style.display='';});}});dis=[];rb.style.display='none';});");
+    s.push_str("rb.addEventListener('click',function(){dis.forEach(function(d){d.b.style.display='';setTimeout(function(){d.b.style.opacity='1';},10);if(svg){if(d.se!=null&&svg.__spFlow){if(svg.__spFlow.hidden(d.se))svg.__spFlow.toggle(d.se);}else if(d.se!=null)svg.querySelectorAll('[data-series=\"'+d.se+'\"]:not([data-legend])').forEach(function(e){e.style.display='';});else if(d.ix!=null)svg.querySelectorAll('[data-idx=\"'+d.ix+'\"]').forEach(function(e){e.style.display='';});}});dis=[];rb.style.display='none';});");
     s.push_str("items.forEach(function(it){");
     s.push_str("var b=document.createElement('span');");
     s.push_str("b.style.cssText='display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;user-select:none;transition:opacity .2s;background:rgba(0,0,0,.55);color:#f1f5f9;border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);white-space:nowrap;';");
     s.push_str("if(it.co){var d=document.createElement('span');d.style.cssText='width:8px;height:8px;border-radius:50%;flex-shrink:0;background:'+it.co+';';b.appendChild(d);}");
     s.push_str("b.appendChild(document.createTextNode(esc(it.lb)));");
-    s.push_str("b.addEventListener('click',function(){b.style.opacity='0';setTimeout(function(){b.style.display='none';},200);dis.push({b:b,se:it.se,ix:it.idx});rb.style.display='inline-flex';if(svg){if(it.se!=null)svg.querySelectorAll('[data-series=\"'+it.se+'\"]:not([data-legend])').forEach(function(e){e.style.display='none';});else if(it.idx!=null)svg.querySelectorAll('[data-idx=\"'+it.idx+'\"]').forEach(function(e){e.style.display='none';});}});");
+    s.push_str("b.addEventListener('click',function(){b.style.opacity='0';setTimeout(function(){b.style.display='none';},200);dis.push({b:b,se:it.se,ix:it.idx});rb.style.display='inline-flex';if(svg){if(it.se!=null&&svg.__spFlow){if(!svg.__spFlow.hidden(it.se))svg.__spFlow.toggle(it.se);}else if(it.se!=null)svg.querySelectorAll('[data-series=\"'+it.se+'\"]:not([data-legend])').forEach(function(e){e.style.display='none';});else if(it.idx!=null)svg.querySelectorAll('[data-idx=\"'+it.idx+'\"]').forEach(function(e){e.style.display='none';});}});");
     s.push_str("ov.appendChild(b);});");
     s.push_str("ov.appendChild(rb);cont.appendChild(ov);");
     s.push_str("});})();</script></body>");
@@ -513,7 +514,9 @@ pub(crate) fn inject_labels(html: &str, pos: &str, labels: &[String], colors: &[
     } else {
         encode_forced(labels, colors)
     };
-    crate::html::hover::inject_before_body(&stripped, &build_labels_js(pos, &forced))
+    let page = crate::html::hover::inject_before_body(&stripped, &build_labels_js(pos, &forced));
+
+    crate::plot::interaction::runtime::ensure(page)
 }
 
 #[cfg(test)]
@@ -739,7 +742,7 @@ fn inject_global_cfg(html: String) -> String {
         js.push(';');
     }
     if GLOBAL_ZOOM.load(Relaxed) {
-        js.push_str(&crate::plot::interaction::Navigation::default().code());
+        js.push_str(&Navigation::default().code());
         js.push(';');
     }
     if GLOBAL_EXPORT_BTN.load(Relaxed) {
@@ -1908,7 +1911,7 @@ chart_html_fns! {
     show_grid_html() => show_grid();
     flip_html() => flip();
     crosshair_html() => crosshair();
-    zoom_html() => zoom(false);
+    zoom_html() => zoom(false, false);
     export_button_html() => export_button();
     inject_css_html(css: String) => inject_css(&css);
     inject_js_html(js: String) => inject_js(&js);
