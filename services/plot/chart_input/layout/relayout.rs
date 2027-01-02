@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use super::declared::carried;
 use super::markup::{plot_rect, Rect};
 use super::Size;
 use crate::plot::svg_nodes::{apply, joined, nodes, pairs, Edit, Node, Point};
@@ -526,6 +527,7 @@ fn placed(
     let mut edits = redraw_all(inner, frame.as_ref())?;
     let plot = (across.new_start, down.new_start, across.new_len, down.new_len);
 
+    edits.extend(carried(inner, frame.as_ref()));
     edits.extend(resized_root(root, size, plot));
     Some(apply(html, edits))
 }
