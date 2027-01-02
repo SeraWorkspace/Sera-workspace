@@ -1,6 +1,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Flat {
     Gap,
+    Estimate,
     Skip,
     Zero,
 }
@@ -24,6 +25,7 @@ pub struct RuleEntry(
 
 const DEFAULT: Rule = Rule(Flat::Skip, Nested::Zero);
 const GAP: Rule = Rule(Flat::Gap, Nested::Gap);
+const ESTIMATE: Rule = Rule(Flat::Estimate, Nested::Gap);
 const ZERO: Rule = Rule(Flat::Zero, Nested::Zero);
 const STORY: Rule = Rule(Flat::Skip, Nested::Gap);
 const SAMPLES: Rule = Rule(Flat::Skip, Nested::SkipValue);
@@ -40,6 +42,7 @@ const RULES: &[RuleEntry] = &[
     RuleEntry("heatmap", &[], GAP),
     RuleEntry("correlogram", &[], GAP),
     RuleEntry("roc", &[], GAP),
+    RuleEntry("forest", &[], ESTIMATE),
     RuleEntry("bar", &["distribution"], SAMPLES),
     RuleEntry("boxplot", &[], SAMPLES),
     RuleEntry("funnel", &["compare"], SAMPLES),
