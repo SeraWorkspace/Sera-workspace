@@ -50,6 +50,26 @@ macro_rules! visit_numbers {
     };
 }
 
+pub struct Gappy(pub f64);
+
+struct GappyVisitor;
+
+impl Visitor<'_> for GappyVisitor {
+    type Value = Gappy;
+
+    fn expecting(&self, out: &mut fmt::Formatter) -> fmt::Result {
+        out.write_str("a number or a boolean")
+    }
+
+    visit_numbers!(Gappy);
+}
+
+impl<'de> Deserialize<'de> for Gappy {
+    fn deserialize<D: Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
+        input.deserialize_any(GappyVisitor)
+    }
+}
+
 struct ClassVisitor;
 
 impl Visitor<'_> for ClassVisitor {
@@ -144,7 +164,16 @@ impl<'de> Deserialize<'de> for Scores {
 
 #[cfg(test)]
 mod tests {
-    use super::{Class, Scores};
+    use super::{Class, Gappy, Scores};
+
+    #[test]
+    fn a_number_can_be_a_boolean_or_missing() {
+        let found: Vec<Gappy> = serde_json::from_str("[1, 2.5, true, false, null]").unwrap();
+        let found: Vec<f64> = found.into_iter().map(|Gappy(value)| value).collect();
+
+        assert_eq!(found[..4], [1.0, 2.5, 1.0, 0.0]);
+        assert!(found[4].is_nan());
+    }
 
     #[test]
     fn a_class_is_a_number_a_boolean_or_a_text() {
