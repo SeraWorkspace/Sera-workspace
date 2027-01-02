@@ -112,6 +112,7 @@
     "pulse": "Graphique Pulse",
     "radar": "Graphique radar",
     "ridgeline": "Graphique ridgeline",
+    "roc": "ROC et évaluation de classifieurs",
     "sankey": "Diagramme de Sankey",
     "scatter": "Nuage de points",
     "scatterternary": "Nuage de points ternaire",
