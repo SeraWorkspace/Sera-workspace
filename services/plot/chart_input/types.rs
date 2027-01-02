@@ -1,4 +1,4 @@
-use super::classes::{Class, Scores};
+use super::classes::{Class, Gappy, Scores};
 use serde::Deserialize;
 
 pub fn parse_color_hex(v: &serde_json::Value) -> Option<u32> {
@@ -60,19 +60,6 @@ where
         }
         _ => None,
     })
-}
-
-struct Gappy(f64);
-
-impl<'de> Deserialize<'de> for Gappy {
-    fn deserialize<D>(d: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value: Option<f64> = Option::deserialize(d)?;
-
-        Ok(Self(value.unwrap_or(f64::NAN)))
-    }
 }
 
 fn deser_opt_gappy_f64_vec<'de, D>(d: D) -> Result<Option<Vec<f64>>, D::Error>
@@ -206,6 +193,9 @@ pub struct ChartOpts {
     pub p_threshold: Option<f64>,
     pub p_suggestive: Option<f64>,
     pub p_adjust: Option<String>,
+    pub confidence: Option<f64>,
+    pub reference: Option<f64>,
+    pub pooling: Option<String>,
     pub min_count: Option<i32>,
     pub max_points: Option<usize>,
     pub voxel_size: Option<f64>,
@@ -448,7 +438,9 @@ pub struct ChartOpts {
     pub percentile_band_high: Option<f64>,
     pub percentile_band_color: Option<String>,
     pub percentile_band_opacity: Option<f64>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub error_low: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub error_high: Option<Vec<f64>>,
     pub overlay_line: Option<Vec<f64>>,
     pub overlay_line_label: Option<String>,
@@ -456,6 +448,14 @@ pub struct ChartOpts {
 }
 
 impl ChartOpts {
+    pub fn share_of_confidence(&self) -> f64 {
+        match self.confidence {
+            Some(share) if share > 0.0 && share < 1.0 => share,
+            Some(percent) if percent > 1.0 && percent < 100.0 => percent / 100.0,
+            _ => 0.95,
+        }
+    }
+
     pub fn w(&self, default: i32) -> i32 {
         self.width.unwrap_or(default)
     }
