@@ -58,7 +58,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b" Z\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.9\"/>");
-        if p.show_text {
+        if cfg.show_text && !l.rows.crowded() {
             label_inside(
                 &mut b,
                 l.cx,
@@ -83,7 +83,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
         prev_ratio = ratio;
     }
 
-    if p.show_text && l.rows.at(0).height >= RATE_ROOM {
+    if cfg.show_text && !l.rows.crowded() && l.rows.at(0).height >= RATE_ROOM {
         draw_rates(&mut b, &p);
     }
 
