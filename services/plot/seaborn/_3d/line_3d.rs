@@ -1,7 +1,7 @@
 use crate::plot::statistical::_3d::budget::Budget;
 use crate::plot::statistical::_3d::{render_blocks3d_view_html, BlockView};
 use crate::plot::statistical::common::format_axis_label;
-use crate::plot::statistical::line::layout3d;
+use crate::plot::statistical::line::{arms, layout3d};
 use crate::plot::statistical::{LineConfig, LineVariant};
 use crate::plot::{apply_bg3d, parse_all, ChartOpts};
 
@@ -26,7 +26,7 @@ fn legacy_polyline(title: &str, x: &[f64], y: &[f64], z: &[f64], o: &ChartOpts) 
 }
 
 #[crate::chart_demo("x=[0,1,2,3], y=[0,1,2,3], z=[10,20,15,25]")]
-#[crate::params(paramsList["title","x","y","z","labels","values","series","series_names","x_labels","variant","step_shape","spline_tension","dash_pattern","gap_threshold","show_points","pace_target","color_hex","palette","bg_color","scene","orientation3d","theme","zone","max_points","width","height","x_label","y_label","z_label"])]
+#[crate::params(paramsList["title","x","y","z","labels","values","series","series_names","x_labels","variant","step_shape","spline_tension","dash_pattern","gap_threshold","show_points","pace_target","color_groups","confidence","color_hex","palette","bg_color","scene","orientation3d","theme","zone","max_points","width","height","x_label","y_label","z_label"])]
 #[crate::sera_alias("line3d", "line_3d", "line3d_chart", "line3d_family", "lines3d")]
 #[crate::sera_builder]
 pub fn build_line3d_chart(input: &str) -> String {
@@ -53,6 +53,11 @@ pub fn build_line3d_chart(input: &str) -> String {
     let step_shape = o.step_shape.clone().or_else(|| o.line_shape.clone()).unwrap_or_else(|| "hv".to_string());
     let dash_pattern = o.dash_pattern.clone().unwrap_or_else(|| "auto".to_string());
     let variant = LineVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
+    let arms = match variant {
+        LineVariant::Survival => arms::read(&a, &o),
+        _ => Vec::new(),
+    };
+
     let cfg = LineConfig {
         variant,
         title,
@@ -66,13 +71,20 @@ pub fn build_line3d_chart(input: &str) -> String {
         gap_threshold: o.gap_threshold.unwrap_or(f64::NAN),
         show_points: o.show_points.unwrap_or(false),
         pace_target: o.pace_target,
+        arms: &arms,
+        confidence: o.share_of_confidence(),
         ..LineConfig::default()
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
     let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let view = BlockView::new(layout3d::HEIGHT_RATIO, layout3d::COLORMAP).with_zone(o.zone.as_deref());
-    let color_labels: Vec<String> = series.iter().map(|(name, _)| name.clone()).collect();
+
+    let color_labels: Vec<String> = match arms.as_slice() {
+        [] => series.iter().map(|(name, _)| name.clone()).collect(),
+        arms => arms.iter().map(|arm| arm.label().to_string()).collect(),
+    };
+
     let html = render_blocks3d_view_html(
         title,
         &layout3d::layout_3d(&cfg, &Budget::new(o.max_points)),
