@@ -131,6 +131,13 @@ fn a_row_without_an_estimate_says_so() {
 }
 
 #[test]
+fn the_row_title_is_written_once() {
+    let html = with("basic", "y_label", json!("Variable"));
+
+    assert_eq!(markup(&html).matches(">Variable</text>").count(), 1);
+}
+
+#[test]
 fn a_ratio_needs_positive_values() {
     let html = draw(
         "basic",
