@@ -13,11 +13,15 @@ use crate::plot::statistical::sheet::{
 const HEIGHT: i32 = 500;
 const ROOM: i32 = 250;
 const LIVE_TICKS: usize = 120;
+const MOST_BANDS: usize = 5;
 const DOT: f64 = 2.4;
-const ROW_SHARE: f64 = 0.06;
+const FINE_STEPS: usize = 1400;
+const LEAST_STEPS: usize = 350;
+const MOST_STEPS: usize = 700;
+const ROW_SHARE: f64 = 0.12;
 const DEPTH_SHARE: f64 = 0.12;
-const TICK_WIDTH: f64 = 0.1;
-const TICK_HEIGHT: f64 = 0.05;
+const TICK_WIDTH: f64 = 0.2;
+const TICK_HEIGHT: f64 = 0.07;
 
 pub fn height(arms: &[Arm]) -> i32 {
     match arms.len() {
@@ -77,6 +81,23 @@ pub fn render(cfg: &LineConfig) -> String {
     sheet.draw(cfg)
 }
 
+fn drawable(estimate: &Estimate, arms: usize) -> Vec<Step> {
+    let cells = (FINE_STEPS / arms.max(1)).clamp(LEAST_STEPS, MOST_STEPS);
+
+    if estimate.steps.len() <= cells {
+        return estimate.steps.clone();
+    }
+
+    let width = estimate.last() / cells as f64;
+    let cell = |step: &Step| (step.time / width) as usize;
+
+    estimate
+        .steps
+        .chunk_by(|a, b| cell(a) == cell(b))
+        .filter_map(|near| near.last().copied())
+        .collect()
+}
+
 fn stairs(steps: &[Step], level: impl Fn(&Step) -> f64) -> Vec<Point> {
     let mut before = 1.0;
     let mut stairs = vec![(0.0, before)];
@@ -92,12 +113,11 @@ fn stairs(steps: &[Step], level: impl Fn(&Step) -> f64) -> Vec<Point> {
     stairs
 }
 
-fn band(estimate: &Estimate) -> Vec<(f64, f64, f64)> {
-    let known = estimate.steps.partition_point(|step| step.low.is_finite());
-    let steps = &estimate.steps[..known];
+fn band(steps: &[Step]) -> Vec<(f64, f64, f64)> {
+    let known = steps.partition_point(|step| step.low.is_finite());
 
-    let low = stairs(steps, |step| step.low);
-    let high = stairs(steps, |step| step.high);
+    let low = stairs(&steps[..known], |step| step.low);
+    let high = stairs(&steps[..known], |step| step.high);
 
     let mut band: Vec<(f64, f64, f64)> = low
         .into_iter()
@@ -105,7 +125,7 @@ fn band(estimate: &Estimate) -> Vec<(f64, f64, f64)> {
         .map(|((time, low), (_, high))| (time, low, high))
         .collect();
 
-    if let (Some(&(_, low, high)), Some(next)) = (band.last(), estimate.steps.get(known)) {
+    if let (Some(&(_, low, high)), Some(next)) = (band.last(), steps.get(known)) {
         band.push((next.time, low, high));
     }
 
@@ -132,22 +152,32 @@ fn curve(cfg: &LineConfig, arm: &Arm, estimate: &Estimate) -> Curve {
             .collect(),
     };
 
+    let steps = drawable(estimate, cfg.arms.len());
     let mut ticks = Vec::new();
 
     match live {
         true => marks.extend(censored.iter().map(|step| mark(step).shaped(Shape::Tick))),
-        false => ticks.extend(censored.iter().map(|step| (step.time, step.survival))),
+        false => ticks.extend(
+            steps
+                .iter()
+                .filter(|step| step.censored > 0)
+                .map(|step| (step.time, step.survival)),
+        ),
     }
 
     Curve {
         name: titled(arm, estimate),
-        points: stairs(&estimate.steps, |step| step.survival),
-        band: band(estimate),
+        points: stairs(&steps, |step| step.survival),
+        band: if banded(cfg) { band(&steps) } else { Vec::new() },
         marks,
         ticks,
         color: lone_color(cfg),
         ..Curve::default()
     }
+}
+
+fn banded(cfg: &LineConfig) -> bool {
+    cfg.arms.len() <= MOST_BANDS
 }
 
 fn lone_color(cfg: &LineConfig) -> Option<u32> {
@@ -245,8 +275,13 @@ fn comparison(cfg: &LineConfig) -> Option<String> {
 }
 
 fn footnotes(cfg: &LineConfig) -> Vec<String> {
+    let place = match banded(cfg) {
+        true => "",
+        false => " in the tooltips",
+    };
+
     let method = format!(
-        "Kaplan-Meier estimate, {} log-log interval (Greenwood). Ticks mark censored cases.",
+        "Kaplan-Meier estimate, {} log-log interval (Greenwood){place}. Ticks mark censored cases.",
         percent(cfg),
     );
 
