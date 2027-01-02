@@ -22,7 +22,6 @@ pub struct Prepared {
     pub labels: Vec<String>,
     pub values: Vec<f64>,
     pub max_val: f64,
-    pub show_text: bool,
     pub layout: Layout,
 }
 
@@ -51,7 +50,6 @@ pub fn prepare(cfg: &FunnelConfig) -> Option<Prepared> {
         labels,
         values,
         max_val,
-        show_text: cfg.show_text && !rows.crowded(),
         layout: Layout {
             pad_l,
             pad_r,
