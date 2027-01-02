@@ -8,12 +8,19 @@ pub mod dual_style;
 pub mod facet;
 pub mod labeled;
 pub mod layout3d;
+pub mod manhattan;
+pub mod miami;
+pub mod qq;
 pub mod regression;
 pub mod residual;
 pub mod rug;
 pub mod sized;
+pub mod spots;
 pub mod symbols;
+#[cfg(test)]
+mod tests;
 pub mod variant;
+pub mod volcano;
 pub mod wide_form;
 
 pub use config::ScatterConfig;
@@ -47,6 +54,10 @@ pub fn render_scatter_variant_html(cfg: &ScatterConfig) -> String {
         Sized => sized::render(cfg),
         WideForm => wide_form::render(cfg),
         Rug => rug::render(cfg),
+        Volcano => volcano::render(cfg),
+        Manhattan => manhattan::render(cfg),
+        Miami => miami::render(cfg),
+        Qq => qq::render(cfg),
     }
 }
 
@@ -64,7 +75,13 @@ pub fn build(input: &str) -> String {
     let (title_s, a, o) = parse_all(input);
     let title = title_s.as_str();
     let raw_labels = a.labels.unwrap_or_default();
+    let asked = ScatterVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
+    let max_points = o.max_points.filter(|_| !asked.reads_every_point());
     let x: Vec<f64> = a.x.unwrap_or_else(|| {
+        if asked == ScatterVariant::Qq {
+            return Vec::new();
+        }
+
         raw_labels
             .iter()
             .enumerate()
@@ -101,7 +118,7 @@ pub fn build(input: &str) -> String {
     };
 
     let (x, y, lbls, sz, cgs, categories, categories2, series) = if !series.is_empty() {
-        let dec = crate::plot::decimate::Decimator::for_series(o.max_points, &series);
+        let dec = crate::plot::decimate::Decimator::for_series(max_points, &series);
         (
             dec.apply(x),
             y,
@@ -113,7 +130,7 @@ pub fn build(input: &str) -> String {
             dec.apply_each(series),
         )
     } else {
-        let dec = crate::plot::decimate::Decimator::new(o.max_points, &y);
+        let dec = crate::plot::decimate::Decimator::new(max_points, &y);
         (
             dec.apply(x),
             dec.apply(y),
@@ -178,7 +195,7 @@ pub fn build(input: &str) -> String {
             .regression_type
             .clone()
             .unwrap_or_else(|| "linear".to_string());
-        let mut variant = ScatterVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
+        let mut variant = asked;
         if o.show_regression.unwrap_or(false) && variant == ScatterVariant::Basic {
             variant = ScatterVariant::Regression;
         }
@@ -212,6 +229,10 @@ pub fn build(input: &str) -> String {
             series: &series,
             size_min: o.min_size.unwrap_or(4.0),
             size_max: o.max_size.unwrap_or(18.0),
+            x_threshold: o.x_threshold.unwrap_or(1.0).abs(),
+            p_threshold: o.p_threshold,
+            p_suggestive: o.p_suggestive,
+            p_adjust: o.p_adjust.as_deref().unwrap_or("none"),
         };
         let html = render_scatter_variant_html(&cfg);
         return apply(html, &o);
