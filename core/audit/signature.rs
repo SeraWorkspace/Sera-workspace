@@ -67,23 +67,27 @@ pub struct Signature {
     pub a11y: bool,
 }
 
-struct Tag<'a>(&'a str, Vec<(&'a str, &'a str)>, bool);
+pub(super) struct Tag<'a>(
+    pub(super) &'a str,
+    pub(super) Vec<(&'a str, &'a str)>,
+    pub(super) bool,
+);
 
-struct Scan<'a> {
-    src: &'a str,
-    at: usize,
+pub(super) struct Scan<'a> {
+    pub(super) src: &'a str,
+    pub(super) at: usize,
 }
 
 impl<'a> Scan<'a> {
-    fn new(src: &'a str) -> Self {
+    pub(super) fn new(src: &'a str) -> Self {
         Scan { src, at: 0 }
     }
 
-    fn rest(&self) -> &'a str {
+    pub(super) fn rest(&self) -> &'a str {
         &self.src[self.at..]
     }
 
-    fn skip_past(&mut self, needle: &str) -> Result<(), String> {
+    pub(super) fn skip_past(&mut self, needle: &str) -> Result<(), String> {
         match self.rest().find(needle) {
             Some(i) => {
                 self.at += i + needle.len();
@@ -107,7 +111,7 @@ impl<'a> Scan<'a> {
         &rest[..end]
     }
 
-    fn tag(&mut self) -> Result<Tag<'a>, String> {
+    pub(super) fn tag(&mut self) -> Result<Tag<'a>, String> {
         let name = self.name();
         if name.is_empty() {
             return Err(format!("empty tag name near `{}`", preview(self.rest())));
@@ -216,7 +220,7 @@ fn css_fill(html: &str, selector: &str) -> Option<String> {
     Some(html[at..at + end].to_string())
 }
 
-fn attr<'a>(attrs: &[(&'a str, &'a str)], key: &str) -> Option<&'a str> {
+pub(super) fn attr<'a>(attrs: &[(&'a str, &'a str)], key: &str) -> Option<&'a str> {
     attrs.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 

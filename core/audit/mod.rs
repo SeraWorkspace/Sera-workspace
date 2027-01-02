@@ -1,10 +1,14 @@
 pub mod alloc;
+pub mod baseline;
 #[cfg(test)]
 mod method_calls;
 pub mod catalog;
 pub mod contracts;
 pub mod corpus;
+pub mod embedded;
 pub mod interaction;
+pub mod known;
+pub mod markup;
 pub mod metric;
 #[cfg(test)]
 mod silent;
@@ -12,7 +16,10 @@ pub mod probe;
 pub mod report;
 pub mod runner;
 pub mod scale;
+pub mod scene;
 pub mod signature;
+pub mod snapshot;
+pub mod suite;
 #[cfg(test)]
 mod stability;
 
@@ -23,15 +30,24 @@ use std::time::Duration;
 
 use catalog::Family;
 use runner::{Isolate, Outcome, Sample, Tier};
+use suite::Depth;
 
 pub struct Plan<'a> {
     pub isolate: Option<&'a Path>,
     pub only: Vec<String>,
     pub scaled: bool,
+    pub demos: bool,
+    pub suites: Vec<String>,
+    pub depth: Depth,
+    pub jobs: usize,
 }
 
 pub fn case_args(family: &str, variant: &str, n: usize, max_points: usize) -> Vec<String> {
     vec!["--case".into(), family.into(), variant.into(), n.to_string(), max_points.to_string()]
+}
+
+pub fn child(args: &[String]) -> Option<String> {
+    suite::child(args).or_else(|| case(args))
 }
 
 pub fn case(args: &[String]) -> Option<String> {
@@ -109,6 +125,7 @@ pub fn audit(plan: &Plan) -> report::Report {
 
     let mut outcomes: Vec<Outcome> = families
         .iter()
+        .filter(|_| plan.demos)
         .flat_map(|f| {
             trace(&f.name, "*", "demo");
             runner::demo(f)
@@ -119,5 +136,9 @@ pub fn audit(plan: &Plan) -> report::Report {
         scaled(plan, &families, &mut outcomes);
     }
     outcomes.extend(runner::contract_outcomes().into_iter().filter(|o| plan.only.is_empty() || plan.only.contains(&o.family)));
-    report::Report::new(families, outcomes)
+
+    let results = suite::run(plan, &families);
+    outcomes.extend(results.outcomes);
+
+    report::Report::new(families, outcomes, results.coverage, results.records)
 }

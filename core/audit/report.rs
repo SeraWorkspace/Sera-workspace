@@ -6,6 +6,7 @@ use serde::Serialize;
 use super::catalog::{self, Family, Totals};
 use super::metric::{self, Metric, Verdict};
 use super::runner::{Memory, Outcome};
+use super::suite::{Coverage, Records};
 
 type Measure = fn(&Memory) -> f64;
 
@@ -49,6 +50,8 @@ pub const MEMORY_CATEGORIES: [Category; 6] = [
 ];
 
 const OFFENDERS: usize = 5;
+const SHOWN_WARNINGS: usize = 60;
+const SHOWN_FAILURES: usize = 1500;
 
 #[derive(Serialize)]
 pub struct Report {
@@ -59,10 +62,18 @@ pub struct Report {
     pub metrics: Vec<&'static Metric>,
     pub families: Vec<Family>,
     pub outcomes: Vec<Outcome>,
+    pub coverage: Vec<Coverage>,
+    #[serde(skip)]
+    pub records: Records,
 }
 
 impl Report {
-    pub fn new(families: Vec<Family>, outcomes: Vec<Outcome>) -> Report {
+    pub fn new(
+        families: Vec<Family>,
+        outcomes: Vec<Outcome>,
+        coverage: Vec<Coverage>,
+        records: Records,
+    ) -> Report {
         let mut verdicts = BTreeMap::new();
         for c in outcomes.iter().flat_map(|o| &o.checks) {
             *verdicts.entry(c.verdict.key()).or_default() += 1;
@@ -75,6 +86,8 @@ impl Report {
             metrics: metric::metrics(),
             families,
             outcomes,
+            coverage,
+            records,
         }
     }
 
@@ -103,6 +116,7 @@ impl Report {
         let _ = writeln!(md, "| {} | {} | {} | {} | {} | {} | {} |\n", t.families, t.variants, t.aliases, t.builders, t.with_demo, t.native, kinds.join(", "));
         let verdicts: Vec<String> = self.verdicts.iter().map(|(k, n)| format!("{k}: {n}")).collect();
         let _ = writeln!(md, "Checks: {}.\n", verdicts.join(", "));
+        self.coverage_table(&mut md);
         self.metrics_table(&mut md);
         self.verdict_table(&mut md, Verdict::Fail, "Failures");
         self.warn_summary(&mut md);
@@ -205,6 +219,31 @@ impl Report {
         md.push('\n');
     }
 
+    fn coverage_table(&self, md: &mut String) {
+        let _ = writeln!(md, "## Suites\n");
+        let _ = writeln!(md, "| Suite | Covers | Runs | Checks |");
+        let _ = writeln!(md, "|---|---|---:|---|");
+
+        for c in &self.coverage {
+            let checks: Vec<String> = c
+                .checked
+                .iter()
+                .map(|(metric, count)| format!("`{metric}` {count}"))
+                .collect();
+
+            let _ = writeln!(
+                md,
+                "| `{}` | {} | {} | {} |",
+                c.suite,
+                c.covers,
+                c.runs,
+                checks.join(", "),
+            );
+        }
+
+        md.push('\n');
+    }
+
     fn metrics_table(&self, md: &mut String) {
         let _ = writeln!(md, "## Metrics and budgets\n");
         let _ = writeln!(md, "| Metric | Unit | Budget | Claim | Source |");
@@ -229,9 +268,14 @@ impl Report {
         }
         let _ = writeln!(md, "| Family | Variant | Tier | Metric | Value | Note |");
         let _ = writeln!(md, "|---|---|---|---|---:|---|");
-        for (o, c) in rows {
+        for (o, c) in rows.iter().take(SHOWN_FAILURES) {
             let _ = writeln!(md, "| {} | {} | {} | `{}` | {} | {} |", o.family, o.variant, o.tier, c.metric, fmt_value(c.value), c.note.replace('|', "/"));
         }
+
+        if rows.len() > SHOWN_FAILURES {
+            let _ = writeln!(md, "\n{} more in report.json.", rows.len() - SHOWN_FAILURES);
+        }
+
         md.push('\n');
     }
 
@@ -245,7 +289,14 @@ impl Report {
         let total: usize = by_metric.values().map(Vec::len).sum();
         let _ = writeln!(md, "## Warnings ({total})\n");
         for (metric, items) in by_metric {
-            let _ = writeln!(md, "- `{metric}` ({}): {}", items.len(), items.join(", "));
+            let shown = &items[..items.len().min(SHOWN_WARNINGS)];
+            let hidden = items.len() - shown.len();
+            let more = match hidden {
+                0 => String::new(),
+                _ => format!(" (+{hidden} more in report.json)"),
+            };
+
+            let _ = writeln!(md, "- `{metric}` ({}): {}{more}", items.len(), shown.join(", "));
         }
         md.push('\n');
     }
