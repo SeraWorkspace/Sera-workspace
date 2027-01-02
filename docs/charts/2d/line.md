@@ -50,7 +50,8 @@ document.addEventListener('DOMContentLoaded',function(){if(window.hljs)document.
 <button class="sp-cls-tab" onclick="spCls('line-en','band',this)"><span class="sp-cic">▨</span><span class="sp-clb">Band</span></button>
 <button class="sp-cls-tab" onclick="spCls('line-en','momentum',this)"><span class="sp-cic">◉</span><span class="sp-clb">Momentum</span></button>
 <button class="sp-cls-tab" onclick="spCls('line-en','epoch',this)"><span class="sp-cic">◧</span><span class="sp-clb">Epoch</span></button>
-<button class="sp-cls-tab" onclick="spCls('line-en','pace',this)"><span class="sp-cic">◈</span><span class="sp-clb">Pace</span></button></div>
+<button class="sp-cls-tab" onclick="spCls('line-en','pace',this)"><span class="sp-cic">◈</span><span class="sp-clb">Pace</span></button>
+<button class="sp-cls-tab" onclick="spCls('line-en','survival',this)"><span class="sp-cic">⌙</span><span class="sp-clb">Survival</span></button></div>
 <div class="sp-cls-body">
 
 <div class="sp-variant sp-von" id="line-en-basic">
@@ -183,6 +184,20 @@ Compares the series against its own ideal glidepath to a `pace_target`, shading 
 <iframe class="sp-preview-frame" data-src="../../previews/line-pace.html"></iframe>
 </div>
 
+<div class="sp-variant" id="line-en-survival">
+
+<p>Kaplan-Meier estimate of the share still free of the event over time. Give durations in <code>x</code>, 1 for an observed event or 0 for a censored case in <code>y</code>, and the group of each case in <code>color_groups</code>. The band is the 95% log-log interval (Greenwood variance, level set by <code>confidence</code>), ticks mark censored cases, the legend gives the median survival. Under the axis: the number at risk and the log-rank test between groups.</p>
+
+```python
+sp.line("Time to relapse", x=weeks, y=relapsed, color_groups=treatment, variant="survival")
+```
+
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"survival"</code></span><span><strong>Aliases</strong> <code>survival / kaplan_meier / km</code></span><span><strong>Returns</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/line-survival.html"></iframe>
+</div>
+
 </div>
 </div>
 
@@ -228,7 +243,8 @@ Compares the series against its own ideal glidepath to a `pace_target`, shading 
 <button class="sp-cls-tab" onclick="spCls('line-fr','band',this)"><span class="sp-cic">▨</span><span class="sp-clb">Bande</span></button>
 <button class="sp-cls-tab" onclick="spCls('line-fr','momentum',this)"><span class="sp-cic">◉</span><span class="sp-clb">Momentum</span></button>
 <button class="sp-cls-tab" onclick="spCls('line-fr','epoch',this)"><span class="sp-cic">◧</span><span class="sp-clb">Epoch</span></button>
-<button class="sp-cls-tab" onclick="spCls('line-fr','pace',this)"><span class="sp-cic">◈</span><span class="sp-clb">Pace</span></button></div>
+<button class="sp-cls-tab" onclick="spCls('line-fr','pace',this)"><span class="sp-cic">◈</span><span class="sp-clb">Pace</span></button>
+<button class="sp-cls-tab" onclick="spCls('line-fr','survival',this)"><span class="sp-cic">⌙</span><span class="sp-clb">Survie</span></button></div>
 <div class="sp-cls-body">
 
 <div class="sp-variant sp-von" id="line-fr-basic">
@@ -359,6 +375,20 @@ Compare la série à sa propre trajectoire idéale vers un `pace_target`, teinte
 
 <div class="sp-preview-label">Aperçu</div>
 <iframe class="sp-preview-frame" data-src="../../previews/line-pace.html"></iframe>
+</div>
+
+<div class="sp-variant" id="line-fr-survival">
+
+<p>Estimation de Kaplan-Meier de la part encore sans événement au cours du temps. Donnez les durées dans <code>x</code>, 1 pour un événement observé ou 0 pour un cas censuré dans <code>y</code>, et le groupe de chaque cas dans <code>color_groups</code>. La bande est l'intervalle log-log à 95 % (variance de Greenwood, niveau réglé par <code>confidence</code>), les traits marquent les cas censurés, la légende donne la survie médiane. Sous l'axe : le nombre à risque et le test du log-rank entre groupes.</p>
+
+```python
+sp.line("Time to relapse", x=weeks, y=relapsed, color_groups=treatment, variant="survival")
+```
+
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"survival"</code></span><span><strong>Alias</strong> <code>survival / kaplan_meier / km</code></span><span><strong>Retourne</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/line-survival.html"></iframe>
 </div>
 
 </div>
