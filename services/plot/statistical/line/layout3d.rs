@@ -92,6 +92,7 @@ fn recipe(variant: LineVariant) -> Recipe {
         Momentum => ribbon.highlighting(Highlight::Peaks),
         Epoch => ribbon.highlighting(Highlight::Regimes),
         Pace => ribbon.highlighting(Highlight::Pace),
+        Survival => Recipe::of(Glyph::Steps).rows(),
     }
 }
 
@@ -220,6 +221,10 @@ fn toned_track(cfg: &LineConfig, plan: Recipe, points: &[Point], unit: f64) -> O
 }
 
 pub fn layout_3d(cfg: &LineConfig, budget: &Budget) -> Vec<Bar3DBlock> {
+    if cfg.variant == LineVariant::Survival {
+        return super::survival::blocks(cfg, budget);
+    }
+
     let plan = recipe(cfg.variant);
     let all = tracks(cfg, budget);
     if all.is_empty() || all.iter().all(|t| t.is_empty()) {
@@ -253,6 +258,8 @@ pub fn layout_3d(cfg: &LineConfig, budget: &Budget) -> Vec<Bar3DBlock> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ml::statistics::survival::Case;
+    use crate::plot::statistical::line::arms::Arm;
 
     const VALUES: [f64; 8] = [12.0, 19.0, 15.0, 22.0, 86.0, 79.0, 18.0, 24.0];
 
@@ -263,8 +270,19 @@ mod tests {
         ]
     }
 
+    fn arms() -> Vec<Arm> {
+        ["A", "B"]
+            .iter()
+            .map(|name| Arm {
+                name: name.to_string(),
+                cases: VALUES.map(|time| Case { time, event: time < 80.0 }).to_vec(),
+            })
+            .collect()
+    }
+
     fn blocks_for(variant: LineVariant) -> Vec<Bar3DBlock> {
         let data = series();
+        let arms = arms();
         layout_3d(
             &LineConfig {
                 variant,
@@ -273,6 +291,7 @@ mod tests {
                 pace_target: Some(120.0),
                 gap_threshold: 30.0,
                 show_points: true,
+                arms: &arms,
                 ..LineConfig::default()
             },
             &Budget::default(),
@@ -298,6 +317,16 @@ mod tests {
     fn ribbons_slope_and_steps_stay_flat() {
         assert!(blocks_for(LineVariant::Basic).iter().all(|b| b.end.is_some()));
         assert!(blocks_for(LineVariant::Stepped).iter().all(|b| b.end.is_none()));
+    }
+
+    #[test]
+    fn survival_steps_go_down_from_one_on_a_row_per_group() {
+        let blocks = blocks_for(LineVariant::Survival);
+        let rows: std::collections::BTreeSet<i64> =
+            blocks.iter().map(|block| (block.cy * 100.0) as i64).collect();
+
+        assert_eq!(rows.len(), 2);
+        assert!(blocks.iter().all(|block| block.z0 > -0.1 && block.z1 < 1.1));
     }
 
     #[test]
