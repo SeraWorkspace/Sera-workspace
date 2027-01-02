@@ -140,8 +140,8 @@ pub fn render(cfg: &ForestConfig) -> String {
 
 fn subtotal(found: &Synthesis) -> String {
     match found.heterogeneity {
-        Some(_) => format!("Pooled, I² {:.0}%", found.i_squared * 100.0),
-        None => "Pooled, one study".to_string(),
+        Some(_) => format!("Pooled (I² {:.0}%)", found.i_squared * 100.0),
+        None => "Pooled (one study)".to_string(),
     }
 }
 
