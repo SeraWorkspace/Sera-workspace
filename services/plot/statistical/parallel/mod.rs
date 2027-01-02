@@ -1,3 +1,4 @@
+use crate::plot::statistical::theme::{dressed, ChartTheme, Dress};
 use crate::plot::{apply, parse_all};
 pub mod arc;
 pub mod basic;
@@ -17,16 +18,17 @@ pub mod variant;
 pub use config::ParallelConfig;
 pub use variant::ParallelVariant;
 
+const DRESSES: &[Dress<fn(&ParallelConfig) -> String>] = &[
+    Dress(ChartTheme::Deluxe, deluxe::render),
+];
+
 pub fn render_parallel_html(cfg: &ParallelConfig) -> String {
-    use crate::plot::statistical::theme::ChartTheme;
-    if cfg.theme == ChartTheme::Deluxe {
-        return deluxe::render(cfg);
-    }
-    if matches!(
-        cfg.theme,
-        ChartTheme::Aurora | ChartTheme::Inferno | ChartTheme::Frost | ChartTheme::Prism
-    ) {}
     use variant::ParallelVariant::*;
+
+    if let Some(render) = dressed(DRESSES, cfg.theme).filter(|_| cfg.variant == Basic) {
+        return render(cfg);
+    }
+
     match cfg.variant {
         Basic => basic::render(cfg),
         Smooth => smooth::render(cfg),
@@ -93,10 +95,7 @@ pub fn build(input: &str) -> String {
         highlight_index: o.highlight_index.unwrap_or(-1),
         color_axis: o.color_axis.unwrap_or(-1),
         hover: &hover,
-        theme: {
-            use crate::plot::statistical::ChartTheme;
-            ChartTheme::from_str(o.theme.as_deref().unwrap_or("none"))
-        },
+        theme: ChartTheme::from_str(o.theme.as_deref().unwrap_or("none")),
         ..ParallelConfig::default()
     });
     apply(html, &o)

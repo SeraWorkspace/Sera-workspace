@@ -1,3 +1,4 @@
+use crate::plot::statistical::theme::{dressed, ChartTheme, Dress};
 use crate::plot::{apply, parse_all};
 pub mod basic;
 pub mod burst;
@@ -17,21 +18,26 @@ pub mod variant;
 pub use config::BubbleConfig;
 pub use variant::BubbleVariant;
 
+const DRESSES: &[Dress<fn(&BubbleConfig) -> String>] = &[
+    Dress(ChartTheme::Deluxe, deluxe::render),
+    Dress(ChartTheme::Prism, plasma::render),
+];
+
 const CANVAS_FALLBACK_THRESHOLD: usize = 3_000;
 
 pub fn render_bubble_html(cfg: &BubbleConfig) -> String {
-    use crate::plot::statistical::theme::ChartTheme;
-    match cfg.theme {
-        ChartTheme::Deluxe => return deluxe::render(cfg),
-        ChartTheme::Prism => return plasma::render(cfg),
-        _ => {}
-    }
     use BubbleVariant::*;
+
     let v = if cfg.variant == Basic && !cfg.categories.is_empty() {
         Categorical
     } else {
         cfg.variant
     };
+
+    if let Some(render) = dressed(DRESSES, cfg.theme).filter(|_| v == Basic) {
+        return render(cfg);
+    }
+
     if matches!(v, Basic | Categorical) && cfg.x_values.len() > CANVAS_FALLBACK_THRESHOLD {
         return crate::plot::default::scatter::render_scatter_canvas_html(
             cfg.title,
@@ -67,7 +73,6 @@ pub use build as build_bubble;
 #[crate::sera_builder("build_bubble")]
 pub fn build(input: &str) -> String {
     use crate::plot::statistical::bubble::{render_bubble_html, BubbleConfig, BubbleVariant};
-    use crate::plot::statistical::ChartTheme;
     let (title_s, a, o) = parse_all(input);
     let title = title_s.as_str();
     let variant = BubbleVariant::from_str(o.variant.as_deref().unwrap_or("basic"));

@@ -3,6 +3,7 @@ use crate::plot::canvas_points::{
 };
 #[cfg(feature = "sera-pulse")]
 use crate::plot::push_registry::{PushMeta, ScalarMeta};
+use crate::plot::statistical::apply_chart_theme;
 use std::borrow::Cow;
 
 pub trait NativeInput {
@@ -33,6 +34,19 @@ pub struct Drawn {
     pub family: &'static str,
     #[cfg(feature = "sera-pulse")]
     pub meta: PushMeta,
+}
+
+impl Drawn {
+    fn dressed(self, theme: Option<Cow<'_, str>>) -> Self {
+        let Some(theme) = theme else {
+            return self;
+        };
+
+        Self {
+            html: apply_chart_theme(self.html, &theme),
+            ..self
+        }
+    }
 }
 
 #[cfg(feature = "sera-pulse")]
@@ -271,4 +285,5 @@ pub fn draw<T: NativeInput>(target: &str, input: &T) -> Option<Drawn> {
         .or_else(|| draw_as::<LabeledChartEntry, T>(target, input))
         .or_else(|| draw_as::<OhlcChartEntry, T>(target, input))
         .or_else(|| draw_as::<HierarchyChartEntry, T>(target, input))
+        .map(|drawn| drawn.dressed(input.text("theme")))
 }

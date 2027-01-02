@@ -355,6 +355,24 @@ mod native_fast_path_tests {
     }
 
     #[test]
+    fn a_large_call_keeps_its_theme() {
+        let entry = find("build_scatter_chart").expect("build_scatter_chart is registered");
+        let x: Vec<f64> = (0..20_000).map(f64::from).collect();
+
+        let draw = |theme: &str| {
+            let payload = serde_json::json!({ "x": x, "y": x, "theme": theme });
+
+            invoke(entry, &payload.to_string())
+        };
+
+        let plain = draw("none");
+        let frost = draw("frost");
+
+        assert!(!plain.contains("sp-t-"));
+        assert!(frost.contains("class=\"sp-t-frost\""));
+    }
+
+    #[test]
     fn a_large_scatter_call_switches_to_the_native_canvas_renderer() {
         let entry = find("build_scatter_chart").expect("build_scatter_chart is registered");
         let n = 3200;

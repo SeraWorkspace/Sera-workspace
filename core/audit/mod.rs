@@ -11,6 +11,7 @@ pub mod report;
 pub mod runner;
 pub mod scale;
 pub mod signature;
+pub mod theme;
 #[cfg(test)]
 mod stability;
 

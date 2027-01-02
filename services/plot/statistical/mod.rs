@@ -39,6 +39,7 @@ pub mod stackplot;
 pub mod sunburst;
 pub mod tally;
 pub mod theme;
+pub mod theme_reach;
 pub mod tree;
 pub mod treemap;
 pub mod trace;
