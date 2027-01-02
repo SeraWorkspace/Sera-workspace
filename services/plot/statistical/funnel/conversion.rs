@@ -1,8 +1,16 @@
 use super::common::{
-    finalize, label_inside, label_left_pct, label_right_val, open_svg, prepare, step_color,
+    finalize, label_inside, label_left_pct, label_right_val, open_svg, prepare, step_color, Prepared,
 };
 use super::config::FunnelConfig;
 use crate::plot::statistical::common::{escape_xml, push_b, push_f2, push_i};
+
+const RATE_ROOM: i32 = 24;
+
+const RATE_STYLE: &str = concat!(
+    "\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" ",
+    "font-weight=\"700\" fill=\"#dc2626\" stroke=\"#ffffff\" stroke-width=\"3\" ",
+    "paint-order=\"stroke\">&#8595; "
+);
 
 #[crate::chart_demo(
     "labels=[\"Visits\",\"Signups\",\"Trial\",\"Paid\",\"Renewed\"], values=[1000,520,210,85,40]"
@@ -51,7 +59,13 @@ pub fn render(cfg: &FunnelConfig) -> String {
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.9\"/>");
         if p.show_text {
-            label_inside(&mut b, l.cx, row.middle(), &p.labels[i]);
+            label_inside(
+                &mut b,
+                l.cx,
+                row.middle(),
+                &p.labels[i],
+                (top_w + bot_w) / 2,
+            );
             label_left_pct(
                 &mut b,
                 l.pad_l - 8,
@@ -66,18 +80,30 @@ pub fn render(cfg: &FunnelConfig) -> String {
                 p.values[i],
             );
         }
-        if p.show_text && i + 1 < p.n && p.values[i] > 0.0 {
-            let drop = (1.0 - p.values[i + 1] / p.values[i]) * 100.0;
-            let yg = row.bottom() + l.rows.gap / 2 + 4;
-            push_b(&mut b, b"<text class=\"sp-val\" x=\"");
-            push_i(&mut b, l.cx);
-            push_b(&mut b, b"\" y=\"");
-            push_i(&mut b, yg);
-            push_b(&mut b, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9\" font-weight=\"700\" fill=\"#dc2626\">&#8595; ");
-            push_f2(&mut b, drop);
-            push_b(&mut b, b"%</text>");
-        }
         prev_ratio = ratio;
     }
+
+    if p.show_text && l.rows.at(0).height >= RATE_ROOM {
+        draw_rates(&mut b, &p);
+    }
+
     finalize(b, cfg)
+}
+
+fn draw_rates(buf: &mut Vec<u8>, p: &Prepared) {
+    for (i, pair) in p.values.windows(2).enumerate() {
+        if pair[0] <= 0.0 {
+            continue;
+        }
+
+        let seam = p.layout.rows.at(i).bottom() + p.layout.rows.gap / 2;
+
+        push_b(buf, b"<text class=\"sp-val\" x=\"");
+        push_i(buf, p.layout.cx);
+        push_b(buf, b"\" y=\"");
+        push_i(buf, seam + 4);
+        push_b(buf, RATE_STYLE.as_bytes());
+        push_f2(buf, (1.0 - pair[1] / pair[0]) * 100.0);
+        push_b(buf, b"%</text>");
+    }
 }
