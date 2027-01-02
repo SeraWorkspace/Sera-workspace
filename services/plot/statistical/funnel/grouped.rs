@@ -36,7 +36,6 @@ pub fn render(cfg: &FunnelConfig) -> String {
         gap: 3,
         count: n_stages,
     };
-    let show_text = cfg.show_text && !rows.crowded();
     let cx = pad_l + plot_w / 2;
     let scale = plot_w as f64 / max_total;
 
@@ -108,7 +107,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
             b.extend_from_slice(&color);
             push_b(&mut b, b"\" opacity=\"0.9\"/>");
 
-            if show_text && bot_w > 16.0 {
+            if cfg.show_text && !rows.crowded() && bot_w > 16.0 {
                 push_b(&mut b, b"<text class=\"sp-val\" x=\"");
                 push_f2(&mut b, cursor_bot + bot_w / 2.0);
                 push_b(&mut b, b"\" y=\"");
