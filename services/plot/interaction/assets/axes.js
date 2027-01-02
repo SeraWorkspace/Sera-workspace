@@ -18,7 +18,6 @@
   var CALM = 'sp-calm';
   var EDGE = 2;
   var FAR = 1e5;
-  var LINEAR = 2.5;
   var SMALL = 1;
 
   function list(svg, selector) {
@@ -257,18 +256,9 @@
   };
 
   function measured(ruler) {
-    var span = ruler.home.length ? ruler.span() : null;
-    if (!span) return null;
+    var scale = ruler.read();
 
-    var gap = ruler.offset();
-    var straight = ruler.named('text').every(function (tick) {
-      var part = (stage.number(tick.textContent) - span[0]) / (span[1] - span[0]);
-      var spot = ruler.start + part * ruler.reach + gap;
-
-      return Math.abs(spot - tick.getAttribute(ruler.along)) < LINEAR;
-    });
-
-    return straight ? span : null;
+    return scale && !scale.fixed ? scale.span : null;
   }
 
   function Axes(svg, frame, rows) {
