@@ -1,10 +1,38 @@
 const ROUND_STEPS: [f64; 5] = [1.0, 2.0, 2.5, 5.0, 10.0];
 const TOLERANCE: f64 = 1e-9;
+const DECADE_STEPS: [f64; 3] = [1.0, 2.0, 5.0];
+const MOST_LOG_TICKS: usize = 9;
+const LEAST_LOG_TICKS: usize = 3;
+const LOG_MARGIN: f64 = 0.04;
+const PLAIN_DECADES: std::ops::RangeInclusive<i32> = -4..=5;
 
 pub enum Ticks {
     Even(i32),
     At(Vec<(f64, String)>),
     Names(Vec<(f64, String)>),
+    Rows(Vec<Row>),
+}
+
+pub struct Row {
+    pub at: f64,
+    pub text: String,
+    pub strong: bool,
+    pub indent: usize,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Scale {
+    Linear,
+    Log,
+}
+
+impl Scale {
+    fn place(self, value: f64) -> f64 {
+        match self {
+            Self::Linear => value,
+            Self::Log => value.max(f64::MIN_POSITIVE).ln(),
+        }
+    }
 }
 
 pub struct Axis {
@@ -12,6 +40,7 @@ pub struct Axis {
     pub low: f64,
     pub high: f64,
     pub ticks: Ticks,
+    pub scale: Scale,
 }
 
 impl Axis {
@@ -21,6 +50,7 @@ impl Axis {
             low,
             high,
             ticks: Ticks::Even(5),
+            scale: Scale::Linear,
         }
     }
 
@@ -34,6 +64,48 @@ impl Axis {
             low: 0.0,
             high,
             ticks: Ticks::Names(names),
+            scale: Scale::Linear,
+        }
+    }
+
+    pub fn rows(label: &'static str, high: f64, rows: Vec<Row>) -> Self {
+        Self {
+            label,
+            low: 0.0,
+            high,
+            ticks: Ticks::Rows(rows),
+            scale: Scale::Linear,
+        }
+    }
+
+    pub fn logarithmic(
+        label: &'static str,
+        values: impl IntoIterator<Item = f64>,
+        count: usize,
+    ) -> Self {
+        let (low, high) = values
+            .into_iter()
+            .filter(|value| value.is_finite() && *value > 0.0)
+            .map(f64::ln)
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| {
+                (low.min(value), high.max(value))
+            });
+
+        let (low, high) = match low <= high {
+            true => apart(low, high),
+            false => (-1.0, 1.0),
+        };
+
+        let margin = (high - low) * LOG_MARGIN;
+        let low = (low - margin).exp().max(f64::MIN_POSITIVE);
+        let high = (high + margin).exp().min(f64::MAX);
+
+        Self {
+            label,
+            low,
+            high,
+            ticks: Ticks::At(log_ticks(low, high, count)),
+            scale: Scale::Log,
         }
     }
 
@@ -54,6 +126,7 @@ impl Axis {
             low: first * step,
             high: last * step,
             ticks: Ticks::At(ticks),
+            scale: Scale::Linear,
         }
     }
 
@@ -86,7 +159,9 @@ impl Axis {
     }
 
     pub fn at(&self, value: f64) -> f64 {
-        (value - self.low) / (self.high - self.low)
+        let (low, high) = (self.scale.place(self.low), self.scale.place(self.high));
+
+        (self.scale.place(value) - low) / (high - low)
     }
 
     pub fn label_or<'a>(&self, given: &'a str) -> &'a str {
@@ -94,6 +169,53 @@ impl Axis {
             "" => self.label,
             given => given,
         }
+    }
+}
+
+fn log_ticks(low: f64, high: f64, count: usize) -> Vec<(f64, String)> {
+    let first = low.log10().floor() as i32;
+    let last = high.log10().ceil() as i32;
+
+    let fine: Vec<(f64, String)> = (first..=last)
+        .flat_map(|decade| DECADE_STEPS.map(|step| (step, decade)))
+        .map(|(step, decade)| (step * 10f64.powi(decade), log_text(step, decade)))
+        .filter(|(value, _)| (low..=high).contains(value))
+        .collect();
+
+    if fine.len() < LEAST_LOG_TICKS {
+        return match Axis::round("", low, high, count).ticks {
+            Ticks::At(ticks) => ticks
+                .into_iter()
+                .filter(|(value, _)| (low..=high).contains(value))
+                .collect(),
+            _ => fine,
+        };
+    }
+
+    if fine.len() <= MOST_LOG_TICKS {
+        return fine;
+    }
+
+    let stride = (last - first) as usize / MOST_LOG_TICKS + 1;
+
+    (first..=last)
+        .filter(|decade| decade.rem_euclid(stride as i32) == 0)
+        .map(|decade| (10f64.powi(decade), log_text(1.0, decade)))
+        .filter(|(value, _)| (low..=high).contains(value))
+        .collect()
+}
+
+fn log_text(step: f64, decade: i32) -> String {
+    match PLAIN_DECADES.contains(&decade) {
+        true => format!("{:.*}", (-decade).max(0) as usize, step * 10f64.powi(decade)),
+        false => format!("{step}e{decade}"),
+    }
+}
+
+pub fn significance(p: f64) -> String {
+    match p < 0.001 {
+        true => "p < 0.001".to_string(),
+        false => format!("p = {p:.3}"),
     }
 }
 
@@ -156,6 +278,34 @@ mod tests {
 
         assert_eq!(labels(&axis), ["-5.0", "-2.5", "0.0", "2.5", "5.0", "7.5", "10.0"]);
         assert_eq!((axis.low, axis.high), (-5.0, 10.0));
+    }
+
+    #[test]
+    fn a_logarithmic_axis_ticks_on_one_two_and_five() {
+        let axis = Axis::logarithmic("x", [0.2, 4.0], 6);
+
+        assert_eq!(labels(&axis), ["0.2", "0.5", "1", "2"]);
+        assert!((axis.at(0.5) + axis.at(1.6) - axis.at(0.2) - axis.at(4.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_logarithmic_axis_follows_narrow_and_wide_ranges() {
+        let narrow = Axis::logarithmic("x", [0.95, 1.1], 6);
+        let wide = Axis::logarithmic("x", [1e-300, 1e300], 6);
+
+        for axis in [narrow, wide, Axis::logarithmic("x", [1.0], 6)] {
+            let count = labels(&axis).len();
+
+            assert!((2..=12).contains(&count), "{count} ticks");
+            assert!(axis.at(axis.low) == 0.0 && axis.at(axis.high) == 1.0);
+        }
+    }
+
+    #[test]
+    fn a_logarithmic_axis_without_a_positive_value_still_has_room() {
+        let axis = Axis::logarithmic("x", [f64::NAN, -1.0, 0.0], 6);
+
+        assert!(axis.low < 1.0 && axis.high > 1.0);
     }
 
     #[test]
