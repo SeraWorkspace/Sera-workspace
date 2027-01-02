@@ -6,6 +6,7 @@ include!(concat!(env!("OUT_DIR"), "/ml_pyfn_macro.rs"));
 include!(concat!(env!("OUT_DIR"), "/util_fn_macro.rs"));
 include!(concat!(env!("OUT_DIR"), "/auto_util_fn_macro.rs"));
 include!(concat!(env!("OUT_DIR"), "/html_util_fn_macro.rs"));
+include!(concat!(env!("OUT_DIR"), "/data_util_fn_macro.rs"));
 
 #[macro_export]
 macro_rules! for_each_chart_fn {

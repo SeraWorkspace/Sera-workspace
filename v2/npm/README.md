@@ -51,7 +51,26 @@ chart.save('bar.html');
 `seraplot.call(name, json)` resolves through the same alias table the engine
 ships with (family names, short names, anything you register yourself) and
 returns a `Chart` -- chainable, since every call to `.call(...)` re-wraps the
-result. `Chart` also has `.toSvg()`, `.save(path)`, and `.toString()`.
+result. `Chart` also has `.exportSvg()`, `.exportPng(scale)`, `.chartInfo()`,
+`.save(path)` and `.toString()`.
+
+## In a browser
+
+Bundlers pick the browser entry of the package. Load the module once, then use the same
+functions:
+
+```js
+import init, { call } from 'seraplot';
+
+await init();
+
+const chart = call('bar', json);
+const svg = chart.exportSvg();
+const png = await chart.exportPng();
+```
+
+`exportPng()` returns an `image/png` `Blob`. It draws on a canvas, so it rejects in Node,
+and it rejects on 3D charts, which have no SVG. `save(path)` is for Node.
 
 ## Find out what's available
 

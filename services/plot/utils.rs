@@ -405,22 +405,16 @@ pub fn export_svg(input: &str) -> String {
             return String::new();
         }
     };
-    let h = crate::plot::dense::open(&v.html);
-    let start = match h.find("<svg") {
-        Some(i) => i,
-        None => {
-            eprintln!("seraplot: export_svg found no <svg> tag in the supplied html");
-            return String::new();
-        }
+
+    let chart = crate::Chart {
+        html: crate::plot::dense::open(&v.html).into_owned(),
+        doc_str: "",
     };
-    let end = match h[start..].find("</svg>") {
-        Some(i) => start + i + 6,
-        None => {
-            eprintln!("seraplot: export_svg found an unterminated <svg> tag (no matching </svg>)");
-            return String::new();
-        }
-    };
-    h[start..end].to_string()
+
+    chart.to_svg().unwrap_or_else(|| {
+        eprintln!("seraplot: export_svg found no complete <svg> element in the supplied html");
+        String::new()
+    })
 }
 
 #[crate::sera_register(custom, native)]

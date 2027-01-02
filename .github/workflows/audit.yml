@@ -68,6 +68,10 @@ jobs:
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input bindings::fn_registry
 
+      - name: Chart method layout tests
+        if: steps.scope.outputs.engine == 'true'
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::thin plot::svg_nodes
+
       - name: Run the chart audit
         if: steps.scope.outputs.engine == 'true'
         shell: bash

@@ -4,11 +4,22 @@ use std::path::{Path, PathBuf};
 
 use crate::build_common::{read_source, snake_to_camel, source_files, walk};
 
+const VIEWER_FNS: [&str; 3] = ["show_chart_value", "set_chart_kind", "set_chart_orientation"];
+
 #[derive(Default)]
 struct RegisteredFns {
     exported: HashSet<String>,
     custom_wrapped: HashSet<String>,
     native: HashSet<String>,
+    charts: HashSet<String>,
+}
+
+impl RegisteredFns {
+    fn is_data_util(&self, name: &str) -> bool {
+        self.exported.contains(name)
+            && !self.charts.contains(name)
+            && !VIEWER_FNS.contains(&name)
+    }
 }
 
 fn register_flags(src: &str, pos: usize) -> Option<Vec<&str>> {
@@ -154,6 +165,10 @@ fn collect_registered_fns(root: &Path) -> RegisteredFns {
 
                     if flags.iter().any(|flag| matches!(*flag, "native" | "chart")) {
                         out.native.insert(name.clone());
+                    }
+
+                    if flags.contains(&"chart") {
+                        out.charts.insert(name.clone());
                     }
 
                     out.exported.insert(name);
@@ -473,6 +488,11 @@ pub(crate) fn write_all(
     all_fns.dedup();
     let plot_utils_src = read_source(&src_root.join("services").join("plot").join("utils.rs"));
     let plot_util_fns = extract_input_str_fns(&plot_utils_src, &registered.exported);
+    let data_util_fns: Vec<String> = plot_util_fns
+        .iter()
+        .filter(|name| registered.is_data_util(name))
+        .cloned()
+        .collect();
     let ml_fns_vec = extract_input_str_fns(&ml_src, &HashSet::new());
     let mut chart_fns: Vec<String> = Vec::new();
     let mut ml_fns: Vec<String> = ml_fns_vec;
@@ -507,6 +527,7 @@ pub(crate) fn write_all(
     let html_util_fns: Vec<String> = util_fns
         .iter()
         .filter(|name| registered.native.contains(*name))
+        .filter(|name| !data_util_fns.contains(name))
         .cloned()
         .collect();
 
@@ -560,4 +581,9 @@ pub(crate) fn write_all(
         emit_macro("for_each_html_util_fn", &html_util_fns),
     )
     .expect("write html_util_fn_macro.rs");
+    fs::write(
+        out_dir.join("data_util_fn_macro.rs"),
+        emit_macro("for_each_data_util_fn", &data_util_fns),
+    )
+    .expect("write data_util_fn_macro.rs");
 }
