@@ -95,3 +95,24 @@ contract!("scatter/volcano_p_adjust", "build_scatter_chart",
 contract!("scatter/manhattan_p_suggestive", "build_scatter_chart",
     r#"{"x":[1,2],"y":[0.01,1e-9],"variant":"manhattan","p_suggestive":0.0001}"#,
     |html| expect(html, "p 1e-4"));
+contract!("line/survival_confidence", "build_line",
+    r#"{"x":[1,2,3],"y":[1,0,1],"variant":"survival","confidence":0.9}"#,
+    |html| expect(html, "90% log-log interval"));
+contract!("line/survival_color_groups", "build_line",
+    r#"{"x":[1,2,3,4],"y":[1,1,1,1],"color_groups":["a","b","a","b"],"variant":"survival"}"#,
+    |html| expect(html, "Log-rank test"));
+contract!("forest/log_scale", "build_forest",
+    r#"{"values":[0.5,2],"error_low":[0.2,0.8],"error_high":[0.3,1],"log_scale":true}"#,
+    |html| expect(html, "Ratio (log scale)"));
+contract!("forest/pooling", "build_forest",
+    r#"{"values":[0.5,2],"error_low":[0.2,0.8],"variant":"summary","pooling":"fixed"}"#,
+    |html| expect(html, ">Fixed effect</text>").and_then(|_| reject(html, ">Random effects</text>")));
+contract!("forest/confidence", "build_forest",
+    r#"{"values":[0.5,2],"error_low":[0.2,0.8],"confidence":0.99}"#,
+    |html| expect(html, "Estimate [99% CI]"));
+contract!("forest/reference", "build_forest",
+    r#"{"values":[5],"error_low":[0.5],"reference":25}"#,
+    |html| expect(html, ">25</text>"));
+contract!("forest/left_right_label", "build_forest",
+    r#"{"values":[0.5],"error_low":[0.2],"left_label":"Better","right_label":"Worse"}"#,
+    |html| expect(html, "← Better").and_then(|_| expect(html, "Worse →")));
