@@ -37,7 +37,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        open_group(&mut f, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
 
         let mut sorted_vals: Vec<f64> = grp.iter().copied().filter(|v| v.is_finite()).collect();
         sorted_vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));

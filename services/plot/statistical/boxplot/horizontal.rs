@@ -55,7 +55,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let box_left = x_q1.min(x_q3);
         let box_right = x_q1.max(x_q3);
 
-        open_group(&mut f, ci, Slot::nth(ci, f.pt, slot_h), st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pt, slot_h), st, &gr);
 
         open_mark(&mut f.buf, "line", &[st.whisker_lo, st.q1]);
         push_b(&mut f.buf, b" x1=\"");

@@ -37,7 +37,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        open_group(&mut f, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
 
         let density = kde_profile(grp, gr.y_min, gr.y_max, 64);
         let max_d = density.iter().map(|d| d.1).fold(0f64, f64::max).max(1e-9);

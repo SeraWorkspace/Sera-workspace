@@ -498,6 +498,17 @@
     });
   }
 
+  function measure() {
+    scaled = scaled.filter(function (axis) {
+      var ruler = new win.__spStage.Ruler(svg, 'xy'[axis], frame);
+      var scale = ruler.read();
+      var fixed = !!scale && scale.fixed;
+
+      if (scale && !fixed) rulers.push({ axis: axis, ruler: ruler, span: scale.span });
+      return !fixed;
+    });
+  }
+
   function capture() {
     var found = {};
 
@@ -530,10 +541,7 @@
     leaves.filter(function (leaf) { return leaf.steps && stops.length; }).forEach(bends);
 
     home.items = Object.keys(found).map(function (id) { return found[id]; });
-    rulers = stops.length ? [] : scaled.map(function (axis) {
-      var ruler = new win.__spStage.Ruler(svg, 'xy'[axis], frame);
-      return { axis: axis, ruler: ruler, span: ruler.home.length ? ruler.span() : null };
-    }).filter(function (entry) { return entry.span; });
+    if (!stops.length) measure();
 
     if (along !== undefined) home.items.forEach(house);
     sharpen();
