@@ -43,6 +43,10 @@ impl Seats {
         }
     }
 
+    pub fn occupy(&mut self, points: &[Point]) {
+        self.taken.extend_from_slice(points);
+    }
+
     pub fn cross(&mut self, path: &[Point]) {
         for pair in path.windows(2) {
             let (from, to) = (pair[0], pair[1]);
