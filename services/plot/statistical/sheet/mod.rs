@@ -1,7 +1,9 @@
 mod axis;
 mod board;
+mod furniture;
+mod margins;
 
-pub use axis::{written, Axis, Ticks};
+pub use axis::{significance, written, Axis, Row, Ticks};
 
 use crate::html::hover::HoverSlot;
 use board::Board;
@@ -27,11 +29,20 @@ pub struct Look<'a> {
     pub fill_opacity: f64,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Shape {
+    Dot,
+    Square,
+    Tick,
+    Diamond { low: f64, high: f64 },
+}
+
 pub struct Mark {
     pub at: Point,
     pub slot: HoverSlot,
     pub note: Option<String>,
     pub size: f64,
+    pub shape: Shape,
 }
 
 impl Mark {
@@ -41,7 +52,13 @@ impl Mark {
             slot,
             note: None,
             size: DOT,
+            shape: Shape::Dot,
         }
+    }
+
+    pub fn shaped(mut self, shape: Shape) -> Self {
+        self.shape = shape;
+        self
     }
 
     pub fn noted(mut self, note: String) -> Self {
@@ -64,6 +81,8 @@ pub struct Curve {
     pub whiskers: Vec<(f64, f64, f64)>,
     pub band: Vec<(f64, f64, f64)>,
     pub dust: Vec<Point>,
+    pub ticks: Vec<Point>,
+    pub spans: Vec<(f64, f64, f64)>,
     pub filled: bool,
     pub color: Option<u32>,
 }
@@ -117,6 +136,35 @@ pub struct Column {
     pub share: f64,
 }
 
+pub struct Cell {
+    pub at: f64,
+    pub text: String,
+    pub strong: bool,
+}
+
+pub struct Side {
+    pub title: String,
+    pub cells: Vec<Cell>,
+}
+
+pub struct TableRow {
+    pub series: usize,
+    pub name: String,
+    pub cells: Vec<String>,
+}
+
+pub struct Table {
+    pub title: &'static str,
+    pub columns: Vec<f64>,
+    pub rows: Vec<TableRow>,
+}
+
+pub struct Directions {
+    pub from: f64,
+    pub lower: String,
+    pub higher: String,
+}
+
 pub struct Sheet {
     pub x: Axis,
     pub y: Axis,
@@ -124,6 +172,10 @@ pub struct Sheet {
     pub curves: Vec<Curve>,
     pub columns: Vec<Column>,
     pub summary: Option<String>,
+    pub table: Option<Table>,
+    pub sides: Vec<Side>,
+    pub footnotes: Vec<String>,
+    pub directions: Option<Directions>,
 }
 
 impl Sheet {
@@ -135,6 +187,10 @@ impl Sheet {
             curves: Vec::new(),
             columns: Vec::new(),
             summary: None,
+            table: None,
+            sides: Vec::new(),
+            footnotes: Vec::new(),
+            directions: None,
         }
     }
 
