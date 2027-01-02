@@ -45,6 +45,7 @@
   - [Violin Charts](charts/2d/violin.md)
   - [KDE Charts](charts/2d/kde.md)
   - [Ridgeline Charts](charts/2d/ridgeline.md)
+  - [ROC and Classifier Evaluation](charts/2d/roc.md)
   - [Radar Charts](charts/2d/radar.md)
   - [Slope Charts](charts/2d/slope.md)
   - [Funnel Charts](charts/2d/funnel.md)

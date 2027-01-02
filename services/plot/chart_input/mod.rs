@@ -1,4 +1,5 @@
 mod annotate;
+mod classes;
 pub mod diagnostics;
 pub mod given;
 mod html;
@@ -9,6 +10,7 @@ mod parse;
 mod types;
 
 pub use annotate::apply_annotations;
+pub use classes::{Class, Scores};
 pub use html::{apply, apply_bg3d, apply_h, build_html_chart};
 pub use layout::{
     detect, log_groups, sort_groups, AxisHide, Background, ChartLayout, Font, Note, Size, Surface,

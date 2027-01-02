@@ -1,3 +1,4 @@
+use super::classes::{Class, Scores};
 use serde::Deserialize;
 
 pub fn parse_color_hex(v: &serde_json::Value) -> Option<u32> {
@@ -200,6 +201,7 @@ pub struct ChartOpts {
     pub show_regression: Option<bool>,
     pub regression_type: Option<String>,
     pub bins: Option<i32>,
+    pub pos_label: Option<Class>,
     pub min_count: Option<i32>,
     pub max_points: Option<usize>,
     pub voxel_size: Option<f64>,
@@ -588,6 +590,8 @@ pub struct Annotation {
 #[derive(Deserialize, Default)]
 pub struct ChartArgs {
     pub labels: Option<Vec<String>>,
+    pub y_true: Option<Vec<Class>>,
+    pub y_score: Option<Scores>,
     #[serde(default, deserialize_with = "deser_opt_gappy_f64_vec")]
     pub values: Option<Vec<f64>>,
     #[serde(default, alias = "x_values", deserialize_with = "deser_opt_gappy_f64_vec")]

@@ -1,3 +1,5 @@
+use super::ranking::{trapezoid, Ranking};
+
 pub fn accuracy_score(y_true: &[i32], y_pred: &[i32]) -> f64 {
     let n = y_true.len().min(y_pred.len());
     if n == 0 {
@@ -412,55 +414,27 @@ pub fn roc_curve(
     y_score: &[f64],
     pos_label: i32,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let n = y_true.len().min(y_score.len());
-    if n == 0 {
+    let ranking = Ranking::from_labels(y_true, y_score, pos_label);
+
+    if ranking.is_empty() {
         return (vec![], vec![], vec![]);
     }
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_unstable_by(|&a, &b| {
-        y_score[b]
-            .partial_cmp(&y_score[a])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let p_total = y_true.iter().filter(|&&t| t == pos_label).count() as f64;
-    let n_total = (n as f64) - p_total;
-    if p_total == 0.0 || n_total == 0.0 {
+
+    if !ranking.has_both_classes() {
         return (vec![0.0, 1.0], vec![0.0, 1.0], vec![]);
     }
-    let mut tpr = Vec::with_capacity(n + 1);
-    let mut fpr = Vec::with_capacity(n + 1);
-    let mut th = Vec::with_capacity(n + 1);
-    let mut tp = 0.0;
-    let mut fp = 0.0;
-    let mut prev = f64::INFINITY;
-    fpr.push(0.0);
-    tpr.push(0.0);
-    for &i in &idx {
-        let s = y_score[i];
-        if s != prev {
-            fpr.push(fp / n_total);
-            tpr.push(tp / p_total);
-            th.push(s);
-            prev = s;
-        }
-        if y_true[i] == pos_label {
-            tp += 1.0;
-        } else {
-            fp += 1.0;
-        }
-    }
-    fpr.push(1.0);
-    tpr.push(1.0);
-    (fpr, tpr, th)
+
+    let (fpr, tpr) = ranking.roc().into_iter().unzip();
+    let thresholds = ranking.cuts.iter().map(|cut| cut.threshold).collect();
+
+    (fpr, tpr, thresholds)
 }
 
 pub fn roc_auc_score(y_true: &[i32], y_score: &[f64], pos_label: i32) -> f64 {
     let (fpr, tpr, _) = roc_curve(y_true, y_score, pos_label);
-    let mut a = 0.0;
-    for i in 1..fpr.len() {
-        a += (fpr[i] - fpr[i - 1]) * (tpr[i] + tpr[i - 1]) * 0.5;
-    }
-    a
+    let points: Vec<(f64, f64)> = fpr.into_iter().zip(tpr).collect();
+
+    trapezoid(&points)
 }
 
 pub fn precision_recall_curve(
@@ -468,47 +442,34 @@ pub fn precision_recall_curve(
     y_score: &[f64],
     pos_label: i32,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let n = y_true.len().min(y_score.len());
-    if n == 0 {
+    let ranking = Ranking::from_labels(y_true, y_score, pos_label);
+
+    if ranking.is_empty() {
         return (vec![], vec![], vec![]);
     }
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_unstable_by(|&a, &b| {
-        y_score[b]
-            .partial_cmp(&y_score[a])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let p_total = y_true.iter().filter(|&&t| t == pos_label).count() as f64;
-    if p_total == 0.0 {
+
+    if ranking.positives == 0.0 {
         return (vec![1.0], vec![0.0], vec![]);
     }
-    let mut prec = Vec::with_capacity(n + 1);
-    let mut rec = Vec::with_capacity(n + 1);
-    let mut th = Vec::with_capacity(n);
-    let mut tp = 0.0;
-    let mut fp = 0.0;
-    for &i in &idx {
-        if y_true[i] == pos_label {
-            tp += 1.0;
-        } else {
-            fp += 1.0;
-        }
-        let p = if tp + fp == 0.0 { 1.0 } else { tp / (tp + fp) };
-        let r = tp / p_total;
-        prec.push(p);
-        rec.push(r);
-        th.push(y_score[i]);
-    }
-    prec.push(1.0);
-    rec.push(0.0);
-    (prec, rec, th)
+
+    let rising = || ranking.cuts.iter().rev();
+    let closing = std::iter::once;
+
+    let precision = rising()
+        .map(|cut| cut.precision())
+        .chain(closing(1.0))
+        .collect();
+
+    let recall = rising()
+        .map(|cut| ranking.recall(cut))
+        .chain(closing(0.0))
+        .collect();
+
+    (precision, recall, rising().map(|cut| cut.threshold).collect())
 }
 
 pub fn average_precision_score(y_true: &[i32], y_score: &[f64], pos_label: i32) -> f64 {
-    let (prec, rec, _) = precision_recall_curve(y_true, y_score, pos_label);
-    let mut a = 0.0;
-    for i in 1..rec.len() {
-        a += (rec[i - 1] - rec[i]) * prec[i - 1];
-    }
-    a
+    Ranking::from_labels(y_true, y_score, pos_label)
+        .average_precision()
+        .unwrap_or(0.0)
 }
