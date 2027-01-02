@@ -2,10 +2,8 @@
 
 <div class="lang-en">
 
-Export is exposed two ways: as `Chart` methods in Python (verified below against
-a real build), and as standalone `for_each_fn!`-registered functions callable
-from JavaScript / the C-FFI. The two are not a 1:1 mirror of each other today —
-`chart_info` is the one function that is genuinely callable from both sides.
+A chart is exported with methods on `Chart`: in Python below, and in JavaScript at the
+end of this page.
 
 ---
 
@@ -38,9 +36,9 @@ chart.export_svg("plot.svg")
 
 ## `chart.export_png(path)`
 
-Rasterizes the chart to PNG via `cairosvg`. Requires `pip install cairosvg` —
-raises a clear error naming the missing dependency if it is not installed,
-rather than failing silently.
+Rasterizes the chart to PNG inside the engine: no browser and no other package to
+install. `scale` multiplies the size (default 2.0). 3D charts have no SVG to rasterize
+and raise an error.
 
 ```python
 chart.export_png("plot.png")
@@ -68,42 +66,46 @@ print(info)
 
 ## JavaScript
 
-Only `buildBarChart` (and the equivalent `build*` function per chart family)
-and `exportHtmlFile` are registered on the JS/WASM side today — there is no
-JS equivalent of `export_svg`/`export_png`/`chart_info` yet.
+`sp.call(...)` returns a `Chart` with the same exports. `chartInfo()` returns the same
+JSON as `sp.chart_info(chart)` in Python.
 
 ```js
-import * as sp from "seraplot";
+const sp = require("seraplot");
 
-const chart = sp.buildBarChart(JSON.stringify({
+const chart = sp.call("bar", JSON.stringify({
   title: "Revenue",
   labels: ["Q1", "Q2"],
   values: [120, 180],
 }));
+
+chart.save("revenue.html");
+
+const svg = chart.exportSvg();
+const info = JSON.parse(chart.chartInfo());
 ```
 
-`exportHtmlFile` exists but currently always fails at runtime — the crate
-targets `wasm32-unknown-unknown`, which has no filesystem access to back
-`std::fs::write`, in Node or the browser alike:
+`exportPng(scale)` draws the SVG on a canvas and returns a promise of an `image/png`
+`Blob`. It needs a browser, and rejects with a message in Node or on a 3D chart, which
+has no SVG. The default scale is 2. In a browser, load the module once with `init()`.
 
 ```js
-sp.exportHtmlFile(JSON.stringify({ html: chart, path: "out.html" }));
-// => '{"ok":false,"error":"operation not supported on this platform"}'
+import init, { call } from "seraplot";
+
+await init();
+
+const chart = call("bar", JSON.stringify({ labels: ["Q1", "Q2"], values: [120, 180] }));
+const blob = await chart.exportPng();
 ```
 
-Write the returned HTML string to disk on the JS side instead
-(`fs.writeFileSync("out.html", chart)` in Node, or a `Blob` download in the
-browser).
+The WebAssembly module cannot write files itself: `sp.exportHtmlFile` returns
+`{"ok":false,...}` in Node and in the browser. Use `chart.save(path)` in Node.
 
 </div>
 
 <div class="lang-fr">
 
-L'export est exposé de deux façons : comme méthodes sur `Chart` en Python
-(vérifié ci-dessous contre un vrai build), et comme fonctions autonomes
-enregistrées via `for_each_fn!`, appelables depuis JavaScript / le C-FFI. Les
-deux ne sont pas un miroir 1:1 aujourd'hui — `chart_info` est la seule
-fonction réellement appelable des deux côtés.
+Un graphique s'exporte avec des méthodes de `Chart` : en Python ci-dessous, et en
+JavaScript à la fin de cette page.
 
 ---
 
@@ -137,9 +139,9 @@ chart.export_svg("plot.svg")
 
 ## `chart.export_png(path)`
 
-Rasterise le chart en PNG via `cairosvg`. Nécessite `pip install cairosvg` —
-lève une erreur claire nommant la dépendance manquante plutôt que d'échouer
-silencieusement.
+Rasterise le graphique en PNG dans le moteur : ni navigateur ni autre paquet à
+installer. `scale` multiplie la taille (2.0 par défaut). Les graphiques 3D n'ont pas de
+SVG à rasteriser et lèvent une erreur.
 
 ```python
 chart.export_png("plot.png")
@@ -168,31 +170,40 @@ print(info)
 
 ## JavaScript
 
-Seuls `buildBarChart` (et l'équivalent `build*` par famille de chart) et
-`exportHtmlFile` sont enregistrés côté JS/WASM aujourd'hui — pas encore
-d'équivalent JS pour `export_svg`/`export_png`/`chart_info`.
+`sp.call(...)` renvoie un `Chart` avec les mêmes exports. `chartInfo()` renvoie le même
+JSON que `sp.chart_info(chart)` en Python.
 
 ```js
-import * as sp from "seraplot";
+const sp = require("seraplot");
 
-const chart = sp.buildBarChart(JSON.stringify({
+const chart = sp.call("bar", JSON.stringify({
   title: "Chiffre d'affaires",
   labels: ["T1", "T2"],
   values: [120, 180],
 }));
+
+chart.save("revenue.html");
+
+const svg = chart.exportSvg();
+const info = JSON.parse(chart.chartInfo());
 ```
 
-`exportHtmlFile` existe mais échoue toujours à l'exécution aujourd'hui — le
-crate cible `wasm32-unknown-unknown`, qui n'a aucun accès au système de
-fichiers pour appuyer `std::fs::write`, ni dans Node ni dans le navigateur :
+`exportPng(scale)` dessine le SVG sur un canvas et renvoie la promesse d'un `Blob`
+`image/png`. Il faut un navigateur : dans Node, ou sur un graphique 3D qui n'a pas de
+SVG, la promesse est rejetée avec un message. L'échelle par défaut est 2. Dans un
+navigateur, chargez le module une fois avec `init()`.
 
 ```js
-sp.exportHtmlFile(JSON.stringify({ html: chart, path: "out.html" }));
-// => '{"ok":false,"error":"operation not supported on this platform"}'
+import init, { call } from "seraplot";
+
+await init();
+
+const chart = call("bar", JSON.stringify({ labels: ["T1", "T2"], values: [120, 180] }));
+const blob = await chart.exportPng();
 ```
 
-Écrivez plutôt la chaîne HTML retournée sur disque côté JS
-(`fs.writeFileSync("out.html", chart)` en Node, ou un téléchargement `Blob`
-dans le navigateur).
+Le module WebAssembly ne peut pas écrire de fichier lui-même : `sp.exportHtmlFile`
+renvoie `{"ok":false,...}` dans Node et dans le navigateur. Dans Node, utilisez
+`chart.save(path)`.
 
 </div>

@@ -212,6 +212,8 @@ declare namespace wasm_bindgen {
 
     export function buildRidgelineChart(input: string): string;
 
+    export function buildRoc(input: string): string;
+
     export function buildSankey(input: string): string;
 
     export function buildSankey3dChart(input: string): string;
@@ -282,15 +284,29 @@ declare namespace wasm_bindgen {
 
     export function chartAliases(): string;
 
+    export function chartAppend(input: string): string;
+
+    export function chartDiff(input: string): string;
+
     export function chartMethods(): string;
 
     export function chartThemes(): string;
 
     export function chartVariants(): string;
 
+    export function csvChunkRead(input: string): string;
+
+    export function csvCountRows(input: string): string;
+
     export function demo(input: string): string;
 
     export function docs(): string;
+
+    export function downsampleLttb(input: string): string;
+
+    export function driftKs(input: string): string;
+
+    export function exportHtmlFile(input: string): string;
 
     export function list(): string;
 
@@ -392,15 +408,21 @@ declare namespace wasm_bindgen {
 
     export function resetTheme(input: string): string;
 
+    export function scalePlan(input: string): string;
+
     export function scenes3d(): string;
 
     export function setGlobalBackground(input: string): string;
 
     export function setTheme(input: string): string;
 
+    export function systemProfile(input: string): string;
+
     export function themes(input: string): string;
 
     export function trueRequiredParams(input: string): string;
+
+    export function validateInput(input: string): string;
 
     export function version(): string;
 
@@ -509,6 +531,25 @@ declare type InitInput = RequestInfo | URL | Response | BufferSource | WebAssemb
 
 declare interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly sera_create_fast_chart: (a: number, b: number, c: number, d: number, e: number) => number;
+    readonly sera_fast_chart_free: (a: number) => void;
+    readonly sera_html_export_build: (a: number) => number;
+    readonly sera_html_export_create: (a: number, b: number, c: number, d: number) => number;
+    readonly sera_html_export_create_dark: (a: number, b: number) => number;
+    readonly sera_html_export_create_light: (a: number, b: number) => number;
+    readonly sera_html_export_free: (a: number) => void;
+    readonly sera_html_export_save: (a: number, b: number) => number;
+    readonly sera_html_export_set_data: (a: number, b: number, c: number, d: number) => void;
+    readonly sera_html_export_set_state_json: (a: number, b: number) => number;
+    readonly sera_html_export_set_svg: (a: number, b: number) => void;
+    readonly sera_html_export_set_title: (a: number, b: number) => void;
+    readonly sera_register_chart_type: (a: number, b: number, c: number) => number;
+    readonly sera_state_storage_create: () => number;
+    readonly sera_state_storage_free: (a: number) => void;
+    readonly sera_state_storage_load: (a: number, b: number) => number;
+    readonly sera_state_storage_save: (a: number, b: number, c: number) => number;
+    readonly sera_string_free_html: (a: number) => void;
+    readonly sera_html_export_build_fast: (a: number) => number;
     readonly __wbg_chart_free: (a: number, b: number) => void;
     readonly accessiblePalette: (a: number, b: number) => [number, number];
     readonly aliasAdd: (a: number, b: number, c: number, d: number) => number;
@@ -612,6 +653,7 @@ declare interface InitOutput {
     readonly buildRadarChart: (a: number, b: number) => [number, number];
     readonly buildRidgeline3dChart: (a: number, b: number) => [number, number];
     readonly buildRidgelineChart: (a: number, b: number) => [number, number];
+    readonly buildRoc: (a: number, b: number) => [number, number];
     readonly buildSankey: (a: number, b: number) => [number, number];
     readonly buildSankey3dChart: (a: number, b: number) => [number, number];
     readonly buildScatter3dChart: (a: number, b: number) => [number, number];
@@ -647,11 +689,18 @@ declare interface InitOutput {
     readonly buildWordcloud3dChart: (a: number, b: number) => [number, number];
     readonly call: (a: number, b: number, c: number, d: number) => [number, number];
     readonly chartAliases: () => [number, number];
+    readonly chartAppend: (a: number, b: number) => [number, number];
+    readonly chartDiff: (a: number, b: number) => [number, number];
     readonly chartMethods: () => [number, number];
     readonly chartThemes: () => [number, number];
     readonly chartVariants: () => [number, number];
+    readonly csvChunkRead: (a: number, b: number) => [number, number];
+    readonly csvCountRows: (a: number, b: number) => [number, number];
     readonly demo: (a: number, b: number) => [number, number];
     readonly docs: () => [number, number];
+    readonly downsampleLttb: (a: number, b: number) => [number, number];
+    readonly driftKs: (a: number, b: number) => [number, number];
+    readonly exportHtmlFile: (a: number, b: number) => [number, number];
     readonly list: () => [number, number];
     readonly mapRegions: () => [number, number];
     readonly mlAdaboostClassifier: (a: number, b: number) => [number, number];
@@ -702,47 +751,27 @@ declare interface InitOutput {
     readonly requiredParams: (a: number, b: number) => [number, number];
     readonly resetGlobalBackground: (a: number, b: number) => [number, number];
     readonly resetTheme: (a: number, b: number) => [number, number];
-    readonly sera_create_fast_chart: (a: number, b: number, c: number, d: number, e: number) => number;
-    readonly sera_fast_build_html: (a: number, b: number, c: number, d: number) => number;
-    readonly sera_fast_chart_free: (a: number) => void;
-    readonly sera_fast_export_create: (a: number, b: number, c: number) => number;
-    readonly sera_fast_export_destroy: (a: number) => void;
-    readonly sera_get_chart_group_types: (a: number, b: number) => number;
-    readonly sera_get_chart_type: (a: number) => number;
-    readonly sera_get_current_chart_group: () => number;
-    readonly sera_get_current_plot_3d_group: () => number;
-    readonly sera_get_plot_3d_group_types: (a: number, b: number) => number;
-    readonly sera_get_plot_3d_type: (a: number) => number;
-    readonly sera_html_export_build: (a: number) => number;
-    readonly sera_html_export_create: (a: number, b: number, c: number, d: number) => number;
-    readonly sera_html_export_create_dark: (a: number, b: number) => number;
-    readonly sera_html_export_create_light: (a: number, b: number) => number;
-    readonly sera_html_export_free: (a: number) => void;
-    readonly sera_html_export_save: (a: number, b: number) => number;
-    readonly sera_html_export_set_data: (a: number, b: number, c: number, d: number) => void;
-    readonly sera_html_export_set_state_json: (a: number, b: number) => number;
-    readonly sera_html_export_set_svg: (a: number, b: number) => void;
-    readonly sera_html_export_set_title: (a: number, b: number) => void;
-    readonly sera_list_chart_groups: (a: number) => number;
-    readonly sera_list_chart_types: () => number;
-    readonly sera_list_plot_3d_groups: (a: number) => number;
-    readonly sera_list_plot_3d_types: () => number;
-    readonly sera_register_chart_group: (a: number, b: number, c: number) => number;
-    readonly sera_register_chart_type: (a: number, b: number, c: number) => number;
-    readonly sera_register_plot_3d_group: (a: number, b: number, c: number) => number;
-    readonly sera_register_plot_3d_type: (a: number, b: number, c: number) => number;
-    readonly sera_set_current_chart_group: (a: number) => number;
-    readonly sera_set_current_plot_3d_group: (a: number) => number;
-    readonly sera_state_storage_create: () => number;
-    readonly sera_state_storage_free: (a: number) => void;
-    readonly sera_state_storage_load: (a: number, b: number) => number;
-    readonly sera_state_storage_save: (a: number, b: number, c: number) => number;
+    readonly scalePlan: (a: number, b: number) => [number, number];
     readonly scenes3d: () => [number, number];
     readonly setGlobalBackground: (a: number, b: number) => [number, number];
     readonly setTheme: (a: number, b: number) => [number, number];
+    readonly systemProfile: (a: number, b: number) => [number, number];
     readonly themes: (a: number, b: number) => [number, number];
     readonly trueRequiredParams: (a: number, b: number) => [number, number];
+    readonly validateInput: (a: number, b: number) => [number, number];
     readonly version: () => [number, number];
+    readonly sera_fast_build_html: (a: number, b: number, c: number, d: number) => number;
+    readonly sera_fast_export_create: (a: number, b: number, c: number) => number;
+    readonly sera_fast_export_destroy: (a: number) => void;
+    readonly sera_free_html: (a: number) => void;
+    readonly sera_get_current_plot_3d_group: () => number;
+    readonly sera_get_plot_3d_group_types: (a: number, b: number) => number;
+    readonly sera_get_plot_3d_type: (a: number) => number;
+    readonly sera_list_plot_3d_groups: (a: number) => number;
+    readonly sera_list_plot_3d_types: () => number;
+    readonly sera_register_plot_3d_group: (a: number, b: number, c: number) => number;
+    readonly sera_register_plot_3d_type: (a: number, b: number, c: number) => number;
+    readonly sera_set_current_plot_3d_group: (a: number) => number;
     readonly wasm_adaptive_degrade_level: () => any;
     readonly wasm_apply_color_bindings_html: (a: number, b: number) => any;
     readonly wasm_chart_variants: () => any;
@@ -788,14 +817,18 @@ declare interface InitOutput {
     readonly wasm_set_adaptive_retry: (a: number) => any;
     readonly wasm_set_auto_display: (a: number) => any;
     readonly wasm_set_global_background: (a: number, b: number) => any;
-    readonly sera_free_html: (a: number) => void;
-    readonly sera_string_free_html: (a: number) => void;
-    readonly sera_html_export_build_fast: (a: number) => number;
     readonly wasm_show_grid_html: (a: number, b: number) => any;
     readonly wasm_sparse_grid_html: (a: number, b: number) => any;
     readonly wasm_themes: () => any;
     readonly wasm_true_required_params: (a: number, b: number, c: number, d: number) => any;
     readonly wasm_zoom_html: (a: number, b: number) => any;
+    readonly sera_get_chart_group_types: (a: number, b: number) => number;
+    readonly sera_get_chart_type: (a: number) => number;
+    readonly sera_get_current_chart_group: () => number;
+    readonly sera_list_chart_groups: (a: number) => number;
+    readonly sera_list_chart_types: () => number;
+    readonly sera_register_chart_group: (a: number, b: number, c: number) => number;
+    readonly sera_set_current_chart_group: (a: number) => number;
     readonly __wbindgen_malloc_command_export: (a: number, b: number) => number;
     readonly __wbindgen_realloc_command_export: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free_command_export: (a: number, b: number, c: number) => void;

@@ -1,4 +1,5 @@
 use super::config::ScatterConfig;
+use super::spots::{derived, strongest, Spot};
 use super::variant::ScatterVariant;
 use crate::plot::statistical::_3d::budget::{even_indices, pick, Budget};
 use crate::plot::statistical::_3d::curves::marker_blocks;
@@ -26,6 +27,7 @@ enum Glyph {
     Facet,
     WideForm,
     Rug,
+    Derived,
 }
 
 fn recipe(variant: ScatterVariant) -> Glyph {
@@ -39,6 +41,7 @@ fn recipe(variant: ScatterVariant) -> Glyph {
         Facet => Glyph::Facet,
         WideForm => Glyph::WideForm,
         Rug => Glyph::Rug,
+        Volcano | Manhattan | Miami | Qq => Glyph::Derived,
     }
 }
 
@@ -68,6 +71,45 @@ fn linear_fit(xs: &[f64], ys: &[f64]) -> Option<(f64, f64)> {
     Some((slope, my - slope * mx))
 }
 
+fn spot_blocks(
+    cfg: &ScatterConfig,
+    spots: &[Spot],
+    most: usize,
+) -> (Vec<Bar3DBlock>, Vec<String>) {
+    let classes = spots.iter().map(|spot| spot.class + 1).max().unwrap_or(1);
+    let strong = strongest(spots, most / 2);
+
+    let quiet: Vec<usize> = (0..spots.len()).filter(|&at| !strong[at]).collect();
+    let room = most - strong.iter().filter(|&&kept| kept).count();
+
+    let kept = (0..spots.len())
+        .filter(|&at| strong[at])
+        .chain(pick(&quiet, &even_indices(quiet.len(), room)));
+
+    kept.map(|at| &spots[at])
+        .map(|spot| {
+            let depth = spot.class as f64 / classes as f64 * DEPTH_SPAN;
+
+            let block = Bar3DBlock::new(
+                spot.x,
+                spot.y,
+                depth,
+                depth + POINT_HEIGHT,
+                POINT_SIZE,
+                POINT_SIZE,
+                spot.class,
+            );
+
+            let name = match cfg.labels.get(spot.at) {
+                Some(label) => label.clone(),
+                None => format!("Point {}", spot.at + 1),
+            };
+
+            (block, name)
+        })
+        .unzip()
+}
+
 pub fn layout_3d(cfg: &ScatterConfig, budget: &Budget) -> Vec<Bar3DBlock> {
     layout_named(cfg, budget).0
 }
@@ -91,6 +133,10 @@ pub fn layout_named(cfg: &ScatterConfig, budget: &Budget) -> (Vec<Bar3DBlock>, V
             .collect();
         let names: Vec<String> = cfg.series.iter().map(|(name, _)| name.clone()).collect();
         return (blocks, names);
+    }
+
+    if let Some(spots) = derived(cfg) {
+        return spot_blocks(cfg, &spots, budget.cloud());
     }
 
     let n = cfg.x_values.len().min(cfg.y_values.len());
@@ -198,7 +244,12 @@ mod tests {
     }
 
     fn draw(variant: ScatterVariant) -> (Vec<Bar3DBlock>, Vec<String>) {
-        let (x, y) = xy();
+        let (x, mut y) = xy();
+
+        if variant.reads_every_point() {
+            y.iter_mut().for_each(|value| *value /= 100.0);
+        }
+
         let cfg = ScatterConfig { variant, x_values: &x, y_values: &y, ..ScatterConfig::default() };
         layout_named(&cfg, &Budget::default())
     }

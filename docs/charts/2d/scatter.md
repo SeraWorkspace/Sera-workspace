@@ -49,7 +49,11 @@ document.addEventListener('DOMContentLoaded',function(){if(window.hljs)document.
 <button class="sp-cls-tab" onclick="spCls('scatter-en','facet',this)"><span class="sp-cic">⊞</span><span class="sp-clb">Facet</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatter-en','sized',this)"><span class="sp-cic">◉</span><span class="sp-clb">Sized</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatter-en','wide_form',this)"><span class="sp-cic">▤</span><span class="sp-clb">Wide form</span></button>
-<button class="sp-cls-tab" onclick="spCls('scatter-en','rug',this)"><span class="sp-cic">⌇</span><span class="sp-clb">Rug</span></button></div>
+<button class="sp-cls-tab" onclick="spCls('scatter-en','rug',this)"><span class="sp-cic">⌇</span><span class="sp-clb">Rug</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-en','volcano',this)"><span class="sp-cic">∨</span><span class="sp-clb">Volcano</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-en','manhattan',this)"><span class="sp-cic">▥</span><span class="sp-clb">Manhattan</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-en','miami',this)"><span class="sp-cic">⇅</span><span class="sp-clb">Miami</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-en','qq',this)"><span class="sp-cic">⟋</span><span class="sp-clb">Q-Q</span></button></div>
 <div class="sp-cls-body">
 
 <div class="sp-variant sp-von" id="scatter-en-basic">
@@ -160,6 +164,63 @@ document.addEventListener('DOMContentLoaded',function(){if(window.hljs)document.
 <iframe class="sp-preview-frame" data-src="../../previews/scatter-rug.html"></iframe>
 </div>
 
+<div class="sp-variant" id="scatter-en-volcano">
+
+<p>Effect size against significance. Give raw p-values in <code>y</code>, the chart draws -log10(p). Points that pass both <code>x_threshold</code> (1) and <code>p_threshold</code> (0.05) are colored and the strongest ones are named. <code>p_adjust="bh"</code> applies the Benjamini-Hochberg correction first.</p>
+
+```python
+sp.scatter("Treated against control", x=log2_fold_change, y=p_values, labels=genes, variant="volcano")
+```
+
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"volcano"</code></span><span><strong>Aliases</strong> <code>volcano / volcano_plot</code></span><span><strong>Returns</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-volcano.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-en-manhattan">
+
+<p>P-values of an association study along the genome. Chromosomes are put in their natural order (1 to 22, X, Y, MT). The lines show the genome-wide (<code>p_threshold</code>, 5e-8) and suggestive (<code>p_suggestive</code>, 1e-5) levels, and the strongest hit of each region is named. Hundreds of thousands of points stay light.</p>
+
+```python
+sp.scatter("Association study", x=positions, y=p_values, categories=chromosomes, labels=snps, variant="manhattan")
+```
+
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"manhattan"</code></span><span><strong>Aliases</strong> <code>manhattan / manhattan_plot / gwas</code></span><span><strong>Returns</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-manhattan.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-en-miami">
+
+<p>Two association studies face to face along the same genome: the first one upwards, the second one downwards.</p>
+
+```python
+sp.scatter("Discovery and replication", x=positions, series=[first_p, second_p], series_names=["Discovery", "Replication"], categories=chromosomes, variant="miami")
+```
+
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"miami"</code></span><span><strong>Aliases</strong> <code>miami / miami_plot / mirrored_manhattan</code></span><span><strong>Returns</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-miami.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-en-qq">
+
+<p>Quantiles of a sample against a normal distribution, with the fitted line, its correlation and a 95% band. Add <code>categories</code> to compare several groups, or <code>x</code> to compare with another sample.</p>
+
+```python
+sp.scatter("Is it normal?", values=sample, variant="qq")
+sp.scatter("Same distribution?", x=reference, y=sample, variant="qq")
+```
+
+<div class="sp-vmeta"><span><strong>Variant</strong> <code>"qq"</code></span><span><strong>Aliases</strong> <code>qq / qqplot / qq_plot / quantile_quantile</code></span><span><strong>Returns</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Preview</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-qq.html"></iframe>
+</div>
+
 </div>
 </div>
 
@@ -204,7 +265,11 @@ document.addEventListener('DOMContentLoaded',function(){if(window.hljs)document.
 <button class="sp-cls-tab" onclick="spCls('scatter-fr','facet',this)"><span class="sp-cic">⊞</span><span class="sp-clb">Facettes</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatter-fr','sized',this)"><span class="sp-cic">◉</span><span class="sp-clb">Taille</span></button>
 <button class="sp-cls-tab" onclick="spCls('scatter-fr','wide_form',this)"><span class="sp-cic">▤</span><span class="sp-clb">Format large</span></button>
-<button class="sp-cls-tab" onclick="spCls('scatter-fr','rug',this)"><span class="sp-cic">⌇</span><span class="sp-clb">Rug</span></button></div>
+<button class="sp-cls-tab" onclick="spCls('scatter-fr','rug',this)"><span class="sp-cic">⌇</span><span class="sp-clb">Rug</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-fr','volcano',this)"><span class="sp-cic">∨</span><span class="sp-clb">Volcano</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-fr','manhattan',this)"><span class="sp-cic">▥</span><span class="sp-clb">Manhattan</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-fr','miami',this)"><span class="sp-cic">⇅</span><span class="sp-clb">Miami</span></button>
+<button class="sp-cls-tab" onclick="spCls('scatter-fr','qq',this)"><span class="sp-cic">⟋</span><span class="sp-clb">Q-Q</span></button></div>
 <div class="sp-cls-body">
 
 <div class="sp-variant sp-von" id="scatter-fr-basic">
@@ -313,6 +378,63 @@ document.addEventListener('DOMContentLoaded',function(){if(window.hljs)document.
 
 <div class="sp-preview-label">Aperçu</div>
 <iframe class="sp-preview-frame" data-src="../../previews/scatter-rug.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-fr-volcano">
+
+<p>Taille de l'effet contre significativité. Donnez les p-valeurs brutes dans <code>y</code>, le graphique trace -log10(p). Les points qui passent <code>x_threshold</code> (1) et <code>p_threshold</code> (0,05) sont colorés et les plus forts sont nommés. <code>p_adjust="bh"</code> applique d'abord la correction de Benjamini-Hochberg.</p>
+
+```python
+sp.scatter("Treated against control", x=log2_fold_change, y=p_values, labels=genes, variant="volcano")
+```
+
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"volcano"</code></span><span><strong>Alias</strong> <code>volcano / volcano_plot</code></span><span><strong>Retourne</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-volcano.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-fr-manhattan">
+
+<p>P-valeurs d'une étude d'association le long du génome. Les chromosomes suivent leur ordre naturel (1 à 22, X, Y, MT). Les lignes montrent le seuil du génome entier (<code>p_threshold</code>, 5e-8) et le seuil suggestif (<code>p_suggestive</code>, 1e-5), et le point le plus fort de chaque région est nommé. Des centaines de milliers de points restent légers.</p>
+
+```python
+sp.scatter("Association study", x=positions, y=p_values, categories=chromosomes, labels=snps, variant="manhattan")
+```
+
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"manhattan"</code></span><span><strong>Alias</strong> <code>manhattan / manhattan_plot / gwas</code></span><span><strong>Retourne</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-manhattan.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-fr-miami">
+
+<p>Deux études d'association face à face sur le même génome : la première vers le haut, la seconde vers le bas.</p>
+
+```python
+sp.scatter("Discovery and replication", x=positions, series=[first_p, second_p], series_names=["Discovery", "Replication"], categories=chromosomes, variant="miami")
+```
+
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"miami"</code></span><span><strong>Alias</strong> <code>miami / miami_plot / mirrored_manhattan</code></span><span><strong>Retourne</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-miami.html"></iframe>
+</div>
+
+<div class="sp-variant" id="scatter-fr-qq">
+
+<p>Quantiles d'un échantillon contre une loi normale, avec la droite ajustée, sa corrélation et une bande à 95 %. Ajoutez <code>categories</code> pour comparer plusieurs groupes, ou <code>x</code> pour comparer à un autre échantillon.</p>
+
+```python
+sp.scatter("Is it normal?", values=sample, variant="qq")
+sp.scatter("Same distribution?", x=reference, y=sample, variant="qq")
+```
+
+<div class="sp-vmeta"><span><strong>Variante</strong> <code>"qq"</code></span><span><strong>Alias</strong> <code>qq / qqplot / qq_plot / quantile_quantile</code></span><span><strong>Retourne</strong> <code>Chart</code></span></div>
+
+<div class="sp-preview-label">Aperçu</div>
+<iframe class="sp-preview-frame" data-src="../../previews/scatter-qq.html"></iframe>
 </div>
 
 </div>

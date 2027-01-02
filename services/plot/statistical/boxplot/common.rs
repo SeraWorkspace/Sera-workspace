@@ -1,3 +1,4 @@
+use crate::plot::interaction::Slot;
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, sort_indices, sorted, svg_axis_lines,
     svg_legend_item, svg_x_label, svg_y_label, truncate, Frame,
@@ -201,6 +202,35 @@ pub fn rng_next(state: &mut u64) -> f64 {
     ((*state >> 11) & ((1u64 << 53) - 1)) as f64 / ((1u64 << 53) as f64)
 }
 
+pub fn open_mark(buf: &mut Vec<u8>, tag: &str, values: &[f64]) {
+    let values: Vec<String> = values.iter().map(f64::to_string).collect();
+
+    push_b(buf, format!("<{tag} data-at=\"{}\"", values.join(" ")).as_bytes());
+}
+
+pub fn open_group(f: &mut Frame, at: usize, slot: Slot, st: &BoxStats, range: &GlobalRange) {
+    let known = [st.whisker_lo, st.q1, st.median, st.q3, st.whisker_hi];
+    let drawn = || known.iter().chain(&st.outliers).copied();
+    let low = drawn().filter(|v| *v > 0.0).fold(f64::INFINITY, f64::min);
+    let high = drawn().fold(f64::NEG_INFINITY, f64::max);
+
+    push_b(
+        &mut f.buf,
+        format!(
+            "<g data-series=\"{at}\" data-median=\"{}\" data-axis=\"{} {}\"",
+            st.median, range.y_min, range.range_y,
+        )
+        .as_bytes(),
+    );
+
+    if low.is_finite() {
+        push_b(&mut f.buf, format!(" data-span=\"{low} {high}\"").as_bytes());
+    }
+
+    slot.tag(&mut f.buf);
+    push_b(&mut f.buf, b">");
+}
+
 pub fn draw_box_vertical(
     f: &mut Frame,
     cx: i32,
@@ -228,7 +258,8 @@ pub fn draw_box_vertical(
     let box_bot = y_q3.max(y_q1);
     let box_h = (box_bot - box_top).max(2);
 
-    push_b(&mut f.buf, b"<line x1=\"");
+    open_mark(&mut f.buf, "line", &[st.whisker_hi, st.q3]);
+    push_b(&mut f.buf, b" x1=\"");
     push_i(&mut f.buf, cx);
     push_b(&mut f.buf, b"\" y1=\"");
     push_i(&mut f.buf, y_whi);
@@ -238,7 +269,8 @@ pub fn draw_box_vertical(
     push_i(&mut f.buf, box_top);
     push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
 
-    push_b(&mut f.buf, b"<line x1=\"");
+    open_mark(&mut f.buf, "line", &[st.q1, st.whisker_lo]);
+    push_b(&mut f.buf, b" x1=\"");
     push_i(&mut f.buf, cx);
     push_b(&mut f.buf, b"\" y1=\"");
     push_i(&mut f.buf, box_bot);
@@ -248,7 +280,8 @@ pub fn draw_box_vertical(
     push_i(&mut f.buf, y_wlo);
     push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
 
-    push_b(&mut f.buf, b"<line x1=\"");
+    open_mark(&mut f.buf, "line", &[st.whisker_hi, st.whisker_hi]);
+    push_b(&mut f.buf, b" x1=\"");
     push_i(&mut f.buf, cx - box_hw / 2);
     push_b(&mut f.buf, b"\" y1=\"");
     push_i(&mut f.buf, y_whi);
@@ -258,7 +291,8 @@ pub fn draw_box_vertical(
     push_i(&mut f.buf, y_whi);
     push_b(&mut f.buf, b"\" stroke=\"#6b7280\" stroke-width=\"1.4\"/>");
 
-    push_b(&mut f.buf, b"<line x1=\"");
+    open_mark(&mut f.buf, "line", &[st.whisker_lo, st.whisker_lo]);
+    push_b(&mut f.buf, b" x1=\"");
     push_i(&mut f.buf, cx - box_hw / 2);
     push_b(&mut f.buf, b"\" y1=\"");
     push_i(&mut f.buf, y_wlo);
@@ -270,10 +304,15 @@ pub fn draw_box_vertical(
 
     if notch && st.n > 1 {
         let ci = 1.57 * (st.q3 - st.q1) / (st.n as f64).sqrt();
+        let (low, high) = (st.median - ci, st.median + ci);
+        let corners = [
+            st.q3, st.q3, high, st.median, low, st.q1, st.q1, low, st.median, high,
+        ];
         let yn_lo = yv(st.median - ci);
         let yn_hi = yv(st.median + ci);
         let nw = (box_hw as f64 * 0.55).max(2.0) as i32;
-        push_b(&mut f.buf, b"<polygon data-idx=\"");
+        open_mark(&mut f.buf, "polygon", &corners);
+        push_b(&mut f.buf, b" data-idx=\"");
         push_i(&mut f.buf, series_idx);
         push_b(&mut f.buf, b"\" data-lbl=\"");
         escape_xml(&mut f.buf, cat);
@@ -316,7 +355,8 @@ pub fn draw_box_vertical(
         push_f2(&mut f.buf, stroke_width);
         push_b(&mut f.buf, b"\"/>");
     } else {
-        push_b(&mut f.buf, b"<rect data-idx=\"");
+        open_mark(&mut f.buf, "rect", &[st.q3, st.q1]);
+        push_b(&mut f.buf, b" data-idx=\"");
         push_i(&mut f.buf, series_idx);
         push_b(&mut f.buf, b"\" data-lbl=\"");
         escape_xml(&mut f.buf, cat);
@@ -355,7 +395,8 @@ pub fn draw_box_vertical(
         push_b(&mut f.buf, b"\"/>");
     }
 
-    push_b(&mut f.buf, b"<line x1=\"");
+    open_mark(&mut f.buf, "line", &[st.median, st.median]);
+    push_b(&mut f.buf, b" x1=\"");
     push_i(&mut f.buf, cx - box_hw);
     push_b(&mut f.buf, b"\" y1=\"");
     push_i(&mut f.buf, y_med);
@@ -380,7 +421,8 @@ pub fn draw_outliers_vertical(
     let hx = hex6(color);
     for &ov in &st.outliers {
         let oy = f.pt + f.ph - ((ov - y_min) / range_y * f.ph as f64) as i32;
-        push_b(&mut f.buf, b"<circle cx=\"");
+        open_mark(&mut f.buf, "circle", &[ov]);
+        push_b(&mut f.buf, b" cx=\"");
         push_i(&mut f.buf, cx);
         push_b(&mut f.buf, b"\" cy=\"");
         push_i(&mut f.buf, oy);

@@ -146,7 +146,7 @@ impl Slot {
 
     pub fn tag(self, buf: &mut Vec<u8>) {
         let Self(region, from, size) = self;
-        let _ = write!(buf, " data-span=\"{region} {from:.6} {size:.6}\"");
+        let _ = write!(buf, " data-slot=\"{region} {from:.6} {size:.6}\"");
     }
 
     pub fn open(self, buf: &mut Vec<u8>, series: usize) {
@@ -213,7 +213,7 @@ mod tests {
 
         assert_eq!(
             group,
-            "<g data-series=\"2\" data-span=\"0 110.000000 50.000000\">"
+            "<g data-series=\"2\" data-slot=\"0 110.000000 50.000000\">"
         );
     }
 }

@@ -3,6 +3,42 @@ use crate::plot::{apply, apply_h, parse_all};
 use crate::plot::interaction::{drawn, Drawn, Scale, Slot, Slots};
 pub struct Bar;
 
+struct TitleRoom {
+    left: i32,
+    bottom: i32,
+    y_title: i32,
+    x_title: i32,
+}
+
+const UPRIGHT_ROOM: TitleRoom = TitleRoom {
+    left: 68,
+    bottom: 58,
+    y_title: 14,
+    x_title: 42,
+};
+
+const FLAT_ROOM: TitleRoom = TitleRoom {
+    left: 132,
+    bottom: 58,
+    y_title: 14,
+    x_title: 38,
+};
+
+impl TitleRoom {
+    fn marks(&self, coloured_by_slot: bool) -> String {
+        let TitleRoom {
+            left,
+            bottom,
+            y_title,
+            x_title,
+        } = self;
+
+        let paint = if coloured_by_slot { " data-paint=\"slot\"" } else { "" };
+
+        format!(" data-titles=\"{left},{bottom},{y_title},{x_title}\"{paint}")
+    }
+}
+
 pub fn render_bars_fast(values: &[f64], labels: &[String], width: i32, height: i32) -> String {
     let n = values.len().min(labels.len());
     if n == 0 {
@@ -191,7 +227,7 @@ pub fn render_bars_html(
     use crate::html::hover::{html_id, html_prefix, html_suffix, slots_to_json};
     use crate::plot::statistical::common::{
         apply_sort, apply_sort_groups, escape_xml, hex6, palette_color, push_b, push_f2, push_i,
-        push_value_label, svg_axis_lines, svg_hgrid_vis, svg_legend_item, svg_open_rescalable,
+        push_value_label, svg_axis_lines, svg_hgrid_vis, svg_legend_item, svg_open_marked,
         svg_tick_x, svg_tick_y, svg_title, svg_vgrid_vis, svg_x_label, svg_y_label, truncate,
         PALETTE as DEFAULT_PAL,
     };
@@ -232,16 +268,15 @@ pub fn render_bars_html(
     let has_legend = has_groups && !legend_position.is_empty() && legend_position != "none";
     let flowing = has_groups || n <= NAMED_BARS;
     let series_of = |i: usize| group_slots.get(i).copied().unwrap_or(i);
+    let room = if horizontal { FLAT_ROOM } else { UPRIGHT_ROOM };
 
-    let pad_l: i32 = if horizontal {
-        132
-    } else if !y_label.is_empty() {
-        68
+    let pad_l: i32 = if horizontal || !y_label.is_empty() {
+        room.left
     } else {
         52
     };
     let pad_t: i32 = 36;
-    let pad_b: i32 = if !x_label.is_empty() { 58 } else { 48 };
+    let pad_b: i32 = if !x_label.is_empty() { room.bottom } else { 48 };
     let pad_r: i32 = legend_w;
     let plot_w = width - pad_l - pad_r;
     let plot_h = height - pad_t - pad_b;
@@ -249,7 +284,12 @@ pub fn render_bars_html(
     let hid = html_id();
     let mut buf = Vec::<u8>::with_capacity(n * 280 + 16_000);
     html_prefix(&mut buf, title, hid);
-    svg_open_rescalable(&mut buf, width, height, pad_l, pad_t, plot_w, plot_h);
+    svg_open_marked(
+        &mut buf,
+        (width, height),
+        (pad_l, pad_t, plot_w, plot_h),
+        &room.marks(!has_groups && !single_color),
+    );
     svg_title(&mut buf, title, pad_l + plot_w / 2, 24);
 
     if flowing {
@@ -316,9 +356,9 @@ pub fn render_bars_html(
         &mut buf,
         x_label,
         pad_l + plot_w / 2,
-        pad_t + plot_h + if horizontal { 38 } else { 42 },
+        pad_t + plot_h + room.x_title,
     );
-    svg_y_label(&mut buf, y_label, 14, pad_t, plot_h);
+    svg_y_label(&mut buf, y_label, room.y_title, pad_t, plot_h);
 
     if horizontal {
         let pitch = plot_h as f64 / n as f64;

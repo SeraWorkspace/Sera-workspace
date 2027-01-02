@@ -1,3 +1,5 @@
+use crate::plot::statistical::sheet::Look;
+
 crate::chart_config!(ScatterConfig, 900, 500;
     struct {
         pub variant: super::variant::ScatterVariant,
@@ -20,6 +22,10 @@ crate::chart_config!(ScatterConfig, 900, 500;
         pub series: &'a [(String, Vec<f64>)],
         pub size_min: f64,
         pub size_max: f64,
+        pub x_threshold: f64,
+        pub p_threshold: Option<f64>,
+        pub p_suggestive: Option<f64>,
+        pub p_adjust: &'a str,
     }
     defaults {
         variant: super::variant::ScatterVariant::Basic,
@@ -42,5 +48,27 @@ crate::chart_config!(ScatterConfig, 900, 500;
         series: &[],
         size_min: 4.0,
         size_max: 18.0,
+        x_threshold: 1.0,
+        p_threshold: None,
+        p_suggestive: None,
+        p_adjust: "none",
     }
 );
+
+impl<'a> From<&ScatterConfig<'a>> for Look<'a> {
+    fn from(cfg: &ScatterConfig<'a>) -> Self {
+        Self {
+            title: cfg.title,
+            x_label: cfg.x_label,
+            y_label: cfg.y_label,
+            width: cfg.width,
+            height: cfg.height,
+            gridlines: cfg.gridlines,
+            legend_position: cfg.legend_position,
+            palette: cfg.palette,
+            hover: cfg.hover,
+            show_points: true,
+            fill_opacity: 0.1,
+        }
+    }
+}

@@ -1,6 +1,6 @@
 use super::common::{
     compute_box, draw_cat_label, finish_frame, global_range, group_values, make_frame, open_axes,
-    rng_next, sorted_groups,
+    open_group, open_mark, rng_next, sorted_groups,
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
@@ -37,10 +37,11 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        Slot::nth(ci, f.pl, slot_w).open(&mut f.buf, ci);
+        open_group(&mut f, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
 
         let y_med = f.pt + f.ph - ((st.median - gr.y_min) / gr.range_y * f.ph as f64) as i32;
-        push_b(&mut f.buf, b"<line x1=\"");
+        open_mark(&mut f.buf, "line", &[st.median, st.median]);
+        push_b(&mut f.buf, b" x1=\"");
         push_i(&mut f.buf, cx - half);
         push_b(&mut f.buf, b"\" y1=\"");
         push_i(&mut f.buf, y_med);

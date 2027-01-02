@@ -113,6 +113,9 @@ pub fn build_scatter3d_chart(input: &str) -> String {
         categories: &categories,
         color_values: &color_values,
         series: &series,
+        x_threshold: o.x_threshold.unwrap_or(1.0).abs(),
+        p_threshold: o.p_threshold,
+        p_adjust: o.p_adjust.as_deref().unwrap_or("none"),
         ..ScatterConfig::default()
     };
     let env = o.scene.as_deref().unwrap_or("default");
@@ -158,11 +161,16 @@ mod tests {
 
     fn demos() -> twin::Demos {
         let base = r#"{"x":[1,1.8,2.5,3.1,4,4.6,5.2,6,6.7,7.3,8.1,8.6,9.4,10,10.7,11.3,12,12.8],"y":[2.1,3.4,3.9,5.6,6.2,6.9,7.8,9.1,10.1,9.6,11.4,12.0,13.2,14.5,13.8,15.6,16.3,17.1]}"#;
+        let tested = r#"{"x":[-3,-2.1,-1.4,-0.8,-0.2,0.3,0.9,1.5,2.2,3.1],"y":[1e-9,0.002,0.01,0.3,0.7,0.5,0.2,0.03,1e-5,1e-12]}"#;
         let wide = r#"{"x":[1,1.8,2.5,3.1,4,4.6,5.2,6,6.7,7.3,8.1,8.6,9.4,10,10.7,11.3,12,12.8],"series":[[2.1,3.4,3.9,5.6,6.2,6.9,7.8,9.1,10.1,9.6,11.4,12.0,13.2,14.5,13.8,15.6,16.3,17.1],[9.5,9.0,8.4,8.0,7.5,7.1,6.6,6.2,5.7,5.3,4.8,4.4,3.9,3.5,3.0,2.6,2.1,1.7]],"series_names":["A","B"]}"#;
         ScatterVariant::keys_and_aliases()
             .iter()
             .map(|(key, _)| {
-                let src = if *key == "wide_form" { wide } else { base };
+                let src = match *key {
+                    "wide_form" => wide,
+                    "volcano" | "manhattan" | "miami" => tested,
+                    _ => base,
+                };
                 (*key, twin::set_field(src, "variant", key))
             })
             .collect()

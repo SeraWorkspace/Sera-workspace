@@ -1,5 +1,6 @@
 #pragma once
 #include "seraplot.g.h"
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -39,7 +40,14 @@ public:
         return html_;
     }
 
-    void save(const std::string& path) { std::ofstream(path, std::ios::binary) << html(); }
+    void save(const std::string& path) {
+        std::ofstream file(std::filesystem::u8path(path), std::ios::binary);
+
+        file << html();
+        file.close();
+
+        if (!file) throw std::runtime_error("cannot write the chart to " + path);
+    }
 
     Chart& call(const std::string& name, const std::string& argsJson = "{}") {
         if (!handle_) handle_ = sera_chart_from_html(html_.c_str());

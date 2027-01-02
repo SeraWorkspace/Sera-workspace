@@ -3,6 +3,7 @@
   "version": "2.8.9",
   "description": "High-performance data visualization -- HTML charts via Rust WASM, 60+ chart families and 400+ variants discovered live from the engine's own registry",
   "main": "index.js",
+  "browser": "browser.mjs",
   "types": "index.d.ts",
   "engines": {
     "node": ">=18"
@@ -13,6 +14,9 @@
   "files": [
     "index.js",
     "index.d.ts",
+    "browser.mjs",
+    "browser.d.ts",
+    "png.mjs",
     "pkg/"
   ],
   "keywords": [
