@@ -80,6 +80,20 @@ fn a_method_gives_the_same_chart_before_and_after_packing() {
 }
 
 #[test]
+fn a_page_function_reads_a_packed_page() {
+    for builder in BUILDERS {
+        let html = raw(builder, 3_000);
+        let packed = leave(&html);
+
+        assert_eq!(
+            crate::no_background_html(packed.into_owned()),
+            crate::no_background_html(html),
+            "{builder}"
+        );
+    }
+}
+
+#[test]
 fn a_chart_that_grows_on_hover_is_packed_too() {
     let html = raw("build_lollipop_chart", 3_000);
     let grown = method_registry::apply_by_name(&html, "hover_grow", "{}").expect("hover_grow");
