@@ -4,8 +4,8 @@ mod rules;
 mod tests;
 
 use columns::{
-    array, length, nulls, retain_at, ColumnSet, Payload, EDGE, MEASURE, NESTED, NESTED_ROW, RECORD,
-    SECONDARY,
+    array, length, nulls, retain_at, ColumnSet, Payload, EDGE, INTERVAL, MEASURE, NESTED,
+    NESTED_ROW, RECORD, SECONDARY,
 };
 use rules::{rule_for, Flat, Nested, Rule};
 use serde_json::Value;
@@ -81,6 +81,7 @@ impl Missing<'_> {
             Flat::Zero => self.zero_records(),
             Flat::Skip => self.skip_records(&[]),
             Flat::Gap => self.skip_records(&MEASURE),
+            Flat::Estimate => self.skip_records(&INTERVAL),
         }
 
         self.0.extend(secondary);
