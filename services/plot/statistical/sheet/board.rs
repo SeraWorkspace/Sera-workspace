@@ -23,11 +23,13 @@ const LEGEND_ROW: i32 = 22;
 const GUIDE_LETTER: f64 = 5.4;
 const NOTE_LETTER: f64 = 6.2;
 const TICK_LETTER: f64 = 5.2;
+const TICK_GAP: f64 = 2.0;
 
 pub struct Board<'a> {
     look: Look<'a>,
     frame: Frame,
     palette: &'a [u32],
+    edge: f64,
     slots: Vec<HoverSlot>,
     seats: Seats,
     notes: Vec<Note>,
@@ -79,6 +81,7 @@ impl<'a> Board<'a> {
             look,
             frame,
             palette,
+            edge: edge(sheet),
             slots: Vec::new(),
             seats,
             notes: Vec::new(),
@@ -207,7 +210,7 @@ impl<'a> Board<'a> {
                 continue;
             }
 
-            free = f64::from(x) + reach + TICK_LETTER;
+            free = f64::from(x) + reach + TICK_GAP;
             tick(&mut frame.buf, (x, bottom + 14), text, ("middle", "sp-xt"));
         }
     }
@@ -330,10 +333,14 @@ impl<'a> Board<'a> {
         self.line(&path, color);
         self.seats.cross(&path);
 
-        let edge = if curve.marks.len() > CROWD { THIN_EDGE } else { EDGE };
-
         for mark in &curve.marks {
-            self.mark(sheet, mark, Ink { series, color, edge });
+            let ink = Ink {
+                series,
+                color,
+                edge: self.edge,
+            };
+
+            self.mark(sheet, mark, ink);
         }
 
         push_b(&mut self.frame.buf, b"</g>");
@@ -493,6 +500,8 @@ impl<'a> Board<'a> {
             (left, y + 32.0),
             (right, y - 26.0),
             (left, y - 26.0),
+            (right, y + 4.0),
+            (left, y + 4.0),
         ];
 
         let Some((x, y)) = self.seats.claim(width, wanted) else {
@@ -552,6 +561,15 @@ fn tick(buf: &mut Vec<u8>, (x, y): (i32, i32), text: &str, (anchor, class): (&st
     push(buf, &format!("font-size=\"9\" fill=\"#6b7280\" class=\"{class}\">"));
     escape_xml(buf, text);
     push_b(buf, b"</text>");
+}
+
+fn edge(sheet: &Sheet) -> f64 {
+    let marks: usize = sheet.curves.iter().map(|curve| curve.marks.len()).sum();
+
+    match marks > CROWD {
+        true => THIN_EDGE,
+        false => EDGE,
+    }
 }
 
 fn spoken(slot: &HoverSlot) -> String {
