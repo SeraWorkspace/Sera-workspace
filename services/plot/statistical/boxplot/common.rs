@@ -208,14 +208,14 @@ pub fn open_mark(buf: &mut Vec<u8>, tag: &str, values: &[f64]) {
     push_b(buf, format!("<{tag} data-at=\"{}\"", values.join(" ")).as_bytes());
 }
 
-pub fn open_group(f: &mut Frame, at: usize, slot: Slot, st: &BoxStats, range: &GlobalRange) {
+pub fn open_group(buf: &mut Vec<u8>, at: usize, slot: Slot, st: &BoxStats, range: &GlobalRange) {
     let known = [st.whisker_lo, st.q1, st.median, st.q3, st.whisker_hi];
     let drawn = || known.iter().chain(&st.outliers).copied();
     let low = drawn().filter(|v| *v > 0.0).fold(f64::INFINITY, f64::min);
     let high = drawn().fold(f64::NEG_INFINITY, f64::max);
 
     push_b(
-        &mut f.buf,
+        buf,
         format!(
             "<g data-series=\"{at}\" data-median=\"{}\" data-axis=\"{} {}\"",
             st.median, range.y_min, range.range_y,
@@ -224,11 +224,11 @@ pub fn open_group(f: &mut Frame, at: usize, slot: Slot, st: &BoxStats, range: &G
     );
 
     if low.is_finite() {
-        push_b(&mut f.buf, format!(" data-span=\"{low} {high}\"").as_bytes());
+        push_b(buf, format!(" data-span=\"{low} {high}\"").as_bytes());
     }
 
-    slot.tag(&mut f.buf);
-    push_b(&mut f.buf, b">");
+    slot.tag(buf);
+    push_b(buf, b">");
 }
 
 pub fn draw_box_vertical(
