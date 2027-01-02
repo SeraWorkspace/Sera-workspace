@@ -37,7 +37,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        open_group(&mut f, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
 
         let y_med = f.pt + f.ph - ((st.median - gr.y_min) / gr.range_y * f.ph as f64) as i32;
         open_mark(&mut f.buf, "line", &[st.median, st.median]);
