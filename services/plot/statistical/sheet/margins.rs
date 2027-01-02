@@ -8,6 +8,7 @@ const HEADED_TOP: i32 = 58;
 const BOTTOM: i32 = 48;
 const LEGEND_TEXT: usize = 34;
 const LEAST_PLOT: i32 = 24;
+const SIDE_END: i32 = 16;
 const MOST_LEFT: f64 = 0.4;
 const ROW_LETTER: f64 = 5.9;
 const SIDE_LETTER: f64 = 5.7;
@@ -38,7 +39,12 @@ impl Margins {
         };
 
         let table = sheet.table.as_ref().map_or(0, Table::height);
-        let sides: i32 = sheet.sides.iter().map(side_width).sum();
+
+        let sides = match sheet.sides.as_slice() {
+            [] => 0,
+            sides => sides.iter().map(side_width).sum::<i32>() + SIDE_END,
+        };
+
         let most = (f64::from(look.width) * MOST_LEFT) as i32;
 
         let (left, top) = match &sheet.y.ticks {
