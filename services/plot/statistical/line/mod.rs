@@ -1,4 +1,5 @@
 use crate::plot::{apply, parse_all};
+pub mod arms;
 pub mod band;
 pub mod basic;
 pub mod config;
@@ -14,6 +15,9 @@ pub mod pace;
 pub mod sparkline;
 pub mod spline;
 pub mod stepped;
+pub mod survival;
+#[cfg(test)]
+mod survival_tests;
 pub mod variant;
 
 pub use config::LineConfig;
@@ -69,6 +73,7 @@ pub fn render_line_html(cfg: &LineConfig) -> String {
         Momentum => momentum::render(cfg),
         Epoch => epoch::render(cfg),
         Pace => pace::render(cfg),
+        Survival => survival::render(cfg),
     }
 }
 
@@ -102,7 +107,14 @@ pub fn build(input: &str) -> String {
     let xl = o.xl();
     let yl = o.yl();
     let srt = o.srt();
-    let lp = o.lp();
+    let survival = variant == LineVariant::Survival;
+    let arms = if survival { arms::read(&a, &o) } else { Vec::new() };
+    let max_points = o.max_points.filter(|_| !survival);
+
+    let lp = match survival {
+        true => o.legend_position.clone().unwrap_or_else(|| "right".to_string()),
+        false => o.lp(),
+    };
 
     let series: Vec<(String, Vec<f64>)> = {
         let sn = o.series_names.clone().unwrap_or_default();
@@ -124,10 +136,10 @@ pub fn build(input: &str) -> String {
     };
 
     let (mut labels, mut values, x_labels, mut series) = if !series.is_empty() {
-        let dec = crate::plot::decimate::Decimator::for_series(o.max_points, &series);
+        let dec = crate::plot::decimate::Decimator::for_series(max_points, &series);
         (dec.apply(labels), values, dec.apply(x_labels), dec.apply_each(series))
     } else {
-        let dec = crate::plot::decimate::Decimator::new(o.max_points, &values);
+        let dec = crate::plot::decimate::Decimator::new(max_points, &values);
         (dec.apply(labels), dec.apply(values), dec.apply(x_labels), series)
     };
 
@@ -152,7 +164,7 @@ pub fn build(input: &str) -> String {
         x_label: &xl,
         y_label: &yl,
         width: o.w(900),
-        height: o.h(480),
+        height: o.h(survival::height(&arms)),
         gridlines: o.grid(),
         sort_order: &srt,
         legend_position: &lp,
@@ -161,7 +173,7 @@ pub fn build(input: &str) -> String {
         labels: &labels,
         values: &values,
         color_hex: o.color_hex.unwrap_or(0),
-        show_points: o.show_points.unwrap_or(false),
+        show_points: o.show_points.unwrap_or(survival),
         series: &series,
         x_labels: &x_labels,
         step_shape: &step_shape,
@@ -183,6 +195,8 @@ pub fn build(input: &str) -> String {
         pace_target: o.pace_target,
         pace_ahead_color: o.pace_ahead_color.unwrap_or(0x16A34A),
         pace_behind_color: o.pace_behind_color.unwrap_or(0xDC2626),
+        arms: &arms,
+        confidence: o.share_of_confidence(),
     };
     let html = render_line_html(&cfg);
     apply(html, &o)
