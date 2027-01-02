@@ -1,19 +1,16 @@
 use std::collections::HashSet;
 
 use super::axis::{Axis, Ticks};
-use super::{Column, Curve, Guide, Look, Mark, Point, Sheet};
+use super::margins::{Margins, STRIP, X_LABEL};
+use super::{Column, Curve, Guide, Look, Mark, Point, Shape, Sheet};
 use crate::html::hover::{slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push, push_b, push_f2, push_i, svg_hgrid_vis, svg_legend_item,
-    svg_vgrid_vis, Frame, PALETTE_ACCESSIBLE,
+    escape_xml, hex6, palette_color, push, push_b, push_f2, push_i, svg_axis_lines, svg_hgrid_vis,
+    svg_legend_item, svg_vgrid_vis, svg_x_label, svg_y_label, Frame, PALETTE_ACCESSIBLE,
 };
 use crate::plot::statistical::seats::{Bounds, Seats};
 use crate::plot::statistical::trace::{push_points, visible};
 
-const LEFT: i32 = 62;
-const TOP: i32 = 46;
-const BOTTOM: i32 = 48;
-const STRIP: i32 = 64;
 const DUST_GRID: f64 = 2.0;
 const CROWD: usize = 120;
 const EDGE: f64 = 1.4;
@@ -23,10 +20,13 @@ const LEGEND_ROW: i32 = 22;
 const GUIDE_LETTER: f64 = 5.4;
 const NOTE_LETTER: f64 = 6.2;
 const TICK_LETTER: f64 = 5.2;
+const TICK_REACH: f64 = 5.0;
+const DIAMOND_REACH: f64 = 6.5;
+const LEAST_DIAMOND: f64 = 3.0;
 
 pub struct Board<'a> {
-    look: Look<'a>,
-    frame: Frame,
+    pub(super) look: Look<'a>,
+    pub(super) frame: Frame,
     palette: &'a [u32],
     slots: Vec<HoverSlot>,
     seats: Seats,
@@ -37,6 +37,12 @@ struct Ink {
     series: usize,
     color: [u8; 6],
     edge: f64,
+}
+
+struct Outline {
+    tag: &'static str,
+    place: String,
+    edge: String,
 }
 
 struct Note {
@@ -52,21 +58,7 @@ impl<'a> Board<'a> {
             given => given,
         };
 
-        let strip = match sheet.columns.is_empty() {
-            true => 0,
-            false => STRIP,
-        };
-
-        let frame = Frame::new_html(
-            look.title,
-            look.width,
-            look.height,
-            LEFT,
-            TOP,
-            BOTTOM + strip,
-            legend_width(&look, sheet),
-            24_000,
-        );
+        let frame = Margins::new(&look, sheet).frame(&look);
 
         let seats = Seats::new(Bounds {
             left: f64::from(frame.pl),
@@ -121,6 +113,7 @@ impl<'a> Board<'a> {
         }
 
         self.legend(sheet);
+        self.furnish(sheet);
 
         let hover = match self.look.hover {
             [] => &self.slots,
@@ -155,13 +148,28 @@ impl<'a> Board<'a> {
         self.levels(y);
         self.steps(x);
 
-        self.frame.axes(
-            x.label_or(self.look.x_label),
-            y.label_or(self.look.y_label),
-        );
+        let Frame { pl, pt, pw, ph, h, .. } = self.frame;
+        let (across, up) = (x.label_or(self.look.x_label), y.label_or(self.look.y_label));
+
+        let baseline = match sheet.columns.is_empty() {
+            true => pt + ph + X_LABEL,
+            false => h - 4,
+        };
+
+        svg_axis_lines(&mut self.frame.buf, pl, pt, pw, ph);
+        svg_x_label(&mut self.frame.buf, across, pl + pw / 2, baseline);
+
+        match &y.ticks {
+            Ticks::Rows(_) => self.rows_title(up),
+            _ => svg_y_label(&mut self.frame.buf, up, 14, pt, ph),
+        }
     }
 
     fn levels(&mut self, axis: &Axis) {
+        if let Ticks::Rows(rows) = &axis.ticks {
+            return self.rows(axis, rows);
+        }
+
         let grid = self.look.gridlines;
         let frame = &mut self.frame;
 
@@ -169,6 +177,7 @@ impl<'a> Board<'a> {
             Ticks::Even(count) => return frame.y_grid(*count, axis.low, axis.high, grid),
             Ticks::At(ticks) => (ticks, true),
             Ticks::Names(names) => (names, false),
+            Ticks::Rows(_) => return,
         };
 
         for (value, text) in ticks {
@@ -190,6 +199,7 @@ impl<'a> Board<'a> {
             Ticks::Even(count) => return frame.x_grid(*count, axis.low, axis.high, grid),
             Ticks::At(ticks) => (ticks, true),
             Ticks::Names(names) => (names, false),
+            Ticks::Rows(_) => return,
         };
 
         let bottom = frame.pt + frame.ph;
@@ -212,7 +222,7 @@ impl<'a> Board<'a> {
         }
     }
 
-    fn place(&self, sheet: &Sheet, (x, y): Point) -> Point {
+    pub(super) fn place(&self, sheet: &Sheet, (x, y): Point) -> Point {
         let frame = &self.frame;
 
         (
@@ -221,7 +231,7 @@ impl<'a> Board<'a> {
         )
     }
 
-    fn tint(&self, sheet: &Sheet, series: usize) -> u32 {
+    pub(super) fn tint(&self, sheet: &Sheet, series: usize) -> u32 {
         sheet
             .curves
             .get(series)
@@ -326,6 +336,8 @@ impl<'a> Board<'a> {
         self.dust(sheet, curve, color);
 
         self.whiskers(sheet, curve, color);
+        self.spans(sheet, curve, color);
+        self.ticks(sheet, curve, color);
 
         self.line(&path, color);
         self.seats.cross(&path);
@@ -443,6 +455,47 @@ impl<'a> Board<'a> {
         }
     }
 
+    fn spans(&mut self, sheet: &Sheet, curve: &Curve, color: [u8; 6]) {
+        for &(y, low, high) in &curve.spans {
+            let (left, y) = self.place(sheet, (low, y));
+            let (right, _) = self.place(sheet, (high, 0.0));
+            let buf = &mut self.frame.buf;
+
+            push_b(buf, b"<path d=\"");
+            push_points(buf, &[(left, y), (right, y)]);
+            push_b(buf, b"\" fill=\"none\" stroke=\"#");
+            buf.extend_from_slice(&color);
+            push_b(buf, b"\" stroke-width=\"1.6\" pointer-events=\"none\"/>");
+        }
+    }
+
+    fn ticks(&mut self, sheet: &Sheet, curve: &Curve, color: [u8; 6]) {
+        if curve.ticks.is_empty() {
+            return;
+        }
+
+        let mut seen = HashSet::new();
+
+        let places: Vec<Point> = curve
+            .ticks
+            .iter()
+            .map(|&point| self.place(sheet, point))
+            .filter(|(x, y)| seen.insert((*x as i32, *y as i32)))
+            .collect();
+
+        let buf = &mut self.frame.buf;
+
+        push_b(buf, b"<path d=\"");
+
+        for (x, y) in places {
+            push_points(buf, &[(x, y - TICK_REACH), (x, y + TICK_REACH)]);
+        }
+
+        push_b(buf, b"\" fill=\"none\" stroke=\"#");
+        buf.extend_from_slice(&color);
+        push_b(buf, b"\" stroke-width=\"1.2\" pointer-events=\"none\"/>");
+    }
+
     fn mark(&mut self, sheet: &Sheet, mark: &Mark, ink: Ink) {
         if !self.look.show_points && mark.note.is_none() {
             return;
@@ -452,21 +505,16 @@ impl<'a> Board<'a> {
 
         self.seats.occupy(&[(x, y)]);
 
+        let outline = self.outline(sheet, mark, ink.edge);
         let buf = &mut self.frame.buf;
 
-        push_b(buf, b"<circle data-idx=\"");
+        push(buf, &format!("<{} data-idx=\"", outline.tag));
         push_i(buf, self.slots.len() as i32);
         push_b(buf, b"\" data-lbl=\"");
         escape_xml(buf, &spoken(&mark.slot));
-        push_b(buf, b"\" cx=\"");
-        push_f2(buf, x);
-        push_b(buf, b"\" cy=\"");
-        push_f2(buf, y);
-        push_b(buf, b"\" r=\"");
-        push_f2(buf, mark.size);
-        push_b(buf, b"\" fill=\"#");
+        push(buf, &format!("\" {} fill=\"#", outline.place));
         buf.extend_from_slice(&ink.color);
-        push(buf, &format!("\" stroke=\"#ffffff\" stroke-width=\"{}\"/>", ink.edge));
+        push(buf, &format!("\" {}/>", outline.edge));
 
         if let Some(note) = &mark.note {
             self.notes.push(Note {
@@ -477,6 +525,38 @@ impl<'a> Board<'a> {
         }
 
         self.slots.push(mark.slot.clone());
+    }
+
+    fn outline(&self, sheet: &Sheet, mark: &Mark, edge: f64) -> Outline {
+        let (x, y) = self.place(sheet, mark.at);
+        let size = mark.size;
+
+        let (tag, place) = match mark.shape {
+            Shape::Dot => (
+                "circle",
+                format!("cx=\"{}\" cy=\"{}\" r=\"{}\"", hundredth(x), hundredth(y), hundredth(size)),
+            ),
+            Shape::Square => ("rect", boxed((x, y), (size, size))),
+            Shape::Tick => ("rect", boxed((x, y), (1.0, TICK_REACH))),
+            Shape::Diamond { low, high } => {
+                let left = self.place(sheet, (low, 0.0)).0.min(x - LEAST_DIAMOND);
+                let right = self.place(sheet, (high, 0.0)).0.max(x + LEAST_DIAMOND);
+                let (top, bottom) = (y - DIAMOND_REACH, y + DIAMOND_REACH);
+
+                let path = format!(
+                    "d=\"M{left:.2},{y:.2}L{x:.2},{top:.2}L{right:.2},{y:.2}L{x:.2},{bottom:.2}Z\"",
+                );
+
+                ("path", path)
+            }
+        };
+
+        let edge = match mark.shape {
+            Shape::Tick => "stroke=\"#ffffff\" stroke-opacity=\"0\" stroke-width=\"8\"".to_string(),
+            _ => format!("stroke=\"#ffffff\" stroke-width=\"{edge}\""),
+        };
+
+        Outline { tag, place, edge }
     }
 
     fn note(&mut self, note: &Note) {
@@ -519,7 +599,7 @@ impl<'a> Board<'a> {
             return;
         }
 
-        let x = self.frame.pl + self.frame.pw + 16;
+        let x = self.frame.pl + self.frame.pw + 16 + self.sides_width(sheet);
 
         let named = sheet
             .curves
@@ -554,6 +634,23 @@ fn tick(buf: &mut Vec<u8>, (x, y): (i32, i32), text: &str, (anchor, class): (&st
     push_b(buf, b"</text>");
 }
 
+fn hundredth(value: f64) -> String {
+    let mut text = Vec::new();
+
+    push_f2(&mut text, value);
+    String::from_utf8_lossy(&text).into_owned()
+}
+
+fn boxed((x, y): Point, (across, up): Point) -> String {
+    format!(
+        "x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\"",
+        x - across,
+        y - up,
+        across * 2.0,
+        up * 2.0,
+    )
+}
+
 fn spoken(slot: &HoverSlot) -> String {
     let facts: Vec<String> = slot
         .kv
@@ -562,22 +659,4 @@ fn spoken(slot: &HoverSlot) -> String {
         .collect();
 
     format!("{}: {}", slot.title, facts.join(", "))
-}
-
-fn legend_width(look: &Look, sheet: &Sheet) -> i32 {
-    if look.legend_position == "none" {
-        return 0;
-    }
-
-    let longest = sheet
-        .curves
-        .iter()
-        .map(|curve| curve.name.chars().count().min(LEGEND_TEXT))
-        .max()
-        .unwrap_or(0);
-
-    match longest {
-        0 => 0,
-        longest => 44 + longest as i32 * 6,
-    }
 }
