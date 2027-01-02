@@ -79,3 +79,19 @@ contract!("choropleth/light_land", "build_choropleth", r#"{"labels":["FR","DE"],
 contract!("joint/named_preset", "build_joint",
     r#"{"x":[1.2,2.4,2.1,3.6,3.1,3.9,4.2,4.6],"y":[1.1,2.3,3.2,2.4,3.6,4.1,3.3,4.7],"variant":"hexbin_kde"}"#,
     |html| expect(html, "<iframe"));
+
+contract!("roc/pos_label", "build_roc",
+    r#"{"y_true":["ham","spam","ham","spam"],"y_score":[0.9,0.2,0.8,0.1],"pos_label":"ham","width":900,"height":600}"#,
+    |html| expect(html, "AUC 1.00"));
+contract!("scatter/volcano_x_threshold", "build_scatter_chart",
+    r#"{"x":[-2,2,3],"y":[0.001,0.001,0.001],"variant":"volcano","x_threshold":2.5}"#,
+    |html| expect(html, "Higher (1)"));
+contract!("scatter/volcano_p_threshold", "build_scatter_chart",
+    r#"{"x":[-2,2,3],"y":[0.001,0.02,0.04],"variant":"volcano","p_threshold":0.03}"#,
+    |html| expect(html, "Higher (1)"));
+contract!("scatter/volcano_p_adjust", "build_scatter_chart",
+    r#"{"x":[2,2,2],"y":[0.01,0.04,0.9],"variant":"volcano","p_adjust":"bh"}"#,
+    |html| expect(html, "-log10(adjusted p)"));
+contract!("scatter/manhattan_p_suggestive", "build_scatter_chart",
+    r#"{"x":[1,2],"y":[0.01,1e-9],"variant":"manhattan","p_suggestive":0.0001}"#,
+    |html| expect(html, "p 1e-4"));

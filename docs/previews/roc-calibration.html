@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Are the probabilities right?</title><style>#sp-tip{position:absolute;z-index:999999;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;transform:translateY(6px) scale(.97);background:#0b0e18;color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;border-radius:10px;min-width:160px;max-width:340px;box-shadow:0 4px 20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);overflow:hidden}#sp-tip.sp-vis{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}.sp-nav{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-top:1px solid rgba(255,255,255,.08)}.sp-nav-btn{cursor:pointer;padding:0 10px;border-radius:5px;height:22px;line-height:22px;font-size:18px;background:rgba(255,255,255,.10);color:#e2e8f0;user-select:none;flex-shrink:0}.sp-nav-btn:hover{background:rgba(255,255,255,.22)}.sp-nav-dis{opacity:.25;pointer-events:none}.sp-nav-ctr{flex:1;text-align:center;font-size:11px;color:#94a3b8}.sp-head{padding:10px 14px 6px;font-weight:700;font-size:14px;color:#e2e8f0;border-bottom:1px solid rgba(255,255,255,.08)}.sp-head-av{display:flex;align-items:center;gap:8px}#sp-tip .sp-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0}.sp-subtitle{padding:0 14px 8px;font-size:11.5px;font-style:italic;color:#cbd5e1;line-height:1.4}.sp-body{padding:8px 14px 12px}.sp-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}.sp-row:last-child{border-bottom:none}.sp-key{color:#94a3b8;font-size:12px;white-space:nowrap}.sp-val{font-weight:600;font-size:12px;color:#f8fafc;text-align:right;word-break:break-all}#sp-tip img{display:block;width:100%;max-height:210px;object-fit:contain;border-top:1px solid rgba(255,255,255,.07)}#sp-tip video{display:block;width:100%;border-top:1px solid rgba(255,255,255,.07)}.sp-html{padding:8px 14px;font-size:12px;border-top:1px solid rgba(255,255,255,.07)}[data-idx]{cursor:pointer;transition:opacity .25s,filter .2s,transform .25s}</style><style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}.sp-bg{fill:#ffffff}@media (prefers-contrast: more){.sp-xt,.sp-yt,.sp-xl,.sp-yl{fill:#1f2937!important}.sp-ax-x,.sp-ax-y{stroke:#000000!important;stroke-width:1.5!important}.sp-gl{stroke:#94a3b8!important}}.sp-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><style>html,body{max-width:100%;overflow:hidden}body>div{max-width:100%;min-width:0}svg{max-width:100%;width:100%;height:auto;display:block}canvas,.c3w,.sp-wrap,.chart-container{max-width:100%;overflow:hidden}</style></head><body><div role="main"><h1 class="sp-sr-only">Are the probabilities right?</h1><div id="spp3" style="position:relative;display:inline-block;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04)"><svg xmlns="http://www.w3.org/2000/svg" role="group" width="760" height="560" viewBox="0 0 760 560" data-sp="62,46,534,402"><rect class="sp-bg" width="100%" height="100%"/><title>Are the probabilities right?</title><text x="329" y="26" text-anchor="middle" font-family="-apple-system,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a202c" class="sp-ttl">Are the probabilities right?</text><desc>Observed rate against Mean predicted probability. Forest (Brier 0.154). Linear (Brier 0.205).</desc><text x="58" y="452" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.00</text><line x1="62" y1="367" x2="596" y2="367" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="371" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.20</text><line x1="62" y1="287" x2="596" y2="287" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="291" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.40</text><line x1="62" y1="206" x2="596" y2="206" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="210" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.60</text><line x1="62" y1="126" x2="596" y2="126" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="130" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.80</text><line x1="62" y1="46" x2="596" y2="46" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="50" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">1.00</text><text x="62" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.00</text><line x1="168" y1="46" x2="168" y2="448" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="168" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.20</text><line x1="275" y1="46" x2="275" y2="448" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="275" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.40</text><line x1="382" y1="46" x2="382" y2="448" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="382" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.60</text><line x1="489" y1="46" x2="489" y2="448" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="489" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.80</text><line x1="596" y1="46" x2="596" y2="448" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="596" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">1.00</text><line x1="62" y1="46" x2="62" y2="448" stroke="#6b7280" stroke-width="1" class="sp-ax-y"/><line x1="62" y1="448" x2="596" y2="448" stroke="#6b7280" stroke-width="1" class="sp-ax-x"/><text x="329" y="556" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6b7280" class="sp-xl">Mean predicted probability</text><text x="14" y="247" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6b7280" transform="rotate(-90,14,247)" class="sp-yl">Observed rate</text><path d="M62.00,448.00L596.00,46.00" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="5,4" pointer-events="none"/><text x="56.00" y="512.00" text-anchor="end" font-family="Arial,sans-serif" font-size="10" fill="#64748b" data-ink="2" pointer-events="none">Cases</text><rect data-series="0" x="63.00" y="488.00" width="25.70" height="42.00" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="116.40" y="492.67" width="25.70" height="37.33" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="169.80" y="505.11" width="25.70" height="24.89" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="223.20" y="509.39" width="25.70" height="20.61" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="276.60" y="508.22" width="25.70" height="21.78" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="330.00" y="513.67" width="25.70" height="16.33" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="383.40" y="514.44" width="25.70" height="15.56" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="436.80" y="512.89" width="25.70" height="17.11" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="490.20" y="511.72" width="25.70" height="18.28" fill="#0072b2" fill-opacity="0.45"/><rect data-series="0" x="543.60" y="510.56" width="25.70" height="19.44" fill="#0072b2" fill-opacity="0.45"/><rect data-series="1" x="88.70" y="510.15" width="25.70" height="19.85" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="142.10" y="495.85" width="25.70" height="34.15" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="195.50" y="488.00" width="25.70" height="42.00" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="248.90" y="493.08" width="25.70" height="36.92" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="302.30" y="495.38" width="25.70" height="34.62" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="355.70" y="496.31" width="25.70" height="33.69" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="409.10" y="504.15" width="25.70" height="25.85" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="462.50" y="509.69" width="25.70" height="20.31" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="515.90" y="509.23" width="25.70" height="20.77" fill="#d55e00" fill-opacity="0.45"/><rect data-series="1" x="569.30" y="521.23" width="25.70" height="8.77" fill="#d55e00" fill-opacity="0.45"/><g data-series="0" data-lbl="Forest (Brier 0.154)"><path d="M82.76,401.39L90.76,401.39M86.76,401.39L86.76,437.67M82.76,437.67L90.76,437.67" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M135.35,360.36L143.35,360.36M139.35,360.36L139.35,415.49M135.35,415.49L143.35,415.49" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M191.85,286.66L199.85,286.66M195.85,286.66L195.85,373.25M191.85,373.25L199.85,373.25" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M245.83,265.16L253.83,265.16M249.83,265.16L249.83,363.21M245.83,363.21L253.83,363.21" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M299.04,209.63L307.04,209.63M303.04,209.63L303.04,311.24M299.04,311.24L307.04,311.24" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M351.29,206.60L359.29,206.60M355.29,206.60L355.29,322.48M351.29,322.48L359.29,322.48" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M408.49,126.74L416.49,126.74M412.49,126.74L412.49,238.89M408.49,238.89L416.49,238.89" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M459.74,104.59L467.74,104.59M463.74,104.59L463.74,204.55M459.74,204.55L467.74,204.55" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M512.48,81.72L520.48,81.72M516.48,81.72L516.48,167.16M512.48,167.16L520.48,167.16" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M567.32,54.29L575.32,54.29M571.32,54.29L571.32,111.19M567.32,111.19L575.32,111.19" fill="none" stroke="#0072b2" stroke-width="1.2" stroke-opacity="0.55"/><path d="M86.76,425.67L139.35,393.56L195.85,334.94L249.83,319.06L303.04,261.36L355.29,266.14L412.49,176.65L463.74,146.50L516.48,114.43L571.32,70.12" fill="none" stroke="#0072b2" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="0" data-lbl="Forest: Predicted 0.046, Observed 0.056, 95% interval 0.026 to 0.116, Cases 108" cx="86.76" cy="425.67" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="1" data-lbl="Forest: Predicted 0.145, Observed 0.135, 95% interval 0.081 to 0.218, Cases 96" cx="139.35" cy="393.56" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="2" data-lbl="Forest: Predicted 0.251, Observed 0.281, 95% interval 0.186 to 0.401, Cases 64" cx="195.85" cy="334.94" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="3" data-lbl="Forest: Predicted 0.352, Observed 0.321, 95% interval 0.211 to 0.455, Cases 53" cx="249.83" cy="319.06" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="4" data-lbl="Forest: Predicted 0.451, Observed 0.464, 95% interval 0.340 to 0.593, Cases 56" cx="303.04" cy="261.36" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="5" data-lbl="Forest: Predicted 0.549, Observed 0.452, 95% interval 0.312 to 0.601, Cases 42" cx="355.29" cy="266.14" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="6" data-lbl="Forest: Predicted 0.656, Observed 0.675, 95% interval 0.520 to 0.799, Cases 40" cx="412.49" cy="176.65" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="7" data-lbl="Forest: Predicted 0.752, Observed 0.750, 95% interval 0.606 to 0.854, Cases 44" cx="463.74" cy="146.50" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="8" data-lbl="Forest: Predicted 0.851, Observed 0.830, 95% interval 0.699 to 0.911, Cases 47" cx="516.48" cy="114.43" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="9" data-lbl="Forest: Predicted 0.954, Observed 0.940, 95% interval 0.838 to 0.979, Cases 50" cx="571.32" cy="70.12" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/></g><g data-series="1" data-lbl="Linear (Brier 0.205)"><path d="M92.37,361.16L100.37,361.16M96.37,361.16L96.37,433.22M92.37,433.22L100.37,433.22" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M140.67,342.52L148.67,342.52M144.67,342.52L144.67,409.70M140.67,409.70L148.67,409.70" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M189.32,297.59L197.32,297.59M193.32,297.59L193.32,370.19M189.32,370.19L197.32,370.19" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M243.96,248.18L251.96,248.18M247.96,248.18L247.96,332.13M243.96,332.13L251.96,332.13" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M295.67,241.73L303.67,241.73M299.67,241.73L299.67,328.76M295.67,328.76L303.67,328.76" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M353.13,209.94L361.13,209.94M357.13,209.94L357.13,299.75M353.13,299.75L361.13,299.75" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M403.09,182.76L411.09,182.76M407.09,182.76L407.09,284.37M403.09,284.37L411.09,284.37" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M454.12,141.61L462.12,141.61M458.12,141.61L458.12,251.56M454.12,251.56L462.12,251.56" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M509.81,124.51L517.81,124.51M513.81,124.51L513.81,229.57M509.81,229.57L517.81,229.57" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M555.01,46.00L563.01,46.00M559.01,46.00L559.01,113.61M555.01,113.61L563.01,113.61" fill="none" stroke="#d55e00" stroke-width="1.2" stroke-opacity="0.55"/><path d="M96.37,410.60L144.67,382.81L193.32,337.56L247.96,292.23L299.67,287.20L357.13,255.26L407.09,232.64L458.12,192.18L513.81,171.07L559.01,46.00" fill="none" stroke="#d55e00" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="10" data-lbl="Linear: Predicted 0.064, Observed 0.093, 95% interval 0.037 to 0.216, Cases 43" cx="96.37" cy="410.60" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="11" data-lbl="Linear: Predicted 0.155, Observed 0.162, 95% interval 0.095 to 0.262, Cases 74" cx="144.67" cy="382.81" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="12" data-lbl="Linear: Predicted 0.246, Observed 0.275, 95% interval 0.194 to 0.374, Cases 91" cx="193.32" cy="337.56" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="13" data-lbl="Linear: Predicted 0.348, Observed 0.388, 95% interval 0.288 to 0.497, Cases 80" cx="247.96" cy="292.23" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="14" data-lbl="Linear: Predicted 0.445, Observed 0.400, 95% interval 0.297 to 0.513, Cases 75" cx="299.67" cy="287.20" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="15" data-lbl="Linear: Predicted 0.553, Observed 0.479, 95% interval 0.369 to 0.592, Cases 73" cx="357.13" cy="255.26" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="16" data-lbl="Linear: Predicted 0.646, Observed 0.536, 95% interval 0.407 to 0.660, Cases 56" cx="407.09" cy="232.64" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="17" data-lbl="Linear: Predicted 0.742, Observed 0.636, 95% interval 0.489 to 0.762, Cases 44" cx="458.12" cy="192.18" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="18" data-lbl="Linear: Predicted 0.846, Observed 0.689, 95% interval 0.543 to 0.805, Cases 45" cx="513.81" cy="171.07" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="19" data-lbl="Linear: Predicted 0.931, Observed 1.000, 95% interval 0.832 to 1.000, Cases 19" cx="559.01" cy="46.00" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/></g><text x="552.20" y="40.00" text-anchor="start" font-family="Arial,sans-serif" font-size="10" fill="#64748b" data-ink="2" pointer-events="none">Perfect</text><g data-legend="1" tabindex="0" role="button" aria-label="Forest (Brier 0.154)" data-series="0"><rect x="612" y="46" width="12" height="12" rx="2" fill="#0072b2"/><text x="628" y="56" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Forest (Brier 0.154)</text></g><g data-legend="1" tabindex="0" role="button" aria-label="Linear (Brier 0.205)" data-series="1"><rect x="612" y="68" width="12" height="12" rx="2" fill="#d55e00"/><text x="628" y="78" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Linear (Brier 0.205)</text></g></svg><script>(function(win,doc){
+if(win.__spEmphasis)return;
+var MARKS='[data-idx],rect.bar,[data-series]:not([data-legend])';
+var VEIL='rgba(127,127,127,.22)';
+var FLOOR=100;
+var DIM=0.78;
+var PALE=200;
+var LIFT=[1.25,0.75];
+var held=[];
+var current=null;
+var spot=null;
+function setting(name){
+return getComputedStyle(doc.documentElement).getPropertyValue(name).trim();
+}
+function effect(){
+return setting('--sp-hover')||'darken';
+}
+function growth(){
+return parseFloat(setting('--sp-dot'))||1;
+}
+function lifts(peak,mode){
+return mode==='lighten'||peak<FLOOR;
+}
+function channels(color){
+if(color.charAt(0)==='#'){
+var n=parseInt(color.slice(1),16);
+return[n>>16&255,n>>8&255,n&255];
+}
+var parts=(color.match(/[\d.]+/g)||[]).map(Number);
+return parts.length>2&&parts[3]!==0?parts.slice(0,3):null;
+}
+function hex(rgb){
+return'#'+rgb.map(function(c){
+return(256+Math.round(Math.max(0,Math.min(255,c)))).toString(16).slice(1);
+}).join('');
+}
+function tone(color){
+var mode=effect();
+var rgb=channels(color);
+if(mode==='none'||!rgb)return color;
+var lift=lifts(Math.max.apply(null,rgb),mode);
+return hex(rgb.map(function(c){
+return lift?c*LIFT[0]*LIFT[1]+127.5*(1-LIFT[1]):c*DIM;
+}));
+}
+function painted(css){
+return css.fill!=='none'&&css.fillOpacity!=='0'?'fill':'stroke';
+}
+function inks(el,css){
+if(el.tagName==='line')return['stroke'];
+var name=painted(css);
+var outlined=name==='fill'&&css.stroke!=='none'
+&&(css.stroke===css.fill||+css.fillOpacity<0.5);
+return outlined?['fill','stroke']:[name];
+}
+function stopsOf(value){
+var ref=/url\("?#([^")]+)/.exec(value);
+var source=ref&&doc.getElementById(ref[1]);
+return source?Array.prototype.slice.call(source.querySelectorAll('stop')):[];
+}
+function peakOf(el){
+var shape=el.tagName==='g'?el.querySelector('path,rect,circle,polygon,polyline,line'):el;
+var css=shape&&getComputedStyle(shape);
+var value=css?css[painted(css)]:'';
+var colors=stopsOf(value).map(function(stop){
+return channels(getComputedStyle(stop).stopColor);
+});
+var inked=colors.concat([channels(value)]).filter(Boolean);
+return inked.length?Math.max.apply(null,[].concat.apply([],inked)):255;
+}
+function put(el,name,value){
+held.push({
+el:el,
+name:name,
+value:el.style.getPropertyValue(name),
+rank:el.style.getPropertyPriority(name)
+});
+el.style.setProperty(name,value,'important');
+}
+function release(){
+held.splice(0).reverse().forEach(function(h){
+h.el.style.setProperty(h.name,h.value,h.rank);
+});
+current=null;
+}
+function clarify(el,css,names){
+names.forEach(function(name){
+var clear=+css[name+'Opacity'];
+if(clear<0.5)put(el,name+'-opacity',Math.min(1,clear+0.25));
+});
+}
+function shade(el,mode){
+var css=getComputedStyle(el);
+var names=inks(el,css);
+var plain=el.tagName!=='g'&&css.filter==='none';
+if(plain&&css.fill==='rgba(0, 0, 0, 0)'&&css.stroke==='none'){
+put(el,'fill',VEIL);
+return;
+}
+if(plain&&channels(css[names[0]])){
+names.map(function(name){return[name,tone(css[name])];})
+.forEach(function(ink){put(el,ink[0],ink[1]);});
+clarify(el,css,names);
+return;
+}
+var shift=lifts(peakOf(el),mode)
+?'brightness('+LIFT[0]+') contrast('+LIFT[1]+')'
+:'brightness('+DIM+')';
+if(Math.min.apply(null,channels(css.stroke)||[0])>PALE)put(el,'stroke','transparent');
+var base=css.filter==='none'?'':css.filter+' ';
+var halo=base.indexOf('drop-shadow');
+var at=halo<0?base.length:halo;
+put(el,'filter',base.slice(0,at)+shift+' '+base.slice(at));
+if(el.tagName!=='g')clarify(el,css,names);
+}
+function twins(el){
+var idx=el.getAttribute('data-idx');
+var svg=el.ownerSVGElement;
+if(idx===null||!svg)return[el];
+var series=el.getAttribute('data-series');
+return Array.prototype.filter.call(
+svg.querySelectorAll('[data-idx="'+idx+'"]'),
+function(t){return t.getAttribute('data-series')===series;}
+);
+}
+function hold(el){
+if(el===current)return;
+release();
+if(!el)return;
+current=el;
+var mode=effect();
+if(mode==='none')return;
+twins(el).forEach(function(t){shade(t,mode);});
+}
+function seen(el){
+return el&&getComputedStyle(el).opacity!=='0';
+}
+function markAt(target,event){
+if(!target.closest||!target.closest('svg'))return null;
+var under=event.clientX===undefined
+?[target]
+:doc.elementsFromPoint(event.clientX,event.clientY);
+return under.map(function(el){return el.closest(MARKS);}).filter(seen)[0]||null;
+}
+function dot(canvas,x,y,radius,color){
+if(!spot){
+spot=doc.createElement('div');
+spot.className='sp-spot';
+}
+if(!canvas||effect()==='none'){
+spot.style.display='none';
+return;
+}
+if(spot.parentNode!==canvas.parentNode)canvas.parentNode.appendChild(spot);
+var size=radius*growth();
+spot.style.cssText='position:absolute;pointer-events:none;border-radius:50%;'
++'left:'+(canvas.offsetLeft+x-size)+'px;top:'+(canvas.offsetTop+y-size)+'px;'
++'width:'+2*size+'px;height:'+2*size+'px;background:'+tone(color);
+}
+doc.addEventListener('pointerover',function(e){hold(markAt(e.target,e));});
+doc.addEventListener('focusin',function(e){hold(markAt(e.target,e));});
+doc.addEventListener('focusout',release);
+doc.documentElement.addEventListener('pointerleave',release);
+win.__spEmphasis={growth:growth,tone:tone,dot:dot};
+})(window,document);</script><script>(function(){
+var wrap=document.getElementById('spp3');if(!wrap)return;wrap.id='spp-'+Math.random().toString(36).slice(2);
+var svg=wrap.querySelector('svg:last-of-type')||wrap.querySelector('svg');if(!svg)return;var data=[{"title":"Forest","kv":[["Predicted","0.046"],["Observed","0.056"],["95% interval","0.026 to 0.116"],["Cases","108"]]},{"title":"Forest","kv":[["Predicted","0.145"],["Observed","0.135"],["95% interval","0.081 to 0.218"],["Cases","96"]]},{"title":"Forest","kv":[["Predicted","0.251"],["Observed","0.281"],["95% interval","0.186 to 0.401"],["Cases","64"]]},{"title":"Forest","kv":[["Predicted","0.352"],["Observed","0.321"],["95% interval","0.211 to 0.455"],["Cases","53"]]},{"title":"Forest","kv":[["Predicted","0.451"],["Observed","0.464"],["95% interval","0.340 to 0.593"],["Cases","56"]]},{"title":"Forest","kv":[["Predicted","0.549"],["Observed","0.452"],["95% interval","0.312 to 0.601"],["Cases","42"]]},{"title":"Forest","kv":[["Predicted","0.656"],["Observed","0.675"],["95% interval","0.520 to 0.799"],["Cases","40"]]},{"title":"Forest","kv":[["Predicted","0.752"],["Observed","0.750"],["95% interval","0.606 to 0.854"],["Cases","44"]]},{"title":"Forest","kv":[["Predicted","0.851"],["Observed","0.830"],["95% interval","0.699 to 0.911"],["Cases","47"]]},{"title":"Forest","kv":[["Predicted","0.954"],["Observed","0.940"],["95% interval","0.838 to 0.979"],["Cases","50"]]},{"title":"Linear","kv":[["Predicted","0.064"],["Observed","0.093"],["95% interval","0.037 to 0.216"],["Cases","43"]]},{"title":"Linear","kv":[["Predicted","0.155"],["Observed","0.162"],["95% interval","0.095 to 0.262"],["Cases","74"]]},{"title":"Linear","kv":[["Predicted","0.246"],["Observed","0.275"],["95% interval","0.194 to 0.374"],["Cases","91"]]},{"title":"Linear","kv":[["Predicted","0.348"],["Observed","0.388"],["95% interval","0.288 to 0.497"],["Cases","80"]]},{"title":"Linear","kv":[["Predicted","0.445"],["Observed","0.400"],["95% interval","0.297 to 0.513"],["Cases","75"]]},{"title":"Linear","kv":[["Predicted","0.553"],["Observed","0.479"],["95% interval","0.369 to 0.592"],["Cases","73"]]},{"title":"Linear","kv":[["Predicted","0.646"],["Observed","0.536"],["95% interval","0.407 to 0.660"],["Cases","56"]]},{"title":"Linear","kv":[["Predicted","0.742"],["Observed","0.636"],["95% interval","0.489 to 0.762"],["Cases","44"]]},{"title":"Linear","kv":[["Predicted","0.846"],["Observed","0.689"],["95% interval","0.543 to 0.805"],["Cases","45"]]},{"title":"Linear","kv":[["Predicted","0.931"],["Observed","1.000"],["95% interval","0.832 to 1.000"],["Cases","19"]]}];
+
+var dpts=Array.prototype.slice.call(svg.querySelectorAll('[data-idx]'));svg.__spData=data;
+dpts.forEach(function(el,i){el.setAttribute('tabindex',i===0?'0':'-1');if(!el.hasAttribute('role'))el.setAttribute('role','img');var lb=el.getAttribute('data-lbl'),v=el.getAttribute('data-v'),dx=el.getAttribute('data-x'),dy=el.getAttribute('data-y');var lbl;if(lb!=null||v!=null)lbl=(lb||'')+(v!=null?' '+v:'');else if(dx!=null||dy!=null)lbl='x '+(dx||'')+', y '+(dy||'');else lbl='Data point '+(i+1);el.setAttribute('aria-label',lbl.trim());});
+if(dpts.length)svg.addEventListener('keydown',function(ev){var cur=document.activeElement;var i=dpts.indexOf(cur);if(i<0)return;var ni=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')ni=(i+1)%dpts.length;else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')ni=(i-1+dpts.length)%dpts.length;else if(ev.key==='Home')ni=0;else if(ev.key==='End')ni=dpts.length-1;if(ni===null)return;ev.preventDefault();dpts[i].setAttribute('tabindex','-1');dpts[ni].setAttribute('tabindex','0');dpts[ni].focus();});
+
+var tip=document.getElementById('sp-tip');
+if(!tip){tip=document.createElement('div');tip.id='sp-tip';document.body.appendChild(tip);}
+tip.setAttribute('role','status');tip.setAttribute('aria-live','polite');tip.setAttribute('aria-atomic','true');
+var tipIdxs=[],tipPos=0,lastE=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function cardHTML(d){
+ var h='';
+ if(d.title)h+='<div class="sp-head'+(d.avatar?' sp-head-av':'')+'">'+(d.avatar?'<img class="sp-avatar" src="'+esc(d.avatar)+'" alt="" loading="lazy">':'')+'<span>'+esc(d.title)+'</span></div>';
+ if(d.subtitle)h+='<div class="sp-subtitle">'+esc(d.subtitle)+'</div>';
+ var rows='';(d.kv||[]).forEach(function(p){
+  rows+='<div class="sp-row"><span class="sp-key">'+esc(p[0])+'</span><span class="sp-val">'+esc(p[1])+'</span></div>';});
+ if(rows)h+='<div class="sp-body">'+rows+'</div>';
+ var _si=d.image||(d.imgIdx!=null&&typeof _hsImgs!=='undefined'?_hsImgs[d.imgIdx]:null);
+ if(_si)h+='<img src="'+esc(_si)+'" alt="" loading="lazy">';
+ if(d.video)h+='<video src="'+esc(d.video)+'" controls muted playsinline></video>';
+ if(d.html)h+='<div class="sp-html">'+d.html+'</div>';
+ return h;}
+function placeTip(e){
+ var sx=window.scrollX||0,sy=window.scrollY||0;
+ var x=e.pageX+16,y=e.pageY-14;
+ var tw=tip.offsetWidth||220,th=tip.offsetHeight||60;
+ if(x+tw>sx+window.innerWidth-6)x=e.pageX-tw-16;
+ if(x<sx+4)x=sx+4;
+ if(y<sy+6)y=e.pageY+20;
+ if(y+th>sy+window.innerHeight-6)y=sy+window.innerHeight-th-6;
+ tip.style.left=x+'px';tip.style.top=y+'px';}
+
+function num(v,d){var n=parseFloat(v);return n===n?String(+n.toFixed(d)):v;}
+function getSlot(idx){
+ var d=data[idx];if(d)return d;
+ var el=svg.querySelector('[data-idx="'+idx+'"]');if(!el)return null;
+ var kv=[];
+ var lbl=el.getAttribute('data-lbl');
+ var vAttr=el.getAttribute('data-v');
+ var an=el.attributes;
+ if(lbl!=null&&vAttr!=null){
+  kv.push(['Value',num(vAttr,2)]);
+  if(an){for(var bi=0;bi<an.length;bi++){var b=an[bi];if(b.name.substring(0,8)==='data-kv-'){kv.push([b.name.substring(8),b.value]);}}}
+  return{title:lbl,kv:kv};
+ }
+ var x=el.getAttribute('data-x'),y=el.getAttribute('data-y');
+ var xl=el.getAttribute('data-xl');
+ if(x!=null){kv.push(['X',num(x,2)]);}
+ if(y!=null){kv.push(['Value',num(y,2)]);}
+ else{
+ if(vAttr!=null){
+  var r=el.getAttribute('data-r'),c=el.getAttribute('data-c');
+  kv.push(['Value',num(vAttr,3)]);
+  if(r)kv.push(['Row',r]);if(c)kv.push(['Column',c]);}}
+ var z=el.getAttribute('data-z');
+ if(z!=null){kv.push(['Z',num(z,2)]);}
+ if(an){for(var ai=0;ai<an.length;ai++){var a=an[ai];if(a.name.substring(0,8)==='data-kv-'){kv.push([a.name.substring(8),a.value]);}}}
+ var cell=vAttr!=null&&el.getAttribute('data-r')!=null?el.getAttribute('data-r')+' \u00d7 '+el.getAttribute('data-c'):null;
+ var named=lbl&&xl?lbl+' \u00b7 '+xl:lbl||xl;
+ var title=cell||named||'Point '+(idx+1);
+ return{title:title,kv:kv};}
+function renderTip(){
+ if(!tipIdxs.length){tip.classList.remove('sp-vis');return;}
+ var d=getSlot(tipIdxs[tipPos]);if(!d){tip.classList.remove('sp-vis');return;}
+ var h=cardHTML(d);
+ if(tipIdxs.length>1){
+  var p=tipPos,n=tipIdxs.length;
+  h+='<div class="sp-nav">'
+   +'<span class="sp-nav-btn'+(p>0?'':' sp-nav-dis')+'" data-d="-1">&#8249;</span>'
+   +'<span class="sp-nav-ctr">'+(p+1)+' / '+n+'</span>'
+   +'<span class="sp-nav-btn'+(p<n-1?'':' sp-nav-dis')+'" data-d="1">&#8250;</span>'
+   +'</div>';}
+ tip.innerHTML=h;tip.classList.add('sp-vis');
+ if(lastE)placeTip(lastE);
+ tip.querySelectorAll('.sp-nav-btn:not(.sp-nav-dis)').forEach(function(btn){
+  btn.onclick=function(ev){ev.stopPropagation();
+   var nd=tipPos+parseInt(btn.getAttribute('data-d'),10);
+   if(nd>=0&&nd<tipIdxs.length){tipPos=nd;renderTip();}};});}
+dpts.forEach(function(el){
+ el.addEventListener('focus',function(){
+  var idx=parseInt(el.getAttribute('data-idx'),10);
+  var r=el.getBoundingClientRect();
+  tipIdxs=[idx];tipPos=0;renderTip();
+  placeTip({pageX:r.left+r.width/2+(window.scrollX||0),pageY:r.top+(window.scrollY||0)});
+ });
+ el.addEventListener('blur',function(){tip.classList.remove('sp-vis');tipIdxs=[];});
+});
+var pressed=null,pinned=false;
+function released(){pinned=false;tip.classList.remove('sp-vis');tipIdxs=[];}
+
+wrap.addEventListener('mouseleave',function(e){
+ if(pinned)return;
+ var rt=e.relatedTarget;
+ if(rt&&(rt===tip||tip.contains(rt)))return;
+ tip.classList.remove('sp-vis');tipIdxs=[];});
+var mmPending=false,mmEvt=null;
+wrap.addEventListener('mousemove',function(e){
+ if(pressed||pinned)return;
+ lastE=e;mmEvt=e;
+ if(mmPending)return;
+ mmPending=true;
+ requestAnimationFrame(function(){
+  mmPending=false;
+  var ev=mmEvt;if(!ev)return;
+  var hits=[];
+  document.elementsFromPoint(ev.clientX,ev.clientY).forEach(function(el){
+   if(el===tip||tip.contains(el))return;
+   var found=null;
+   for(var n=el;n&&n!==document.body;n=n.parentElement){
+    if(found===null&&n.getAttribute&&n.getAttribute('data-idx')!==null)found=n;
+    if(n===wrap){
+     if(found!==null){var idx=parseInt(found.getAttribute('data-idx'),10);
+      if(hits.indexOf(idx)===-1)hits.push(idx);}
+     return;}
+   }
+  });
+  if(hits.length){
+   var same=hits.length===tipIdxs.length&&hits.every(function(v,i){return v===tipIdxs[i];});
+   if(!same){tipIdxs=hits;tipPos=0;renderTip();}else placeTip(ev);
+  }else{tip.classList.remove('sp-vis');tipIdxs=[];}
+ });});
+
+wrap.addEventListener('mousedown',function(e){
+ if(window.__sp_no_select__||e.button!==0)return;
+ if(e.target===tip||tip.contains(e.target))return;
+ pressed=[e.clientX,e.clientY];
+ e.preventDefault();});
+document.addEventListener('mouseup',function(e){
+ if(!pressed)return;
+ var still=Math.abs(e.clientX-pressed[0])<8&&Math.abs(e.clientY-pressed[1])<8;
+ pressed=null;
+ if(!still)return;
+ var ch=[];
+ document.elementsFromPoint(e.clientX,e.clientY).forEach(function(el){
+  if(el===tip||tip.contains(el))return;
+  var fd=null;
+  for(var n2=el;n2&&n2!==document.body;n2=n2.parentElement){
+   if(fd===null&&n2.getAttribute&&n2.getAttribute('data-idx')!==null)fd=n2;
+   if(n2===wrap){
+    if(fd!==null){var idx=parseInt(fd.getAttribute('data-idx'),10);if(ch.indexOf(idx)===-1)ch.push(idx);}
+    return;}
+  }});
+ if(!ch.length){released();return;}
+ pinned=true;tipIdxs=ch;tipPos=0;lastE=e;renderTip();});
+document.addEventListener('mousemove',function(e){
+ if(!pressed||!tip.classList.contains('sp-vis'))return;
+ if(Math.abs(e.clientX-pressed[0])>=8||Math.abs(e.clientY-pressed[1])>=8)released();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pinned)released();});
+var legs=svg.querySelectorAll('[data-legend]');
+legs.forEach(function(lg){lg.style.cursor='pointer';
+lg.addEventListener('click',function(){
+ var s=lg.getAttribute('data-series');if(!s)return;
+ var h=lg.getAttribute('data-hidden')==='1';
+ var els=svg.querySelectorAll('[data-series="'+s+'"]:not([data-legend])');
+ if(h){els.forEach(function(el){el.style.display='';el.style.opacity='';el.style.transform='';el.style.transformBox='';el.style.transformOrigin='';el.style.transition='';});lg.style.opacity='';lg.removeAttribute('data-hidden');}
+ else{els.forEach(function(el){
+  el.style.transformBox='fill-box';el.style.transformOrigin='center';
+  el.style.transition='transform 0.3s cubic-bezier(.4,0,.2,1),opacity 0.3s';
+  el.style.transform='scale(0,0)';el.style.opacity='0';
+  setTimeout(function(){el.style.display='none';el.style.transition='';},320);});
+  lg.style.opacity='0.3';lg.setAttribute('data-hidden','1');}spRescale();});});
+function spRescale(){
+ var m=svg.getAttribute('data-sp');if(!m)return;
+ var p=m.split(',').map(Number),pL=p[0],pT=p[1],pW=p[2],pH=p[3];
+ var vals=[];
+ svg.querySelectorAll('[data-pts]').forEach(function(el){if(el.style.display==='none')return;el.getAttribute('data-pts').split(',').forEach(function(v){var f=parseFloat(v);if(isFinite(f))vals.push(f);});});
+ svg.querySelectorAll('circle[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=parseFloat(el.getAttribute('data-y'));if(isFinite(f))vals.push(f);});
+ svg.querySelectorAll('rect[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=parseFloat(el.getAttribute('data-y'));if(isFinite(f))vals.push(f);});
+ svg.querySelectorAll('rect[data-v]').forEach(function(el){if(el.style.display==='none')return;if(el.hasAttribute('data-y'))return;var f=parseFloat(el.getAttribute('data-v'));if(isFinite(f))vals.push(f);});
+ if(!vals.length)return;
+ var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mn>0)mn=0;var rg=mx-mn;if(rg<1e-12)rg=1;
+ svg.querySelectorAll('polyline[data-pts]').forEach(function(el){if(el.style.display==='none')return;var vs=el.getAttribute('data-pts').split(','),n=vs.length,sx=pW/Math.max(n-1,1),r='';for(var i=0;i<n;i++){var f=(parseFloat(vs[i])-mn)/rg;if(i>0)r+=' ';r+=(pL+Math.round(i*sx))+','+(pT+Math.round((1-f)*pH));}el.setAttribute('points',r);});
+ svg.querySelectorAll('circle[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=(parseFloat(el.getAttribute('data-y'))-mn)/rg;el.setAttribute('cy',pT+Math.round((1-f)*pH));});
+ svg.querySelectorAll('rect[data-y]').forEach(function(el){if(el.style.display==='none')return;var v=parseFloat(el.getAttribute('data-y'));if(!isFinite(v))return;var f=(v-mn)/rg;var ny=pT+Math.round((1-f)*pH);var base=pT+pH;if(mn<0){base=pT+Math.round((0-mn)/rg*pH);}if(v>=0){el.setAttribute('y',ny);el.setAttribute('height',Math.max(1,base-ny));}else{el.setAttribute('y',base);el.setAttribute('height',Math.max(1,ny-base));}});
+ svg.querySelectorAll('rect[data-v]').forEach(function(el){if(el.style.display==='none')return;if(el.hasAttribute('data-y'))return;var v=parseFloat(el.getAttribute('data-v'));if(!isFinite(v))return;var f=(v-mn)/rg;var ny=pT+Math.round((1-f)*pH);var base=pT+pH;if(mn<0){base=pT+Math.round((0-mn)/rg*pH);}if(v>=0){el.setAttribute('y',ny);el.setAttribute('height',Math.max(1,base-ny));}else{el.setAttribute('y',base);el.setAttribute('height',Math.max(1,ny-base));}});
+ var tks=svg.querySelectorAll('.sp-yt'),nT=tks.length;if(nT>1)for(var i=0;i<nT;i++){var f=i/(nT-1);var v=mn+f*rg;tks[i].textContent=v>=1000?Math.round(v)+'':v.toFixed(2);tks[i].setAttribute('y',pT+Math.round((1-f)*pH)+3);}
+ var gls=svg.querySelectorAll('.sp-gl');if(gls.length&&nT>1)for(var j=0;j<gls.length;j++){var f=(j+1)/(nT-1);var gy=pT+Math.round((1-f)*pH);gls[j].setAttribute('y1',gy);gls[j].setAttribute('y2',gy);}
+}
+var _dpe=svg.querySelectorAll('[data-idx]');var _dst=Math.min(18,650/Math.max(_dpe.length,1));_dpe.forEach(function(el,i){el.style.animationDelay=(i*_dst)+'ms';});
+})();</script></div></div><script>(function(){if(window.__spac__)return;window.__spac__=1;var svgs=document.querySelectorAll('svg');svgs.forEach(function(svg){var d=svg.getAttribute('data-sp');if(!d)return;var p=d.split(',').map(Number),pL=p[0]||0,pT=p[1]||0,pW=p[2]||0,pH=p[3]||0;if(pW<=0||pH<=0)return;var bX=pT+pH;var lX=pL;svg.querySelectorAll('text').forEach(function(t){if(t.getAttribute('class'))return;if(t.hasAttribute('data-idx'))return;if(t.hasAttribute('data-series'))return;var tx=parseFloat(t.getAttribute('x'));var ty=parseFloat(t.getAttribute('y'));if(!isFinite(tx)||!isFinite(ty))return;var ta=t.getAttribute('text-anchor')||'';var inXBand=ty>=bX-2&&ty<=bX+30;var inYBand=ty>=pT-4&&ty<=pT+pH+4&&tx<=lX+2&&tx>=lX-80;if(inXBand&&tx>=pL-5&&tx<=pL+pW+5){t.setAttribute('class','sp-xt');}else if(inYBand||(ta==='end'&&tx<lX&&ty>=pT-2&&ty<=pT+pH+12)){t.setAttribute('class','sp-yt');}});});})();</script></body></html>
