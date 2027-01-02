@@ -46,7 +46,7 @@ mod tests {
         use crate::plot::statistical::joint::common::build_region;
         let structural_limit = [
             "candlestick", "chord", "circle_pack", "correlogram", "dendrogram", "dumbbell",
-            "gantt", "hive", "heatmap", "icicle", "orbita", "parcats", "radar", "sankey",
+            "gantt", "hive", "heatmap", "icicle", "orbita", "parcats", "radar", "roc", "sankey",
             "scatterternary", "slope", "splom", "sunburst",
         ];
         let x: Vec<f64> = (0..30).map(|i| (i as f64 * 0.31).sin() * 3.0 + i as f64 * 0.15).collect();

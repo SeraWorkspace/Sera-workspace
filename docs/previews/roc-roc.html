@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>ROC curves of two churn models</title><style>#sp-tip{position:absolute;z-index:999999;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;transform:translateY(6px) scale(.97);background:#0b0e18;color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;border-radius:10px;min-width:160px;max-width:340px;box-shadow:0 4px 20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);overflow:hidden}#sp-tip.sp-vis{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}.sp-nav{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-top:1px solid rgba(255,255,255,.08)}.sp-nav-btn{cursor:pointer;padding:0 10px;border-radius:5px;height:22px;line-height:22px;font-size:18px;background:rgba(255,255,255,.10);color:#e2e8f0;user-select:none;flex-shrink:0}.sp-nav-btn:hover{background:rgba(255,255,255,.22)}.sp-nav-dis{opacity:.25;pointer-events:none}.sp-nav-ctr{flex:1;text-align:center;font-size:11px;color:#94a3b8}.sp-head{padding:10px 14px 6px;font-weight:700;font-size:14px;color:#e2e8f0;border-bottom:1px solid rgba(255,255,255,.08)}.sp-head-av{display:flex;align-items:center;gap:8px}#sp-tip .sp-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0}.sp-subtitle{padding:0 14px 8px;font-size:11.5px;font-style:italic;color:#cbd5e1;line-height:1.4}.sp-body{padding:8px 14px 12px}.sp-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}.sp-row:last-child{border-bottom:none}.sp-key{color:#94a3b8;font-size:12px;white-space:nowrap}.sp-val{font-weight:600;font-size:12px;color:#f8fafc;text-align:right;word-break:break-all}#sp-tip img{display:block;width:100%;max-height:210px;object-fit:contain;border-top:1px solid rgba(255,255,255,.07)}#sp-tip video{display:block;width:100%;border-top:1px solid rgba(255,255,255,.07)}.sp-html{padding:8px 14px;font-size:12px;border-top:1px solid rgba(255,255,255,.07)}[data-idx]{cursor:pointer;transition:opacity .25s,filter .2s,transform .25s}</style><style>body{margin:0;background:transparent;display:flex;justify-content:center;padding:0}@keyframes sp-i{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sp-bar{from{opacity:0;transform:scaleY(0)}}@keyframes sp-pop{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes sp-arc{from{opacity:0;transform:scale(.82) rotate(-6deg)}}@keyframes sp-fn{from{opacity:0;transform:scaleX(.7) translateY(8px)}}svg rect[data-idx]{transform-box:fill-box;transform-origin:bottom center;animation:sp-bar .5s cubic-bezier(.22,.61,.36,1) both}svg circle[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-pop .42s cubic-bezier(.34,1.56,.64,1) both}svg path[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-arc .48s cubic-bezier(.22,.61,.36,1) both}svg polygon[data-idx]{transform-box:fill-box;transform-origin:center;animation:sp-fn .48s cubic-bezier(.22,.61,.36,1) both}svg line[data-idx]{animation:sp-i .45s cubic-bezier(.22,.61,.36,1) both}.sp-bg{fill:#ffffff}@media (prefers-contrast: more){.sp-xt,.sp-yt,.sp-xl,.sp-yl{fill:#1f2937!important}.sp-ax-x,.sp-ax-y{stroke:#000000!important;stroke-width:1.5!important}.sp-gl{stroke:#94a3b8!important}}.sp-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><style>html,body{max-width:100%;overflow:hidden}body>div{max-width:100%;min-width:0}svg{max-width:100%;width:100%;height:auto;display:block}canvas,.c3w,.sp-wrap,.chart-container{max-width:100%;overflow:hidden}</style></head><body><div role="main"><h1 class="sp-sr-only">ROC curves of two churn models</h1><div id="spp1" style="position:relative;display:inline-block;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04)"><svg xmlns="http://www.w3.org/2000/svg" role="group" width="760" height="560" viewBox="0 0 760 560" data-sp="62,46,546,466"><rect class="sp-bg" width="100%" height="100%"/><title>ROC curves of two churn models</title><text x="335" y="26" text-anchor="middle" font-family="-apple-system,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a202c" class="sp-ttl">ROC curves of two churn models</text><desc>True positive rate against False positive rate. Forest (AUC 0.849). Linear (AUC 0.732).</desc><text x="58" y="516" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.00</text><line x1="62" y1="418" x2="608" y2="418" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="422" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.20</text><line x1="62" y1="325" x2="608" y2="325" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="329" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.40</text><line x1="62" y1="232" x2="608" y2="232" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="236" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.60</text><line x1="62" y1="139" x2="608" y2="139" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="143" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">0.80</text><line x1="62" y1="46" x2="608" y2="46" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="58" y="50" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-yt">1.00</text><text x="62" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.00</text><line x1="171" y1="46" x2="171" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="171" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.20</text><line x1="280" y1="46" x2="280" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="280" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.40</text><line x1="389" y1="46" x2="389" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="389" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.60</text><line x1="498" y1="46" x2="498" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="498" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">0.80</text><line x1="608" y1="46" x2="608" y2="512" stroke="#6b7280" stroke-width="0.8" stroke-opacity="0.65" class="sp-gl" style="display:none"/><text x="608" y="526" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" class="sp-xt">1.00</text><line x1="62" y1="46" x2="62" y2="512" stroke="#6b7280" stroke-width="1" class="sp-ax-y"/><line x1="62" y1="512" x2="608" y2="512" stroke="#6b7280" stroke-width="1" class="sp-ax-x"/><text x="335" y="556" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6b7280" class="sp-xl">False positive rate</text><text x="14" y="279" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6b7280" transform="rotate(-90,14,279)" class="sp-yl">True positive rate</text><path d="M62.00,512.00L608.00,46.00" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="5,4" pointer-events="none"/><g data-series="0" data-lbl="Forest (AUC 0.849)"><path d="M62.00,512.00L62.00,473.96L63.54,473.96L63.54,428.31L66.61,428.31L66.61,420.70L69.69,420.70L69.69,394.07L72.77,394.07L72.77,380.76L74.30,380.76L74.30,361.74L75.84,361.74L75.84,352.23L78.92,352.23L78.92,344.62L81.99,344.62L81.99,337.01L83.53,337.01L83.53,329.40L85.07,327.50L86.61,327.50L86.61,321.80L88.15,321.80L88.15,316.09L91.22,316.09L91.22,297.07L94.30,297.07L94.30,287.56L95.84,287.56L95.84,279.95L97.37,278.05L97.37,274.24L98.91,274.24L98.91,266.64L105.06,266.64L105.06,262.83L108.14,262.83L108.14,255.22L109.68,255.22L109.68,247.62L111.22,247.62L111.22,245.71L112.75,245.71L112.75,243.81L114.29,243.81L114.29,236.20L115.83,236.20L115.83,234.30L117.37,234.30L117.37,232.40L118.91,232.40L118.91,226.69L125.06,226.69L125.06,220.99L126.60,220.99L126.60,219.09L131.21,219.09L131.21,215.28L132.75,215.28L132.75,209.58L137.36,209.58L137.36,205.77L141.98,205.77L141.98,203.87L146.59,203.87L146.59,198.16L154.28,198.16L154.28,196.26L155.82,196.26L155.82,194.36L157.36,194.36L157.36,182.95L161.97,182.95L161.97,181.04L163.51,181.04L163.51,173.44L165.05,173.44L165.05,169.63L166.59,169.63L166.59,167.73L169.66,167.73L169.66,163.93L174.28,163.93L174.28,162.02L180.43,162.02L180.43,160.12L188.12,160.12L188.12,152.51L192.73,152.51L192.73,150.61L195.81,150.61L195.81,148.71L198.88,148.71L198.88,144.91L201.96,144.91L201.96,143.00L206.57,143.00L206.57,141.10L211.19,141.10L211.19,139.20L212.73,139.20L212.73,137.30L217.34,137.30L217.34,127.79L218.88,127.79L218.88,125.89L225.03,125.89L225.03,123.98L232.72,123.98L232.72,120.18L241.95,120.18L241.95,118.28L251.18,118.28L251.18,116.38L254.25,116.38L254.25,110.67L257.33,110.67L257.33,108.77L260.41,108.77L260.41,106.87L263.48,106.87L263.48,104.96L271.17,104.96L271.17,103.06L272.71,103.06L272.71,101.16L274.25,101.16L274.25,99.26L278.86,99.26L278.86,97.36L283.48,97.36L283.48,95.45L286.55,95.45L286.55,93.55L289.63,93.55L289.63,91.65L298.86,91.65L298.86,89.75L303.47,89.75L303.47,87.84L311.16,87.84L311.16,84.04L315.77,84.04L315.77,82.14L325.00,82.14L325.00,80.24L334.23,80.24L334.23,76.43L345.00,76.43L346.54,74.53L351.15,74.53L351.15,72.63L368.07,72.63L368.07,70.73L380.37,70.73L380.37,68.82L384.99,68.82L386.52,66.92L409.59,66.92L409.59,65.02L412.67,65.02L412.67,63.12L435.74,63.12L435.74,61.22L449.58,61.22L449.58,59.31L451.12,59.31L451.12,57.41L472.65,57.41L472.65,55.51L508.03,55.51L508.03,53.61L512.64,53.61L514.18,51.71L535.71,51.71L535.71,49.80L568.01,49.80L568.01,47.90L600.31,47.90L600.31,46.00L608.00,46.00" fill="none" stroke="#0072b2" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="0" data-lbl="Forest: Threshold 0.958, True positive rate 0.086, False positive rate 0.003" cx="63.54" cy="472.06" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="1" data-lbl="Forest: Threshold 0.928, True positive rate 0.171, False positive rate 0.003" cx="63.54" cy="432.11" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="2" data-lbl="Forest: Threshold 0.866, True positive rate 0.249, False positive rate 0.014" cx="69.69" cy="395.98" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="3" data-lbl="Forest: Threshold 0.823, True positive rate 0.327, False positive rate 0.025" cx="75.84" cy="359.84" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="4" data-lbl="Forest: Threshold 0.775, True positive rate 0.396, False positive rate 0.042" cx="85.07" cy="327.50" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="5" data-lbl="Forest: Threshold 0.722, True positive rate 0.469, False positive rate 0.059" cx="94.30" cy="293.27" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="6" data-lbl="Forest: Threshold 0.670, True positive rate 0.531, False positive rate 0.079" cx="105.06" cy="264.73" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="7" data-lbl="Forest: Threshold 0.597, True positive rate 0.596, False positive rate 0.101" cx="117.37" cy="234.30" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="8" data-lbl="Forest: Threshold 0.542, True positive rate 0.649, False positive rate 0.135" cx="135.83" cy="209.58" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="9" data-lbl="Forest: Threshold 0.483, True positive rate 0.698, False positive rate 0.175" cx="157.36" cy="186.75" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="10" data-lbl="Forest: Threshold 0.450, True positive rate 0.747, False positive rate 0.197" cx="169.66" cy="163.93" r="6.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="11" data-lbl="Forest: Threshold 0.444, True positive rate 0.751, False positive rate 0.206" cx="174.28" cy="162.02" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="12" data-lbl="Forest: Threshold 0.393, True positive rate 0.788, False positive rate 0.256" cx="201.96" cy="144.91" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="13" data-lbl="Forest: Threshold 0.345, True positive rate 0.833, False positive rate 0.299" cx="225.03" cy="123.98" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="14" data-lbl="Forest: Threshold 0.291, True positive rate 0.861, False positive rate 0.358" cx="257.33" cy="110.67" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="15" data-lbl="Forest: Threshold 0.253, True positive rate 0.894, False positive rate 0.411" cx="286.55" cy="95.45" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="16" data-lbl="Forest: Threshold 0.206, True positive rate 0.922, False positive rate 0.470" cx="318.85" cy="82.14" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="17" data-lbl="Forest: Threshold 0.174, True positive rate 0.943, False positive rate 0.538" cx="355.76" cy="72.63" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="18" data-lbl="Forest: Threshold 0.131, True positive rate 0.955, False positive rate 0.611" cx="395.75" cy="66.92" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="19" data-lbl="Forest: Threshold 0.108, True positive rate 0.967, False positive rate 0.687" cx="437.28" cy="61.22" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="20" data-lbl="Forest: Threshold 0.082, True positive rate 0.980, False positive rate 0.761" cx="477.27" cy="55.51" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="21" data-lbl="Forest: Threshold 0.049, True positive rate 0.988, False positive rate 0.839" cx="520.33" cy="51.71" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="22" data-lbl="Forest: Threshold 0.022, True positive rate 0.992, False positive rate 0.924" cx="566.47" cy="49.80" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="23" data-lbl="Forest: Threshold 0.003, True positive rate 1.000, False positive rate 1.000" cx="608.00" cy="46.00" r="3.00" fill="#0072b2" stroke="#ffffff" stroke-width="1.4"/></g><g data-series="1" data-lbl="Linear (AUC 0.732)"><path d="M62.00,512.00L62.00,475.86L63.54,475.86L63.54,468.25L65.08,468.25L65.08,454.94L68.15,454.94L68.15,453.04L69.69,453.04L69.69,447.33L72.77,447.33L72.77,441.62L74.30,441.62L74.30,439.72L75.84,439.72L75.84,435.92L77.38,435.92L77.38,428.31L78.92,428.31L78.92,424.51L80.46,424.51L80.46,420.70L81.99,420.70L81.99,416.90L83.53,416.90L83.53,405.49L86.61,405.49L86.61,401.68L88.15,401.68L88.15,399.78L91.22,399.78L91.22,397.88L92.76,397.88L92.76,394.07L95.84,394.07L95.84,390.27L97.37,390.27L97.37,386.47L98.91,386.47L98.91,380.76L100.45,380.76L100.45,378.86L105.06,378.86L105.06,375.05L106.60,375.05L106.60,369.35L108.14,369.35L108.14,357.93L109.68,357.93L109.68,356.03L111.22,356.03L111.22,342.72L114.29,342.72L114.29,340.82L117.37,340.82L117.37,338.91L123.52,338.91L123.52,333.21L126.60,333.21L126.60,331.31L128.14,331.31L128.14,329.40L129.67,329.40L129.67,327.50L131.21,327.50L131.21,323.70L132.75,323.70L132.75,321.80L134.29,321.80L134.29,317.99L135.83,317.99L135.83,312.29L138.90,312.29L138.90,310.38L140.44,308.48L146.59,308.48L146.59,306.58L148.13,306.58L148.13,297.07L149.67,297.07L149.67,295.17L151.21,295.17L151.21,293.27L152.74,293.27L152.74,291.36L157.36,291.36L157.36,287.56L158.90,287.56L158.90,285.66L161.97,285.66L161.97,283.76L165.05,283.76L165.05,279.95L168.12,279.95L168.12,274.24L169.66,274.24L169.66,272.34L175.81,272.34L175.81,270.44L177.35,270.44L177.35,268.54L181.97,268.54L181.97,264.73L183.50,264.73L183.50,262.83L189.66,262.83L189.66,259.03L194.27,259.03L194.27,257.13L195.81,257.13L195.81,255.22L198.88,255.22L198.88,253.32L200.42,253.32L200.42,247.62L201.96,247.62L201.96,240.01L206.57,240.01L206.57,238.11L209.65,238.11L209.65,236.20L214.26,236.20L214.26,234.30L215.80,234.30L215.80,230.50L217.34,230.50L217.34,226.69L218.88,226.69L218.88,224.79L221.95,224.79L221.95,222.89L229.65,222.89L229.65,220.99L235.80,220.99L235.80,219.09L246.56,219.09L246.56,217.18L252.72,217.18L252.72,213.38L254.25,213.38L254.25,211.48L258.87,211.48L258.87,207.67L263.48,207.67L263.48,194.36L268.10,194.36L268.10,190.56L269.63,190.56L269.63,188.65L272.71,188.65L272.71,184.85L274.25,184.85L274.25,182.95L275.79,182.95L275.79,181.04L277.32,181.04L277.32,175.34L281.94,175.34L281.94,173.44L283.48,173.44L283.48,171.53L286.55,171.53L286.55,165.83L288.09,165.83L288.09,163.93L289.63,163.93L289.63,162.02L291.17,162.02L291.17,160.12L292.70,158.22L292.70,156.32L294.24,156.32L295.78,154.42L295.78,152.51L297.32,152.51L297.32,150.61L298.86,150.61L298.86,148.71L306.55,148.71L306.55,144.91L312.70,144.91L312.70,143.00L315.77,143.00L315.77,141.10L317.31,139.20L321.93,139.20L321.93,133.49L331.15,133.49L331.15,131.59L334.23,131.59L334.23,129.69L335.77,129.69L335.77,125.89L343.46,125.89L343.46,123.98L354.23,123.98L354.23,122.08L357.30,122.08L357.30,120.18L363.45,120.18L363.45,118.28L368.07,118.28L368.07,114.47L377.30,114.47L377.30,112.57L378.83,112.57L378.83,108.77L384.99,108.77L384.99,103.06L386.52,103.06L388.06,101.16L388.06,99.26L394.21,99.26L394.21,97.36L395.75,97.36L395.75,95.45L409.59,95.45L409.59,93.55L417.28,93.55L417.28,91.65L418.82,91.65L418.82,85.94L420.36,85.94L420.36,84.04L435.74,84.04L435.74,82.14L441.89,82.14L441.89,80.24L449.58,80.24L451.12,78.33L451.12,76.43L461.89,76.43L461.89,72.63L492.65,72.63L492.65,70.73L500.34,70.73L500.34,66.92L504.95,66.92L504.95,63.12L520.33,63.12L520.33,61.22L523.41,61.22L523.41,59.31L535.71,59.31L535.71,57.41L537.25,57.41L537.25,53.61L558.78,53.61L558.78,51.71L564.94,51.71L564.94,49.80L583.39,49.80L583.39,47.90L601.85,47.90L601.85,46.00L608.00,46.00" fill="none" stroke="#d55e00" stroke-width="2.2" stroke-linejoin="round"/><circle data-idx="24" data-lbl="Linear: Threshold 0.893, True positive rate 0.086, False positive rate 0.003" cx="63.54" cy="472.06" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="25" data-lbl="Linear: Threshold 0.837, True positive rate 0.155, False positive rate 0.023" cx="74.30" cy="439.72" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="26" data-lbl="Linear: Threshold 0.785, True positive rate 0.224, False positive rate 0.039" cx="83.53" cy="407.39" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="27" data-lbl="Linear: Threshold 0.728, True positive rate 0.282, False positive rate 0.068" cx="98.91" cy="380.76" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="28" data-lbl="Linear: Threshold 0.684, True positive rate 0.347, False positive rate 0.090" cx="111.22" cy="350.33" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="29" data-lbl="Linear: Threshold 0.635, True positive rate 0.396, False positive rate 0.127" cx="131.21" cy="327.50" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="30" data-lbl="Linear: Threshold 0.598, True positive rate 0.453, False positive rate 0.158" cx="148.13" cy="300.87" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="31" data-lbl="Linear: Threshold 0.564, True positive rate 0.502, False positive rate 0.194" cx="168.12" cy="278.05" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="32" data-lbl="Linear: Threshold 0.529, True positive rate 0.543, False positive rate 0.242" cx="194.27" cy="259.03" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="33" data-lbl="Linear: Threshold 0.494, True positive rate 0.592, False positive rate 0.279" cx="214.26" cy="236.20" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="34" data-lbl="Linear: Threshold 0.447, True positive rate 0.629, False positive rate 0.330" cx="241.95" cy="219.09" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="35" data-lbl="Linear: Threshold 0.418, True positive rate 0.678, False positive rate 0.369" cx="263.48" cy="196.26" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="36" data-lbl="Linear: Threshold 0.385, True positive rate 0.727, False positive rate 0.406" cx="283.48" cy="173.44" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="37" data-lbl="Linear: Threshold 0.362, True positive rate 0.780, False positive rate 0.434" cx="298.86" cy="148.71" r="6.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="38" data-lbl="Linear: Threshold 0.361, True positive rate 0.780, False positive rate 0.439" cx="301.93" cy="148.71" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="39" data-lbl="Linear: Threshold 0.323, True positive rate 0.812, False positive rate 0.493" cx="331.15" cy="133.49" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="40" data-lbl="Linear: Threshold 0.283, True positive rate 0.841, False positive rate 0.552" cx="363.45" cy="120.18" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="41" data-lbl="Linear: Threshold 0.258, True positive rate 0.882, False positive rate 0.597" cx="388.06" cy="101.16" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="42" data-lbl="Linear: Threshold 0.228, True positive rate 0.914, False positive rate 0.654" cx="418.82" cy="85.94" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="43" data-lbl="Linear: Threshold 0.199, True positive rate 0.935, False positive rate 0.721" cx="455.74" cy="76.43" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="44" data-lbl="Linear: Threshold 0.161, True positive rate 0.947, False positive rate 0.794" cx="495.72" cy="70.73" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="45" data-lbl="Linear: Threshold 0.124, True positive rate 0.971, False positive rate 0.856" cx="529.56" cy="59.31" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="46" data-lbl="Linear: Threshold 0.080, True positive rate 0.992, False positive rate 0.924" cx="566.47" cy="49.80" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/><circle data-idx="47" data-lbl="Linear: Threshold 0.012, True positive rate 1.000, False positive rate 1.000" cx="608.00" cy="46.00" r="3.00" fill="#d55e00" stroke="#ffffff" stroke-width="1.4"/></g><g data-series="0"><text x="180.66" y="179.93" font-family="Arial,sans-serif" font-size="11" font-weight="600" fill="#374151" data-ink="2" pointer-events="none">Best cut 0.45</text></g><g data-series="1"><text x="309.86" y="164.71" font-family="Arial,sans-serif" font-size="11" font-weight="600" fill="#374151" data-ink="2" pointer-events="none">Best cut 0.36</text></g><text x="569.60" y="40.00" text-anchor="start" font-family="Arial,sans-serif" font-size="10" fill="#64748b" data-ink="2" pointer-events="none">Chance</text><g data-legend="1" tabindex="0" role="button" aria-label="Forest (AUC 0.849)" data-series="0"><rect x="624" y="46" width="12" height="12" rx="2" fill="#0072b2"/><text x="640" y="56" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Forest (AUC 0.849)</text></g><g data-legend="1" tabindex="0" role="button" aria-label="Linear (AUC 0.732)" data-series="1"><rect x="624" y="68" width="12" height="12" rx="2" fill="#d55e00"/><text x="640" y="78" font-family="Arial,sans-serif" font-size="10" fill="#374151" data-ink="2">Linear (AUC 0.732)</text></g></svg><script>(function(win,doc){
+if(win.__spEmphasis)return;
+var MARKS='[data-idx],rect.bar,[data-series]:not([data-legend])';
+var VEIL='rgba(127,127,127,.22)';
+var FLOOR=100;
+var DIM=0.78;
+var PALE=200;
+var LIFT=[1.25,0.75];
+var held=[];
+var current=null;
+var spot=null;
+function setting(name){
+return getComputedStyle(doc.documentElement).getPropertyValue(name).trim();
+}
+function effect(){
+return setting('--sp-hover')||'darken';
+}
+function growth(){
+return parseFloat(setting('--sp-dot'))||1;
+}
+function lifts(peak,mode){
+return mode==='lighten'||peak<FLOOR;
+}
+function channels(color){
+if(color.charAt(0)==='#'){
+var n=parseInt(color.slice(1),16);
+return[n>>16&255,n>>8&255,n&255];
+}
+var parts=(color.match(/[\d.]+/g)||[]).map(Number);
+return parts.length>2&&parts[3]!==0?parts.slice(0,3):null;
+}
+function hex(rgb){
+return'#'+rgb.map(function(c){
+return(256+Math.round(Math.max(0,Math.min(255,c)))).toString(16).slice(1);
+}).join('');
+}
+function tone(color){
+var mode=effect();
+var rgb=channels(color);
+if(mode==='none'||!rgb)return color;
+var lift=lifts(Math.max.apply(null,rgb),mode);
+return hex(rgb.map(function(c){
+return lift?c*LIFT[0]*LIFT[1]+127.5*(1-LIFT[1]):c*DIM;
+}));
+}
+function painted(css){
+return css.fill!=='none'&&css.fillOpacity!=='0'?'fill':'stroke';
+}
+function inks(el,css){
+if(el.tagName==='line')return['stroke'];
+var name=painted(css);
+var outlined=name==='fill'&&css.stroke!=='none'
+&&(css.stroke===css.fill||+css.fillOpacity<0.5);
+return outlined?['fill','stroke']:[name];
+}
+function stopsOf(value){
+var ref=/url\("?#([^")]+)/.exec(value);
+var source=ref&&doc.getElementById(ref[1]);
+return source?Array.prototype.slice.call(source.querySelectorAll('stop')):[];
+}
+function peakOf(el){
+var shape=el.tagName==='g'?el.querySelector('path,rect,circle,polygon,polyline,line'):el;
+var css=shape&&getComputedStyle(shape);
+var value=css?css[painted(css)]:'';
+var colors=stopsOf(value).map(function(stop){
+return channels(getComputedStyle(stop).stopColor);
+});
+var inked=colors.concat([channels(value)]).filter(Boolean);
+return inked.length?Math.max.apply(null,[].concat.apply([],inked)):255;
+}
+function put(el,name,value){
+held.push({
+el:el,
+name:name,
+value:el.style.getPropertyValue(name),
+rank:el.style.getPropertyPriority(name)
+});
+el.style.setProperty(name,value,'important');
+}
+function release(){
+held.splice(0).reverse().forEach(function(h){
+h.el.style.setProperty(h.name,h.value,h.rank);
+});
+current=null;
+}
+function clarify(el,css,names){
+names.forEach(function(name){
+var clear=+css[name+'Opacity'];
+if(clear<0.5)put(el,name+'-opacity',Math.min(1,clear+0.25));
+});
+}
+function shade(el,mode){
+var css=getComputedStyle(el);
+var names=inks(el,css);
+var plain=el.tagName!=='g'&&css.filter==='none';
+if(plain&&css.fill==='rgba(0, 0, 0, 0)'&&css.stroke==='none'){
+put(el,'fill',VEIL);
+return;
+}
+if(plain&&channels(css[names[0]])){
+names.map(function(name){return[name,tone(css[name])];})
+.forEach(function(ink){put(el,ink[0],ink[1]);});
+clarify(el,css,names);
+return;
+}
+var shift=lifts(peakOf(el),mode)
+?'brightness('+LIFT[0]+') contrast('+LIFT[1]+')'
+:'brightness('+DIM+')';
+if(Math.min.apply(null,channels(css.stroke)||[0])>PALE)put(el,'stroke','transparent');
+var base=css.filter==='none'?'':css.filter+' ';
+var halo=base.indexOf('drop-shadow');
+var at=halo<0?base.length:halo;
+put(el,'filter',base.slice(0,at)+shift+' '+base.slice(at));
+if(el.tagName!=='g')clarify(el,css,names);
+}
+function twins(el){
+var idx=el.getAttribute('data-idx');
+var svg=el.ownerSVGElement;
+if(idx===null||!svg)return[el];
+var series=el.getAttribute('data-series');
+return Array.prototype.filter.call(
+svg.querySelectorAll('[data-idx="'+idx+'"]'),
+function(t){return t.getAttribute('data-series')===series;}
+);
+}
+function hold(el){
+if(el===current)return;
+release();
+if(!el)return;
+current=el;
+var mode=effect();
+if(mode==='none')return;
+twins(el).forEach(function(t){shade(t,mode);});
+}
+function seen(el){
+return el&&getComputedStyle(el).opacity!=='0';
+}
+function markAt(target,event){
+if(!target.closest||!target.closest('svg'))return null;
+var under=event.clientX===undefined
+?[target]
+:doc.elementsFromPoint(event.clientX,event.clientY);
+return under.map(function(el){return el.closest(MARKS);}).filter(seen)[0]||null;
+}
+function dot(canvas,x,y,radius,color){
+if(!spot){
+spot=doc.createElement('div');
+spot.className='sp-spot';
+}
+if(!canvas||effect()==='none'){
+spot.style.display='none';
+return;
+}
+if(spot.parentNode!==canvas.parentNode)canvas.parentNode.appendChild(spot);
+var size=radius*growth();
+spot.style.cssText='position:absolute;pointer-events:none;border-radius:50%;'
++'left:'+(canvas.offsetLeft+x-size)+'px;top:'+(canvas.offsetTop+y-size)+'px;'
++'width:'+2*size+'px;height:'+2*size+'px;background:'+tone(color);
+}
+doc.addEventListener('pointerover',function(e){hold(markAt(e.target,e));});
+doc.addEventListener('focusin',function(e){hold(markAt(e.target,e));});
+doc.addEventListener('focusout',release);
+doc.documentElement.addEventListener('pointerleave',release);
+win.__spEmphasis={growth:growth,tone:tone,dot:dot};
+})(window,document);</script><script>(function(){
+var wrap=document.getElementById('spp1');if(!wrap)return;wrap.id='spp-'+Math.random().toString(36).slice(2);
+var svg=wrap.querySelector('svg:last-of-type')||wrap.querySelector('svg');if(!svg)return;var data=[{"title":"Forest","kv":[["Threshold","0.958"],["True positive rate","0.086"],["False positive rate","0.003"]]},{"title":"Forest","kv":[["Threshold","0.928"],["True positive rate","0.171"],["False positive rate","0.003"]]},{"title":"Forest","kv":[["Threshold","0.866"],["True positive rate","0.249"],["False positive rate","0.014"]]},{"title":"Forest","kv":[["Threshold","0.823"],["True positive rate","0.327"],["False positive rate","0.025"]]},{"title":"Forest","kv":[["Threshold","0.775"],["True positive rate","0.396"],["False positive rate","0.042"]]},{"title":"Forest","kv":[["Threshold","0.722"],["True positive rate","0.469"],["False positive rate","0.059"]]},{"title":"Forest","kv":[["Threshold","0.670"],["True positive rate","0.531"],["False positive rate","0.079"]]},{"title":"Forest","kv":[["Threshold","0.597"],["True positive rate","0.596"],["False positive rate","0.101"]]},{"title":"Forest","kv":[["Threshold","0.542"],["True positive rate","0.649"],["False positive rate","0.135"]]},{"title":"Forest","kv":[["Threshold","0.483"],["True positive rate","0.698"],["False positive rate","0.175"]]},{"title":"Forest","kv":[["Threshold","0.450"],["True positive rate","0.747"],["False positive rate","0.197"]]},{"title":"Forest","kv":[["Threshold","0.444"],["True positive rate","0.751"],["False positive rate","0.206"]]},{"title":"Forest","kv":[["Threshold","0.393"],["True positive rate","0.788"],["False positive rate","0.256"]]},{"title":"Forest","kv":[["Threshold","0.345"],["True positive rate","0.833"],["False positive rate","0.299"]]},{"title":"Forest","kv":[["Threshold","0.291"],["True positive rate","0.861"],["False positive rate","0.358"]]},{"title":"Forest","kv":[["Threshold","0.253"],["True positive rate","0.894"],["False positive rate","0.411"]]},{"title":"Forest","kv":[["Threshold","0.206"],["True positive rate","0.922"],["False positive rate","0.470"]]},{"title":"Forest","kv":[["Threshold","0.174"],["True positive rate","0.943"],["False positive rate","0.538"]]},{"title":"Forest","kv":[["Threshold","0.131"],["True positive rate","0.955"],["False positive rate","0.611"]]},{"title":"Forest","kv":[["Threshold","0.108"],["True positive rate","0.967"],["False positive rate","0.687"]]},{"title":"Forest","kv":[["Threshold","0.082"],["True positive rate","0.980"],["False positive rate","0.761"]]},{"title":"Forest","kv":[["Threshold","0.049"],["True positive rate","0.988"],["False positive rate","0.839"]]},{"title":"Forest","kv":[["Threshold","0.022"],["True positive rate","0.992"],["False positive rate","0.924"]]},{"title":"Forest","kv":[["Threshold","0.003"],["True positive rate","1.000"],["False positive rate","1.000"]]},{"title":"Linear","kv":[["Threshold","0.893"],["True positive rate","0.086"],["False positive rate","0.003"]]},{"title":"Linear","kv":[["Threshold","0.837"],["True positive rate","0.155"],["False positive rate","0.023"]]},{"title":"Linear","kv":[["Threshold","0.785"],["True positive rate","0.224"],["False positive rate","0.039"]]},{"title":"Linear","kv":[["Threshold","0.728"],["True positive rate","0.282"],["False positive rate","0.068"]]},{"title":"Linear","kv":[["Threshold","0.684"],["True positive rate","0.347"],["False positive rate","0.090"]]},{"title":"Linear","kv":[["Threshold","0.635"],["True positive rate","0.396"],["False positive rate","0.127"]]},{"title":"Linear","kv":[["Threshold","0.598"],["True positive rate","0.453"],["False positive rate","0.158"]]},{"title":"Linear","kv":[["Threshold","0.564"],["True positive rate","0.502"],["False positive rate","0.194"]]},{"title":"Linear","kv":[["Threshold","0.529"],["True positive rate","0.543"],["False positive rate","0.242"]]},{"title":"Linear","kv":[["Threshold","0.494"],["True positive rate","0.592"],["False positive rate","0.279"]]},{"title":"Linear","kv":[["Threshold","0.447"],["True positive rate","0.629"],["False positive rate","0.330"]]},{"title":"Linear","kv":[["Threshold","0.418"],["True positive rate","0.678"],["False positive rate","0.369"]]},{"title":"Linear","kv":[["Threshold","0.385"],["True positive rate","0.727"],["False positive rate","0.406"]]},{"title":"Linear","kv":[["Threshold","0.362"],["True positive rate","0.780"],["False positive rate","0.434"]]},{"title":"Linear","kv":[["Threshold","0.361"],["True positive rate","0.780"],["False positive rate","0.439"]]},{"title":"Linear","kv":[["Threshold","0.323"],["True positive rate","0.812"],["False positive rate","0.493"]]},{"title":"Linear","kv":[["Threshold","0.283"],["True positive rate","0.841"],["False positive rate","0.552"]]},{"title":"Linear","kv":[["Threshold","0.258"],["True positive rate","0.882"],["False positive rate","0.597"]]},{"title":"Linear","kv":[["Threshold","0.228"],["True positive rate","0.914"],["False positive rate","0.654"]]},{"title":"Linear","kv":[["Threshold","0.199"],["True positive rate","0.935"],["False positive rate","0.721"]]},{"title":"Linear","kv":[["Threshold","0.161"],["True positive rate","0.947"],["False positive rate","0.794"]]},{"title":"Linear","kv":[["Threshold","0.124"],["True positive rate","0.971"],["False positive rate","0.856"]]},{"title":"Linear","kv":[["Threshold","0.080"],["True positive rate","0.992"],["False positive rate","0.924"]]},{"title":"Linear","kv":[["Threshold","0.012"],["True positive rate","1.000"],["False positive rate","1.000"]]}];
+
+var dpts=Array.prototype.slice.call(svg.querySelectorAll('[data-idx]'));svg.__spData=data;
+dpts.forEach(function(el,i){el.setAttribute('tabindex',i===0?'0':'-1');if(!el.hasAttribute('role'))el.setAttribute('role','img');var lb=el.getAttribute('data-lbl'),v=el.getAttribute('data-v'),dx=el.getAttribute('data-x'),dy=el.getAttribute('data-y');var lbl;if(lb!=null||v!=null)lbl=(lb||'')+(v!=null?' '+v:'');else if(dx!=null||dy!=null)lbl='x '+(dx||'')+', y '+(dy||'');else lbl='Data point '+(i+1);el.setAttribute('aria-label',lbl.trim());});
+if(dpts.length)svg.addEventListener('keydown',function(ev){var cur=document.activeElement;var i=dpts.indexOf(cur);if(i<0)return;var ni=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')ni=(i+1)%dpts.length;else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')ni=(i-1+dpts.length)%dpts.length;else if(ev.key==='Home')ni=0;else if(ev.key==='End')ni=dpts.length-1;if(ni===null)return;ev.preventDefault();dpts[i].setAttribute('tabindex','-1');dpts[ni].setAttribute('tabindex','0');dpts[ni].focus();});
+
+var tip=document.getElementById('sp-tip');
+if(!tip){tip=document.createElement('div');tip.id='sp-tip';document.body.appendChild(tip);}
+tip.setAttribute('role','status');tip.setAttribute('aria-live','polite');tip.setAttribute('aria-atomic','true');
+var tipIdxs=[],tipPos=0,lastE=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function cardHTML(d){
+ var h='';
+ if(d.title)h+='<div class="sp-head'+(d.avatar?' sp-head-av':'')+'">'+(d.avatar?'<img class="sp-avatar" src="'+esc(d.avatar)+'" alt="" loading="lazy">':'')+'<span>'+esc(d.title)+'</span></div>';
+ if(d.subtitle)h+='<div class="sp-subtitle">'+esc(d.subtitle)+'</div>';
+ var rows='';(d.kv||[]).forEach(function(p){
+  rows+='<div class="sp-row"><span class="sp-key">'+esc(p[0])+'</span><span class="sp-val">'+esc(p[1])+'</span></div>';});
+ if(rows)h+='<div class="sp-body">'+rows+'</div>';
+ var _si=d.image||(d.imgIdx!=null&&typeof _hsImgs!=='undefined'?_hsImgs[d.imgIdx]:null);
+ if(_si)h+='<img src="'+esc(_si)+'" alt="" loading="lazy">';
+ if(d.video)h+='<video src="'+esc(d.video)+'" controls muted playsinline></video>';
+ if(d.html)h+='<div class="sp-html">'+d.html+'</div>';
+ return h;}
+function placeTip(e){
+ var sx=window.scrollX||0,sy=window.scrollY||0;
+ var x=e.pageX+16,y=e.pageY-14;
+ var tw=tip.offsetWidth||220,th=tip.offsetHeight||60;
+ if(x+tw>sx+window.innerWidth-6)x=e.pageX-tw-16;
+ if(x<sx+4)x=sx+4;
+ if(y<sy+6)y=e.pageY+20;
+ if(y+th>sy+window.innerHeight-6)y=sy+window.innerHeight-th-6;
+ tip.style.left=x+'px';tip.style.top=y+'px';}
+
+function num(v,d){var n=parseFloat(v);return n===n?String(+n.toFixed(d)):v;}
+function getSlot(idx){
+ var d=data[idx];if(d)return d;
+ var el=svg.querySelector('[data-idx="'+idx+'"]');if(!el)return null;
+ var kv=[];
+ var lbl=el.getAttribute('data-lbl');
+ var vAttr=el.getAttribute('data-v');
+ var an=el.attributes;
+ if(lbl!=null&&vAttr!=null){
+  kv.push(['Value',num(vAttr,2)]);
+  if(an){for(var bi=0;bi<an.length;bi++){var b=an[bi];if(b.name.substring(0,8)==='data-kv-'){kv.push([b.name.substring(8),b.value]);}}}
+  return{title:lbl,kv:kv};
+ }
+ var x=el.getAttribute('data-x'),y=el.getAttribute('data-y');
+ var xl=el.getAttribute('data-xl');
+ if(x!=null){kv.push(['X',num(x,2)]);}
+ if(y!=null){kv.push(['Value',num(y,2)]);}
+ else{
+ if(vAttr!=null){
+  var r=el.getAttribute('data-r'),c=el.getAttribute('data-c');
+  kv.push(['Value',num(vAttr,3)]);
+  if(r)kv.push(['Row',r]);if(c)kv.push(['Column',c]);}}
+ var z=el.getAttribute('data-z');
+ if(z!=null){kv.push(['Z',num(z,2)]);}
+ if(an){for(var ai=0;ai<an.length;ai++){var a=an[ai];if(a.name.substring(0,8)==='data-kv-'){kv.push([a.name.substring(8),a.value]);}}}
+ var cell=vAttr!=null&&el.getAttribute('data-r')!=null?el.getAttribute('data-r')+' \u00d7 '+el.getAttribute('data-c'):null;
+ var named=lbl&&xl?lbl+' \u00b7 '+xl:lbl||xl;
+ var title=cell||named||'Point '+(idx+1);
+ return{title:title,kv:kv};}
+function renderTip(){
+ if(!tipIdxs.length){tip.classList.remove('sp-vis');return;}
+ var d=getSlot(tipIdxs[tipPos]);if(!d){tip.classList.remove('sp-vis');return;}
+ var h=cardHTML(d);
+ if(tipIdxs.length>1){
+  var p=tipPos,n=tipIdxs.length;
+  h+='<div class="sp-nav">'
+   +'<span class="sp-nav-btn'+(p>0?'':' sp-nav-dis')+'" data-d="-1">&#8249;</span>'
+   +'<span class="sp-nav-ctr">'+(p+1)+' / '+n+'</span>'
+   +'<span class="sp-nav-btn'+(p<n-1?'':' sp-nav-dis')+'" data-d="1">&#8250;</span>'
+   +'</div>';}
+ tip.innerHTML=h;tip.classList.add('sp-vis');
+ if(lastE)placeTip(lastE);
+ tip.querySelectorAll('.sp-nav-btn:not(.sp-nav-dis)').forEach(function(btn){
+  btn.onclick=function(ev){ev.stopPropagation();
+   var nd=tipPos+parseInt(btn.getAttribute('data-d'),10);
+   if(nd>=0&&nd<tipIdxs.length){tipPos=nd;renderTip();}};});}
+dpts.forEach(function(el){
+ el.addEventListener('focus',function(){
+  var idx=parseInt(el.getAttribute('data-idx'),10);
+  var r=el.getBoundingClientRect();
+  tipIdxs=[idx];tipPos=0;renderTip();
+  placeTip({pageX:r.left+r.width/2+(window.scrollX||0),pageY:r.top+(window.scrollY||0)});
+ });
+ el.addEventListener('blur',function(){tip.classList.remove('sp-vis');tipIdxs=[];});
+});
+var pressed=null,pinned=false;
+function released(){pinned=false;tip.classList.remove('sp-vis');tipIdxs=[];}
+
+wrap.addEventListener('mouseleave',function(e){
+ if(pinned)return;
+ var rt=e.relatedTarget;
+ if(rt&&(rt===tip||tip.contains(rt)))return;
+ tip.classList.remove('sp-vis');tipIdxs=[];});
+var mmPending=false,mmEvt=null;
+wrap.addEventListener('mousemove',function(e){
+ if(pressed||pinned)return;
+ lastE=e;mmEvt=e;
+ if(mmPending)return;
+ mmPending=true;
+ requestAnimationFrame(function(){
+  mmPending=false;
+  var ev=mmEvt;if(!ev)return;
+  var hits=[];
+  document.elementsFromPoint(ev.clientX,ev.clientY).forEach(function(el){
+   if(el===tip||tip.contains(el))return;
+   var found=null;
+   for(var n=el;n&&n!==document.body;n=n.parentElement){
+    if(found===null&&n.getAttribute&&n.getAttribute('data-idx')!==null)found=n;
+    if(n===wrap){
+     if(found!==null){var idx=parseInt(found.getAttribute('data-idx'),10);
+      if(hits.indexOf(idx)===-1)hits.push(idx);}
+     return;}
+   }
+  });
+  if(hits.length){
+   var same=hits.length===tipIdxs.length&&hits.every(function(v,i){return v===tipIdxs[i];});
+   if(!same){tipIdxs=hits;tipPos=0;renderTip();}else placeTip(ev);
+  }else{tip.classList.remove('sp-vis');tipIdxs=[];}
+ });});
+
+wrap.addEventListener('mousedown',function(e){
+ if(window.__sp_no_select__||e.button!==0)return;
+ if(e.target===tip||tip.contains(e.target))return;
+ pressed=[e.clientX,e.clientY];
+ e.preventDefault();});
+document.addEventListener('mouseup',function(e){
+ if(!pressed)return;
+ var still=Math.abs(e.clientX-pressed[0])<8&&Math.abs(e.clientY-pressed[1])<8;
+ pressed=null;
+ if(!still)return;
+ var ch=[];
+ document.elementsFromPoint(e.clientX,e.clientY).forEach(function(el){
+  if(el===tip||tip.contains(el))return;
+  var fd=null;
+  for(var n2=el;n2&&n2!==document.body;n2=n2.parentElement){
+   if(fd===null&&n2.getAttribute&&n2.getAttribute('data-idx')!==null)fd=n2;
+   if(n2===wrap){
+    if(fd!==null){var idx=parseInt(fd.getAttribute('data-idx'),10);if(ch.indexOf(idx)===-1)ch.push(idx);}
+    return;}
+  }});
+ if(!ch.length){released();return;}
+ pinned=true;tipIdxs=ch;tipPos=0;lastE=e;renderTip();});
+document.addEventListener('mousemove',function(e){
+ if(!pressed||!tip.classList.contains('sp-vis'))return;
+ if(Math.abs(e.clientX-pressed[0])>=8||Math.abs(e.clientY-pressed[1])>=8)released();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pinned)released();});
+var legs=svg.querySelectorAll('[data-legend]');
+legs.forEach(function(lg){lg.style.cursor='pointer';
+lg.addEventListener('click',function(){
+ var s=lg.getAttribute('data-series');if(!s)return;
+ var h=lg.getAttribute('data-hidden')==='1';
+ var els=svg.querySelectorAll('[data-series="'+s+'"]:not([data-legend])');
+ if(h){els.forEach(function(el){el.style.display='';el.style.opacity='';el.style.transform='';el.style.transformBox='';el.style.transformOrigin='';el.style.transition='';});lg.style.opacity='';lg.removeAttribute('data-hidden');}
+ else{els.forEach(function(el){
+  el.style.transformBox='fill-box';el.style.transformOrigin='center';
+  el.style.transition='transform 0.3s cubic-bezier(.4,0,.2,1),opacity 0.3s';
+  el.style.transform='scale(0,0)';el.style.opacity='0';
+  setTimeout(function(){el.style.display='none';el.style.transition='';},320);});
+  lg.style.opacity='0.3';lg.setAttribute('data-hidden','1');}spRescale();});});
+function spRescale(){
+ var m=svg.getAttribute('data-sp');if(!m)return;
+ var p=m.split(',').map(Number),pL=p[0],pT=p[1],pW=p[2],pH=p[3];
+ var vals=[];
+ svg.querySelectorAll('[data-pts]').forEach(function(el){if(el.style.display==='none')return;el.getAttribute('data-pts').split(',').forEach(function(v){var f=parseFloat(v);if(isFinite(f))vals.push(f);});});
+ svg.querySelectorAll('circle[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=parseFloat(el.getAttribute('data-y'));if(isFinite(f))vals.push(f);});
+ svg.querySelectorAll('rect[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=parseFloat(el.getAttribute('data-y'));if(isFinite(f))vals.push(f);});
+ svg.querySelectorAll('rect[data-v]').forEach(function(el){if(el.style.display==='none')return;if(el.hasAttribute('data-y'))return;var f=parseFloat(el.getAttribute('data-v'));if(isFinite(f))vals.push(f);});
+ if(!vals.length)return;
+ var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mn>0)mn=0;var rg=mx-mn;if(rg<1e-12)rg=1;
+ svg.querySelectorAll('polyline[data-pts]').forEach(function(el){if(el.style.display==='none')return;var vs=el.getAttribute('data-pts').split(','),n=vs.length,sx=pW/Math.max(n-1,1),r='';for(var i=0;i<n;i++){var f=(parseFloat(vs[i])-mn)/rg;if(i>0)r+=' ';r+=(pL+Math.round(i*sx))+','+(pT+Math.round((1-f)*pH));}el.setAttribute('points',r);});
+ svg.querySelectorAll('circle[data-y]').forEach(function(el){if(el.style.display==='none')return;var f=(parseFloat(el.getAttribute('data-y'))-mn)/rg;el.setAttribute('cy',pT+Math.round((1-f)*pH));});
+ svg.querySelectorAll('rect[data-y]').forEach(function(el){if(el.style.display==='none')return;var v=parseFloat(el.getAttribute('data-y'));if(!isFinite(v))return;var f=(v-mn)/rg;var ny=pT+Math.round((1-f)*pH);var base=pT+pH;if(mn<0){base=pT+Math.round((0-mn)/rg*pH);}if(v>=0){el.setAttribute('y',ny);el.setAttribute('height',Math.max(1,base-ny));}else{el.setAttribute('y',base);el.setAttribute('height',Math.max(1,ny-base));}});
+ svg.querySelectorAll('rect[data-v]').forEach(function(el){if(el.style.display==='none')return;if(el.hasAttribute('data-y'))return;var v=parseFloat(el.getAttribute('data-v'));if(!isFinite(v))return;var f=(v-mn)/rg;var ny=pT+Math.round((1-f)*pH);var base=pT+pH;if(mn<0){base=pT+Math.round((0-mn)/rg*pH);}if(v>=0){el.setAttribute('y',ny);el.setAttribute('height',Math.max(1,base-ny));}else{el.setAttribute('y',base);el.setAttribute('height',Math.max(1,ny-base));}});
+ var tks=svg.querySelectorAll('.sp-yt'),nT=tks.length;if(nT>1)for(var i=0;i<nT;i++){var f=i/(nT-1);var v=mn+f*rg;tks[i].textContent=v>=1000?Math.round(v)+'':v.toFixed(2);tks[i].setAttribute('y',pT+Math.round((1-f)*pH)+3);}
+ var gls=svg.querySelectorAll('.sp-gl');if(gls.length&&nT>1)for(var j=0;j<gls.length;j++){var f=(j+1)/(nT-1);var gy=pT+Math.round((1-f)*pH);gls[j].setAttribute('y1',gy);gls[j].setAttribute('y2',gy);}
+}
+var _dpe=svg.querySelectorAll('[data-idx]');var _dst=Math.min(18,650/Math.max(_dpe.length,1));_dpe.forEach(function(el,i){el.style.animationDelay=(i*_dst)+'ms';});
+})();</script></div></div><script>(function(){if(window.__spac__)return;window.__spac__=1;var svgs=document.querySelectorAll('svg');svgs.forEach(function(svg){var d=svg.getAttribute('data-sp');if(!d)return;var p=d.split(',').map(Number),pL=p[0]||0,pT=p[1]||0,pW=p[2]||0,pH=p[3]||0;if(pW<=0||pH<=0)return;var bX=pT+pH;var lX=pL;svg.querySelectorAll('text').forEach(function(t){if(t.getAttribute('class'))return;if(t.hasAttribute('data-idx'))return;if(t.hasAttribute('data-series'))return;var tx=parseFloat(t.getAttribute('x'));var ty=parseFloat(t.getAttribute('y'));if(!isFinite(tx)||!isFinite(ty))return;var ta=t.getAttribute('text-anchor')||'';var inXBand=ty>=bX-2&&ty<=bX+30;var inYBand=ty>=pT-4&&ty<=pT+pH+4&&tx<=lX+2&&tx>=lX-80;if(inXBand&&tx>=pL-5&&tx<=pL+pW+5){t.setAttribute('class','sp-xt');}else if(inYBand||(ta==='end'&&tx<lX&&ty>=pT-2&&ty<=pT+pH+12)){t.setAttribute('class','sp-yt');}});});})();</script></body></html>

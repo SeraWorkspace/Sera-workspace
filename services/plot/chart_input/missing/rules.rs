@@ -39,6 +39,7 @@ const RULES: &[RuleEntry] = &[
     RuleEntry("scatter", &["wide_form"], STORY),
     RuleEntry("heatmap", &[], GAP),
     RuleEntry("correlogram", &[], GAP),
+    RuleEntry("roc", &[], GAP),
     RuleEntry("bar", &["distribution"], SAMPLES),
     RuleEntry("boxplot", &[], SAMPLES),
     RuleEntry("funnel", &["compare"], SAMPLES),
