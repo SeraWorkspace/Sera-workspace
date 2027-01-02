@@ -59,7 +59,13 @@ pub fn render(cfg: &FunnelConfig) -> String {
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
         if p.show_text && top_w > 60 {
-            label_inside(&mut b, l.cx, row.middle(), &p.labels[i]);
+            label_inside(
+                &mut b,
+                l.cx,
+                row.middle(),
+                &p.labels[i],
+                (top_w + bot_w) / 2,
+            );
         }
         if p.show_text {
             label_left_pct(
