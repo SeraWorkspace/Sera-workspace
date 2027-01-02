@@ -25,6 +25,7 @@ pub struct Plot<'a> {
     weights: Vec<Cell>,
     reached: Vec<f64>,
     down: f64,
+    section: String,
     footnotes: Vec<String>,
     summary: Vec<String>,
 }
@@ -49,6 +50,7 @@ impl<'a> Plot<'a> {
             weights: Vec::new(),
             reached: vec![cfg.reference],
             down: 0.0,
+            section: String::new(),
             footnotes: Vec::new(),
             summary: Vec::new(),
         }
@@ -64,10 +66,12 @@ impl<'a> Plot<'a> {
 
     pub fn space(&mut self) {
         self.down += GAP;
+        self.section.clear();
     }
 
     pub fn heading(&mut self, text: &str) {
         self.row(text, true, 0);
+        self.section = text.to_string();
     }
 
     pub fn study(&mut self, study: &Study, series: usize, share: Option<f64>, indent: usize) {
@@ -130,7 +134,12 @@ impl<'a> Plot<'a> {
         let p = significance(against.p_value());
         let text = self.text(value, Some((low, high)));
 
-        let slot = HoverSlot::new(name)
+        let owner = match self.section.as_str() {
+            "" => name.to_string(),
+            section => format!("{section}: {}", name.replacen("Pooled", "pooled", 1)),
+        };
+
+        let slot = HoverSlot::new(&owner)
             .kv("Estimate", self.number(value))
             .kv(self.interval_name(), self.range(low, high))
             .kv("No effect test", p.clone());
@@ -139,7 +148,7 @@ impl<'a> Plot<'a> {
 
         self.curves[series].marks.push(Mark::new((value, at), slot).shaped(shape));
         self.reached.extend([low, high]);
-        self.say(format!("{name}: {text}, {p}"));
+        self.say(format!("{owner}: {text}, {p}"));
         self.estimate(at, text, true);
     }
 
@@ -268,7 +277,7 @@ pub fn interval_name(cfg: &ForestConfig) -> String {
 pub fn number(value: f64, ratio: bool) -> String {
     match value.abs() {
         size if size > 0.0 && size < 1e-4 => format!("{value:.1e}"),
-        size if size > 0.0 && size < 0.1 && ratio => written(value, 3),
+        size if size > 0.0 && size < 0.01 && ratio => written(value, 3),
         size if size >= 1000.0 => written(value, 0),
         _ => written(value, 2),
     }
