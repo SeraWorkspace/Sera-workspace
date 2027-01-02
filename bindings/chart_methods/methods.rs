@@ -848,12 +848,8 @@ impl Chart {
             "asc" | "desc" | "alpha" | "alpha_desc" | "none" => order,
             _ => "desc",
         };
-        let snippet = format!(
-            "<script>window.__sp_sort__={};{}</script></body>",
-            json_str(ord),
-            SP_SORT_JS
-        );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+
+        self.propagate(apply_sort(&self.html, ord))
     }
 
     #[sera_doc(

@@ -154,7 +154,7 @@
   }
 
   function slotOf(el) {
-    var text = attribute(el, 'data-span');
+    var text = attribute(el, 'data-slot');
     if (!text) return null;
 
     var parts = text.split(' ');
