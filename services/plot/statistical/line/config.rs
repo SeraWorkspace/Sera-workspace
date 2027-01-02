@@ -1,4 +1,6 @@
+use super::arms::Arm;
 use crate::html::hover::HoverSlot;
+use crate::plot::statistical::sheet::Look;
 
 pub struct LineConfig<'a> {
     pub variant: super::variant::LineVariant,
@@ -43,6 +45,9 @@ pub struct LineConfig<'a> {
     pub pace_target: Option<f64>,
     pub pace_ahead_color: u32,
     pub pace_behind_color: u32,
+
+    pub arms: &'a [Arm],
+    pub confidence: f64,
 }
 
 impl<'a> LineConfig<'a> {
@@ -93,6 +98,27 @@ impl<'a> Default for LineConfig<'a> {
             pace_target: None,
             pace_ahead_color: 0x16A34A,
             pace_behind_color: 0xDC2626,
+
+            arms: &[],
+            confidence: 0.95,
+        }
+    }
+}
+
+impl<'a> From<&LineConfig<'a>> for Look<'a> {
+    fn from(cfg: &LineConfig<'a>) -> Self {
+        Self {
+            title: cfg.title,
+            x_label: cfg.x_label,
+            y_label: cfg.y_label,
+            width: cfg.width,
+            height: cfg.height,
+            gridlines: cfg.gridlines,
+            legend_position: cfg.legend_position,
+            palette: cfg.palette,
+            hover: cfg.hover,
+            show_points: cfg.show_points,
+            fill_opacity: cfg.fill_opacity,
         }
     }
 }

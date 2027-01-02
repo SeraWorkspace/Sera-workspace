@@ -89,6 +89,7 @@
     "eventplot": "Graphique d’événements",
     "facet": "Grille de facettes",
     "flow_map": "Carte de flux",
+    "forest": "Graphique en forêt (forest plot)",
     "funnel": "Graphique en entonnoir",
     "gantt": "Diagramme de Gantt",
     "gauge": "Graphique en jauge",

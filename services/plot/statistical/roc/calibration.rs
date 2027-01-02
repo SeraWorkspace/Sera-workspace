@@ -1,6 +1,6 @@
 use super::config::RocConfig;
 use super::model::Model;
-use super::sheet::{Axis, Column, Curve, Guide, Mark, Sheet};
+use crate::plot::statistical::sheet::{Axis, Column, Curve, Guide, Mark, Sheet};
 use crate::html::hover::HoverSlot;
 use crate::ml::metrics::calibration::{Bin, Calibration};
 use crate::plot::chart_input::diagnostics;
@@ -69,7 +69,7 @@ fn curve(model: &Model, calibration: &Calibration) -> Curve {
             .map(|bin| Mark::new((bin.predicted, bin.observed), slot(model.label(), bin)))
             .collect(),
         whiskers: bins.iter().map(|bin| (bin.predicted, bin.low, bin.high)).collect(),
-        filled: false,
+        ..Curve::default()
     }
 }
 

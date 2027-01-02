@@ -75,6 +75,8 @@ pub const NESTED_ROW: ColumnSet = ColumnSet(&["labels", "series_names", "categor
 
 pub const NESTED: [&str; 4] = ["series", "matrix", "data", "category_series"];
 
+pub const INTERVAL: [&str; 3] = ["values", "error_low", "error_high"];
+
 pub const MEASURE: [&str; 5] = ["values", "y", "y_values", "series", "matrix"];
 
 pub fn array<'a>(payload: &'a Payload, key: &str) -> Option<&'a Vec<Value>> {

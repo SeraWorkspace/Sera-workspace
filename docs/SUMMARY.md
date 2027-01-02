@@ -48,6 +48,7 @@
   - [ROC and Classifier Evaluation](charts/2d/roc.md)
   - [Radar Charts](charts/2d/radar.md)
   - [Slope Charts](charts/2d/slope.md)
+  - [Forest Plots](charts/2d/forest.md)
   - [Funnel Charts](charts/2d/funnel.md)
   - [Waterfall Charts](charts/2d/waterfall.md)
   - [Sunburst Charts](charts/2d/sunburst.md)

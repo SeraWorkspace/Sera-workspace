@@ -13,5 +13,6 @@ crate::plot_family! {
         Momentum         => "momentum" | "slope_glow" | "trend_pulse",
         Epoch            => "epoch" | "chapters" | "regime_bands",
         Pace             => "pace" | "pacing" | "glidepath" | "runway",
+        Survival         => "survival" | "kaplan_meier" | "km",
     }
 }
