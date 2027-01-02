@@ -3299,7 +3299,7 @@ mod a11y_3d_tests {
         let engine = include_str!("../../services/plot/html/js_3d.rs");
 
         assert!(engine.contains("BG=opts.frame||'transparent';"));
-        assert!(engine.contains("isDark=darkBg(BG);"));
+        assert!(engine.contains("isDark=tinted();"));
         assert!(
             engine.contains("g.fillStyle=TC||(isDark?'#ffffff':'#1f2937');"),
             "the title stays readable on a light frame"

@@ -67,7 +67,6 @@ pub fn build_funnel3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let (blocks, block_names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
     let view = BlockView::new(true_ratio(&blocks), layout3d::colormap(&cfg)).with_zone(o.zone.as_deref());
     let html = render_blocks3d_view_html(
@@ -78,7 +77,7 @@ pub fn build_funnel3d_chart(input: &str) -> String {
         &block_names,
         o.w(900),
         o.h(560),
-        bg_default,
+        bg_str.as_deref(),
         env,
     );
     apply_bg3d(html, &o)

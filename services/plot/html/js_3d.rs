@@ -1,5 +1,6 @@
 use super::content_id::ContentId;
 use crate::plot::interaction::emphasis::EMPHASIS_JS;
+use crate::plot::interaction::host::{HOST_JS, VIEW_JS};
 use crate::plot::statistical::common::{escape_xml_s, push_b, push_f2, push_i, PALETTE};
 
 fn js_esc(buf: &mut Vec<u8>, s: &str) {
@@ -60,13 +61,11 @@ pub(crate) fn render_3d_html_impl(
     let mut buf: Vec<u8> = Vec::with_capacity(cap);
 
     let scene = crate::plot::scene3d::Scene3DVariant::from_str(scene).name();
-    let (auto_cmap, auto_ccat, auto_bg) = match scene {
-        "tower" | "radial" | "podium" => ("jet", true, None),
-        _ => ("jet", false, None),
-    };
+    let auto_cmap = "jet";
+    let auto_ccat = matches!(scene, "tower" | "radial" | "podium");
     let bg = match bg_color {
         Some(c) if !c.is_empty() && c != "transparent" && c != "none" => c,
-        _ => auto_bg.unwrap_or("transparent"),
+        _ => "transparent",
     };
 
     push_b(
@@ -143,6 +142,7 @@ pub(crate) fn render_3d_html_impl(
         b"z\" class=\"c3x c3z\" title=\"Back\">\xe2\xac\x86</button></div>",
     );
     push_b(&mut buf, EMPHASIS_JS.script().as_bytes());
+    push_b(&mut buf, HOST_JS.script().as_bytes());
 
     push_b(&mut buf, b"<script>(function(){var W=");
     push_i(&mut buf, w);
@@ -235,6 +235,7 @@ pub(crate) fn render_3d_html_impl(
     if !extra_js.is_empty() {
         push_b(&mut buf, extra_js);
     }
+    push_b(&mut buf, VIEW_JS.text().as_bytes());
     push_b(&mut buf, ENGINE_3D);
 
     push_b(&mut buf, b"})();</script></body></html>");
@@ -305,7 +306,9 @@ function camSet(){
   var th=Math.tan(fov/2),asp=W/H;
   CAM.ex=ex;CAM.ey=ey;CAM.ez=ez;CAM.fx=fx;CAM.fy=fy;CAM.fz=fz;CAM.rx=rx;CAM.ry=ry;
   CAM.ux=-fz*ry;CAM.uy=fz*rx;CAM.uz=fx*ry-fy*rx;
-  CAM.kx=1/(th*asp);CAM.ky=1/th;CAM.px=panX/sc;CAM.py=panY/sc;
+  CAM.kx=1/(th*asp);CAM.ky=1/th;CAM.px=0;CAM.py=0;
+  holdPan();
+  CAM.px=panX/sc;CAM.py=-panY/sc;
 }
 function pj(px,py,pz){var dx=px-CAM.ex,dy=py-CAM.ey,dz=pz-CAM.ez,dp=dx*CAM.fx+dy*CAM.fy+dz*CAM.fz;if(dp<0.001)return null;return{x:(dx*CAM.rx+dy*CAM.ry)*CAM.kx/dp+CAM.px,y:(dx*CAM.ux+dy*CAM.uy+dz*CAM.uz)*CAM.ky/dp+CAM.py,d:dp};}
 var LODB=typeof BN!=='undefined'?(BN>2500?2:(BN>500?1:0)):0,QP=0,SLOW=0;
@@ -342,13 +345,13 @@ function frameZoom(){
 }
 rebuildCorners();
 applyFit();
-if(M===17&&typeof BFIT==='undefined'&&!isEnvScene()){zoom0=Math.max(zoom0,frameZoom());zoom=zoom0;}
+if(typeof BFIT==='undefined'||isEnvScene()){zoom0=Math.max(zoom0,frameZoom());zoom=zoom0;}
 var cE=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
 function darkBg(b){
-  if(b==='transparent'||b==='#0e1117')return true;
   return b.charAt(0)==='#'&&parseInt(b.slice(1,3),16)<60;
 }
-var isDark=darkBg(BG);
+var isDark=tinted();
+window.__spHost.watch(retint);
 function drawBG(){
   g.clearRect(0,0,W,H);
   if(BG==='transparent')return;
@@ -958,7 +961,7 @@ function rSgl(mx,my,sc){
   gl.uniform3f(b.uR,rx,ry,0);gl.uniform3f(b.uU,ux,uy,uz);
   gl.uniform1f(b.uT,Math.tan(fov/2));gl.uniform1f(b.uA,W/H);
   gl.uniform1f(b.uSX,2*sc/W);gl.uniform1f(b.uSY,2*sc/H);
-  gl.uniform1f(b.uPS,9*dpr);gl.uniform2f(b.uPN,panX/sc,panY/sc);
+  gl.uniform1f(b.uPS,9*dpr);gl.uniform2f(b.uPN,CAM.px,CAM.py);
   gl.bindBuffer(gl.ARRAY_BUFFER,b.pb);gl.enableVertexAttribArray(b.aP);gl.vertexAttribPointer(b.aP,3,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,b.cb);gl.enableVertexAttribArray(b.aC);gl.vertexAttribPointer(b.aC,3,gl.FLOAT,false,0,0);
   gl.drawArrays(gl.POINTS,0,N);
@@ -1569,7 +1572,7 @@ function rMeshGL(mx,my,sc){
   gl.uniform3f(b.uR,rx,ry,0);gl.uniform3f(b.uU,ux,uy,uz);
   gl.uniform1f(b.uT,Math.tan(fov/2));gl.uniform1f(b.uA,W/H);
   gl.uniform1f(b.uSX,2*sc/W);gl.uniform1f(b.uSY,2*sc/H);
-  gl.uniform1f(b.uZ0,zoom-2);gl.uniform1f(b.uZR,4);gl.uniform2f(b.uPN,panX/sc,panY/sc);
+  gl.uniform1f(b.uZ0,zoom-2);gl.uniform1f(b.uZR,4);gl.uniform2f(b.uPN,CAM.px,CAM.py);
   [[b.pb,b.aP,3],[b.nb,b.aN,3],[b.cb,b.aC,4]].forEach(function(q){gl.bindBuffer(gl.ARRAY_BUFFER,q[0]);gl.enableVertexAttribArray(q[1]);gl.vertexAttribPointer(q[1],q[2],gl.FLOAT,false,0,0);});
   gl.drawArrays(gl.TRIANGLES,0,b.n);
   g.save();g.globalCompositeOperation='source-over';g.drawImage(_gmcv,0,0,W,H);g.restore();
@@ -1950,8 +1953,8 @@ function tick(){
   if(keys.ArrowRight||keys.d||keys.D){yaw+=kSpd;dirty=true;keep=true;}
   if(keys.ArrowUp||keys.w||keys.W){pitch=Math.min(1.47,pitch+kSpd);dirty=true;keep=true;}
   if(keys.ArrowDown||keys.s||keys.S){pitch=Math.max(-1.47,pitch-kSpd);dirty=true;keep=true;}
-  if(keys.q||keys.Q){zoom=Math.min(5,zoom*1.015);dirty=true;keep=true;}
-  if(keys.e||keys.E){zoom=Math.max(0.3,zoom*0.985);dirty=true;keep=true;}
+  if(keys.q||keys.Q){zoomBy(1.015);dirty=true;keep=true;}
+  if(keys.e||keys.E){zoomBy(0.985);dirty=true;keep=true;}
   if(zvAnim){
     var vnow=performance.now();
     if(zvAnim.t0===null)zvAnim.t0=vnow;
@@ -1986,10 +1989,11 @@ window['__sp3dCfg_'+cid]=function(opts){
   if(opts.titleColor)TC=opts.titleColor;
   if(opts.frame!==undefined){
     BG=opts.frame||'transparent';
-    isDark=darkBg(BG);
+    isDark=tinted();
   }
   if(opts.legend){SHOWLEG=true;if(opts.legendPos)LPOS=opts.legendPos;}
   if(opts.noLegend)SHOWLEG=false;
+  if(opts.unlimited!==undefined){UNBOUND=!!opts.unlimited;zoomBy(1);}
   if(opts.noTitle)NOTITLE=true;
   if(opts.noAxes)NOAXES=true;
   if(opts.title!==undefined){ttl=opts.title;cv.setAttribute('aria-label',ttl);}
@@ -2002,8 +2006,7 @@ window['__sp3dCfg_'+cid]=function(opts){
   if(opts.palette&&opts.palette.length){PAL=opts.palette.slice();BP=null;}
   if(opts.colorHex!==undefined)PAL=[opts.colorHex];
   if(opts.width||opts.height){
-    if(opts.width)W=opts.width;
-    if(opts.height)H=opts.height;
+    reframe(function(){W=opts.width||W;H=opts.height||H;});
     wrap.style.width=W+'px';
     wrap.style.aspectRatio=W+'/'+H;
     cv.width=W*dpr;cv.height=H*dpr;
@@ -2055,7 +2058,10 @@ window.addEventListener('mouseup',function(e){
   if(wasSh)return;
   if(!mv){var bx=wrap.getBoundingClientRect(),sf=W/bx.width,ex=(e.clientX-bx.left)*sf,ey=(e.clientY-bx.top)*sf;var lci=legHt(ex,ey);if(lci>=0){HIDDEN[lci]=!HIDDEN[lci];recomputeVis();wake();return;}var idx=ht(ex,ey);if(idx>=0){pin=true;piI=idx;sT(idx,e.clientX,e.clientY);doZoomIn(idx);wake();}else{pin=false;piI=-1;tip.className='c3t';wake();}}
 });
-wrap.addEventListener('wheel',function(e){zoom=Math.max(0.3,Math.min(5,zoom*(e.deltaY>0?1.08:0.93)));wake();e.preventDefault();},{passive:false});
+wrap.addEventListener('wheel',function(e){
+  zoomBy(e.deltaY>0?1.08:0.93);
+  e.preventDefault();
+},{passive:false});
 wrap.addEventListener('dblclick',function(){yaw=yaw0;pitch=pitch0;zoom=zoom0;panX=0;panY=0;pin=false;piI=-1;tip.className='c3t';velY=0;velP=0;zvAnim=null;zvState=null;zvHist=[];zBtn.classList.remove('v');wake();});
 wrap.addEventListener('mouseleave',function(){if(!pin)hT();});
 wrap.addEventListener('contextmenu',function(e){e.preventDefault();});
@@ -2063,8 +2069,8 @@ document.addEventListener('keydown',function(e){
   keys[e.key]=true;wake();
   if(e.key==='Escape'){if(pin){pin=false;piI=-1;tip.className='c3t';wake();}}
   if(e.key===' '){autoR=!autoR;wake();e.preventDefault();}
-  if(e.key==='='||e.key==='+'){zoom=Math.min(5,zoom*1.1);wake();}
-  if(e.key==='-'){zoom=Math.max(0.3,zoom*0.9);wake();}
+  if(e.key==='='||e.key==='+')zoomBy(0.9);
+  if(e.key==='-')zoomBy(1.1);
   if(e.key==='r'||e.key==='R'){yaw=yaw0;pitch=pitch0;zoom=zoom0;panX=0;panY=0;velY=0;velP=0;wake();}
 });
 document.addEventListener('keyup',function(e){keys[e.key]=false;});
@@ -2074,7 +2080,13 @@ wrap.addEventListener('touchstart',function(e){
   if(e.touches.length===1){dg=true;mv=false;lx=e.touches[0].clientX;ly=e.touches[0].clientY;dwX=lx;dwY=ly;velY=0;velP=0;e.preventDefault();}
 },{passive:false});
 wrap.addEventListener('touchmove',function(e){
-  if(e.touches.length===2){var nd=Math.hypot(e.touches[1].clientX-e.touches[0].clientX,e.touches[1].clientY-e.touches[0].clientY);if(t0d>0){zoom=Math.max(0.3,Math.min(5,zoom*(nd/t0d)));t0d=nd;wake();}e.preventDefault();return;}
+  if(e.touches.length===2){
+    var one=e.touches[0],two=e.touches[1];
+    var nd=Math.hypot(two.clientX-one.clientX,two.clientY-one.clientY);
+    if(t0d>0&&nd>0){zoomBy(t0d/nd);t0d=nd;}
+    e.preventDefault();
+    return;
+  }
   if(!dg||e.touches.length!==1)return;var dx=e.touches[0].clientX-lx,dy=e.touches[0].clientY-ly;if(Math.abs(e.touches[0].clientX-dwX)>3||Math.abs(e.touches[0].clientY-dwY)>3)mv=true;velY=dx*0.008;velP=dy*0.008;yaw+=velY;pitch=Math.max(-1.47,Math.min(1.47,pitch+velP));lx=e.touches[0].clientX;ly=e.touches[0].clientY;wake();e.preventDefault();
 },{passive:false});
 wrap.addEventListener('touchend',function(e){if(e.touches.length===0){dg=false;t0d=0;if(!mv){var bx=wrap.getBoundingClientRect(),sf=W/bx.width,ex=(dwX-bx.left)*sf,ey=(dwY-bx.top)*sf;var idx=ht(ex,ey);if(idx>=0){pin=true;piI=idx;sT(idx,dwX,dwY);doZoomIn(idx);wake();}else{pin=false;piI=-1;tip.className='c3t';}}}});

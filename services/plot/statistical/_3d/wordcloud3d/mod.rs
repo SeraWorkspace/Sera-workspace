@@ -95,15 +95,34 @@ pub fn build_wordcloud3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let axis_labels = (o.xl(), o.yl(), o.zl());
     let axis_refs = (axis_labels.0.as_str(), axis_labels.1.as_str(), axis_labels.2.as_str());
     let (blocks, names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
     let html = if points_x.len() >= 2 && points_x.len() == points_y.len() {
         let view = BlockView::new(0.6, "jet").with_zone(o.zone.as_deref());
-        render_blocks3d_view_html(title, &blocks, &view, axis_refs, &names, o.w(900), o.h(500), bg_default, env)
+        render_blocks3d_view_html(
+            title,
+            &blocks,
+            &view,
+            axis_refs,
+            &names,
+            o.w(900),
+            o.h(500),
+            bg_str.as_deref(),
+            env,
+        )
     } else {
-        render_wordcloud_text_html(title, &blocks, &names, axis_refs, o.w(900), o.h(500), bg_default, env, o.zone.as_deref())
+        render_wordcloud_text_html(
+            title,
+            &blocks,
+            &names,
+            axis_refs,
+            o.w(900),
+            o.h(500),
+            bg_str.as_deref(),
+            env,
+            o.zone.as_deref(),
+        )
     };
     apply_bg3d(html, &o)
 }

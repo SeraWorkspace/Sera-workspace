@@ -65,11 +65,6 @@ pub fn build_heatmap3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() {
-        Some("#090d18")
-    } else {
-        bg_str.as_deref()
-    };
     let view = BlockView::new(HEIGHT_RATIO_3D, colormap_3d(variant)).with_zone(o.zone.as_deref());
     let budget = Budget::new(o.max_points);
     let blocks = heatmap_layout_3d(&cfg, &budget);
@@ -83,11 +78,21 @@ pub fn build_heatmap3d_chart(input: &str) -> String {
             &[],
             o.w(900),
             o.h(560),
-            bg_default,
+            bg_str.as_deref(),
             env,
         )
     } else {
-        render_blocks3d_view_html(title, &blocks, &view, (&o.xl(), &o.yl(), &o.zl()), &[], o.w(900), o.h(560), bg_default, env)
+        render_blocks3d_view_html(
+            title,
+            &blocks,
+            &view,
+            (&o.xl(), &o.yl(), &o.zl()),
+            &[],
+            o.w(900),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        )
     };
     apply_bg3d(html, &o)
 }

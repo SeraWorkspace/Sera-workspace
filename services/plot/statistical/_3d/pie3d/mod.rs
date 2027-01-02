@@ -24,7 +24,6 @@ pub fn build_pie3d_chart(input: &str) -> String {
     let variant = PieVariant::from_str(o.variant.as_deref().unwrap_or("basic"));
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let cfg = PieConfig {
         variant,
         labels: &labels,
@@ -42,10 +41,34 @@ pub fn build_pie3d_chart(input: &str) -> String {
     let html = if matches!(variant, PieVariant::Waffle) {
         let view = BlockView::new(0.7, "jet").with_zone(o.zone.as_deref());
         let (blocks, names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
-        render_blocks3d_view_html(title, &blocks, &view, axis_refs, &names, o.w(700), o.h(560), bg_default, env)
+        render_blocks3d_view_html(
+            title,
+            &blocks,
+            &view,
+            axis_refs,
+            &names,
+            o.w(700),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        )
     } else {
         match layout3d::wedges(&cfg) {
-            Some(w) => wedge::render_html(title, &w, axis_refs, o.w(700), o.h(560), bg_default, env, o.zone.as_deref(), &[], &[], 0.0, 0.0, matches!(variant, PieVariant::Pattern)),
+            Some(w) => wedge::render_html(
+                title,
+                &w,
+                axis_refs,
+                o.w(700),
+                o.h(560),
+                bg_str.as_deref(),
+                env,
+                o.zone.as_deref(),
+                &[],
+                &[],
+                0.0,
+                0.0,
+                matches!(variant, PieVariant::Pattern),
+            ),
             None => String::new(),
         }
     };

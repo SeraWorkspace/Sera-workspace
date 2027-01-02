@@ -117,16 +117,43 @@ pub fn build_scatter3d_chart(input: &str) -> String {
     };
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     let (blocks, names) = layout3d::layout_named(&cfg, &Budget::new(o.max_points));
     let axis_labels = (o.xl(), o.yl(), o.zl());
     let html = match variant {
         ScatterVariant::Regression | ScatterVariant::Rug => {
             let view = BlockView::new(layout3d::HEIGHT_RATIO, layout3d::COLORMAP).with_zone(o.zone.as_deref());
-            render_blocks3d_view_html(title, &blocks, &view, (&axis_labels.0, &axis_labels.1, &axis_labels.2), &names, o.w(900), o.h(560), bg_default, env)
+            render_blocks3d_view_html(
+                title,
+                &blocks,
+                &view,
+                (&axis_labels.0, &axis_labels.1, &axis_labels.2),
+                &names,
+                o.w(900),
+                o.h(560),
+                bg_str.as_deref(),
+                env,
+            )
         }
-        ScatterVariant::Sized => render_scatter_spheres_html(title, &blocks, &names, (&axis_labels.0, &axis_labels.1, &axis_labels.2), o.w(900), o.h(560), bg_default, env),
-        _ => render_scatter_points_html(title, &blocks, &names, (&axis_labels.0, &axis_labels.1, &axis_labels.2), o.w(900), o.h(560), bg_default, env),
+        ScatterVariant::Sized => render_scatter_spheres_html(
+            title,
+            &blocks,
+            &names,
+            (&axis_labels.0, &axis_labels.1, &axis_labels.2),
+            o.w(900),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        ),
+        _ => render_scatter_points_html(
+            title,
+            &blocks,
+            &names,
+            (&axis_labels.0, &axis_labels.1, &axis_labels.2),
+            o.w(900),
+            o.h(560),
+            bg_str.as_deref(),
+            env,
+        ),
     };
     apply_bg3d(html, &o)
 }

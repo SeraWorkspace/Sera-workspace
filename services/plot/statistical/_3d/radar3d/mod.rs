@@ -164,7 +164,6 @@ pub fn build_radar3d_chart(input: &str) -> String {
 
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     use RadarVariant::*;
     let html = match variant {
         Basic | Lines | Filled | Markers | Dashed => {
@@ -178,7 +177,7 @@ pub fn build_radar3d_chart(input: &str) -> String {
                 &names,
                 o.w(900),
                 o.h(560),
-                bg_default,
+                bg_str.as_deref(),
                 env,
                 ring_gap,
                 None,
@@ -206,7 +205,7 @@ pub fn build_radar3d_chart(input: &str) -> String {
                 &names,
                 o.w(900),
                 o.h(560),
-                bg_default,
+                bg_str.as_deref(),
                 env,
                 ring_gap,
                 Some(stacked_max),
@@ -221,7 +220,7 @@ pub fn build_radar3d_chart(input: &str) -> String {
             (&o.xl(), &o.yl(), &o.zl()),
             o.w(900),
             o.h(560),
-            bg_default,
+            bg_str.as_deref(),
             env,
             o.zone.as_deref(),
         ),
@@ -234,7 +233,7 @@ pub fn build_radar3d_chart(input: &str) -> String {
                 (&o.xl(), &o.yl(), &o.zl()),
                 o.w(900),
                 o.h(560),
-                bg_default,
+                bg_str.as_deref(),
                 env,
                 ring_gap,
             )

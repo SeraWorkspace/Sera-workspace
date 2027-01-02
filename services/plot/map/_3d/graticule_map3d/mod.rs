@@ -19,9 +19,8 @@ pub fn build_graticule_map3d_chart(input: &str) -> String {
     let variant = GraticuleMapVariant::from_str(o.variant.as_deref().unwrap_or("lines"));
     let env = o.scene.as_deref().unwrap_or("default");
     let bg_str = o.bg_str();
-    let bg_default = if env == "default" && bg_str.is_none() { Some("#090d18") } else { bg_str.as_deref() };
     if variant == GraticuleMapVariant::Globe {
-        let html = render_globe_variant(title, &o, env, bg_default);
+        let html = render_globe_variant(title, &o, env, bg_str.as_deref());
         return apply_bg3d(html, &o);
     }
     let mut cfg = GraticuleMapConfig::new();
@@ -38,7 +37,7 @@ pub fn build_graticule_map3d_chart(input: &str) -> String {
         &names,
         o.w(1200),
         o.h(650),
-        bg_default,
+        bg_str.as_deref(),
         env,
     );
     apply_bg3d(html, &o)
