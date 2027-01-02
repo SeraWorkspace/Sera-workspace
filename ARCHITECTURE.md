@@ -474,3 +474,35 @@ It maps every family from the registries (`chart_variants()`, `fn_registry`,
 
 It writes `report.json` and `report.md` (summary, budgets, failures, warnings, timings per family,
 full inventory). It exits non-zero on any failure not listed in `tests/audit/known.json`.
+
+## 10. The compatibility matrix
+
+`.github/workflows/compatibility.yml` proves that a chart is the same file in Python, JavaScript,
+C#, Java and C++, on Linux, Windows and macOS.
+
+1. `core/audit/corpus.rs` lists the cases from the registries and draws each one with the engine on
+   Linux. `cargo test ... --test audit -- --corpus <folder>` writes `cases.tsv` (one case per line:
+   id, function, JSON arguments, then pairs of method and JSON arguments) and `outputs/`.
+2. `tools/compatibility/check.py` installs the real package of a language with the classes of
+   `tools/internal_builds/smoke.py`, runs `tools/compatibility/runners/<language>` on the same
+   cases, and compares each file byte for byte.
+3. `tools/compatibility/table.py` writes the tables of `docs/about/compatibility.md` from the
+   results. Never edit them by hand. The documentation build takes the results of the last nightly
+   run.
+
+A chart without an SVG gives `None` in Python and an empty string in the other languages; the Python
+runner writes that `None` as an empty file.
+
+No reference drawing is stored: each run draws them again from its own commit, so a chart that
+changes on purpose needs no update here. The failure message of `check.py` gives the command that
+draws them.
+
+A new family, variant or chart method needs no change here. What is removed from both drawings
+before they are compared is listed in `NORMALISERS` (`tools/compatibility/compare.py`), and an
+accepted difference goes in `tools/compatibility/known.json` with its reason; both appear on the
+page. A pull request that touches a binding covers Linux. The nightly run covers the three systems,
+and so does a pull request that changes the C++ binding or the matrix itself.
+
+GitHub sometimes has no macOS runner to give. `tools/compatibility/verdict.py`, the last step of the
+`matrix` job, tells that apart from a failure: a macOS job that never started gives a warning and
+"not run" in the table, and a macOS job that started and did not pass fails the run.
