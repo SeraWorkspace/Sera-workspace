@@ -1,9 +1,11 @@
-use super::config::RocConfig;
-use super::sheet::{Column, Curve, Guide, Mark, Point, Sheet};
+use std::collections::HashSet;
+
+use super::axis::{Axis, Ticks};
+use super::{Column, Curve, Guide, Look, Mark, Point, Sheet};
 use crate::html::hover::{slots_to_json, HoverSlot};
 use crate::plot::statistical::common::{
-    escape_xml, hex6, palette_color, push, push_b, push_f2, push_i, svg_legend_item, Frame,
-    PALETTE_ACCESSIBLE,
+    escape_xml, hex6, palette_color, push, push_b, push_f2, push_i, svg_hgrid_vis, svg_legend_item,
+    svg_vgrid_vis, Frame, PALETTE_ACCESSIBLE,
 };
 use crate::plot::statistical::seats::{Bounds, Seats};
 use crate::plot::statistical::trace::{push_points, visible};
@@ -12,19 +14,29 @@ const LEFT: i32 = 62;
 const TOP: i32 = 46;
 const BOTTOM: i32 = 48;
 const STRIP: i32 = 64;
-const TICKS: i32 = 5;
+const DUST_GRID: f64 = 2.0;
+const CROWD: usize = 120;
+const EDGE: f64 = 1.4;
+const THIN_EDGE: f64 = 0.3;
 const LEGEND_TEXT: usize = 34;
 const LEGEND_ROW: i32 = 22;
 const GUIDE_LETTER: f64 = 5.4;
 const NOTE_LETTER: f64 = 6.2;
+const TICK_LETTER: f64 = 5.2;
 
 pub struct Board<'a> {
-    cfg: &'a RocConfig<'a>,
+    look: Look<'a>,
     frame: Frame,
     palette: &'a [u32],
     slots: Vec<HoverSlot>,
     seats: Seats,
     notes: Vec<Note>,
+}
+
+struct Ink {
+    series: usize,
+    color: [u8; 6],
+    edge: f64,
 }
 
 struct Note {
@@ -34,8 +46,8 @@ struct Note {
 }
 
 impl<'a> Board<'a> {
-    pub fn new(cfg: &'a RocConfig<'a>, sheet: &Sheet) -> Self {
-        let palette = match cfg.palette {
+    pub fn new(look: Look<'a>, sheet: &Sheet) -> Self {
+        let palette = match look.palette {
             [] => PALETTE_ACCESSIBLE,
             given => given,
         };
@@ -46,13 +58,13 @@ impl<'a> Board<'a> {
         };
 
         let frame = Frame::new_html(
-            cfg.title,
-            cfg.width,
-            cfg.height,
+            look.title,
+            look.width,
+            look.height,
             LEFT,
             TOP,
             BOTTOM + strip,
-            legend_width(cfg, sheet),
+            legend_width(&look, sheet),
             24_000,
         );
 
@@ -64,7 +76,7 @@ impl<'a> Board<'a> {
         });
 
         Self {
-            cfg,
+            look,
             frame,
             palette,
             slots: Vec::new(),
@@ -74,7 +86,7 @@ impl<'a> Board<'a> {
     }
 
     pub fn draw(mut self, sheet: &Sheet) -> String {
-        self.frame.open(self.cfg.title, true);
+        self.frame.open(self.look.title, true);
         self.describe(sheet);
         self.axes(sheet);
 
@@ -110,7 +122,7 @@ impl<'a> Board<'a> {
 
         self.legend(sheet);
 
-        let hover = match self.cfg.hover {
+        let hover = match self.look.hover {
             [] => &self.slots,
             given => given,
         };
@@ -127,9 +139,9 @@ impl<'a> Board<'a> {
 
         let text = format!(
             "{} against {}. {}.",
-            sheet.y.label_or(self.cfg.y_label),
-            sheet.x.label_or(self.cfg.x_label),
-            names.join(". "),
+            sheet.y.label_or(self.look.y_label),
+            sheet.x.label_or(self.look.x_label),
+            sheet.summary.clone().unwrap_or_else(|| names.join(". ")),
         );
 
         push_b(&mut self.frame.buf, b"<desc>");
@@ -138,12 +150,66 @@ impl<'a> Board<'a> {
     }
 
     fn axes(&mut self, sheet: &Sheet) {
-        let grid = self.cfg.gridlines;
         let (x, y) = (&sheet.x, &sheet.y);
 
-        self.frame.y_grid(TICKS, y.low, y.high, grid);
-        self.frame.x_grid(TICKS, x.low, x.high, grid);
-        self.frame.axes(x.label_or(self.cfg.x_label), y.label_or(self.cfg.y_label));
+        self.levels(y);
+        self.steps(x);
+
+        self.frame.axes(
+            x.label_or(self.look.x_label),
+            y.label_or(self.look.y_label),
+        );
+    }
+
+    fn levels(&mut self, axis: &Axis) {
+        let grid = self.look.gridlines;
+        let frame = &mut self.frame;
+
+        let (ticks, lined) = match &axis.ticks {
+            Ticks::Even(count) => return frame.y_grid(*count, axis.low, axis.high, grid),
+            Ticks::At(ticks) => (ticks, true),
+            Ticks::Names(names) => (names, false),
+        };
+
+        for (value, text) in ticks {
+            let y = frame.pt + ((1.0 - axis.at(*value)) * f64::from(frame.ph)).round() as i32;
+
+            if lined {
+                svg_hgrid_vis(&mut frame.buf, frame.pl, frame.pl + frame.pw, y, grid);
+            }
+
+            tick(&mut frame.buf, (frame.pl - 4, y + 4), text, ("end", "sp-yt"));
+        }
+    }
+
+    fn steps(&mut self, axis: &Axis) {
+        let grid = self.look.gridlines;
+        let frame = &mut self.frame;
+
+        let (ticks, lined) = match &axis.ticks {
+            Ticks::Even(count) => return frame.x_grid(*count, axis.low, axis.high, grid),
+            Ticks::At(ticks) => (ticks, true),
+            Ticks::Names(names) => (names, false),
+        };
+
+        let bottom = frame.pt + frame.ph;
+        let mut free = f64::NEG_INFINITY;
+
+        for (value, text) in ticks {
+            let x = frame.pl + (axis.at(*value) * f64::from(frame.pw)).round() as i32;
+            let reach = text.chars().count() as f64 * TICK_LETTER / 2.0;
+
+            if lined {
+                svg_vgrid_vis(&mut frame.buf, x, frame.pt, bottom, grid);
+            }
+
+            if f64::from(x) - reach < free {
+                continue;
+            }
+
+            free = f64::from(x) + reach + TICK_LETTER;
+            tick(&mut frame.buf, (x, bottom + 14), text, ("middle", "sp-xt"));
+        }
     }
 
     fn place(&self, sheet: &Sheet, (x, y): Point) -> Point {
@@ -155,8 +221,16 @@ impl<'a> Board<'a> {
         )
     }
 
-    fn color(&self, series: usize) -> [u8; 6] {
-        hex6(palette_color(self.palette, series))
+    fn tint(&self, sheet: &Sheet, series: usize) -> u32 {
+        sheet
+            .curves
+            .get(series)
+            .and_then(|curve| curve.color)
+            .unwrap_or_else(|| palette_color(self.palette, series))
+    }
+
+    fn color(&self, sheet: &Sheet, series: usize) -> [u8; 6] {
+        hex6(self.tint(sheet, series))
     }
 
     fn guide(&mut self, sheet: &Sheet, guide: &Guide) {
@@ -210,7 +284,7 @@ impl<'a> Board<'a> {
     }
 
     fn column(&mut self, sheet: &Sheet, column: &Column) {
-        let color = self.color(column.series);
+        let color = self.color(sheet, column.series);
         let count = sheet.curves.len().max(1) as f64;
         let (left, _) = self.place(sheet, (column.low, 0.0));
         let (right, _) = self.place(sheet, (column.high, 0.0));
@@ -235,7 +309,7 @@ impl<'a> Board<'a> {
     }
 
     fn curve(&mut self, sheet: &Sheet, series: usize, curve: &Curve) {
-        let color = self.color(series);
+        let color = self.color(sheet, series);
         let path = visible(curve.points.iter().map(|&point| self.place(sheet, point)));
 
         push_b(&mut self.frame.buf, b"<g data-series=\"");
@@ -248,13 +322,18 @@ impl<'a> Board<'a> {
             self.area(&path, color);
         }
 
+        self.band(sheet, curve, color);
+        self.dust(sheet, curve, color);
+
         self.whiskers(sheet, curve, color);
 
         self.line(&path, color);
         self.seats.cross(&path);
 
+        let edge = if curve.marks.len() > CROWD { THIN_EDGE } else { EDGE };
+
         for mark in &curve.marks {
-            self.mark(sheet, series, mark, color);
+            self.mark(sheet, mark, Ink { series, color, edge });
         }
 
         push_b(&mut self.frame.buf, b"</g>");
@@ -274,13 +353,70 @@ impl<'a> Board<'a> {
         push_b(buf, b"\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/>");
     }
 
+    fn band(&mut self, sheet: &Sheet, curve: &Curve, color: [u8; 6]) {
+        if curve.band.len() < 2 {
+            return;
+        }
+
+        let upper = visible(curve.band.iter().map(|&(x, _, high)| self.place(sheet, (x, high))));
+        let lower = visible(curve.band.iter().map(|&(x, low, _)| self.place(sheet, (x, low))));
+        let buf = &mut self.frame.buf;
+
+        push_b(buf, b"<path d=\"");
+
+        for (at, (x, y)) in upper.into_iter().chain(lower.into_iter().rev()).enumerate() {
+            push_b(buf, if at == 0 { b"M" } else { b"L" });
+            push_f2(buf, x);
+            push_b(buf, b",");
+            push_f2(buf, y);
+        }
+
+        push_b(buf, b"Z\" fill=\"#");
+        buf.extend_from_slice(&color);
+        push_b(buf, b"\" fill-opacity=\"0.15\" pointer-events=\"none\"/>");
+    }
+
+    fn dust(&mut self, sheet: &Sheet, curve: &Curve, color: [u8; 6]) {
+        if curve.dust.is_empty() {
+            return;
+        }
+
+        let mut seen = HashSet::new();
+
+        let grains: Vec<Point> = curve
+            .dust
+            .iter()
+            .map(|&point| self.place(sheet, point))
+            .filter(|(x, y)| seen.insert(((x / DUST_GRID) as i32, (y / DUST_GRID) as i32)))
+            .collect();
+
+        self.seats.occupy(&grains);
+
+        let buf = &mut self.frame.buf;
+
+        push_b(buf, b"<path d=\"");
+
+        for (x, y) in grains {
+            push_b(buf, b"M");
+            push_f2(buf, x);
+            push_b(buf, b",");
+            push_f2(buf, y);
+            push_b(buf, b"h0");
+        }
+
+        push_b(buf, b"\" fill=\"none\" stroke=\"#");
+        buf.extend_from_slice(&color);
+        push_b(buf, b"\" stroke-width=\"5\" stroke-linecap=\"round\" ");
+        push_b(buf, b"stroke-opacity=\"0.7\" pointer-events=\"none\"/>");
+    }
+
     fn area(&mut self, path: &[Point], color: [u8; 6]) {
         let [(first, _), .., (last, _)] = path[..] else {
             return;
         };
 
         let floor = f64::from(self.frame.pt + self.frame.ph);
-        let opacity = self.cfg.fill_opacity;
+        let opacity = self.look.fill_opacity;
         let buf = &mut self.frame.buf;
 
         push_b(buf, b"<path d=\"");
@@ -307,13 +443,15 @@ impl<'a> Board<'a> {
         }
     }
 
-    fn mark(&mut self, sheet: &Sheet, series: usize, mark: &Mark, color: [u8; 6]) {
-        if !self.cfg.show_points && mark.note.is_none() {
+    fn mark(&mut self, sheet: &Sheet, mark: &Mark, ink: Ink) {
+        if !self.look.show_points && mark.note.is_none() {
             return;
         }
 
         let (x, y) = self.place(sheet, mark.at);
-        let radius = if mark.note.is_some() { 6.0 } else { 3.0 };
+
+        self.seats.occupy(&[(x, y)]);
+
         let buf = &mut self.frame.buf;
 
         push_b(buf, b"<circle data-idx=\"");
@@ -325,14 +463,14 @@ impl<'a> Board<'a> {
         push_b(buf, b"\" cy=\"");
         push_f2(buf, y);
         push_b(buf, b"\" r=\"");
-        push_f2(buf, radius);
+        push_f2(buf, mark.size);
         push_b(buf, b"\" fill=\"#");
-        buf.extend_from_slice(&color);
-        push_b(buf, b"\" stroke=\"#ffffff\" stroke-width=\"1.4\"/>");
+        buf.extend_from_slice(&ink.color);
+        push(buf, &format!("\" stroke=\"#ffffff\" stroke-width=\"{}\"/>", ink.edge));
 
         if let Some(note) = &mark.note {
             self.notes.push(Note {
-                series,
+                series: ink.series,
                 text: note.clone(),
                 at: (x, y),
             });
@@ -377,24 +515,43 @@ impl<'a> Board<'a> {
     }
 
     fn legend(&mut self, sheet: &Sheet) {
-        if self.cfg.legend_position == "none" {
+        if self.look.legend_position == "none" {
             return;
         }
 
         let x = self.frame.pl + self.frame.pw + 16;
 
-        for (series, curve) in sheet.curves.iter().enumerate() {
+        let named = sheet
+            .curves
+            .iter()
+            .enumerate()
+            .filter(|(_, curve)| !curve.name.is_empty());
+
+        for (row, (series, curve)) in named.enumerate() {
+            let tint = self.tint(sheet, series);
+
             svg_legend_item(
                 &mut self.frame.buf,
                 series as i32,
                 &curve.name,
-                palette_color(self.palette, series),
+                tint,
                 x,
-                self.frame.pt + series as i32 * LEGEND_ROW,
+                self.frame.pt + row as i32 * LEGEND_ROW,
                 LEGEND_TEXT,
             );
         }
     }
+}
+
+fn tick(buf: &mut Vec<u8>, (x, y): (i32, i32), text: &str, (anchor, class): (&str, &str)) {
+    push_b(buf, b"<text x=\"");
+    push_i(buf, x);
+    push_b(buf, b"\" y=\"");
+    push_i(buf, y);
+    push(buf, &format!("\" text-anchor=\"{anchor}\" font-family=\"Arial,sans-serif\" "));
+    push(buf, &format!("font-size=\"9\" fill=\"#6b7280\" class=\"{class}\">"));
+    escape_xml(buf, text);
+    push_b(buf, b"</text>");
 }
 
 fn spoken(slot: &HoverSlot) -> String {
@@ -407,8 +564,8 @@ fn spoken(slot: &HoverSlot) -> String {
     format!("{}: {}", slot.title, facts.join(", "))
 }
 
-fn legend_width(cfg: &RocConfig, sheet: &Sheet) -> i32 {
-    if cfg.legend_position == "none" {
+fn legend_width(look: &Look, sheet: &Sheet) -> i32 {
+    if look.legend_position == "none" {
         return 0;
     }
 
@@ -419,5 +576,8 @@ fn legend_width(cfg: &RocConfig, sheet: &Sheet) -> i32 {
         .max()
         .unwrap_or(0);
 
-    44 + longest as i32 * 6
+    match longest {
+        0 => 0,
+        longest => 44 + longest as i32 * 6,
+    }
 }
