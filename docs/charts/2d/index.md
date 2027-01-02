@@ -20,6 +20,7 @@ SeraPlot provides 47 two-dimensional chart types, from basic bar and line charts
 | [Violin Chart](violin.md) | `violin()` |
 | [Slope Chart](slope.md) | `slope()` |
 | [Sunburst](sunburst.md) | `sunburst()` |
+| [Forest plot](forest.md) | `forest()` |
 | [Funnel](funnel.md) | `funnel()` |
 | [Treemap](treemap.md) | `treemap()` |
 | [Multi-line Chart](line.md) | `multiline()` |
@@ -70,6 +71,7 @@ SeraPlot propose 47 types de graphiques 2D, des barres et courbes basiques aux g
 | [Violon](violin.md) | `violin()` |
 | [Pente](slope.md) | `slope()` |
 | [Sunburst](sunburst.md) | `sunburst()` |
+| [Graphique en forêt](forest.md) | `forest()` |
 | [Entonnoir](funnel.md) | `funnel()` |
 | [Treemap](treemap.md) | `treemap()` |
 | [Multi-courbes](line.md) | `multiline()` |
