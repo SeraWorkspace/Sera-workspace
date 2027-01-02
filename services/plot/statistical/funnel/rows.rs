@@ -163,4 +163,60 @@ mod tests {
             assert!(marks.iter().all(|tag| bottom_of(tag) <= height), "{variant:?}");
         }
     }
+
+    fn few(variant: FunnelVariant) -> String {
+        let labels = ["Visits", "Signups", "Trial", "Paid", "Renewed"].map(String::from);
+
+        render_funnel_html(&FunnelConfig {
+            variant,
+            labels: &labels,
+            values: &[1000.0, 520.0, 210.0, 85.0, 40.0],
+            ..FunnelConfig::default()
+        })
+    }
+
+    fn text_tag<'a>(html: &'a str, text: &str) -> &'a str {
+        let end = html.find(&format!(">{text}</text>")).expect("the text is drawn");
+        let start = html[..end].rfind("<text").expect("a text tag");
+
+        &html[start..end]
+    }
+
+    #[test]
+    fn a_narrow_chevron_never_crosses_itself() {
+        let html = few(FunnelVariant::Chevron);
+
+        for mark in html.split("<path data-idx=\"").skip(1) {
+            let points = coordinates(value(mark, "d").expect("a path"));
+            let (left, right) = (points[0], points[2]);
+            let (notch, point) = (points[10], points[4]);
+
+            assert!(left < right && notch < right && right < point, "{points:?}");
+        }
+    }
+
+    #[test]
+    fn a_name_wider_than_its_stage_stays_readable() {
+        for variant in [
+            FunnelVariant::Basic,
+            FunnelVariant::Rounded,
+            FunnelVariant::Stepped,
+            FunnelVariant::Conversion,
+            FunnelVariant::Chevron,
+        ] {
+            let html = few(variant);
+
+            assert!(text_tag(&html, "Visits").contains("fill=\"#ffffff\""), "{variant:?}");
+            assert!(text_tag(&html, "Renewed").contains("paint-order"), "{variant:?}");
+        }
+    }
+
+    #[test]
+    fn drop_off_rates_are_drawn_over_the_stages() {
+        let html = few(FunnelVariant::Conversion);
+        let last = html.rfind("<path data-idx=").expect("a stage");
+
+        assert!(html[last..].contains("&#8595; 48.00%") || html[last..].contains("&#8595; 48%"));
+        assert_eq!(html[last..].matches("&#8595;").count(), 4);
+    }
 }
