@@ -45,7 +45,7 @@ pub fn render_with(
     for (ci, ((cat, st), grp)) in cats.iter().zip(stats.iter()).zip(groups.iter()).enumerate() {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
-        open_group(&mut f, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
         draw_box_vertical(
             &mut f,
             cx,
