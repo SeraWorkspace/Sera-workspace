@@ -57,10 +57,10 @@ impl<'a> Words<'a> {
         let weight = if self.strong { 700 } else { 400 };
 
         push(buf, &format!("<text x=\"{:.2}\" y=\"{:.2}\" ", self.x, self.y));
-        push(buf, &format!("text-anchor=\"{}\" class=\"{}\" ", self.anchor, self.class));
+        push(buf, &format!("text-anchor=\"{}\" ", self.anchor));
         push(buf, &format!("font-family=\"Arial,sans-serif\" font-size=\"{}\" ", self.size));
         push(buf, &format!("font-weight=\"{weight}\" fill=\"#374151\" data-ink=\"2\" "));
-        push_b(buf, b"pointer-events=\"none\">");
+        push(buf, &format!("pointer-events=\"none\" class=\"{}\">", self.class));
         escape_xml(buf, self.text);
         push_b(buf, b"</text>");
     }
