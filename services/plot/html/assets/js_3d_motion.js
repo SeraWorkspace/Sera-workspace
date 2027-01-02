@@ -281,7 +281,8 @@ var MOTION = {
   batch: null,
   bubbles: null,
   open: null,
-  rest: 0
+  rest: 0,
+  rested: false
 };
 
 function cameraKey() {
@@ -319,11 +320,21 @@ function endFaces() {
   MOTION.open = null;
 }
 
+function settle() {
+  MOTION.rested = true;
+  wake();
+}
+
+function held() {
+  return dg && !MOTION.rested;
+}
+
 function drawFrame() {
   var camera = cameraKey();
   var started = performance.now();
 
-  MOTION.active = zvAnim !== null || camera !== MOTION.camera;
+  MOTION.active = zvAnim !== null || camera !== MOTION.camera || held();
+  MOTION.rested = false;
   MOTION.camera = camera;
 
   R();
@@ -334,5 +345,5 @@ function drawFrame() {
 
   adapt(performance.now() - started);
   clearTimeout(MOTION.rest);
-  MOTION.rest = setTimeout(wake, REST_DELAY);
+  MOTION.rest = setTimeout(settle, REST_DELAY);
 }
