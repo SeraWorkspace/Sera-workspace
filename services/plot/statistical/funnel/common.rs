@@ -4,6 +4,9 @@ use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{
     apply_sort, escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate,
 };
+use crate::plot::statistical::wordcloud::common::estimate_text_width;
+
+const LABEL_SIZE: f64 = 11.0;
 
 pub struct Layout {
     pub pad_l: i32,
@@ -95,13 +98,35 @@ pub fn fmt_value(buf: &mut Vec<u8>, v: f64) {
     }
 }
 
-pub fn label_inside(buf: &mut Vec<u8>, cx: i32, cy: i32, lbl: &str) {
+const ON_COLOR: &str = "fill=\"#ffffff\"";
+
+const ON_ANYTHING: &str =
+    "fill=\"#1f2937\" stroke=\"#ffffff\" stroke-width=\"3\" paint-order=\"stroke\"";
+
+fn ink(name: &str, room: i32) -> &'static str {
+    match estimate_text_width(name, LABEL_SIZE) <= f64::from(room) {
+        true => ON_COLOR,
+        false => ON_ANYTHING,
+    }
+}
+
+pub fn label_inside(
+    buf: &mut Vec<u8>,
+    cx: i32,
+    cy: i32,
+    lbl: &str,
+    room: i32,
+) {
+    let name = truncate(lbl, 18);
+
     push_b(buf, b"<text x=\"");
     push_i(buf, cx);
     push_b(buf, b"\" y=\"");
     push_i(buf, cy + 4);
-    push_b(buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#ffffff\" pointer-events=\"none\">");
-    escape_xml(buf, truncate(lbl, 18));
+    push_b(buf, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"700\" ");
+    push_b(buf, ink(name, room).as_bytes());
+    push_b(buf, b" pointer-events=\"none\">");
+    escape_xml(buf, name);
     push_b(buf, b"</text>");
 }
 
