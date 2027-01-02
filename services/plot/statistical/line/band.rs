@@ -1,6 +1,9 @@
 use super::config::LineConfig;
 use crate::html::hover::slots_to_json;
-use crate::plot::statistical::common::{escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame};
+use crate::plot::interaction::{Drawn, Scale};
+use crate::plot::statistical::common::{
+    escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
+};
 
 #[crate::chart_demo(
     "x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\"], series=[[10,12,11,14,16,15,18],[18,22,21,26,29,28,32]], series_names=[\"Forecast low\",\"Forecast high\"], variant=\"band\""
@@ -44,6 +47,12 @@ pub fn render(cfg: &LineConfig) -> String {
     f.open(cfg.title, true);
     f.y_grid(6, y_min, y_max, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+
+    if n_pairs > 1 {
+        Drawn::scaled(Scale::Up)
+            .within(&f)
+            .declare(&mut f.buf);
+    }
 
     let step = f.pw as f64 / (n_x - 1).max(1) as f64;
     let y_range = (y_max - y_min).max(1e-9);

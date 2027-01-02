@@ -1,5 +1,6 @@
 use super::config::StackplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::Flow;
 use crate::plot::statistical::common::{escape_xml, push_b, push_f2, push_i, truncate, Frame};
 
 pub struct Prepared {
@@ -72,7 +73,7 @@ pub fn prepare(cfg: &StackplotConfig, streamgraph: bool) -> Option<Prepared> {
     })
 }
 
-pub fn open_frame(cfg: &StackplotConfig, p: &Prepared) -> Frame {
+pub fn open_frame(cfg: &StackplotConfig, p: &Prepared, flow: Flow) -> Frame {
     let legend_w: i32 = 160;
     let mut f = Frame::new_html(
         cfg.title,
@@ -87,6 +88,7 @@ pub fn open_frame(cfg: &StackplotConfig, p: &Prepared) -> Frame {
     f.open(cfg.title, true);
     f.y_grid_rc(6, p.ymin, p.ymax, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    flow.declare(&mut f.buf);
     f
 }
 
@@ -105,17 +107,22 @@ pub fn x_labels_row(f: &mut Frame, cfg: &StackplotConfig, p: &Prepared, step: f6
 }
 
 pub fn open_series_path(buf: &mut Vec<u8>, cfg: &StackplotConfig, si: usize) {
-    let name = cfg
-        .series
-        .get(si)
-        .map(|(name, _)| name.as_str())
-        .unwrap_or("");
+    let (name, values) = &cfg.series[si];
+    let longest = cfg.series.iter().map(|(_, vals)| vals.len()).max().unwrap_or(0);
+    let count = cfg.x_labels.len().min(longest);
 
     push_b(buf, b"<path data-idx=\"");
     push_i(buf, si as i32);
     push_b(buf, b"\" data-lbl=\"");
     escape_xml(buf, name);
+    push_b(buf, b"\" data-series=\"");
+    push_i(buf, si as i32);
     push_b(buf, b"\"");
+
+    Flow::values(
+        buf,
+        (0..count).map(|i| values.get(i).copied().unwrap_or(0.0).max(0.0)),
+    );
 }
 
 pub fn y_px(pt: i32, ph: i32, ymin: f64, ymax: f64, v: f64) -> f64 {

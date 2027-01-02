@@ -1,5 +1,6 @@
 use super::config::DumbbellConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, push_b, push_f2, push_i, sort_indices, sorted, svg_legend_item, truncate,
     Frame,
@@ -83,6 +84,7 @@ pub fn open_frame(cfg: &DumbbellConfig, p: &Prepared) -> Frame {
     f.open(cfg.title, true);
     f.x_grid(6, p.vmin, p.vmin + p.vrange, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Across).within(&f).declare(&mut f.buf);
     f
 }
 
@@ -114,6 +116,12 @@ pub fn finalize(f: Frame, cfg: &DumbbellConfig, p: &Prepared) -> String {
         &slots_json
     };
     f.html(json)
+}
+
+pub fn owned(f: &mut Frame, tag: &str, owner: impl std::fmt::Display) {
+    push_b(&mut f.buf, b"<");
+    push_b(&mut f.buf, tag.as_bytes());
+    drawn::item(&mut f.buf, owner);
 }
 
 pub fn label_left(f: &mut Frame, p: &Prepared, i: usize, cy: i32) {

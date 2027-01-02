@@ -1,5 +1,6 @@
 use super::common::{finalize, open_series_path, prepare};
 use super::config::StackplotConfig;
+use crate::plot::interaction::{Flow, Pile, Ring};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, truncate, Frame,
 };
@@ -21,6 +22,15 @@ pub fn render(cfg: &StackplotConfig) -> String {
     let cy = f.pt + f.ph / 2;
     let r_max = (f.pw.min(f.ph) as f64 / 2.0 - 14.0).max(10.0);
     let r_min = r_max * 0.20;
+
+    Flow::new(Pile::Stack)
+        .ring(Ring {
+            x: cx as f64,
+            y: cy as f64,
+            inner: r_min,
+            outer: r_max,
+        })
+        .declare(&mut f.buf);
 
     push_b(&mut f.buf, b"<defs>");
     for si in 0..p.n_ser {
@@ -55,7 +65,9 @@ pub fn render(cfg: &StackplotConfig) -> String {
             push_f2(&mut f.buf, cx as f64 + rr * label_a.cos() + 3.0);
             push_b(&mut f.buf, b"\" y=\"");
             push_f2(&mut f.buf, cy as f64 + rr * label_a.sin() - 2.0);
-            push_b(&mut f.buf, b"\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#6b7280\" class=\"sp-yt\">");
+            push_b(&mut f.buf, b"\" font-family=\"Arial,sans-serif\" font-size=\"8\" fill=\"#6b7280\" class=\"sp-yt\" data-ring=\"");
+            push_f2(&mut f.buf, ri as f64 / ring_n as f64);
+            push_b(&mut f.buf, b"\">");
             push_f2(&mut f.buf, v);
             push_b(&mut f.buf, b"</text>");
         }

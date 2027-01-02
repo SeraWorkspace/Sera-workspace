@@ -1,4 +1,4 @@
-use super::common::{angle_at, draw_grid, finalize, open_svg, prepare, project};
+use super::common::{angle_at, draw_grid, finalize, open_svg, prepare, project, spread};
 use super::config::RadarConfig;
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i, svg_legend_item};
 
@@ -18,6 +18,7 @@ pub fn render(cfg: &RadarConfig) -> String {
     let mut b = Vec::<u8>::with_capacity(4096 + n_pairs * p.n_axes * 100);
     open_svg(&mut b, cfg, &p);
     draw_grid(&mut b, cfg, &p);
+    spread(&p).declare(&mut b);
     let mut group_names: Vec<String> = Vec::with_capacity(n_pairs);
 
     let pt_at = |vals: &[f64], ai: usize| -> (f64, f64) {

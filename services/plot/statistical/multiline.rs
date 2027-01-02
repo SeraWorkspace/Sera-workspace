@@ -3,6 +3,7 @@ use super::common::{
     svg_legend_item, truncate, Frame, push_line_runs, LineStroke, PointScale,
 };
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Flow, Pile};
 use crate::plot::{apply, parse_all};
 
 pub struct MultiLine;
@@ -75,6 +76,10 @@ pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
     f.open(cfg.title, true);
     f.y_grid_rc(6, min_val, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Flow::new(Pile::Overlay)
+        .floor(1.0)
+        .snapped()
+        .declare(&mut f.buf);
     let tick_step = ((n_pts as f64 / 12.0).ceil() as usize).max(1);
     for i in (0..n_pts).step_by(tick_step) {
         let x = scale.at(i);
@@ -91,6 +96,12 @@ pub fn render_multiline_html(cfg: &MultiLineConfig) -> String {
         let hx = hex6(color);
         let mut sname_esc = Vec::with_capacity(sname.len() + 8);
         escape_xml(&mut sname_esc, sname);
+        Flow::trace(
+            &mut f.buf,
+            si,
+            (0..n_pts).map(|i| svals.get(i).copied().unwrap_or(f64::NAN)),
+        );
+
         let mut open = Vec::with_capacity(160);
         push_b(&mut open, b"<polyline data-series=\"");
         push_i(&mut open, si as i32);

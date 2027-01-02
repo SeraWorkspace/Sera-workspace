@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{palette_color, push_b, push_i, svg_legend_item};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\"], series=[[1.2,2.4,2.7,3.1,3.5,3.8,4.2,5.1,6.0],[2.0,2.8,3.2,3.6,4.1,4.5,5.0,5.7,6.5],[1.8,2.2,2.6,3.0,3.4,3.9,4.3,4.9,5.5]]")]
@@ -43,6 +44,10 @@ pub fn render(cfg: &BoxplotConfig) -> String {
     let legend_w: i32 = 140;
     let mut f = make_frame(cfg, n_cats, legend_w);
     open_axes(&mut f, cfg.title, cfg.gridlines, gr.y_min, gr.y_max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let plot_w = f.pw;
     let slot_w = plot_w as f64 / n_cats as f64;
@@ -66,9 +71,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
             } else {
                 ""
             };
-            push_b(&mut f.buf, b"<g data-series=\"");
-            push_i(&mut f.buf, si as i32);
-            push_b(&mut f.buf, b"\">");
+            Slot(ci, center as f64 - group_w / 2.0 + si as f64 * sub_w, sub_w).open(&mut f.buf, si);
             draw_box_vertical(
                 &mut f,
                 cx,

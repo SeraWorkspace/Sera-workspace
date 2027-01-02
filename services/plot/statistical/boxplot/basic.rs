@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_i};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\"], series=[[1.2,2.4,2.7,3.1,3.5,3.8,4.2,5.1,6.0],[2.0,2.8,3.2,3.6,4.1,4.5,5.0,5.7,6.5],[1.8,2.2,2.6,3.0,3.4,3.9,4.3,4.9,5.5]]")]
@@ -35,12 +36,16 @@ pub fn render_with(
     let box_hw = (slot_w * 0.28) as i32;
 
     open_axes(&mut f, cfg.title, cfg.gridlines, gr.y_min, gr.y_max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let mut rng: u64 = 0x9E3779B97F4A7C15;
     for (ci, ((cat, st), grp)) in cats.iter().zip(stats.iter()).zip(groups.iter()).enumerate() {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
-        open_group(&mut f, ci, st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
         draw_box_vertical(
             &mut f,
             cx,

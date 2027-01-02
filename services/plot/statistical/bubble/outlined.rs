@@ -2,6 +2,7 @@ use super::common::{compute_layout, make_frame, point_px, radius};
 use crate::plot::statistical::category_index::CategoryIndex;
 use super::config::BubbleConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_legend_item,
 };
@@ -26,6 +27,10 @@ pub fn render(cfg: &BubbleConfig) -> String {
     f.x_grid(6, layout.xmin2, layout.xmax2, cfg.gridlines);
     f.y_grid(5, layout.ymin2, layout.ymax2, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Both)
+        .rigid()
+        .within(&f)
+        .declare(&mut f.buf);
 
     let fixed_hex = if cfg.color_hex != 0 {
         cfg.color_hex
@@ -37,15 +42,22 @@ pub fn render(cfg: &BubbleConfig) -> String {
     for &i in &layout.indices {
         let (cx, cy) = point_px(&layout, &f, cfg.x_values[i], cfg.y_values[i]);
         let r = radius(cfg, &layout, i);
-        let col = if has_legend && i < cfg.categories.len() {
-            let ci = cat_index.slot_or_first(&cfg.categories[i]);
-            palette_color(cfg.palette, ci)
-        } else {
-            fixed_hex
+        let group = cfg
+            .categories
+            .get(i)
+            .and_then(|name| cat_index.slot(name));
+        let col = match group {
+            Some(ci) => palette_color(cfg.palette, ci),
+            None if has_legend && i < cfg.categories.len() => palette_color(cfg.palette, 0),
+            None => fixed_hex,
         };
         let hx = hex6(col);
 
-        push_b(&mut f.buf, b"<circle data-idx=\"");
+        push_b(&mut f.buf, b"<circle");
+        if let Some(ci) = group {
+            drawn::item(&mut f.buf, ci);
+        }
+        push_b(&mut f.buf, b" data-idx=\"");
         push_i(&mut f.buf, i as i32);
         push_b(&mut f.buf, b"\" data-y=\"");
         push_f2(&mut f.buf, cfg.y_values[i]);

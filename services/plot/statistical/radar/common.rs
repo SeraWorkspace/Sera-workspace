@@ -1,5 +1,6 @@
 use super::config::RadarConfig;
 use crate::html::hover::{build_chart_html, slots_to_json};
+use crate::plot::interaction::Drawn;
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_f2, push_i, svg_legend_item, svg_open, svg_title,
 };
@@ -86,6 +87,10 @@ pub fn open_svg(buf: &mut Vec<u8>, cfg: &RadarConfig, p: &Prepared) {
     );
 }
 
+pub fn spread(p: &Prepared) -> Drawn {
+    Drawn::spread(p.layout.plot_cx, p.layout.plot_cy)
+}
+
 pub fn draw_grid(buf: &mut Vec<u8>, cfg: &RadarConfig, p: &Prepared) {
     let n_rings = 5;
     let label_pad = 24.0;
@@ -118,8 +123,10 @@ pub fn draw_grid(buf: &mut Vec<u8>, cfg: &RadarConfig, p: &Prepared) {
         push_f2(buf, ly);
         push_b(
             buf,
-            b"\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\">",
+            b"\" font-family=\"-apple-system,Arial,sans-serif\" font-size=\"9\" fill=\"#6b7280\" data-ring=\"",
         );
+        push_f2(buf, frac);
+        push_b(buf, b"\">");
         let val = frac * p.global_max;
         if val.fract() == 0.0 {
             push_i(buf, val as i32);

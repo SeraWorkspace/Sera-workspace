@@ -884,7 +884,9 @@ impl Chart {
             json_str(pos),
             SP_LEGEND_JS
         );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+        let page = crate::html::hover::inject_before_body(&self.html, &snippet);
+
+        self.propagate(crate::plot::interaction::runtime::ensure(page))
     }
 
     #[sera_doc(

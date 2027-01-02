@@ -295,7 +295,9 @@ fn apply_kwarg_chains(html: String, o: &ChartOpts) -> String {
             html
         } else {
             let block = format!("<script>{}</script></body>", snip);
-            crate::html::hover::inject_before_body(&html, &block)
+            let page = crate::html::hover::inject_before_body(&html, &block);
+
+            crate::plot::interaction::runtime::ensure(page)
         };
         if let Some(ref tc) = o.title_color {
             let css = format!("<style>.sp-ttl{{fill:{}!important}}</style></head>", tc);

@@ -1,3 +1,4 @@
+use crate::plot::interaction::{drawn, Drawn, Lens, Scale};
 use crate::plot::statistical::category_index::CategoryIndex;
 use crate::plot::statistical::common::truncate;
 use crate::plot::{apply_bg3d, parse_all};
@@ -443,6 +444,7 @@ pub fn render_scatter_canvas_html_id(
     } else {
         1
     };
+    let lens = Lens::grouped(has_groups, plot_w, plot_h);
     let group_b64: Vec<String> = if !has_groups {
         vec![crate::plot::canvas_points::pack_points_i16(
             x_values, y_values, min_x, range_x, min_y, range_y, plot_w, plot_h,
@@ -454,12 +456,12 @@ pub fn render_scatter_canvas_html_id(
             .map(|_| Vec::with_capacity((n / ng + 8) * 4))
             .collect();
         for i in 0..n {
-            let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1).max(0) as f64) as i16;
+            let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1).max(0) as f64);
             let py = (plot_h as f64 - (y_values[i] - min_y) * inv_ry)
-                .clamp(0.0, (plot_h - 1).max(0) as f64) as i16;
+                .clamp(0.0, (plot_h - 1).max(0) as f64);
             let gi = group_map.get(i).copied().unwrap_or(0).min(ng - 1);
-            group_raw[gi].extend_from_slice(&px.to_le_bytes());
-            group_raw[gi].extend_from_slice(&py.to_le_bytes());
+            group_raw[gi].extend_from_slice(&lens.pack(px).to_le_bytes());
+            group_raw[gi].extend_from_slice(&lens.pack(py).to_le_bytes());
         }
         group_raw.iter().map(|raw| b64_encode(raw)).collect()
     };
@@ -542,6 +544,7 @@ pub fn render_scatter_canvas_html_id(
     }
     push_b(&mut buf, b"];");
     push_b(&mut buf, b"var GDD=[];for(var _gi=0;_gi<GD.length;_gi++){GDD[_gi]=b64(GD[_gi]);}");
+    lens.declare(&mut buf);
     crate::plot::canvas_points::push_delta_patch_js(&mut buf, hid, b"GDD[0]");
     push_b(&mut buf, b"var GC=[");
     if has_groups {
@@ -596,9 +599,13 @@ pub fn render_scatter_canvas_html_id(
         &mut buf,
         b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';",
     );
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+f*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
+    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+");
+    push_b(&mut buf, lens.up("f").as_bytes());
+    push_b(&mut buf, b"*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
     push_b(&mut buf, b"ctx.textAlign='center';");
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+f*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
+    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+");
+    push_b(&mut buf, lens.across("f").as_bytes());
+    push_b(&mut buf, b"*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
     if !y_label.is_empty() {
         push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.font='11px Arial';ctx.fillStyle='#374151';ctx.textAlign='center';ctx.fillText('");
         push_js_str(&mut buf, y_label);
@@ -617,28 +624,35 @@ pub fn render_scatter_canvas_html_id(
         push_js_str(&mut buf, title);
         push_b(&mut buf, b"',W/2,22);");
     }
-    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(pL+a[i],pT+a[i+1],2,2);}");
+    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(");
+    push_b(&mut buf, lens.point("i").as_bytes());
+    push_b(&mut buf, b",2,2);}");
     if let Some(curve) = &reg_curve {
+        let trace = |px: i32, py: i32| match has_groups {
+            true => lens.pixel(px - pad_l, py - pad_t),
+            false => format!("{px},{py}"),
+        };
+
+        if has_groups {
+            push_b(&mut buf, b"ctx.save();view.clip(ctx);");
+        }
+
         push_b(
             &mut buf,
             b"ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.setLineDash([8,4]);ctx.beginPath();",
         );
         for (k, &(px, py)) in curve.iter().enumerate() {
-            if k == 0 {
-                push_b(&mut buf, b"ctx.moveTo(");
-                push_i(&mut buf, px);
-                buf.push(b',');
-                push_i(&mut buf, py);
-                push_b(&mut buf, b");");
-            } else {
-                push_b(&mut buf, b"ctx.lineTo(");
-                push_i(&mut buf, px);
-                buf.push(b',');
-                push_i(&mut buf, py);
-                push_b(&mut buf, b");");
-            }
+            let step: &[u8] = if k == 0 { b"ctx.moveTo(" } else { b"ctx.lineTo(" };
+
+            push_b(&mut buf, step);
+            push_b(&mut buf, trace(px, py).as_bytes());
+            push_b(&mut buf, b");");
         }
         push_b(&mut buf, b"ctx.stroke();ctx.setLineDash([]);");
+
+        if has_groups {
+            push_b(&mut buf, b"ctx.restore();");
+        }
     }
     push_b(
         &mut buf,
@@ -696,7 +710,7 @@ pub fn render_scatter_canvas_html_id(
         push_b(&mut buf, b",ng=");
         push_i(&mut buf, ng_js as i32);
         push_b(&mut buf, b";");
-        push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
+        push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();GDIRTY=1;off();draw();return;}}");
         push_b(&mut buf, b"});");
     }
     push_b(
@@ -714,7 +728,7 @@ pub fn render_scatter_canvas_html_id(
         b"pW",
         b"pH",
         b"hidden[KG[i]]",
-        b"for(var gi=0,at=0;gi<GD.length;gi++){var a=GDD[gi];XY.set(a,2*at);KG.fill(gi,at,at+a.length/2);at+=a.length/2;}",
+        lens.cells().as_bytes(),
     );
     push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
     push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
@@ -733,10 +747,11 @@ pub fn render_scatter_canvas_html_id(
     );
     push_b(&mut buf, b"var bi=nearest(mx,my);if(bi<0){off();return;}");
     push_b(&mut buf, b"var best=[KG[bi],pL+XY[bi*2],pT+XY[bi*2+1]],dx0=best[1]-mx,dy0=best[2]-my;if(dx0*dx0+dy0*dy0>400){off();return;}");
-    push_b(
-        &mut buf,
-        b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
-    );
+    push_b(&mut buf, b"var xv=");
+    push_b(&mut buf, lens.across("(best[1]-pL)/pW").as_bytes());
+    push_b(&mut buf, b"*rX+minX,yv=");
+    push_b(&mut buf, lens.up("(1-(best[2]-pT)/pH)").as_bytes());
+    push_b(&mut buf, b"*rY+minY;");
     push_b(
         &mut buf,
         b"var gname=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';",
@@ -978,6 +993,13 @@ pub fn render_scatter_html(
     }
     let inv_rx = plot_w as f64 / range_x;
     let inv_ry = plot_h as f64 / range_y;
+    if has_groups {
+        Drawn::scaled(Scale::Both)
+            .rigid()
+            .framed([pad_l, pad_t, plot_w, plot_h])
+            .declare(&mut buf);
+    }
+
     let mut di = 0i32;
     for i in 0..n {
         let cx = pad_l + ((x_values[i] - min_x) * inv_rx) as i32;
@@ -1020,7 +1042,13 @@ pub fn render_scatter_html(
         push_b(&mut buf, b"\" class=\"sp\"/>");
         di += 1;
         if show_text && i < labels.len() && !labels[i].is_empty() {
-            push_b(&mut buf, b"<text x=\"");
+            push_b(&mut buf, b"<text");
+
+            if has_groups {
+                drawn::item(&mut buf, group_map[i]);
+            }
+
+            push_b(&mut buf, b" x=\"");
             push_i(&mut buf, cx);
             push_b(&mut buf, b"\" y=\"");
             push_i(&mut buf, cy - r - 3);
@@ -1043,7 +1071,9 @@ pub fn render_scatter_html(
             plot_w,
             plot_h,
         ) {
-            push_b(&mut buf, b"<polyline points=\"");
+            push_b(&mut buf, b"<polyline data-rigid=\"0\"");
+            drawn::shared(&mut buf, group_names.len());
+            push_b(&mut buf, b" points=\"");
             for (k, &(px, py)) in curve.iter().enumerate() {
                 if k > 0 {
                     buf.push(b' ');
@@ -1998,6 +2028,7 @@ fn render_dbscan_canvas(
         let est = n / ng + 64;
         group_raw[gi].reserve(est);
     }
+    let lens = Lens::over(plot_w, plot_h);
     // Deduplicate at pixel level for large datasets: no visual difference,
     // but drastically reduces HTML size and encoding time.
     let dedup = n > 50_000;
@@ -2007,9 +2038,8 @@ fn render_dbscan_canvas(
         std::collections::HashSet::new()
     };
     for i in 0..n {
-        let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1).max(0) as f64) as u32;
-        let py =
-            (plot_h as f64 - (y_values[i] - min_y) * inv_ry).clamp(0.0, (plot_h - 1).max(0) as f64) as u32;
+        let px = ((x_values[i] - min_x) * inv_rx).clamp(0.0, (plot_w - 1).max(0) as f64);
+        let py = (plot_h as f64 - (y_values[i] - min_y) * inv_ry).clamp(0.0, (plot_h - 1).max(0) as f64);
         let gi = if labels[i] < 0 {
             noise_gi
         } else {
@@ -2022,7 +2052,7 @@ fn render_dbscan_canvas(
                 continue;
             }
         }
-        group_raw[gi].push((px as i16, py as i16));
+        group_raw[gi].push((lens.pack(px), lens.pack(py)));
     }
 
     let group_b64: Vec<String> = group_raw
@@ -2118,6 +2148,8 @@ fn render_dbscan_canvas(
         buf.push(b'\'');
     }
     push_b(&mut buf, b"];");
+    push_b(&mut buf, b"var GDD=GD.map(b64);");
+    lens.declare(&mut buf);
     let gridlines_js = if gridlines { b"1" as &[u8] } else { b"0" };
     push_b(&mut buf, b"var GL=");
     buf.extend_from_slice(gridlines_js);
@@ -2138,9 +2170,13 @@ fn render_dbscan_canvas(
         &mut buf,
         b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';",
     );
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+f*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
+    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+");
+    push_b(&mut buf, lens.up("f").as_bytes());
+    push_b(&mut buf, b"*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
     push_b(&mut buf, b"ctx.textAlign='center';");
-    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+f*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
+    push_b(&mut buf, b"for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+");
+    push_b(&mut buf, lens.across("f").as_bytes());
+    push_b(&mut buf, b"*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
     if !y_label.is_empty() {
         push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.font='11px Arial';ctx.fillStyle='#374151';ctx.textAlign='center';ctx.fillText('");
         push_js_str(&mut buf, y_label);
@@ -2159,7 +2195,9 @@ fn render_dbscan_canvas(
         push_js_str(&mut buf, title);
         push_b(&mut buf, b"',W/2,22);");
     }
-    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=b64(GD[gi]);ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(pL+a[i],pT+a[i+1],2,2);}");
+    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(");
+    push_b(&mut buf, lens.point("i").as_bytes());
+    push_b(&mut buf, b",2,2);}");
     let leg_x = pad_l + plot_w + 12;
     let leg_top = pad_t + 8;
     push_b(&mut buf, b"ctx.textAlign='left';ctx.font='11px Arial';");
@@ -2203,9 +2241,11 @@ fn render_dbscan_canvas(
     push_b(&mut buf, b",ng=");
     push_i(&mut buf, ng as i32);
     push_b(&mut buf, b";");
-    push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}");
+    push_b(&mut buf, b"for(var gi=0;gi<ng;gi++){var ly=lt+gi*22;if(mx>=lx&&mx<=lx+150&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();gather();off();draw();return;}}");
     push_b(&mut buf, b"});");
-    push_b(&mut buf, b"var allPts=[];for(var gi=0;gi<GD.length;gi++){if(!GD[gi])continue;var a=b64(GD[gi]);for(var i=0;i<a.length;i+=2)allPts.push([gi,pL+a[i],pT+a[i+1]]);}");
+    push_b(&mut buf, b"var allPts=[];function gather(){allPts=[];for(var gi=0;gi<GDD.length;gi++){var a=GDD[gi];for(var i=0;i<a.length;i+=2)allPts.push([gi,");
+    push_b(&mut buf, lens.point("i").as_bytes());
+    push_b(&mut buf, b"]);}}gather();");
     push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
     push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
     push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){");
@@ -2220,10 +2260,11 @@ fn render_dbscan_canvas(
     push_b(&mut buf, b"var best=null,bd=1e9;");
     push_b(&mut buf, b"for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}");
     push_b(&mut buf, b"if(!best||bd>400){off();return;}");
-    push_b(
-        &mut buf,
-        b"var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;",
-    );
+    push_b(&mut buf, b"var xv=");
+    push_b(&mut buf, lens.across("(best[1]-pL)/pW").as_bytes());
+    push_b(&mut buf, b"*rX+minX,yv=");
+    push_b(&mut buf, lens.up("(1-(best[2]-pT)/pH)").as_bytes());
+    push_b(&mut buf, b"*rY+minY;");
     push_b(
         &mut buf,
         b"var gname=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';",

@@ -4,6 +4,7 @@ use super::common::{
 };
 use super::config::BoxplotConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_f2, push_i};
 
 #[crate::chart_demo("labels=[\"A\",\"B\",\"C\"], series=[[1.2,2.4,2.7,3.1,3.5,3.8,4.2,5.1,6.0],[2.0,2.8,3.2,3.6,4.1,4.5,5.0,5.7,6.5],[1.8,2.2,2.6,3.0,3.4,3.9,4.3,4.9,5.5]]")]
@@ -22,6 +23,10 @@ pub fn render(cfg: &BoxplotConfig) -> String {
     let legend_w: i32 = if n_cats > 1 { 130 } else { 20 };
     let mut f = make_frame(cfg, n_cats, legend_w);
     open_axes(&mut f, cfg.title, cfg.gridlines, gr.y_min, gr.y_max);
+    Drawn::scaled(Scale::Up)
+        .slots(Slots::Across)
+        .within(&f)
+        .declare(&mut f.buf);
 
     let plot_w = f.pw;
     let slot_w = plot_w as f64 / n_cats as f64;
@@ -32,7 +37,7 @@ pub fn render(cfg: &BoxplotConfig) -> String {
         let cx = f.pl + (ci as f64 * slot_w + slot_w / 2.0) as i32;
         let color = palette_color(cfg.palette, ci);
         let hx = hex6(color);
-        open_group(&mut f, ci, st, &gr);
+        open_group(&mut f.buf, ci, Slot::nth(ci, f.pl, slot_w), st, &gr);
 
         let y_med = f.pt + f.ph - ((st.median - gr.y_min) / gr.range_y * f.ph as f64) as i32;
         open_mark(&mut f.buf, "line", &[st.median, st.median]);

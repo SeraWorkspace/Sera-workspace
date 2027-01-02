@@ -2,6 +2,7 @@ use super::common::{
     close_svg, draw_order, finalize, open_svg, polyline, prepare, project_pts, ridge_label,
 };
 use super::config::RidgelineConfig;
+use crate::plot::interaction::Slot;
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_i};
 
 #[crate::chart_demo("categories=[\"A\",\"A\",\"A\",\"A\",\"A\",\"B\",\"B\",\"B\",\"B\",\"B\",\"C\",\"C\",\"C\",\"C\",\"C\",\"D\",\"D\",\"D\",\"D\",\"D\"], values=[1.2,2.4,2.7,3.1,3.5,2.0,2.8,3.2,3.6,4.1,1.8,2.2,2.6,3.0,3.4,2.3,2.9,3.5,3.9,4.4]")]
@@ -21,11 +22,13 @@ pub fn render(cfg: &RidgelineConfig) -> String {
         let base_y = p.layout.title_h + (gi + 1) as i32 * p.layout.row_h;
         let pts = project_pts(&p, &p.curves[gi], base_y);
 
-        push_b(&mut b, b"<g data-series=\"");
+        push_b(&mut b, b"<g data-idx=\"");
         push_i(&mut b, gi as i32);
-        push_b(&mut b, b"\" data-idx=\"");
+        push_b(&mut b, b"\" data-series=\"");
         push_i(&mut b, gi as i32);
-        push_b(&mut b, b"\">");
+        push_b(&mut b, b"\"");
+        Slot::nth(gi, p.layout.title_h, p.layout.row_h as f64).tag(&mut b);
+        push_b(&mut b, b">");
         polyline(&mut b, &pts, &hx, 2.4);
         ridge_label(&mut b, &p.layout, base_y, &p.group_order[gi]);
         push_b(&mut b, b"</g>");

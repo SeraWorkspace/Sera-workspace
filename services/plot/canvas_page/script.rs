@@ -1,5 +1,7 @@
 use base64::Engine;
 
+use crate::plot::interaction::Lens;
+
 const START: &str = "(function(){var cv=document.getElementById('spcv";
 
 #[derive(Clone)]
@@ -11,6 +13,10 @@ impl<'a> Script<'a> {
         let start = canvas + html[canvas..].find(START)?;
 
         Some(Self(&html[start..]))
+    }
+
+    pub(super) fn lens(&self) -> Lens {
+        Lens::declared(self.0)
     }
 
     pub(super) fn skip(&mut self, marker: &str) -> Option<()> {

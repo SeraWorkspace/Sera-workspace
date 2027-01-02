@@ -1,4 +1,4 @@
-use super::common::{data_dot, finalize, label_left, open_frame, prepare, x_at};
+use super::common::{data_dot, finalize, label_left, open_frame, owned, prepare, x_at};
 use super::config::DumbbellConfig;
 use crate::plot::statistical::common::{hex6, push_b, push_i};
 
@@ -24,7 +24,8 @@ pub fn render(cfg: &DumbbellConfig) -> String {
         let hx = hex6(bar);
         label_left(&mut f, &p, i, cy);
         let (lo, hi) = if x1 < x2 { (x1, x2) } else { (x2, x1) };
-        push_b(&mut f.buf, b"<rect x=\"");
+        owned(&mut f, "rect", "0 1");
+        push_b(&mut f.buf, b" x=\"");
         push_i(&mut f.buf, lo);
         push_b(&mut f.buf, b"\" y=\"");
         push_i(&mut f.buf, cy - 4);

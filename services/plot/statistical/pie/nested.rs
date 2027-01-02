@@ -1,5 +1,6 @@
 use super::common::{open_svg, render_pie_svg, write_title, PiePiece};
 use super::config::PieConfig;
+use crate::plot::interaction::{Drawn, Slots};
 use crate::plot::statistical::common::{escape_xml, push_b, push_i};
 
 #[crate::chart_demo("labels=[\"Apple\",\"Banana\",\"Cherry\",\"Date\",\"Fig\"], values=[40,25,20,10,5], secondary_labels=[\"X\",\"Y\",\"Z\"], secondary_values=[55,30,15]")]
@@ -24,6 +25,7 @@ pub fn render(cfg: &PieConfig) -> String {
     let mut buf = Vec::<u8>::with_capacity(2048);
     open_svg(&mut buf, w, h);
     write_title(&mut buf, w, cfg.title);
+    Drawn::slotted(Slots::Around).declare(&mut buf);
 
     let title_pad = if cfg.title.is_empty() { 0.0 } else { 30.0 };
     let pull_empty: Vec<f64> = Vec::new();
@@ -59,6 +61,7 @@ pub fn render(cfg: &PieConfig) -> String {
             donut: 0.4,
             radius_scale: outer_donut,
             draw_legend: false,
+            toggles: false,
             palette_offset: outer_values.len(),
             pattern_id_offset: outer_values.len(),
             center_text: cfg.center_text.to_string(),

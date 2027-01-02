@@ -1,5 +1,6 @@
 use super::block3d::Bar3DBlock;
 use super::config::BarConfig;
+use crate::plot::interaction::{drawn, Drawn, Scale, Slot, Slots};
 use crate::plot::statistical::common::{
     escape_xml, palette_color, push_b, push_f2, push_hex, push_i, Frame,
 };
@@ -82,6 +83,14 @@ pub fn render(cfg: &BarConfig) -> String {
     f.y_grid(6, 0.0, max_val, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
 
+    if !cfg.series.is_empty() {
+        Drawn::scaled(Scale::Up)
+            .slots(Slots::Across)
+            .based(f.pt + f.ph)
+            .within(&f)
+            .declare(&mut f.buf);
+    }
+
     let cat_w = f.pw as f64 / n_cats as f64;
     let bar_w = (cat_w / (n_ser as f64 + 0.6) * 0.9) as i32;
 
@@ -122,7 +131,10 @@ pub fn render(cfg: &BarConfig) -> String {
                 let h = ((v / max_val) * f.ph as f64) as i32;
                 let bx = cx - (group_w / 2.0) as i32 + si as i32 * bw;
                 let by = f.pt + f.ph - h;
-                push_b(&mut f.buf, b"<rect data-idx=\"");
+                push_b(&mut f.buf, b"<rect");
+                drawn::item(&mut f.buf, si);
+                Slot(ci, bx as f64, bw as f64).tag(&mut f.buf);
+                push_b(&mut f.buf, b" data-idx=\"");
                 push_i(&mut f.buf, (ci * n_ser + si) as i32);
                 push_b(&mut f.buf, b"\" data-v=\"");
                 push_f2(&mut f.buf, v);

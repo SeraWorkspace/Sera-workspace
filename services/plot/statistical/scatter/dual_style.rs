@@ -1,6 +1,7 @@
 use super::common::{compute_layout, cycle_symbol, draw_marker, make_frame, point_px};
 use super::config::ScatterConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{drawn, Drawn, Scale};
 use crate::plot::statistical::common::{
     escape_xml, hex6, palette_color, push_b, push_f2, push_i, svg_legend_item,
 };
@@ -35,6 +36,10 @@ pub fn render(cfg: &ScatterConfig) -> String {
     f.x_grid(6, layout.xmin2, layout.xmax2, cfg.gridlines);
     f.y_grid(5, layout.ymin2, layout.ymax2, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Drawn::scaled(Scale::Both)
+        .rigid()
+        .within(&f)
+        .declare(&mut f.buf);
 
     for i in 0..layout.n {
         let (cx, cy) = point_px(&layout, &f, cfg.x_values[i], cfg.y_values[i]);
@@ -52,7 +57,9 @@ pub fn render(cfg: &ScatterConfig) -> String {
         let hx = hex6(col);
         let sym = cycle_symbol(si);
 
-        push_b(&mut f.buf, b"<g data-idx=\"");
+        push_b(&mut f.buf, b"<g");
+        drawn::item(&mut f.buf, hi);
+        push_b(&mut f.buf, b" data-idx=\"");
         push_i(&mut f.buf, i as i32);
         push_b(&mut f.buf, b"\" data-x=\"");
         push_f2(&mut f.buf, cfg.x_values[i]);

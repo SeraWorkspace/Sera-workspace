@@ -2,6 +2,7 @@
 
 use crate::bindings::utils::simd_ops::find_minmax;
 use crate::html::hover::{html_id, html_prefix, html_suffix};
+use crate::plot::interaction::Lens;
 use crate::plot::parse_all;
 use crate::plot::statistical::common::{hex6, palette_color, push_b, push_f2, push_i};
 use base64::Engine as _;
@@ -1440,6 +1441,7 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
         })
         .collect();
 
+    let lens = Lens::over(pw, ph);
     let dedup = n > 50_000;
     let mut seen: HashSet<u64> = if dedup {
         HashSet::with_capacity((pw * ph) as usize)
@@ -1449,15 +1451,15 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
     let mut raw: Vec<Vec<(i16, i16)>> = vec![Vec::new(); k];
     for i in 0..n {
         let gi = (labels[i] as usize).min(k.saturating_sub(1));
-        let px = ((cfg.x_values[i] - min_x) * irx).clamp(0.0, (pw - 1).max(0) as f64) as i16;
-        let py = (ph as f64 - (cfg.y_values[i] - min_y) * iry).clamp(0.0, (ph - 1).max(0) as f64) as i16;
+        let px = ((cfg.x_values[i] - min_x) * irx).clamp(0.0, (pw - 1).max(0) as f64);
+        let py = (ph as f64 - (cfg.y_values[i] - min_y) * iry).clamp(0.0, (ph - 1).max(0) as f64);
         if dedup {
             let key = ((gi as u64) << 40) | ((px as u64 & 0xFFFFF) << 20) | (py as u64 & 0xFFFFF);
             if !seen.insert(key) {
                 continue;
             }
         }
-        raw[gi].push((px, py));
+        raw[gi].push((lens.pack(px), lens.pack(py)));
     }
     let gd: Vec<String> = raw
         .iter()
@@ -1470,13 +1472,14 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
             b64enc(&v)
         })
         .collect();
+    let centre = |pixel: f64| i32::from(lens.pack(pixel));
     let cpx: Vec<i32> = cx
         .iter()
-        .map(|&v| pad_l + ((v - min_x) * irx).clamp(0.0, (pw - 1).max(0) as f64) as i32)
+        .map(|&v| centre(((v - min_x) * irx).clamp(0.0, (pw - 1).max(0) as f64)))
         .collect();
     let cpy: Vec<i32> = cy
         .iter()
-        .map(|&v| pad_t + (ph as f64 - (v - min_y) * iry).clamp(0.0, (ph - 1).max(0) as f64) as i32)
+        .map(|&v| centre((ph as f64 - (v - min_y) * iry).clamp(0.0, (ph - 1).max(0) as f64)))
         .collect();
 
     let hid = html_id();
@@ -1575,14 +1578,20 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
         push_i(&mut buf, py);
     }
     push_b(&mut buf, b"];");
+    push_b(&mut buf, b"var GDD=GD.map(b64);");
+    lens.declare(&mut buf);
     push_b(
         &mut buf,
         b"function draw(){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);",
     );
     push_b(&mut buf, b"if(GL){ctx.strokeStyle='#e2e8f0';ctx.lineWidth=0.5;for(var i=1;i<=5;i++){var gy=pT+Math.round((1-i/5)*pH);ctx.beginPath();ctx.moveTo(pL,gy);ctx.lineTo(pL+pW,gy);ctx.stroke();}}");
     push_b(&mut buf, b"ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pL,pT);ctx.lineTo(pL,pT+pH);ctx.stroke();ctx.beginPath();ctx.moveTo(pL,pT+pH);ctx.lineTo(pL+pW,pT+pH);ctx.stroke();");
-    push_b(&mut buf, b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+f*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
-    push_b(&mut buf, b"ctx.textAlign='center';for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+f*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
+    push_b(&mut buf, b"ctx.fillStyle='#6b7280';ctx.font='9px Arial';ctx.textAlign='end';for(var i=0;i<=5;i++){var f=i/5,yp=pT+Math.round((1-f)*pH),yv=minY+");
+    push_b(&mut buf, lens.up("f").as_bytes());
+    push_b(&mut buf, b"*rY;ctx.fillText(yv>=1000?Math.round(yv)+'':yv.toFixed(2),pL-4,yp+3);}");
+    push_b(&mut buf, b"ctx.textAlign='center';for(var i=0;i<=5;i++){var f=i/5,xp=pL+Math.round(f*pW),xv=minX+");
+    push_b(&mut buf, lens.across("f").as_bytes());
+    push_b(&mut buf, b"*rX;ctx.fillText(xv>=1000?Math.round(xv)+'':xv.toFixed(2),xp,pT+pH+14);}");
     if !cfg.y_label.is_empty() {
         push_b(&mut buf, b"ctx.save();ctx.translate(14,pT+pH/2);ctx.rotate(-Math.PI/2);ctx.font='11px Arial';ctx.fillStyle='#374151';ctx.textAlign='center';ctx.fillText('");
         push_js_str(&mut buf, cfg.y_label);
@@ -1601,8 +1610,10 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
         push_js_str(&mut buf, cfg.title);
         push_b(&mut buf, b"',W/2,22);");
     }
-    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=b64(GD[gi]);ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(pL+a[i],pT+a[i+1],2,2);}");
-    push_b(&mut buf, b"for(var ci=0;ci<CPX.length;ci++){if(hidden[ci])continue;var px=CPX[ci],py=CPY[ci],cl=GC[ci]||'#333',s=9;ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();ctx.strokeStyle=cl;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();}");
+    push_b(&mut buf, b"for(var gi=0;gi<GD.length;gi++){if(hidden[gi])continue;var a=GDD[gi];ctx.fillStyle=GC[gi]||GC[0];for(var i=0;i<a.length;i+=2)ctx.fillRect(");
+    push_b(&mut buf, lens.point("i").as_bytes());
+    push_b(&mut buf, b",2,2);}");
+    push_b(&mut buf, b"for(var ci=0;ci<CPX.length;ci++){if(hidden[ci])continue;var px=view.x(CPX[ci]),py=view.y(CPY[ci]),cl=GC[ci]||'#333',s=9;ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();ctx.strokeStyle=cl;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-s,py);ctx.lineTo(px+s,py);ctx.moveTo(px,py-s);ctx.lineTo(px,py+s);ctx.stroke();}");
     push_b(&mut buf, b"ctx.textAlign='left';ctx.font='11px Arial';");
     for gi in 0..k {
         let ly = lt + gi as i32 * 22;
@@ -1640,12 +1651,14 @@ pub fn render_kmeans_html(cfg: &KMeansConfig) -> String {
     push_i(&mut buf, lg + 150);
     push_b(
         &mut buf,
-        b"&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];draw();return;}}});",
+        b"&&my>=ly&&my<=ly+18){hidden[gi]=!hidden[gi];view.fit();gather();off();draw();return;}}});",
     );
-    push_b(&mut buf, b"var allPts=[];for(var gi=0;gi<GD.length;gi++){var a=b64(GD[gi]);for(var i=0;i<a.length;i+=2)allPts.push([gi,pL+a[i],pT+a[i+1]]);}");
+    push_b(&mut buf, b"var allPts=[];function gather(){allPts=[];for(var gi=0;gi<GDD.length;gi++){var a=GDD[gi];for(var i=0;i<a.length;i+=2)allPts.push([gi,");
+    push_b(&mut buf, lens.point("i").as_bytes());
+    push_b(&mut buf, b"]);}}gather();");
     push_b(&mut buf, crate::plot::canvas_points::HOVER_OFF_JS);
     push_b(&mut buf, crate::plot::canvas_points::HOVER_CELL_JS);
-    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}var best=null,bd=1e9;for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}if(!best||bd>400){off();return;}var xv=(best[1]-pL)/pW*rX+minX,yv=(1-(best[2]-pT)/pH)*rY+minY;var gn=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';tip.innerHTML='<b>x:</b> '+xv.toFixed(2)+'&nbsp;&nbsp;<b>y:</b> '+yv.toFixed(2)+gn;var tx=best[1]+12,ty=best[2]-28;if(tx+160>W)tx=best[1]-170;if(ty<0)ty=best[2]+8;tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);});");
+    push_b(&mut buf, b"cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<pL||mx>pL+pW||my<pT||my>pT+pH){off();return;}var best=null,bd=1e9;for(var i=0;i<allPts.length;i++){var p=allPts[i];if(hidden[p[0]])continue;var dx=p[1]-mx,dy=p[2]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}}if(!best||bd>400){off();return;}var xv=view.across((best[1]-pL)/pW)*rX+minX,yv=view.up(1-(best[2]-pT)/pH)*rY+minY;var gn=GN[best[0]]?'<br><span style=\"color:#94a3b8\">'+GN[best[0]]+'</span>':'';tip.innerHTML='<b>x:</b> '+xv.toFixed(2)+'&nbsp;&nbsp;<b>y:</b> '+yv.toFixed(2)+gn;var tx=best[1]+12,ty=best[2]-28;if(tx+160>W)tx=best[1]-170;if(ty<0)ty=best[2]+8;tip.style.left=tx+'px';tip.style.top=ty+'px';tip.style.opacity=1;spot(best);});");
     push_b(
         &mut buf,
         b"cv.addEventListener('mouseleave',function(){off();});})();</script>",

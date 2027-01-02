@@ -103,6 +103,7 @@ mod tests {
         ["ctx.moveTo(", "ctx.lineTo("].iter().any(|call| {
             statement
                 .strip_prefix(call)
+                .map(|point| point.strip_prefix("view.x(").unwrap_or(point))
                 .is_some_and(|point| point.starts_with(|digit: char| digit.is_ascii_digit()))
         })
     }
@@ -132,6 +133,12 @@ mod tests {
         assert!((900..=5 * 900).contains(&longest), "{longest}");
     }
 
+    fn furthest(svg: &str) -> f64 {
+        svg.split(['M', 'h'])
+            .filter_map(|step| step.split_once(' ')?.0.parse().ok())
+            .fold(0.0, f64::max)
+    }
+
     fn corners(path: &str) -> usize {
         path.matches(['M', 'L']).count()
     }
@@ -154,6 +161,7 @@ mod tests {
         assert_eq!(svg.matches("<circle").count(), 2);
         assert!(svg.contains(">G0</text>") && svg.contains(">G1</text>"));
         assert!(svg.contains("stroke-dasharray"));
+        assert_eq!(furthest(&svg), 653.0);
     }
 
     #[test]

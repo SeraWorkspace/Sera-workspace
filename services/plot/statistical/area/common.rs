@@ -1,5 +1,6 @@
 use super::config::AreaConfig;
 use crate::html::hover::slots_to_json;
+use crate::plot::interaction::{self, Flow, Pile};
 use crate::plot::statistical::common::{
     escape_xml, finite_runs, hex6, palette_color, push_b, push_f2, push_i, push_lone_point, sort_indices,
     sorted, truncate, Frame,
@@ -13,11 +14,38 @@ pub enum StackMode {
     Signed,
 }
 
+impl StackMode {
+    fn pile(self) -> Pile {
+        match self {
+            StackMode::None => Pile::Overlay,
+            StackMode::Stacked | StackMode::Signed => Pile::Stack,
+            StackMode::Percent => Pile::Percent,
+        }
+    }
+
+    fn floor(self) -> f64 {
+        match self {
+            StackMode::Stacked => 1.0,
+            _ => 0.0,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Curve {
     Linear,
     Step,
     Spline,
+}
+
+impl From<Curve> for interaction::Curve {
+    fn from(curve: Curve) -> Self {
+        match curve {
+            Curve::Linear => Self::Linear,
+            Curve::Step => Self::Step,
+            Curve::Spline => Self::Spline,
+        }
+    }
 }
 
 pub fn ordered_series(cfg: &AreaConfig) -> Vec<(String, Vec<f64>)> {
@@ -100,6 +128,15 @@ fn append_curve(buf: &mut Vec<u8>, pts: &[(f64, f64)], curve: Curve) {
                 push_f2(buf, p2.1);
             }
         }
+    }
+}
+
+fn flow_value(values: &[f64], i: usize, stack: StackMode) -> f64 {
+    let raw = values.get(i).copied().unwrap_or(f64::NAN);
+
+    match stack {
+        StackMode::Stacked | StackMode::Percent => raw.max(0.0),
+        StackMode::Signed | StackMode::None => raw,
     }
 }
 
@@ -229,6 +266,10 @@ pub fn render_with_style(
     f.open(cfg.title, true);
     f.y_grid_rc(6, vmin, vmax, cfg.gridlines);
     f.axes(cfg.x_label, cfg.y_label);
+    Flow::new(stack.pile())
+        .curve(curve.into())
+        .floor(stack.floor())
+        .declare(&mut f.buf);
 
     if gradient {
         push_b(&mut f.buf, b"<defs>");
@@ -260,6 +301,8 @@ pub fn render_with_style(
                 (x, y)
             })
             .collect();
+
+        Flow::trace(&mut f.buf, si, (0..n_pts).map(|i| flow_value(&series[si].1, i, stack)));
 
         let runs = if stack == StackMode::None {
             finite_runs(&series[si].1, n_pts)

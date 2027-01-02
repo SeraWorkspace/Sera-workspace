@@ -1,4 +1,4 @@
-(function () {
+(window.__spAxis = window.__spAxis || []).push(function () {
   var o = window.__sp_nice_y__ || {};
   var svg = document.querySelector("svg");
   if (!svg) return;
@@ -85,4 +85,5 @@
   });
 
   for (var i = vs.length; i < ts.length; i++) ts[i].remove();
-})();
+});
+window.__spAxis[window.__spAxis.length - 1]();
