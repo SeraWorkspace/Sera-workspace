@@ -64,6 +64,15 @@ impl<'a> Script<'a> {
     }
 
     fn literal(&mut self) -> Option<String> {
+        let end = self.0.find(['\'', '\\'])?;
+
+        if self.0[end..].starts_with('\'') {
+            let text = self.0[..end].to_string();
+            self.0 = &self.0[end + 1..];
+
+            return Some(text);
+        }
+
         let mut text = String::new();
         let mut letters = self.0.char_indices();
 

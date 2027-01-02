@@ -1,11 +1,15 @@
 mod flat;
 #[cfg(test)]
 mod golden;
+mod groups;
 mod joint;
 mod markup;
+mod relayout;
 mod scene;
 mod surface;
+mod titles;
 
+pub use groups::{log_groups, sort_groups};
 pub use surface::{detect, Surface, SurfaceEntry};
 
 #[derive(Clone, Debug, Default, PartialEq)]

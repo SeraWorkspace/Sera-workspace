@@ -2052,6 +2052,26 @@ let wasm_bindgen = (function(exports) {
      * @param {string} input
      * @returns {string}
      */
+    function buildRoc(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.buildRoc(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.buildRoc = buildRoc;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
     function buildSankey(input) {
         let deferred2_0;
         let deferred2_1;
@@ -2756,6 +2776,46 @@ let wasm_bindgen = (function(exports) {
     exports.chartAliases = chartAliases;
 
     /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function chartAppend(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.chartAppend(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.chartAppend = chartAppend;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function chartDiff(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.chartDiff(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.chartDiff = chartDiff;
+
+    /**
      * @returns {string}
      */
     function chartMethods() {
@@ -2810,6 +2870,46 @@ let wasm_bindgen = (function(exports) {
      * @param {string} input
      * @returns {string}
      */
+    function csvChunkRead(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.csvChunkRead(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.csvChunkRead = csvChunkRead;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function csvCountRows(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.csvCountRows(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.csvCountRows = csvCountRows;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
     function demo(input) {
         let deferred2_0;
         let deferred2_1;
@@ -2842,6 +2942,66 @@ let wasm_bindgen = (function(exports) {
         }
     }
     exports.docs = docs;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function downsampleLttb(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.downsampleLttb(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.downsampleLttb = downsampleLttb;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function driftKs(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.driftKs(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.driftKs = driftKs;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function exportHtmlFile(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.exportHtmlFile(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.exportHtmlFile = exportHtmlFile;
 
     /**
      * @returns {string}
@@ -3898,6 +4058,26 @@ let wasm_bindgen = (function(exports) {
     exports.resetTheme = resetTheme;
 
     /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function scalePlan(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.scalePlan(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.scalePlan = scalePlan;
+
+    /**
      * @returns {string}
      */
     function scenes3d() {
@@ -3958,6 +4138,26 @@ let wasm_bindgen = (function(exports) {
      * @param {string} input
      * @returns {string}
      */
+    function systemProfile(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.systemProfile(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.systemProfile = systemProfile;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
     function themes(input) {
         let deferred2_0;
         let deferred2_1;
@@ -3993,6 +4193,26 @@ let wasm_bindgen = (function(exports) {
         }
     }
     exports.trueRequiredParams = trueRequiredParams;
+
+    /**
+     * @param {string} input
+     * @returns {string}
+     */
+    function validateInput(input) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.validateInput(ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free_command_export(deferred2_0, deferred2_1, 1);
+        }
+    }
+    exports.validateInput = validateInput;
 
     /**
      * @returns {string}
@@ -4709,15 +4929,15 @@ let wasm_bindgen = (function(exports) {
     function __wbg_get_imports() {
         const import0 = {
             __proto__: null,
-            __wbg_Error_562e9416b3d784fb: function(arg0, arg1) {
+            __wbg_Error_208446807d0d1e30: function(arg0, arg1) {
                 const ret = Error(getStringFromWasm0(arg0, arg1));
                 return ret;
             },
-            __wbg___wbindgen_is_string_025f5a7e962c86ed: function(arg0) {
+            __wbg___wbindgen_is_string_fc456fee5d3317de: function(arg0) {
                 const ret = typeof(arg0) === 'string';
                 return ret;
             },
-            __wbg___wbindgen_string_get_79aced79d7fa0b56: function(arg0, arg1) {
+            __wbg___wbindgen_string_get_7ce8eee7fd327545: function(arg0, arg1) {
                 const obj = arg1;
                 const ret = typeof(obj) === 'string' ? obj : undefined;
                 var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc_command_export, wasm.__wbindgen_realloc_command_export);
@@ -4725,26 +4945,26 @@ let wasm_bindgen = (function(exports) {
                 getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
                 getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
             },
-            __wbg___wbindgen_throw_a69a1cfc42edeaa0: function(arg0, arg1) {
+            __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
                 throw new Error(getStringFromWasm0(arg0, arg1));
             },
-            __wbg_new_6c8302ee24a11b7b: function() {
-                const ret = new Object();
-                return ret;
-            },
-            __wbg_new_94914f37b8cd0451: function() {
-                const ret = new Map();
-                return ret;
-            },
-            __wbg_new_faf1c9a2329cf89c: function() {
+            __wbg_new_37eb45aaf5eeb820: function() {
                 const ret = new Array();
                 return ret;
             },
-            __wbg_set_0070b962dc36f994: function(arg0, arg1, arg2) {
+            __wbg_new_7075786089b89c5e: function() {
+                const ret = new Map();
+                return ret;
+            },
+            __wbg_new_cd4348290afae586: function() {
+                const ret = new Object();
+                return ret;
+            },
+            __wbg_set_8282f7e0d2d01336: function(arg0, arg1, arg2) {
                 const ret = arg0.set(arg1, arg2);
                 return ret;
             },
-            __wbg_set_7bc5962bc5c5e39a: function(arg0, arg1, arg2) {
+            __wbg_set_d2d33b52458e984a: function(arg0, arg1, arg2) {
                 arg0[arg1 >>> 0] = arg2;
             },
             __wbg_set_e4b9a833d288759a: function(arg0, arg1, arg2) {
@@ -4813,22 +5033,6 @@ let wasm_bindgen = (function(exports) {
 
     function getStringFromWasm0(ptr, len) {
         ptr = ptr >>> 0;
-        if (len <= 12) {
-            const mem = getUint8ArrayMemory0();
-            const end = ptr + len;
-            let str = '';
-            let i = ptr;
-            for (; i + 4 <= end; i += 4) {
-                const a = mem[i], b = mem[i + 1], c = mem[i + 2], d = mem[i + 3];
-                if ((a | b | c | d) > 0x7F) break;
-                str += String.fromCharCode(a, b, c, d);
-            }
-            for (; i < end; i++) {
-                if (mem[i] > 0x7F) break;
-                str += String.fromCharCode(mem[i]);
-            }
-            if (i === end) return str;
-        }
         return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
     }
 
@@ -5042,5 +5246,6 @@ let wasm_bindgen = (function(exports) {
 
     return Object.assign(__wbg_init, { initSync }, exports);
 })({ __proto__: null });
+
 window.SeraplotWASM = wasm_bindgen;
 window.SeraplotWASM.__init = function(path){return wasm_bindgen({module_or_path:path}).then(function(){wasm_bindgen.__ready=true;});};

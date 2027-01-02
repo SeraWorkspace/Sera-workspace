@@ -60,7 +60,12 @@ impl Chart {
     )]
     #[sera_sig(color=None)]
     pub fn set_bg(&self, color: Option<&str>) -> Chart {
-        self.configure(ChartLayout::new().background(color))
+        let layout = ChartLayout::new();
+
+        self.configure(match color {
+            Some(color) => layout.background(Some(color)),
+            None => layout.clear_background(),
+        })
     }
 
     #[sera_doc(
@@ -848,12 +853,8 @@ impl Chart {
             "asc" | "desc" | "alpha" | "alpha_desc" | "none" => order,
             _ => "desc",
         };
-        let snippet = format!(
-            "<script>window.__sp_sort__={};{}</script></body>",
-            json_str(ord),
-            SP_SORT_JS
-        );
-        self.propagate(crate::html::hover::inject_before_body(&self.html, &snippet))
+
+        self.propagate(apply_sort(&self.html, ord))
     }
 
     #[sera_doc(
@@ -1665,7 +1666,14 @@ impl Chart {
             let end = tag[start..].find('"')? + start;
             Some(tag[start..end].to_string())
         }
-        let h = &self.html;
+        let thinned = super::thin::thin(&self.html, n);
+
+        if let Some(done) = thinned.as_ref().filter(|done| done.markers_follow) {
+            return self.propagate(done.html.clone());
+        }
+
+        let html = thinned.map_or_else(|| self.html.clone(), |done| done.html);
+        let h = &html;
         let mut triples: Vec<(i64, f64)> = Vec::new();
         let mut pos = 0usize;
         while let Some(rel) = h[pos..].find('<') {
@@ -1687,7 +1695,7 @@ impl Chart {
             pos = tag_end + 1;
         }
         if triples.is_empty() {
-            return self.propagate(self.html.clone());
+            return self.propagate(html);
         }
         let ys: Vec<f64> = triples.iter().map(|t| t.1).collect();
         let keep = crate::plot::decimate::lttb_indices(&ys, n);
@@ -1698,7 +1706,7 @@ impl Chart {
             json
         );
         self.propagate(crate::html::hover::inject_before_body(
-            &self.html,
+            &html,
             &format!("<script>{}</script></body>", js),
         ))
     }

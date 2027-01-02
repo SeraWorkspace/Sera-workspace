@@ -4,11 +4,14 @@ pub mod baseline;
 mod method_calls;
 pub mod catalog;
 pub mod contracts;
+pub mod corpus;
 pub mod embedded;
 pub mod interaction;
 pub mod known;
 pub mod markup;
 pub mod metric;
+#[cfg(test)]
+mod silent;
 pub mod probe;
 pub mod report;
 pub mod runner;

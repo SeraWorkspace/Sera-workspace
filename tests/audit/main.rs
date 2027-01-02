@@ -6,7 +6,7 @@ use std::{env, fs, process};
 use seraplot::core::audit::baseline::{self, Baseline};
 use seraplot::core::audit::known::Known;
 use seraplot::core::audit::report::Report;
-use seraplot::core::audit::{audit, child, Plan};
+use seraplot::core::audit::{audit, child, corpus, Plan};
 
 use settings::Settings;
 
@@ -76,6 +76,12 @@ fn listed(title: &str, keys: &[&str]) {
     }
 }
 
+fn write_corpus(folder: &str) {
+    let count = corpus::write(Path::new(folder)).expect("write the compatibility corpus");
+
+    println!("{count} reference charts in {folder}");
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
 
@@ -84,6 +90,11 @@ fn main() {
             println!("{line}");
         }
 
+        return;
+    }
+
+    if let Some(at) = args.iter().position(|a| a == "--corpus") {
+        write_corpus(args.get(at + 1).expect("--corpus <folder>"));
         return;
     }
 
