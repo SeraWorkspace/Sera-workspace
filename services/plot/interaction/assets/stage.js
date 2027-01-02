@@ -3,6 +3,7 @@
 
   var FADE = 200;
   var MOVE = 320;
+  var EVEN = 2.5;
   var GEOMETRY = [
     'd', 'points', 'x', 'y', 'width', 'height', 'cx', 'cy',
     'x1', 'x2', 'y1', 'y2', 'transform', 'data-kv-Part'
@@ -114,6 +115,24 @@
       var origin = first.value + (this.start + this.offset() - first.at) * slope;
 
       return [origin, origin + this.reach * slope];
+    },
+
+    even: function (span) {
+      var gap = this.offset();
+
+      return this.named('text').every(function (tick) {
+        var part = (number(tick.textContent) - span[0]) / (span[1] - span[0]);
+        var spot = this.start + part * this.reach + gap;
+
+        return Math.abs(spot - tick.getAttribute(this.along)) < EVEN;
+      }, this);
+    },
+
+    read: function () {
+      if (this.named('text').length < 2) return null;
+
+      var span = this.span();
+      return { fixed: !span || !this.even(span), span: span };
     },
 
     draw: function (range, count) {
