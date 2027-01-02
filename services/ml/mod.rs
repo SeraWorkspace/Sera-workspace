@@ -14,6 +14,7 @@ pub mod naive_bayes;
 pub mod neighbors;
 pub mod preprocessing;
 pub mod registry;
+pub mod statistics;
 pub mod svm;
 pub mod tree;
 

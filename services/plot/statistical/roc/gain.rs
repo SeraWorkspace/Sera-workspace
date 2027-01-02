@@ -1,5 +1,5 @@
 use super::config::RocConfig;
-use super::sheet::{landmarks, Axis, Curve, Guide, Mark, Sheet};
+use crate::plot::statistical::sheet::{landmarks, Axis, Curve, Guide, Mark, Sheet};
 use crate::html::hover::HoverSlot;
 use crate::ml::metrics::ranking::{trapezoid, Ranking};
 

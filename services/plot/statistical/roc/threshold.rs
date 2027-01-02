@@ -1,6 +1,6 @@
 use super::config::RocConfig;
 use super::model::Model;
-use super::sheet::{landmarks, Axis, Curve, Mark, Sheet};
+use crate::plot::statistical::sheet::{landmarks, Axis, Curve, Mark, Sheet};
 use crate::html::hover::HoverSlot;
 use crate::ml::metrics::ranking::{Cut, Ranking};
 use crate::plot::statistical::common::format_axis_label;
@@ -69,11 +69,7 @@ fn span(ranked: &[(&Model, Ranking)]) -> Axis {
         (low.min(at), high.max(at))
     });
 
-    Axis {
-        label: "Threshold",
-        low,
-        high,
-    }
+    Axis::even("Threshold", low, high)
 }
 
 fn curve(name: String, ranking: &Ranking, Measure(title, value): &Measure) -> Curve {

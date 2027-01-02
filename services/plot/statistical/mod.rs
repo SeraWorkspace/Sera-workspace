@@ -33,6 +33,7 @@ pub mod roc;
 pub mod scatter;
 pub mod scatterternary;
 pub mod seats;
+pub mod sheet;
 pub mod slope;
 pub mod splom;
 pub mod stackplot;

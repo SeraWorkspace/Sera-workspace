@@ -1,14 +1,13 @@
 use crate::plot::chart_input::{diagnostics, Scores};
+use crate::plot::statistical::sheet::Curve;
 use crate::plot::{apply, parse_all};
 
 pub mod basic;
-mod board;
 pub mod calibration;
 pub mod config;
 pub mod gain;
 pub mod model;
 pub mod precision_recall;
-pub mod sheet;
 #[cfg(test)]
 mod tests;
 pub mod threshold;
@@ -18,7 +17,6 @@ pub use config::RocConfig;
 pub use model::Model;
 pub use variant::RocVariant;
 
-use sheet::Curve;
 
 pub fn render_roc_html(cfg: &RocConfig) -> String {
     use RocVariant::*;

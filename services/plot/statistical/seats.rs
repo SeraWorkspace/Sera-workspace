@@ -1,6 +1,7 @@
 const STRIDE: f64 = 4.0;
 const ASCENT: f64 = 10.0;
 const DESCENT: f64 = 3.0;
+const CLEARANCE: f64 = 3.5;
 
 type Point = (f64, f64);
 
@@ -25,6 +26,15 @@ impl Bounds {
         (self.left..=self.right).contains(&x) && (self.top..=self.bottom).contains(&y)
     }
 
+    fn grown(&self, by: f64) -> Self {
+        Self {
+            left: self.left - by,
+            top: self.top - by,
+            right: self.right + by,
+            bottom: self.bottom + by,
+        }
+    }
+
     fn encloses(&self, other: &Self) -> bool {
         self.holds((other.left, other.top)) && self.holds((other.right, other.bottom))
     }
@@ -41,6 +51,10 @@ impl Seats {
             room,
             taken: Vec::new(),
         }
+    }
+
+    pub fn occupy(&mut self, points: &[Point]) {
+        self.taken.extend_from_slice(points);
     }
 
     pub fn cross(&mut self, path: &[Point]) {
@@ -92,7 +106,8 @@ impl Seats {
     }
 
     fn cost(&self, text: &Bounds) -> usize {
-        let covered = self.taken.iter().filter(|&&point| text.holds(point)).count();
+        let reach = text.grown(CLEARANCE);
+        let covered = self.taken.iter().filter(|&&point| reach.holds(point)).count();
 
         match self.room.encloses(text) {
             true => covered,
@@ -127,6 +142,18 @@ mod tests {
         let mut seats = seats();
 
         seats.cross(&[(0.0, 48.0), (60.0, 48.0)]);
+
+        assert_eq!(
+            seats.claim(40.0, [(10.0, 50.0), (80.0, 50.0)]),
+            Some((80.0, 50.0)),
+        );
+    }
+
+    #[test]
+    fn a_label_keeps_clear_of_the_mark_beside_it() {
+        let mut seats = seats();
+
+        seats.occupy(&[(52.0, 46.0)]);
 
         assert_eq!(
             seats.claim(40.0, [(10.0, 50.0), (80.0, 50.0)]),
