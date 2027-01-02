@@ -58,7 +58,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b" Z\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
-        if p.show_text && top_w > 60 {
+        if cfg.show_text && !l.rows.crowded() && top_w > 60 {
             label_inside(
                 &mut b,
                 l.cx,
@@ -67,7 +67,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
                 (top_w + bot_w) / 2,
             );
         }
-        if p.show_text {
+        if cfg.show_text && !l.rows.crowded() {
             label_left_pct(
                 &mut b,
                 l.pad_l - 8,
