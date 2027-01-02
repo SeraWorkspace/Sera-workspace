@@ -1,5 +1,7 @@
 use seraplot_macros::sera_impl;
-use crate::Chart;
+use crate::html::hover::{html_escape_attr, inject_before_svg_close};
+use crate::plot::chart_input::detect;
+use crate::{extract_c3d_id, Chart};
 
 fn extract_svg_body(html: &str) -> Option<String> {
     let start = html.find("<svg")?;
@@ -19,6 +21,68 @@ fn svg_dim(svg: &str) -> (f64, f64) {
     (w, h)
 }
 
+fn is_markup(html: &str) -> bool {
+    detect(html).name() == "svg"
+}
+
+fn overlay_markup(html: &str, other: &str, mode: &str) -> Option<String> {
+    if !is_markup(html) || !is_markup(other) {
+        return None;
+    }
+
+    let svg = extract_svg_body(other)?;
+    let (width, height) = svg_dim(&svg);
+    let body = &svg[svg.find('>')? + 1..svg.len() - "</svg>".len()];
+
+    let layer = format!(
+        concat!(
+            "<g style=\"mix-blend-mode:{mode};pointer-events:none;\" ",
+            "width=\"{width}\" height=\"{height}\">{body}</g></svg>"
+        ),
+        mode = mode,
+        width = width,
+        height = height,
+        body = body,
+    );
+
+    let composed = inject_before_svg_close(html, &layer);
+
+    (composed != html).then_some(composed)
+}
+
+fn overlay_page(html: &str, other: &str, mode: &str) -> String {
+    let layer = format!(
+        concat!(
+            "<iframe class=\"sp-compose\" aria-hidden=\"true\" tabindex=\"-1\" scrolling=\"no\" ",
+            "style=\"position:absolute;inset:0;width:100%;height:100%;border:0;",
+            "background:transparent;pointer-events:none;mix-blend-mode:{mode}\" ",
+            "srcdoc=\"{page}\"></iframe>"
+        ),
+        mode = html_escape_attr(mode),
+        page = html_escape_attr(other),
+    );
+
+    let at = after_scene_canvas(html)
+        .or_else(|| html.rfind("</body>"))
+        .unwrap_or(html.len());
+
+    let mut out = String::with_capacity(html.len() + layer.len());
+
+    out.push_str(&html[..at]);
+    out.push_str(&layer);
+    out.push_str(&html[at..]);
+    out
+}
+
+fn after_scene_canvas(html: &str) -> Option<usize> {
+    const CLOSE: &str = "</canvas>";
+
+    let scene = html.find(&format!("id=\"{}c\"", extract_c3d_id(html)?))?;
+    let close = html[scene..].find(CLOSE)?;
+
+    Some(scene + close + CLOSE.len())
+}
+
 #[sera_impl]
 impl Chart {
     #[sera_doc(
@@ -33,16 +97,10 @@ impl Chart {
     #[sera_sig(other, blend = None)]
     pub fn compose(&self, other: &Chart, blend: Option<&str>) -> Chart {
         let mode = blend.unwrap_or("screen");
-        let other_svg = match extract_svg_body(&other.html) {
-            Some(s) => s,
-            None => return self.propagate(self.html.clone()),
-        };
-        let (ow, oh) = svg_dim(&other_svg);
-        let inject = format!(
-            "<g style=\"mix-blend-mode:{};pointer-events:none;\" width=\"{}\" height=\"{}\">{}</g></svg>",
-            mode, ow, oh, &other_svg[other_svg.find('>').map(|i| i + 1).unwrap_or(0)..other_svg.len() - 6]
-        );
-        let html = crate::html::hover::inject_before_svg_close(&self.html, &inject);
+
+        let html = overlay_markup(&self.html, &other.html, mode)
+            .unwrap_or_else(|| overlay_page(&self.html, &other.no_background().html, mode));
+
         self.propagate(html)
     }
 
@@ -424,6 +482,31 @@ mod three_d_compositing_tests {
         assert!(out.contains("<text "));
         assert!(out.contains(">DRAFT<"));
         assert!(out.contains("position:absolute;inset:0"));
+    }
+
+    #[test]
+    fn compose_reaches_scenes_pages_and_markup_alike() {
+        let flat = Chart {
+            html: concat!(
+                "<html><head></head><body>",
+                "<svg width=\"9\" height=\"9\"></svg>",
+                "</body></html>",
+            )
+            .to_string(),
+            doc_str: "",
+        };
+
+        let layered = |base: &Chart, other: &Chart| {
+            let html = base.compose(other, None).html;
+
+            assert_ne!(html, base.html);
+            html.contains("class=\"sp-compose\"")
+        };
+
+        assert!(!layered(&flat, &flat));
+        assert!(layered(&fixture_3d_html(), &flat));
+        assert!(layered(&flat, &fixture_3d_html()));
+        assert!(layered(&fixture_joint_html(), &flat));
     }
 
     fn fixture_joint_html() -> Chart {
