@@ -4,6 +4,8 @@ use super::common::{
 use super::config::FunnelConfig;
 use crate::plot::statistical::common::{escape_xml, push_b, push_i};
 
+const TIP: i32 = 16;
+
 #[crate::chart_demo(
     "labels=[\"Visits\",\"Signups\",\"Trial\",\"Paid\",\"Renewed\"], values=[1000,520,210,85,40]"
 )]
@@ -16,10 +18,10 @@ pub fn render(cfg: &FunnelConfig) -> String {
     let l = &p.layout;
     let mut b = Vec::<u8>::with_capacity(p.n * 280 + 1024);
     open_svg(&mut b, cfg);
-    let tip: i32 = 16;
     for i in 0..p.n {
         let ratio = p.values[i] / p.max_val;
         let w = (ratio * l.plot_w as f64) as i32;
+        let tip = (w / 3).min(TIP);
         let x0 = l.cx - w / 2;
         let x1 = l.cx + w / 2;
         let row = l.rows.at(i);
@@ -56,7 +58,13 @@ pub fn render(cfg: &FunnelConfig) -> String {
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
         if p.show_text {
-            label_inside(&mut b, l.cx, row.middle(), &p.labels[i]);
+            label_inside(
+                &mut b,
+                l.cx,
+                row.middle(),
+                &p.labels[i],
+                w - 2 * tip,
+            );
             label_left_pct(&mut b, l.pad_l - 8, row.middle(), p.values[i], p.max_val);
             label_right_val(&mut b, cfg.width - l.pad_r + 8, row.middle(), p.values[i]);
         }
