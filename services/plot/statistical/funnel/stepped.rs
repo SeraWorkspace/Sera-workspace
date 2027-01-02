@@ -20,7 +20,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
         let ratio = p.values[i] / p.max_val;
         let w = (ratio * l.plot_w as f64) as i32;
         let x = l.cx - w / 2;
-        let y = l.pad_t + i as i32 * (l.step_h + l.gap);
+        let row = l.rows.at(i);
         let hx = step_color(cfg.palette, i);
         push_b(&mut b, b"<rect data-idx=\"");
         push_i(&mut b, i as i32);
@@ -29,27 +29,33 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b"\" x=\"");
         push_i(&mut b, x);
         push_b(&mut b, b"\" y=\"");
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         push_b(&mut b, b"\" width=\"");
         push_i(&mut b, w.max(2));
         push_b(&mut b, b"\" height=\"");
-        push_i(&mut b, l.step_h);
+        push_i(&mut b, row.height);
         push_b(&mut b, b"\" rx=\"3\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
-        if cfg.show_text {
-            label_inside(&mut b, l.cx, y + l.step_h / 2, &p.labels[i]);
+        if cfg.show_text && !l.rows.crowded() {
+            label_inside(
+                &mut b,
+                l.cx,
+                row.middle(),
+                &p.labels[i],
+                w,
+            );
             label_left_pct(
                 &mut b,
                 l.pad_l - 8,
-                y + l.step_h / 2,
+                row.middle(),
                 p.values[i],
                 p.max_val,
             );
             label_right_val(
                 &mut b,
                 cfg.width - l.pad_r + 8,
-                y + l.step_h / 2,
+                row.middle(),
                 p.values[i],
             );
         }

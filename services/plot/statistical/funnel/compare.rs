@@ -1,4 +1,5 @@
 use super::config::FunnelConfig;
+use super::rows::{Row, Rows};
 use crate::html::hover::{build_chart_html, slots_to_json};
 use crate::plot::statistical::common::{escape_xml, hex6, palette_color, push_b, push_i, truncate};
 
@@ -85,22 +86,29 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b"</text>");
 
         let color = hex6(palette_color(cfg.palette, fi));
-        let step_h = (plot_h - 2 * (n as i32 - 1).max(0)) / n as i32;
+        let rows = Rows {
+            top: pad_t,
+            room: plot_h,
+            gap: 2,
+            count: n,
+        };
+        let show_text = cfg.show_text && !rows.crowded();
+        let outline = if rows.crowded() { "none" } else { "#fff" };
         let mut prev_ratio = 1.0_f64;
         for i in 0..n {
             let ratio = values[i] / max_val;
-            let y = pad_t + i as i32 * (step_h + 2);
+            let row = rows.at(i);
             let top_w = (prev_ratio * col_w as f64) as i32;
             let bot_w = (ratio * col_w as f64) as i32;
             let cx = col_x0 + col_w / 2;
-            draw_trapezoid(&mut b, idx, name, cx, y, top_w, bot_w, step_h, &color);
+            draw_trapezoid(&mut b, idx, name, cx, row, top_w, bot_w, &color, outline);
             idx += 1;
-            if cfg.show_text {
+            if show_text {
                 let previous = if i > 0 { values[i - 1] } else { initial };
                 push_b(&mut b, b"<text class=\"sp-val\" x=\"");
                 push_i(&mut b, cx);
                 push_b(&mut b, b"\" y=\"");
-                push_i(&mut b, y + step_h / 2 - 2);
+                push_i(&mut b, row.middle() - 2);
                 push_b(&mut b, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#ffffff\" pointer-events=\"none\">");
                 stage_text(&mut b, cfg.text_info, values[i], initial, previous, total);
                 push_b(&mut b, b"</text>");
@@ -108,7 +116,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
                     push_b(&mut b, b"<text x=\"");
                     push_i(&mut b, cx);
                     push_b(&mut b, b"\" y=\"");
-                    push_i(&mut b, y + step_h / 2 + 10);
+                    push_i(&mut b, row.middle() + 10);
                     push_b(&mut b, b"\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-size=\"8.5\" fill=\"#ffffff\" fill-opacity=\"0.9\" pointer-events=\"none\">");
                     escape_xml(&mut b, truncate(lbl, 16));
                     push_b(&mut b, b"</text>");
@@ -129,11 +137,11 @@ fn draw_trapezoid(
     idx: i32,
     name: &str,
     cx: i32,
-    y: i32,
+    row: Row,
     top_w: i32,
     bot_w: i32,
-    step_h: i32,
     color_hex: &[u8; 6],
+    outline: &str,
 ) {
     let xt0 = cx - top_w / 2;
     let xt1 = cx + top_w / 2;
@@ -148,20 +156,22 @@ fn draw_trapezoid(
     push_b(buf, b"\" d=\"M ");
     push_i(buf, xt0);
     buf.push(b' ');
-    push_i(buf, y);
+    push_i(buf, row.y);
     push_b(buf, b" L ");
     push_i(buf, xt1);
     buf.push(b' ');
-    push_i(buf, y);
+    push_i(buf, row.y);
     push_b(buf, b" L ");
     push_i(buf, xb1);
     buf.push(b' ');
-    push_i(buf, y + step_h);
+    push_i(buf, row.bottom());
     push_b(buf, b" L ");
     push_i(buf, xb0);
     buf.push(b' ');
-    push_i(buf, y + step_h);
+    push_i(buf, row.bottom());
     push_b(buf, b" Z\" fill=\"#");
     buf.extend_from_slice(color_hex);
-    push_b(buf, b"\" opacity=\"0.9\" stroke=\"#fff\" stroke-width=\"1\"/>");
+    push_b(buf, b"\" opacity=\"0.9\" stroke=\"");
+    push_b(buf, outline.as_bytes());
+    push_b(buf, b"\" stroke-width=\"1\"/>");
 }

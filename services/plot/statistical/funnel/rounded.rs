@@ -16,12 +16,11 @@ pub fn render(cfg: &FunnelConfig) -> String {
     let l = &p.layout;
     let mut b = Vec::<u8>::with_capacity(p.n * 320 + 1024);
     open_svg(&mut b, cfg);
-    let r: i32 = 10;
     let mut prev_ratio = 1.0_f64;
     for i in 0..p.n {
         let ratio = p.values[i] / p.max_val;
-        let y = l.pad_t + i as i32 * (l.step_h + l.gap);
-        let h = l.step_h;
+        let row = l.rows.at(i);
+        let r = (row.height / 2).min(10);
         let top_w = (prev_ratio * l.plot_w as f64) as i32;
         let bot_w = (ratio * l.plot_w as f64) as i32;
         let xt0 = l.cx - top_w / 2;
@@ -36,62 +35,68 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b"\" d=\"M ");
         push_i(&mut b, xt0 + r);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         push_b(&mut b, b" L ");
         push_i(&mut b, xt1 - r);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         push_b(&mut b, b" Q ");
         push_i(&mut b, xt1);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         b.push(b' ');
         push_i(&mut b, xt1);
         b.push(b' ');
-        push_i(&mut b, y + r);
+        push_i(&mut b, row.y + r);
         push_b(&mut b, b" L ");
         push_i(&mut b, xb1);
         b.push(b' ');
-        push_i(&mut b, y + h - r);
+        push_i(&mut b, row.bottom() - r);
         push_b(&mut b, b" Q ");
         push_i(&mut b, xb1);
         b.push(b' ');
-        push_i(&mut b, y + h);
+        push_i(&mut b, row.bottom());
         b.push(b' ');
         push_i(&mut b, xb1 - r);
         b.push(b' ');
-        push_i(&mut b, y + h);
+        push_i(&mut b, row.bottom());
         push_b(&mut b, b" L ");
         push_i(&mut b, xb0 + r);
         b.push(b' ');
-        push_i(&mut b, y + h);
+        push_i(&mut b, row.bottom());
         push_b(&mut b, b" Q ");
         push_i(&mut b, xb0);
         b.push(b' ');
-        push_i(&mut b, y + h);
+        push_i(&mut b, row.bottom());
         b.push(b' ');
         push_i(&mut b, xb0);
         b.push(b' ');
-        push_i(&mut b, y + h - r);
+        push_i(&mut b, row.bottom() - r);
         push_b(&mut b, b" L ");
         push_i(&mut b, xt0);
         b.push(b' ');
-        push_i(&mut b, y + r);
+        push_i(&mut b, row.y + r);
         push_b(&mut b, b" Q ");
         push_i(&mut b, xt0);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         b.push(b' ');
         push_i(&mut b, xt0 + r);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         push_b(&mut b, b" Z\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
-        if cfg.show_text {
-            label_inside(&mut b, l.cx, y + h / 2, &p.labels[i]);
-            label_left_pct(&mut b, l.pad_l - 8, y + h / 2, p.values[i], p.max_val);
-            label_right_val(&mut b, cfg.width - l.pad_r + 8, y + h / 2, p.values[i]);
+        if cfg.show_text && !l.rows.crowded() {
+            label_inside(
+                &mut b,
+                l.cx,
+                row.middle(),
+                &p.labels[i],
+                (top_w + bot_w) / 2,
+            );
+            label_left_pct(&mut b, l.pad_l - 8, row.middle(), p.values[i], p.max_val);
+            label_right_val(&mut b, cfg.width - l.pad_r + 8, row.middle(), p.values[i]);
         }
         prev_ratio = ratio;
     }

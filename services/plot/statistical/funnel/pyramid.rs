@@ -25,7 +25,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
             (n_i - 1 - i as i32) as f64 / n_i as f64
         };
         let ratio = next_ratio.max(p.values[i] / p.max_val * (n_i - i as i32) as f64 / n_i as f64);
-        let y = l.pad_t + i as i32 * (l.step_h + l.gap);
+        let row = l.rows.at(i);
         let top_w = (prev_ratio * l.plot_w as f64) as i32;
         let bot_w = (ratio * l.plot_w as f64) as i32;
         let xt0 = l.cx - top_w / 2;
@@ -40,39 +40,45 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b"\" d=\"M ");
         push_i(&mut b, xt0);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         push_b(&mut b, b" L ");
         push_i(&mut b, xt1);
         b.push(b' ');
-        push_i(&mut b, y);
+        push_i(&mut b, row.y);
         push_b(&mut b, b" L ");
         push_i(&mut b, xb1);
         b.push(b' ');
-        push_i(&mut b, y + l.step_h);
+        push_i(&mut b, row.bottom());
         if bot_w > 2 {
             push_b(&mut b, b" L ");
             push_i(&mut b, xb0);
             b.push(b' ');
-            push_i(&mut b, y + l.step_h);
+            push_i(&mut b, row.bottom());
         }
         push_b(&mut b, b" Z\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
-        if cfg.show_text && top_w > 60 {
-            label_inside(&mut b, l.cx, y + l.step_h / 2, &p.labels[i]);
+        if cfg.show_text && !l.rows.crowded() && top_w > 60 {
+            label_inside(
+                &mut b,
+                l.cx,
+                row.middle(),
+                &p.labels[i],
+                (top_w + bot_w) / 2,
+            );
         }
-        if cfg.show_text {
+        if cfg.show_text && !l.rows.crowded() {
             label_left_pct(
                 &mut b,
                 l.pad_l - 8,
-                y + l.step_h / 2,
+                row.middle(),
                 p.values[i],
                 p.max_val,
             );
             label_right_val(
                 &mut b,
                 cfg.width - l.pad_r + 8,
-                y + l.step_h / 2,
+                row.middle(),
                 p.values[i],
             );
         }
