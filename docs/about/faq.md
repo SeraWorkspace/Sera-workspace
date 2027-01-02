@@ -48,6 +48,8 @@ SeraPlot charts are tested against real Chromium, Firefox, and WebKit engines (s
 
 Pass `max_points=N` to `line()`/`bubble()`/`scatter()`/etc. for bounded, lossy downsampling (LTTB algorithm), or rely on the automatic Canvas2D fast path that kicks in above ~3000 points for `line()`/simple `bubble()` (full resolution, no data loss, adds pan/zoom). For `SeraDFrame`, filter/aggregate before charting rather than charting every raw row.
 
+`pie()`, `donut()`, `lollipop()` and `funnel()` draw their marks on a canvas above 2,000 marks. Above 50,000, marks that fall on the same pixels are merged: the chart then says "Reduced view", and the tooltip of a merged mark gives the number of values, their total, the lowest and the highest.
+
 ## Where do I report a real bug?
 
 Open a [GitHub issue](https://github.com/SeraWorkspace/Sera-workspace/issues/new/choose) — bug report and feature request templates are provided. Include a minimal reproduction (the smallest `sp.xxx(...)` call that shows the problem) and your SeraPlot/Python/OS versions.
@@ -101,6 +103,8 @@ Les charts SeraPlot sont testés contre de vrais moteurs Chromium, Firefox et We
 ## Les gros volumes de données sont lents ou produisent des fichiers HTML énormes
 
 Passez `max_points=N` à `line()`/`bubble()`/`scatter()`/etc. pour un sous-échantillonnage borné avec perte (algorithme LTTB), ou reposez-vous sur le chemin rapide Canvas2D automatique qui s'active au-delà d'environ 3000 points pour `line()`/`bubble()` simple (pleine résolution, aucune perte de données, ajoute pan/zoom). Pour `SeraDFrame`, filtrez/agrégez avant de tracer plutôt que de tracer chaque ligne brute.
+
+`pie()`, `donut()`, `lollipop()` et `funnel()` dessinent leurs marques sur un canvas au-delà de 2 000 marques. Au-delà de 50 000, les marques qui tombent sur les mêmes pixels sont fusionnées : le graphique affiche alors « Reduced view », et l'infobulle d'une marque fusionnée donne le nombre de valeurs, leur total, la plus basse et la plus haute.
 
 ## Où signaler un vrai bug ?
 

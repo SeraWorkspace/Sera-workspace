@@ -93,6 +93,7 @@ fn frame_dims(html: &str) -> (u32, u32) {
 }
 
 pub(crate) fn chart_iframe(html: &str) -> String {
+    let html = &*crate::plot::dense::leave(html);
     let (w, h) = frame_dims(html);
     let fit = format!("<script>{}</script></body>", super::js::SP_FRAME_FIT_JS);
     let clean = crate::html::hover::inject_before_body(&cleaned_html(html), &fit);

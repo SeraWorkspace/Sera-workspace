@@ -1890,7 +1890,12 @@ macro_rules! chart_html_fns {
         $(
             #[sera_bind(serde)]
             pub fn $fn_name(html: String, $($arg: $ty),*) -> String {
-                Chart { html, doc_str: "" }.$method($($call),*).html
+                let chart = Chart {
+                    html: crate::plot::dense::open(&html).into_owned(),
+                    doc_str: "",
+                };
+
+                chart.$method($($call),*).html
             }
         )+
     };

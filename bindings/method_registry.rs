@@ -47,7 +47,7 @@ pub fn apply_to(chart: &crate::Chart, name: &str, args_json: &str) -> Option<cra
 
 pub fn apply_by_name(html: &str, name: &str, args_json: &str) -> Option<String> {
     let chart = crate::Chart {
-        html: html.to_string(),
+        html: crate::plot::dense::open(html).into_owned(),
         doc_str: "",
     };
 

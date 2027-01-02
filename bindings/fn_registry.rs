@@ -183,7 +183,7 @@ impl Request {
     }
 
     #[cfg_attr(feature = "audit", crate::sera_audit(phase = Parse))]
-    fn read(json: &str) -> Option<Self> {
+    pub fn read(json: &str) -> Option<Self> {
         if let Ok(payload) = serde_json::from_str(json) {
             return Some(Self {
                 payload,
@@ -261,7 +261,7 @@ pub fn invoke(entry: &FnEntry, json: &str) -> String {
 
     crate::plot::chart_input::diagnostics::report();
 
-    html
+    crate::plot::dense::leave(&html).into_owned()
 }
 
 pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
@@ -269,7 +269,13 @@ pub fn invoke_noting(entry: &FnEntry, json: &str) -> String {
         return (entry.invoke)(json);
     }
 
-    crate::tag_axes(crate::plot::skin::apply_active(invoke_chart(entry, json)))
+    finish(entry, invoke_chart(entry, json))
+}
+
+fn finish(entry: &FnEntry, html: String) -> String {
+    let dressed = crate::tag_axes(crate::plot::skin::apply_active(html));
+
+    crate::plot::dense::tag(entry.name, dressed)
 }
 
 fn invoke_chart(entry: &FnEntry, json: &str) -> String {
@@ -280,7 +286,7 @@ fn invoke_chart(entry: &FnEntry, json: &str) -> String {
 }
 
 pub fn draw(entry: &FnEntry, request: Request) -> String {
-    crate::tag_axes(crate::plot::skin::apply_active(draw_plain(entry, request, "{}")))
+    finish(entry, draw_plain(entry, request, "{}"))
 }
 
 fn draw_plain(entry: &FnEntry, mut request: Request, json: &str) -> String {

@@ -57,6 +57,13 @@ jobs:
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} core::audit
 
+      - name: Large chart unit tests
+        if: steps.scope.outputs.engine == 'true'
+        shell: bash
+        env:
+          SERA_DENSE_PAGES: ${{ github.workspace }}/dense-pages
+        run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- dense:: --include-ignored
+
       - name: Chart method unit tests
         if: steps.scope.outputs.engine == 'true'
         run: cargo test --release --lib --no-default-features --features ${{ env.AUDIT_FEATURES }} -- chart_methods::census chart_input bindings::fn_registry
@@ -81,6 +88,11 @@ jobs:
           python3 -m pip install --quiet --break-system-packages playwright pillow
           python3 -m playwright install --with-deps chromium
           python3 tests/audit/hover.py audit-pages
+
+      - name: Compare large charts with their SVG in Chromium
+        if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'
+        shell: bash
+        run: python3 tests/audit/dense.py dense-pages
 
       - name: Hover a million points
         if: matrix.os == 'ubuntu-latest' && steps.scope.outputs.engine == 'true'

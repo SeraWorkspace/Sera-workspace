@@ -32,7 +32,8 @@ function wire(f, id){
     window.spSendEvent(id, JSON.stringify(p));
   });
   d.addEventListener("sp:select", function(e){
-    var pts = (e.detail || []).map(function(i){ return d.querySelector('[data-idx="' + i + '"]'); }).filter(Boolean).map(point);
+    var mark = d.__spMark || function(i){ return d.querySelector('[data-idx="' + i + '"]'); };
+    var pts = (e.detail || []).map(mark).filter(Boolean).map(point);
     window.spSendEvent(id, JSON.stringify({type: "select", points: pts}));
   });
 }

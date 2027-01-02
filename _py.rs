@@ -266,17 +266,17 @@ impl crate::Chart {
     #[new]
     #[pyo3(signature = (html = String::new()))]
     fn py_new(html: String) -> Self {
-        crate::Chart::new(html)
+        crate::Chart::new(crate::plot::dense::open(&html).into_owned())
     }
 
     #[getter]
     #[pyo3(name = "html")]
-    fn py_html(&self) -> &str {
-        &self.html
+    fn py_html(&self) -> std::borrow::Cow<'_, str> {
+        crate::plot::dense::leave(&self.html)
     }
 
-    fn __str__(&self) -> &str {
-        &self.html
+    fn __str__(&self) -> std::borrow::Cow<'_, str> {
+        self.py_html()
     }
 
     fn __repr__(&self) -> String {
@@ -387,7 +387,7 @@ impl crate::Chart {
 
     #[pyo3(name = "save")]
     fn py_save(&self, path: PathBuf) -> PyResult<()> {
-        Ok(crate::core::files::write(path, &self.html)?)
+        Ok(crate::core::files::write(path, self.py_html().as_ref())?)
     }
 
     #[pyo3(name = "save_html")]
