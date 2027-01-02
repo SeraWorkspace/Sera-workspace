@@ -19,6 +19,7 @@ pub fn dispatch(family: &str) -> Option<BuilderFn> {
         "dumbbell" => st::build_dumbbell,
         "eventplot" => st::build_eventplot,
         "facet" | "facet_grid" | "facetgrid" | "small_multiples" => st::build_facet,
+        "forest" => st::build_forest,
         "funnel" => st::build_funnel,
         "gantt" => st::build_gantt,
         "gauge" => st::build_gauge,
@@ -63,7 +64,7 @@ pub fn family_names() -> &'static [&'static str] {
     &[
         "arc_diagram", "area", "bar", "boxplot", "bubble", "bullet", "candlestick", "chord",
         "circle_pack", "circos", "correlogram", "dendrogram", "donut", "dumbbell", "eventplot", "facet",
-        "funnel", "gantt", "gauge", "grouped_bar", "hive", "heatmap", "hexbin", "histogram",
+        "forest", "funnel", "gantt", "gauge", "grouped_bar", "hive", "heatmap", "hexbin", "histogram",
         "icicle", "joint", "kde", "line", "lollipop", "multiline", "orbita", "parallel",
         "parcats", "pie", "plot_web", "pulse", "radar", "ridgeline", "roc", "sankey", "scatter",
         "scatterternary", "slope", "splom", "stackplot", "stacked_bar", "sunburst", "treemap",
