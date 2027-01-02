@@ -87,7 +87,7 @@ pub fn render(cfg: &FunnelConfig) -> String {
         push_b(&mut b, b" Z\" fill=\"#");
         b.extend_from_slice(&hx);
         push_b(&mut b, b"\" opacity=\"0.92\"/>");
-        if p.show_text {
+        if cfg.show_text && !l.rows.crowded() {
             label_inside(
                 &mut b,
                 l.cx,
